@@ -139,11 +139,11 @@ BU.mesh_arrays = mesh_arrays; BU.write_glb = write_glb; BU.LODM_TRIS = 10 ** 9  
 # The near models are fetched when a building comes near (data-ask in src/index.html, view3d/07-harbour-unit.js byggNear), so the start does
 # not wait for them. What it does need is here, one small GLB for all of them: every model's simple version and moving parts, named
 # `<type>.<part>`, and its anchors (the berths' bollards, the crane, the doors, the solid boxes) under its type in the extras.
-TYPER = {'harbour': 'harbour-unit', 'harbour-b': 'harbour-unit-b', 'harbour-c': 'harbour-unit-c', 'harbour-d': 'harbour-unit-d', 'harbour-e': 'harbour-unit-e', 'harbour-f': 'harbour-unit-f', 'harbour-s': 'harbour-unit-s', 'harbour-y': 'harbour-unit-y',
+TYPER = {'harbour': 'harbour-unit', 'harbour-b': 'harbour-unit-b', 'harbour-c': 'harbour-unit-c', 'harbour-d': 'harbour-unit-d', 'harbour-e': 'harbour-unit-e', 'harbour-f': 'harbour-unit-f', 'harbour-s': 'harbour-unit-s', 'harbour-y': 'harbour-unit-y', 'harbour-v': 'harbour-unit-v', 'harbour-w': 'harbour-unit-w',
          'naust': 'harbour-naust', 'rorbu': 'harbour-rorbu', 'shop': 'harbour-shop'}
 
 
-def nearonly(n): return n.startswith(('lod0', 'glass', 'yard_lift', 'vinge')) or n.endswith('.fl')
+def nearonly(n): return n.startswith(('lod0', 'glass', 'yard_lift', 'yard_vogn', 'vinge')) or n.endswith('.fl')
 
 
 def fjern(root):

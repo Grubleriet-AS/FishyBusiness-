@@ -958,6 +958,9 @@ for _f in ('src/js/view3d/07b-byggflater.js', 'src/js/view3d/07-harbour-unit.js'
 # (29.12.2026, steg 322: the shadows; steg 321 and 329: the naust and the pub as pictures round the player)
 D3 += ['skyggetest']
 for _f in ('src/js/view3d/17j-skygger.js', 'src/js/view3d/01-shaders.js', 'src/js/view3d/24-cinema.js', 'tests/skyggetest.py'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['skyggetest']))
+# (steg 323-326: the buildings' scripts; what they make is src/data/, which has its tests, and the two kinds of yard)
+for _f in ('byggdel', 'mottak', 'verft', 'rom', 'naustrom', 'romlagre', 'pubrom', 'pubark', 'kaiting'): COVER['tools/harbour/%s.py' % _f] = []
+for _f in ('src/data/harbour-unit-v.b64', 'src/data/harbour-unit-w.b64', 'src/data/harbour-unit-y.b64', 'src/js/view3d/16-motion.js', 'tests/yardtest.py'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['yardtest']))
 D3 += ['rombilder']
 # (four tests of the same two rooms that were in no list: «changed» and the nightly never ran them, and by name they ran without 3D, where the rooms do not open)
 D3 += ['naustgltap', 'pubgltap', 'pubdpr', 'pubheng']; COVER['src/js/ui/09c-naust3d.js'] = COVER.get('src/js/ui/09c-naust3d.js', []) + ['naustgltap']; COVER['src/js/ui/09b-pub.js'] = COVER.get('src/js/ui/09b-pub.js', []) + ['pubgltap', 'pubdpr', 'pubheng']

@@ -80,8 +80,8 @@
      "**The rorbu does not take the boat:** the rorbu has been taken away, it lies behind a shoal the boat does not get out over at any tide, or it has no way out to sea. The rorbuer and the boathouse take only boats up to a certain length; a longer boat is not offered them."
     ],
     [
-     "**Kaia passer ikke for et havfiskefartøy:** et havfiskefartøy går bare dit kaia er lang og dyp nok for det. Ved butikker og verft må det også være plass til å snu. Innseilingen må passe overalt (ingen for lav bru, ingen for grunn eller trang vei inn), og et mottak må ta imot fangsten fra det.",
-     "**The quay does not fit an ocean vessel:** an ocean vessel only goes where the quay is long and deep enough for it. At shops and yards there must also be room to turn. The way in must fit everywhere (no bridge too low, no way in too shallow or narrow), and a plant must take its catch."
+     "**Kaia passer ikke for et havfiskefartøy:** et havfiskefartøy går bare dit kaia er lang og dyp nok for det. Ved butikker og verft må det også være plass til å snu. Innseilingen må passe overalt (ingen for lav bru, ingen for grunn eller trang vei inn), og et mottak må ta imot fangsten fra det. Et småbåtverft tar bare båter opp til [[havn.smaaverft.maks]] meter; meldingen sier hvilket verft som er nærmest for båten din.",
+     "**The quay does not fit an ocean vessel:** an ocean vessel only goes where the quay is long and deep enough for it. At shops and yards there must also be room to turn. The way in must fit everywhere (no bridge too low, no way in too shallow or narrow), and a plant must take its catch. A small yard only takes boats up to [[havn.smaaverft.maks]] metres; the message says which yard is the nearest for your boat."
     ]
    ]
   },

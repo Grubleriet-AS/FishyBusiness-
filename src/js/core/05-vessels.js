@@ -749,7 +749,8 @@ const roomPerKg = sp => lotRoom({sp, kg:1, gut:!!SPECIES[sp].whole, iced:holdRSW
 const liveLot = x => !!(x.tank || (SPECIES[x.sp] || {}).live);
 function nearestPort(p){ let best = null, bd = 1e9; for (const q of PORTS){ const d = dist(p, q.p); if (d < bd){ bd = d; best = q; } } return best; }
 // the nearest yard (portKind 'verft', 01-world.js): where a tow ends, since the hull wants mending after (Jonas 08.10.2026)
-function nearestYard(p){ let best = null, bd = 1e9; for (const q of PORTS){ if (portKind(q) !== 'verft') continue; const d = dist(p, q.p); if (d < bd){ bd = d; best = q; } } return best; }
+// (type: one that takes her: a small yard takes boats of up to 21 m, 06c-steder.js, and an ocean vessel goes by placeWhy)
+function nearestYard(p, type){ let best = null, bd = 1e9; for (const q of PORTS){ if (portKind(q) !== 'verft' || (type && (yardSmall(q, type) || placeWhy(q, type)))) continue; const d = dist(p, q.p); if (d < bd){ bd = d; best = q; } } return best; }
 
 function step(){
   if (!S.fleet || !S.fleet.length) ensureFleet();
@@ -1693,7 +1694,7 @@ function rescue(keepCatch){
   const first = !S.member && freeFirst('tow'); if (first) keepCatch = true;
   // the tow goes to the nearest yard, where the hull is mended (Jonas 08.10.2026: a tow to a plant left a player stuck there, #48);
   // the nearest harbour of any kind only where there is no yard. Which yard is nearest by sea, towRoutes finds while the crew musters
-  let b = S.boat, port = nearestYard(b.pos) || nearestPort(b.pos), base = rescueBase(b.pos), fee = S.member || first ? 0 : keepCatch ? PRICE.tow : PRICE.rescue;
+  let b = S.boat, port = nearestYard(b.pos, b.type) || nearestYard(b.pos) || nearestPort(b.pos), base = rescueBase(b.pos), fee = S.member || first ? 0 : keepCatch ? PRICE.tow : PRICE.rescue;
   // (no overdraft yet, 03-simulation.js kkOpen: the tow takes what is on the account and no more, so a new player is never left in the
   // minus with nothing to buy diesel for; the economy check before the launch, 16.11.2026)
   if (typeof kkOpen === 'function' && !kkOpen()) fee = Math.min(fee, Math.max(0, Math.floor(S.cash / 100) * 100));
@@ -1725,7 +1726,7 @@ function towRoutes(b){
     return pr.then(r => r && r.wps && !r.why ? [a].concat(r.wps) : null).catch(() => null); };
   // the yard with the shortest way by sea, not in a straight line over the land between two fjords (tilbakemelding #1582): the yards
   // nearest in a straight line are tried in turn till the next one is farther off that way than the best way found is long, six at most
-  const yards = PORTS.filter(q => portKind(q) === 'verft').map(q => ({q, d:dist(sea, q.p)})).sort((u, v) => u.d - v.d).slice(0, 6);
+  const yards = PORTS.filter(q => portKind(q) === 'verft' && !yardSmall(q, b.type) && !placeWhy(q, b.type)).map(q => ({q, d:dist(sea, q.p)})).sort((u, v) => u.d - v.d).slice(0, 6);
   const toYard = async () => { let best = null, len = Infinity;
     for (const {q, d} of yards){ if (d >= len || b.tow !== t) break; const w = await way(sea, q.p, null, q.id), l = w ? leiaLen(w) : Infinity; if (l < len){ len = l; best = {w, id:q.id}; } else if (!w && q === yards[0].q) len = 2 * d; }   // (no way to the nearest: another at most twice as far as she is in a straight line, never the mainland from Svalbard)
     return best || {w:await way(sea, portById(t.port).p, null, t.port) || [sea, portById(t.port).p], id:t.port}; };

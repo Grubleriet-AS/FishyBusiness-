@@ -52,6 +52,9 @@
     return '<li data-noacc="1"><b>' + L('Hun får ingen kvote', 'She gets no quota') + '</b>' + L(': torsk, hyse og sei kan bare være bifangst, høyst ' + Math.round(BYCATCH.share * 100) + ' % av hver levering og ' + fmt(BYCATCH.cod / 1000, 0) + ' t torsk i året. Hun kan fiske arter uten kvote, som lange og brosme, og ta turoppdrag' + (offer.keep ? ', eller få kvote ved å sette den ledige hjemmelen din på henne (Rederi)' : ', eller få kvote med en kvoterett (hjemmel) kjøpt i Kvotemarkedet') + '. Bytter du henne inn igjen, får du 70 % av prisen.', ': cod, haddock and saithe can only be bycatch, at most ' + Math.round(BYCATCH.share * 100) + '% of each landing and ' + fmt(BYCATCH.cod / 1000, 0) + ' t of cod a year. She can fish species without a quota, such as ling and tusk, and take charter trips' + (offer.keep ? ', or get a quota by putting your free right on her (Company)' : ', or get one with a quota right bought in the quota market') + '. Traded in again, she gives back 70% of the price.') + '</li>'; };
   // offer (buyRes): a boat with no quota after the purchase says so here, what she earns on and what a trade-in gives back (14.12.2026,
   // Ecv on Discord: «kjøpte stor båt uten kvote»; the card «Dette endrer seg» said it, but not over the button)
+  // (steg 326) where she is handed over, when this small yard does not take her
+  const yardTo = type => { const at = S.boat.status === 'port' && S.boat.port, id = at ? yardFor(type, at) : at; if (id === at) return ''; const q = portById(id);
+    return '<li>' + L('Småbåtverftet her tar båter opp til ' + YARD_SMALL + ' m. Hun leveres ved ' + q.name + ', ' + fmt(dist(q.p, portById(at).p) / NM, 0) + ' nm herfra.', 'The small yard here takes boats up to ' + YARD_SMALL + ' m. She is handed over at ' + q.name + ', ' + fmt(dist(q.p, portById(at).p) / NM, 0) + ' nm from here.') + '</li>'; };
   function boatConfirmBox(x, type, months, offer){
     const V = VESSELS[type] || {}, area = typeof lenArea === 'function' ? lenArea(V.len || 0) : [], m = x.loanNeed ? boatMonthly(x, months) : 0;
     return '<div class="ph-card chg chg-bad" data-boatconfirm="' + type + '"><h4>' + L('Før du kjøper', 'Before you buy') + '</h4><ul class="ph-list">' +
@@ -62,7 +65,7 @@
       area.map(a => '<li>' + L(a.no, a.en) + ' <span class="ph-note">(' + a.ref + ')</span></li>').join('') +
       // (02.12.2026) on a trade-in, the reels she has no room for go ashore and are paid back (switchVessel)
       ((x.tiNet + x.payoff) > 0 && reelsOver(type) > 0 ? '<li>' + L('Den nye båten har plass til ' + (V.jukseMax || 0) + ' juksamaskiner. ' + reelsOver(type) + ' tas i land og betales tilbake med ' + kr(equipKr('jukse') * reelsOver(type)) + '.', 'The new boat has room for ' + (V.jukseMax || 0) + ' jigging reels. ' + reelsOver(type) + ' go ashore and are paid back with ' + kr(equipKr('jukse') * reelsOver(type)) + '.') + '</li>' : '') +
-      noAccLi(offer) +
+      noAccLi(offer) + yardTo(type) +
       '<li><b>' + L('Kjøpet kan ikke angres.', 'The purchase cannot be undone.') + '</b></li></ul></div>';
   }
   // a boat's buy button: the first tap asks (the box over it and «Bekreft kjøp · kr»), the second buys

@@ -183,7 +183,12 @@
       bv.beta += (bt - bv.beta) * (1 - Math.exp(-dt * 4)); bv.head = bv.cog + bv.beta;
     }
     // the hull is placed so that the track point is its pivot
+    if (LIFT.at) bv.head = bv.cog + bv.beta;   // (on her way to the slip last frame: from the berth again)
     bv.x = bv.px + Math.sin(bv.head) * zp; bv.z = bv.pz - Math.cos(bv.head) * zp;
+    // on the yard's lift, on the slip or in the slings she is raised and lies still: no sea to rock her (liftStep); to the slip and the dock
+    // of a small yard she goes from the berth, and is drawn there (at)
+    const lf = liftStep(dt, b), lifted = lf.off > 0 || !!lf.d || !!lf.pitch, force = HSEA.on && !lifted; bv.dry = lifted ? lf.dry || 0 : 0;   // (14-sea.js restStep)
+    if (lf.at){ bv.x = lf.at[0]; bv.z = lf.at[1]; bv.head = lf.at[2]; }
     const fx = Math.sin(bv.head), fz = -Math.cos(bv.head), rx = Math.cos(bv.head), rz = Math.sin(bv.head);
     // The hull answers the sea it floats on, with the natural periods of the boat as loaded (03c-stability.js). Heave and pitch come from
     // the buoyancy of her sections (Fysikk 4 F2, hullMove below); roll is a damped oscillator to the sea's slope across her, as before, so
@@ -197,8 +202,6 @@
       const wp = b.pos || {x:bv.x / 1000, y:bv.z / 1000}, rel = (windDir(S.t / 60, wp) - gridGamma(wp)) * DEG + Math.PI - bv.head, sr = Math.sin(rel);
       bv.heel = -windHeel(bv.st, (env.wind || 0) * Math.abs(sr), b.status === 'port') * Math.sign(sr || 1); } bv.list = -(bv.st.list || 0); }   // to leeward
     const pl = G.pl, rl = G.rl, Ls = Math.max(pl * 2, (G.stern - G.bow) * 0.8 || 0), Bs = Math.max(rl * 2, (G.beam || 2.4) * 0.8);
-    // on the yard's lift she is raised with the platform and lies still: no sea to rock her (liftStep)
-    const lf = liftStep(dt, b), lifted = lf.off > 0 || !!lf.d, force = HSEA.on && !lifted; bv.dry = lifted ? lf.dry || 0 : 0;   // (14-sea.js restStep)
     // Under way the boat on screen runs GAME_RATE x (and the pace) faster than she would through these waves, which move in real time,
     // so she met them several times too often and heaved a metre at half a second in a gale (the user's «rister voldsomt» at the
     // helm, 03.10.2026): the sea she answers is smoothed over a time that grows with that speed
@@ -223,7 +226,7 @@
     // planing hulls bank into a turn, displacement hulls heel a little outwards
     const bank = (BOAT.planing ? -0.18 : 0.06) * clamp(bv.yr, -1.2, 1.2) * sstep(4, 18, v);
     let tp = Math.atan(sl - slN) + trim + (force ? 0 : bv.st.trim || 0), tr = Math.atan(st - stN) + bank + (bv.heel || 0) + (bv.list || 0), ty = hm - hmN + 0.06 + lift;
-    if (lifted){ ty = hm * (1 - lf.dry) + (env.tide || 0) * lf.dry + 0.06 + lf.off; tp *= 1 - lf.dry; tr *= 1 - lf.dry; if (bv.osc && lf.d) bv.y += lf.d; if (bv.fy !== undefined && lf.d) bv.fy += lf.d; }
+    if (lifted){ ty = hm * (1 - lf.dry) + (env.tide || 0) * lf.dry + 0.06 + lf.off; tp = tp * (1 - lf.dry) + (lf.pitch || 0); tr *= 1 - lf.dry; if (bv.osc && lf.d) bv.y += lf.d; if (bv.fy !== undefined && lf.d) bv.fy += lf.d; }
     if (!bv.osc || tf < 0.02 || bv.fy === undefined){ bv.fy = ty; bv.fp = tp; bv.fr = tr; }
     else { const k = 1 - Math.exp(-dt / tf); bv.fy += (ty - bv.fy) * k; bv.fp += (tp - bv.fp) * k; bv.fr += (tr - bv.fr) * k; ty = bv.fy; tp = bv.fp; tr = bv.fr; }
     ty += hmN; tp += Math.atan(slN); tr += Math.atan(stN);   // (the near field's own, unsmoothed: Fysikk 2, the real encounter)

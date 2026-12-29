@@ -16,7 +16,7 @@ const mktYards = (() => { let Y = null; return () => Y || (Y = PORTS.filter(p =>
 const mktRound = p => p >= 1e6 ? Math.round(p / 25000) * 25000 : p >= 2e5 ? Math.round(p / 5000) * 5000 : Math.round(p / 1000) * 1000;
 const mktKr = n => typeof kr === 'function' ? kr(n) : Math.round(n) + ' kr';   // (kr is the UI's; the unit tests run the core alone)
 // the place a yard is at, without «verft» (for the cards and the push: «ved verftet i Myre»)
-const mbPlace = pt => String(pt ? pt.name : '').replace(/\s+(verft|båtverft|slipp|fiskemottak|mottak|fiskebruk)$/i, '');
+const mbPlace = pt => String(pt ? pt.name : '').replace(/\s+((?:små|stor)?(?:båt)?verft|slipp|fiskemottak|mottak|fiskebruk)(\s+(nord|sør|øst|vest))?( \d+)?$/i, '');
 // the yard nearest a position: where a boat put out for sale lies until the sale is over (B1)
 function mbYardNear(pos){ let best = null, bd = Infinity; for (const p of mktYards()){ const d = dist(p.p, pos); if (d < bd){ bd = d; best = p; } } return best; }
 // the limits (B2): the start price from 40 % and the buy-now price up to 160 % of the boat's value; buy-now over the start

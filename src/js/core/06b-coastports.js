@@ -224,7 +224,11 @@ function innWhy(pt, type){ const V = VESSELS[type], I = INNSEILING; if (!I || !p
     : w === 'grunt' ? ['Innseilingen hit er for grunn for en dypgang på ' + nf(V.draft) + ' m.', 'The way in here is too shallow for a draught of ' + en(V.draft) + ' m.']
     : ['Innseilingen hit er for trang for en båt på ' + L + ' m.', 'The way in here is too narrow for a ' + L + ' m vessel.']; }
 function placeWhy(pt, type){
-  const V = VESSELS[type]; if (!pt || !V) return null; if (V.cls !== 'hav') return innWhy(pt, type);
+  const V = VESSELS[type]; if (!pt || !V) return null;
+  // (a small yard, steg 326: boats of up to 21 m; the answer names the nearest big one)
+  if (yardSmall(pt, type)){ const y = nearestYard(pt.p, type), nm = y ? Math.round(dist(y.p, pt.p) / NM) : 0;
+    return ['Småbåtverftet her tar båter opp til ' + YARD_SMALL + ' m.' + (y ? ' Nærmeste verft for båten din er ' + y.name + ', ' + nm + ' nm unna.' : ''), 'The small yard here takes boats up to ' + YARD_SMALL + ' m.' + (y ? ' The nearest yard for your boat is ' + y.name + ', ' + nm + ' nm away.' : '')]; }
+  if (V.cls !== 'hav') return innWhy(pt, type);
   if (pt.mottak || pt.havOnly) return portWhy(pt, type) || innWhy(pt, type);
   if (!pt.sted) return innWhy(pt, type);   // (a home harbour with no trade, Vangshamn)
   let f = null; try { f = quayFace(pt.id, 'main'); } catch (e){}

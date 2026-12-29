@@ -206,10 +206,10 @@ def vinge(front, dekke, fine):
     if fine: S.ut(A, dekkvaer); S.ut(W, sidevaer); S.ut(T)
     else: S.ut(A); S.ut(W)
 
-def stolper(tre):
+def stolper(tre, P=((-24.0, 1.4), (0.0, 1.4), (24.0, 1.4), (-6.0, 23.0), (12.0, 23.0)), par=((0, 1), (1, 2), (3, 4), (1, 3)), ring=3.0):
     """the lamps: creosoted poles with an enamel lamp and the wires between them on the old quays, steel masts with a flood light on the new"""
     A = Acc('stolper'); tops = []
-    for k, (x, y) in enumerate(((-24.0, 1.4), (0.0, 1.4), (24.0, 1.4), (-6.0, 23.0), (12.0, 23.0))):
+    for k, (x, y) in enumerate(P):
         if tre:
             acyl(A, (x, y, Q - 0.05), (x, y, Q + 9.2), 0.13, lambda z: C['pel'], 8, r1=0.095); beam(A, (x, y, Q + 8.75), (x, y - 0.75, Q + 9.0), 0.035, 0.035, C['galvd'])
             acyl(A, (x, y - 0.75, Q + 9.02), (x, y - 0.75, Q + 8.86), 0.05, lambda z: C['groennp'], 10, r1=0.26); acyl(A, (x, y - 0.75, Q + 8.9), (x, y - 0.75, Q + 8.82), 0.1, lambda z: C['lampe'], 8, r1=0.06); beam(A, (x - 0.35, y, Q + 8.45), (x + 0.35, y, Q + 8.45), 0.07, 0.09, C['pel'])
@@ -219,10 +219,10 @@ def stolper(tre):
             acyl(A, (x, y, Q), (x, y, Q + 0.3), 0.17, lambda z: C['galvd'], 8); acyl(A, (x, y, Q + 0.3), (x, y, Q + 9.0), 0.085, lambda z: C['galv'], 8, r1=0.05); beam(A, (x, y + 0.05, Q + 8.98), (x, y - 0.75, Q + 9.04), 0.05, 0.05, C['galv']); obox(A, (x, y - 0.55, Q + 8.94), (0.2, 0, 0), (0, 0.3, 0.02), (0, 0, 0.05), C['svart']); obox(A, (x, y - 0.55, Q + 8.885), (0.16, 0, 0), (0, 0.25, 0.017), (0, 0, 0.006), C['lampe'])
             abox(A, x - 0.05, x + 0.05, y - 0.1, y - 0.08, Q + 0.7, Q + 1.1, C['galvd'])
     if tre:
-        for i, j in ((0, 1), (1, 2), (3, 4), (1, 3)):
+        for i, j in par:
             for s in (-0.28, 0.28): tau(A, heng(tops[i] + V((s, 0, 0)), tops[j] + V((s, 0, 0)), 0.55, 7), 0.012, C['svart'], 3)
     # a life ring on its post with its line, the fire hose's box
-    acyl(A, (3.0, 1.2, Q), (3.0, 1.2, Q + 1.65), 0.045, lambda z: C['rodt'], 7); abox(A, 2.62, 3.38, 1.16, 1.2, Q + 0.82, Q + 1.62, C['hvit']); atorus(A, (3.0, 1.12, Q + 1.2), (0, 1, 0), 0.30, 0.065, lambda a: C['orange'] if ((a + 0.4) / (math.pi / 2)) % 1 > 0.3 else C['hvit'], 24, 7)
+    acyl(A, (ring, 1.2, Q), (ring, 1.2, Q + 1.65), 0.045, lambda z: C['rodt'], 7); abox(A, ring - 0.38, ring + 0.38, 1.16, 1.2, Q + 0.82, Q + 1.62, C['hvit']); atorus(A, (ring, 1.12, Q + 1.2), (0, 1, 0), 0.30, 0.065, lambda a: C['orange'] if ((a + 0.4) / (math.pi / 2)) % 1 > 0.3 else C['hvit'], 24, 7)
     S.ut(A)
 
 

@@ -562,8 +562,14 @@ if (BOOTG.safe) bootgSafe();   // the starts before locked (BOOTG above): the ro
     for (const q of S.trail || []) if (q && isBerth(q.port)){ held.add(q.port); q.port = null; }
     const o = S.ops; if (o && isBerth(o.home)){ held.add(o.home); planHomeGone(o, HAVN_WHY); }
     for (const id of held) havnFree(id); };
-  if (!(S.fleet && S.fleet.length)){ siteOut(); goneWay(); berthOut(); }
-  if (S.fleet && S.fleet.length){ ensureFleet(); for (const v of S.fleet) withVessel(v, () => { siteOut(); goneWay(); berthOut(); if (S.boat.status === 'port' && !portById(S.boat.port)) S.boat.port = nearestPort(S.boat.pos && isFinite(S.boat.pos.x) ? S.boat.pos : PORTS[0].p).id;   /* (the fleet's other vessels as the boat above, 13.11.2026) */ if (S.boat.status === 'port' && portById(S.boat.port)){ const pp = portById(S.boat.port).p; S.boat.pos = {x:pp.x, y:pp.y}; } }); } else ensureFleet(); }
+  // (a boat over 21 m at a yard that is a small one since steg 326: at the nearest yard that takes her; a route that ends there stops off it, and a plan
+  // with it as home is stopped, each told in the log)
+  const yardOut = () => { const b = S.boat, at = b.port, w = b.status === 'port' && yardSmall(portById(at), b.type) ? placeWhy(portById(at), b.type) : null, q = yardMove();
+    if (q) log(w[0].split('. ')[0] + '. «' + (S.boatName || '') + '» er flyttet til ' + q.name + '.', w[1].split('. ')[0] + '. «' + (S.boatName || '') + '» was moved to ' + q.name + '.');
+    for (const L of [S.plan && S.plan.wps, S.draft]) for (const e of L || []) if (e && e.port && yardSmall(portById(e.port), b.type)){ const y = placeWhy(portById(e.port), b.type); e.port = null; e.leia = true; delete e.berth; if (L !== S.draft) log(y[0], y[1]); }
+    const o = S.ops; if (o && o.home && yardSmall(portById(o.home), b.type)) planHomeGone(o, placeWhy(portById(o.home), b.type)); };
+  if (!(S.fleet && S.fleet.length)){ siteOut(); goneWay(); berthOut(); yardOut(); }
+  if (S.fleet && S.fleet.length){ ensureFleet(); for (const v of S.fleet) withVessel(v, () => { siteOut(); goneWay(); berthOut(); yardOut(); if (S.boat.status === 'port' && !portById(S.boat.port)) S.boat.port = nearestPort(S.boat.pos && isFinite(S.boat.pos.x) ? S.boat.pos : PORTS[0].p).id;   /* (the fleet's other vessels as the boat above, 13.11.2026) */ if (S.boat.status === 'port' && portById(S.boat.port)){ const pp = portById(S.boat.port).p; S.boat.pos = {x:pp.x, y:pp.y}; } }); } else ensureFleet(); }
 // every vessel gets its gear locker (saves from before passive gear have none, also on vessels that are not bound)
 for (const v of S.fleet) withVessel(v, () => { if (!S.pgear) S.pgear = newPGear(); });
 // 08.10.2026: one pot only, the big one («Krabbeteiner»); small pots aboard and in the sea become big ones

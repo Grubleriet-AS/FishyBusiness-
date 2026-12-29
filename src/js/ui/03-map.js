@@ -575,7 +575,7 @@ function renderStatic(){
 }
 // each kind of place its own sign on the chart (Jonas 08.10.2026: «forskjellige ikoner på kartene for de forskjellige forhandlerne»):
 // the plant a fish in a round blue sign, the tackle shop a hook in an orange square, the yard a hull on a lift in a green sign, Father's
-// naust a little house; any other harbour the old diamond. s is the sign's half width (chart units)
+// naust a little house; any other harbour the old diamond. s is the sign's half width (chart units). The yards are two signs since steg 326
 // the trading places' signs (Jonas 08.10.2026: each kind its own; 02.11.2026: «større ... relevante for hva de står for»): the plant a
 // fish on a blue disc, the shop a hook on an orange square, the yard a boat on its slipway on a green disc, Father's naust a brown
 // boathouse with its doors; anything else the old diamond
@@ -594,11 +594,15 @@ function portIcon(p, s, u){
     // a hook with its eye and barb
     '<circle cx="' + f(x + s * 0.12) + '" cy="' + f(y - s * 0.62) + '" r="' + f(s * 0.12) + '" class="pi-l" stroke-width="' + f(s * 0.13) + '"/>' +
     '<path d="M' + f(x + s * 0.12) + ',' + f(y - s * 0.5) + 'v' + f(s * 0.85) + 'a' + f(s * 0.34) + ',' + f(s * 0.34) + ' 0 0 1 ' + f(-s * 0.68) + ',0v' + f(-s * 0.22) + 'l' + f(s * 0.16) + ',' + f(s * 0.12) + '" class="pi-l" stroke-width="' + f(s * 0.17) + '"/>';
+  // the big yard (steg 326, core/06c-steder.js: it takes every boat): a square sign, a fifth larger, a ship with her deckhouse aft under a tower crane
+  if (k === 'verft' && p.stor){ const S1 = s * 1.2; return '<rect x="' + f(x - S1) + '" y="' + f(y - S1) + '" width="' + f(2 * S1) + '" height="' + f(2 * S1) + '" rx="' + f(s * 0.22) + '" class="pi pi-v" ' + sw + '/>' +
+    '<path d="M' + f(x - s * 0.92) + ',' + f(y + s * 0.12) + 'h' + f(s * 0.12) + 'v' + f(-s * 0.36) + 'h' + f(s * 0.5) + 'v' + f(s * 0.36) + 'h' + f(s * 1.24) + 'l' + f(-s * 0.3) + ',' + f(s * 0.52) + 'h' + f(-s * 1.4) + 'z" class="pi-g"/>' +
+    '<path d="M' + f(x + s * 0.36) + ',' + f(y + s * 0.1) + 'v' + f(-s * 0.92) + 'M' + f(x - s * 0.62) + ',' + f(y - s * 0.72) + 'h' + f(s * 1.44) + 'M' + f(x - s * 0.5) + ',' + f(y - s * 0.72) + 'v' + f(s * 0.26) + '" class="pi-l" stroke-width="' + f(s * 0.13) + '"/>' +
+    '<path d="M' + f(x - s * 0.9) + ',' + f(y + s * 0.9) + 'h' + f(s * 1.8) + '" class="pi-l" stroke-width="' + f(s * 0.13) + '"/>'; }
+  // the small yard (it takes boats of up to 21 m): the round sign, a small boat with her wheelhouse on a cradle on the slipway that runs down into the sea
   if (k === 'verft') return '<circle cx="' + f(x) + '" cy="' + f(y) + '" r="' + f(s) + '" class="pi pi-v" ' + sw + '/>' +
-    // a hull up on the slipway's rails
-    '<path d="M' + f(x - s * 0.62) + ',' + f(y - s * 0.2) + 'h' + f(s * 1.24) + 'l' + f(-s * 0.26) + ',' + f(s * 0.38) + 'h' + f(-s * 0.72) + 'z" class="pi-g"/>' +
-    '<path d="M' + f(x - s * 0.08) + ',' + f(y - s * 0.2) + 'v' + f(-s * 0.36) + 'h' + f(s * 0.26) + '" class="pi-l" stroke-width="' + f(s * 0.1) + '"/>' +
-    '<path d="M' + f(x - s * 0.72) + ',' + f(y + s * 0.48) + 'h' + f(s * 1.44) + 'M' + f(x - s * 0.5) + ',' + f(y + s * 0.48) + 'v' + f(-s * 0.3) + 'M' + f(x + s * 0.5) + ',' + f(y + s * 0.48) + 'v' + f(-s * 0.3) + '" class="pi-l" stroke-width="' + f(s * 0.13) + '"/>';
+    '<g transform="rotate(-16 ' + f(x) + ' ' + f(y) + ')"><path d="M' + f(x - s * 0.58) + ',' + f(y - s * 0.16) + 'h' + f(s * 0.2) + 'v' + f(-s * 0.36) + 'h' + f(s * 0.36) + 'v' + f(s * 0.36) + 'h' + f(s * 0.6) + 'l' + f(-s * 0.24) + ',' + f(s * 0.36) + 'h' + f(-s * 0.72) + 'z" class="pi-g"/>' +
+    '<path d="M' + f(x - s * 0.8) + ',' + f(y + s * 0.44) + 'h' + f(s * 1.6) + 'M' + f(x - s * 0.34) + ',' + f(y + s * 0.2) + 'v' + f(s * 0.24) + 'M' + f(x + s * 0.3) + ',' + f(y + s * 0.2) + 'v' + f(s * 0.24) + '" class="pi-l" stroke-width="' + f(s * 0.13) + '"/></g>';
   if (k === 'naust') return '<path d="M' + f(x - s) + ',' + f(y + s * 0.8) + 'v' + f(-s * 0.9) + 'l' + f(s) + ',' + f(-s * 0.9) + 'l' + f(s) + ',' + f(s * 0.9) + 'v' + f(s * 0.9) + 'z" class="pi pi-n" ' + sw + '/>' +
     // the boathouse's wide doors to the sea
     '<path d="M' + f(x - s * 0.42) + ',' + f(y + s * 0.8) + 'v' + f(-s * 0.72) + 'h' + f(s * 0.84) + 'v' + f(s * 0.72) + 'M' + f(x) + ',' + f(y + s * 0.08) + 'v' + f(s * 0.72) + '" class="pi-l" stroke-width="' + f(s * 0.11) + '"/>';

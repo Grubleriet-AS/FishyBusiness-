@@ -582,12 +582,16 @@ const UNIT_Y = {E:60, B:34, bot:-14, basinX:66, basinZ:44, dredge:13, berth:{mai
 // past the end of it; the register's quays there are 74 to 251 m): 11 m more at either end, the plant and its berths as they are. l is set in
 // 06b-coastports.js from the quay rule (portWhy).
 const UNIT_L = {...UNIT, E:38.4, basinX:44.4};
-const ugeo = U => U && U.y ? UNIT_Y : U && U.l ? UNIT_L : UNIT;
+// A small yard's (steg 326, 29.12.2026: a boat of up to 21 m, core/06c-steder.js YARD_SMALL): a face of 68 m and a deck 34 m deep; its west end is the
+// slipway or the dock under the boat hoist (tools/harbour/verft.py v, w), so the main berth lies in the middle and the fuel berth east of it
+const UNIT_V = {...UNIT, E:34, B:34, basinX:40, berth:{main:[-1.5, 24], bunker:[21, 24]}};
+const ugeo = U => U && U.y ? UNIT_Y : U && U.vs ? UNIT_V : U && U.l ? UNIT_L : UNIT;
 function unitLong(U){ U.l = 1; const e = UNIT_L.E; if (U.f) U.f = U.f.map((v, i) => i % 2 || Math.abs(v) !== UNIT.E ? v : Math.sign(v) * e); }
 // where a vessel of length L lies along a unit's face for a berth: in the middle of it, moved in only so far that she does not stick out past
-// the quay's end; how far (m) from the berth's middle
-const UNIT_END = 0.3;
-function unitAlong(U, kind, L){ const g = ugeo(U), b = g.berth[kind]; if (!b) return 0; const r = Math.max(0, g.E - L / 2 - UNIT_END); return clamp(b[0], -r, r) - b[0]; }
+// the quay's end; how far (m) from the berth's middle. (Up to half a metre past it is left as it is: nobody sees it, and the autoliner moved 0.6 m
+// for 0.3 had no way out of the plant on Røst)
+const UNIT_END = 0.3, UNIT_OVER = 0.5;
+function unitAlong(U, kind, L){ const g = ugeo(U), b = g.berth[kind]; if (!b || Math.abs(b[0]) + L / 2 - g.E <= UNIT_OVER) return 0; const r = Math.max(0, g.E - L / 2 - UNIT_END); return clamp(b[0], -r, r) - b[0]; }
 const UNITS = {
   botnhamn:{o:[53282.5, 23499.9], u:[-0.993, -0.116], f:[27.4,-24.4, 27.4,-70.9, 12,-65.9, 9,-61.4, 7,-28.4, -27.4,-28.4, -27.4,-24.4]}, husoy:{o:[43788.5, 19672.7], u:[-0.12, -0.993], f:[27.4,-24.4, 27.4,-28.4, -27.4,-28.4, -27.4,-24.4]}, senjahopen:{o:[36807.1, 25112.1], u:[0.876, -0.483], f:[27.4,-24.4, 27.4,-35.9, 9,-46.4, -2,-28.4, -9,-28.4, -27.4,-39.4, -27.4,-24.4]},
   gryllefjord:{o:[20312.3, 39841.9], u:[-0.947, -0.32], f:[27.4,-24.4, 27.4,-28.4, -27.4,-28.4, -27.4,-24.4]}, sommaroy:{o:[56736.6, 9544.3], u:[-0.707, -0.707], f:[27.4,-24.4, 27.4,-28.4, -27.4,-28.4, -27.4,-24.4]}, brensholmen:{o:[58576.6, 12633.9], u:[-0.766, -0.643], f:[27.4,-24.4, 27.4,-80.4, 12,-59.4, 8,-47.9, 7,-38.9, -7,-28.4, -27.4,-28.4, -27.4,-24.4]},

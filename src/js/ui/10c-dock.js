@@ -487,9 +487,10 @@ const DOCK = (() => {
           (here ? '<button class="ph-btn" data-pa="vsel" data-id="' + S.cur + '">' + L('Vis «' + S.boatName + '»', 'Show the «' + S.boatName + '»') + '</button>' : '') + '</div>' +
           h.replace(/<button((?:(?!data-why)[^>])*?)\sdisabled(?=[\s>=])/g, (m, a) => '<button' + a + ' data-why="' + why + '" disabled'); } }
     if (here && OWNTOP.includes(pg)) return h.replace(NEARCARD, '');   // (D3: the shop's own compact top says the place, phone/13b-nettet.js shopTop)
-    if (here) return '<div class="pl-head here"><span>' + L('Du er her', 'You are here') + '</span><b>' + portById(b.port).name + '</b></div>' + h.replace(NEARCARD, '');
+    // (steg 326: a yard says how long a boat it takes)
+    if (here){ const y = k === 'verft' ? yardLine(portById(b.port)) : null; return '<div class="pl-head here"><span>' + L('Du er her', 'You are here') + '</span><b>' + portById(b.port).name + '</b>' + (y ? '<i>' + L(y[0], y[1]) + '</i>' : '') + '</div>' + h.replace(NEARCARD, ''); }
     const n = placesNear(b.pos, k, 1)[0];
-    const head = '<div class="pl-head"><span>' + L('Nærmeste ' + N[0], 'Nearest ' + N[1].replace(/^the /, '')) + '</span><b>' + (n ? n.pt.name + ' · ' + fmt(n.d / NM, 1) + ' nm' : '–') + '</b>' + (n ? '<button class="ph-btn p" data-pa="goplace" data-id="' + n.pt.id + '">' + L('Autonav dit', 'Autonav there') + '</button>' : '') + '</div>';
+    const head = '<div class="pl-head"><span>' + L('Nærmeste ' + N[0], 'Nearest ' + N[1].replace(/^the /, '')) + '</span><b>' + (n ? n.pt.name + ' · ' + fmt(n.d / NM, 1) + ' nm' : '–') + '</b>' + (n && k === 'verft' && yardLine(n.pt) ? '<i>' + L(yardLine(n.pt)[0], yardLine(n.pt)[1]) + '</i>' : '') + (n ? '<button class="ph-btn p" data-pa="goplace" data-id="' + n.pt.id + '">' + L('Autonav dit', 'Autonav there') + '</button>' : '') + '</div>';
     const why = n ? L('Kjøpes ved ' + N[0] + ' i ' + n.pt.name, 'Bought at ' + N[1] + ' in ' + n.pt.name) : L('Kjøpes ved ' + N[0], 'Bought at ' + N[1]);
     return head + h.replace(NEARCARD, '').replace(/<button((?:(?!data-why)[^>])*?)\sdisabled(?=[\s>=])/g, (m, a) => '<button' + a + ' data-why="' + why + '" disabled');
   }
