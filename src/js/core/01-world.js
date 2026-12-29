@@ -1,3 +1,52 @@
+// ===== THE COAST'S DATA (VK2, steg 341, 29.12.2026, docs/planer/verden.md) =====
+// Everything the game knows about one coast from a file, gathered in one pack, so another coast is another pack and not another game.
+// COAST_PACK is the coast's own (Norway's: the only place in the core that says which), FRAME_PACK what is the same whatever coast is
+// played (the sea ice, the ocean fleet's grounds). A name that is null is something the coast has none of; a name left out stops the start.
+// A file that reads the pack, or works a table out of it, does so in onCoast: the blocks run once, in the files' order, when the pack is
+// in (coastStart, called last in the core, 18-fakta.js). Until then the tables are null, so nothing at the top level of a core file may
+// read them outside onCoast. tests/unit/kystpakka.test.mjs holds all of this.
+// The files marked text are strings, parsed the first time they are asked for (feltData, fkBuild, flaateData, havData, trwTab).
+const FRAME_PACK = {
+  is:/*@include(data/is.json)*/null,
+  havflaate:/*@text(data/havflaate.json)*/null
+};
+const COAST_PACK = {id:'norge',
+  piers:/*@include(data/piers.json)*/null,
+  seamarks:/*@include(data/seamarks.json)*/null,
+  flyte:/*@include(data/flyte.json)*/null,
+  vind:/*@include(data/vind.json)*/null,
+  marina:/*@include(data/marina.json)*/null,
+  felt:/*@text(data/felt.json)*/null,
+  climate:/*@include(data/climate.json)*/null,
+  tide:/*@include(data/tide.json)*/null,
+  rules:/*@include(data/rules.json)*/null,
+  fiske:/*@text(data/fiske.json)*/null,
+  fiskeArter:/*@text(data/fiske-arter.json)*/null,
+  flaate:/*@text(data/flaate.json)*/null,
+  ferje:/*@include(data/ferje.json)*/null,
+  fart:/*@include(data/fart.json)*/null,
+  mottak:/*@include(data/mottak.json)*/null,
+  regmerke:/*@include(data/regmerke.json)*/null,
+  steder:/*@include(data/steder.json)*/null,
+  innseiling:/*@include(data/innseiling.json)*/null,
+  strom:/*@include(data/strom.json)*/null,
+  siteout:/*@include(data/siteout.json)*/null,
+  rorbuer:/*@include(data/rorbuer.json)*/null,
+  fyr:/*@include(data/fyr.json)*/null,
+  tral:/*@text(data/tral.json)*/null,
+  leinett:/*@include(data/leinett.json)*/null,
+  fuglefjell:/*@include(data/fuglefjell.json)*/null
+};
+const COAST_KEYS = Object.keys(COAST_PACK), FRAME_KEYS = Object.keys(FRAME_PACK);
+const COAST_IN = {id:'', d:null, q:[]};   // the coast that is in, its data with the frame's, and the blocks that wait for it
+function onCoast(f){ if (COAST_IN.d) f(COAST_IN.d); else COAST_IN.q.push(f); }
+function coastStart(coast, frame){
+  if (COAST_IN.d) throw new Error('coastStart: ' + COAST_IN.id + ' is in already');
+  for (const [o, keys] of [[coast, COAST_KEYS], [frame, FRAME_KEYS]]) for (const k of keys) if (!o || o[k] === undefined) throw new Error('coastStart: the pack has no ' + k);
+  COAST_IN.id = coast.id; COAST_IN.d = {...frame, ...coast};
+  for (const f of COAST_IN.q.splice(0)) f(COAST_IN.d);
+}
+
 const WCLOCK = {off:0, on:typeof location === 'undefined' ? false : !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || /(^#|[#,])world\b/.test(location.hash)};
 // The calendar (16.11.2026, docs/planer/kalender-2026.md; Jonas: «jeg vil at spillet starter fra 1.januar fra nå», so new players
 // come in at the start of 2026 and play the year with its real quotas and rules, «slik at de ikke kommer rett inn i 2027»). The

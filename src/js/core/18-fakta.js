@@ -245,5 +245,5 @@ function hbTabell(key, lang){
   const T = Object.prototype.hasOwnProperty.call(HBF_TAB, key) ? HBF_TAB[key] : null; if (!T) return null;
   return {hode:T.kol.map(c => c[lang === 'en' ? 1 : 0]), rader:T.rader().map(r => T.kol.map(c => { const v = hbFakta(r + '.' + c[2]); return v === undefined || v === null || v === 0 ? '–' : hbVis(v, lang); }))};
 }
-// ===== the coast goes in (00-proj.js): last in the core, so every block in onCoast above is there, and before anything in src/js/ui/ =====
+// ===== the coast goes in (01-world.js, at the top): last in the core, so every block in onCoast above is there, and before anything in src/js/ui/ =====
 coastStart(COAST_PACK, FRAME_PACK);

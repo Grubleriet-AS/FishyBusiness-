@@ -1,4 +1,4 @@
-// The coast's pack (VK2, steg 341, 29.12.2026; core/00-proj.js): what the game knows of one coast lies in one pack, and what is worked
+// The coast's pack (VK2, steg 341, 29.12.2026; core/01-world.js): what the game knows of one coast lies in one pack, and what is worked
 // out of it is worked out in one step when the pack is in. The danger in that is quiet: a line at the top level of a core file that reads
 // a table before the coast is in gets null, or the empty table, and the game starts all the same, with other weather or fewer harbours.
 // So the core is loaded with the coast put in at once, where each table is then worked out where it stands in its file (as it was until
@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 
 const SRC = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'src');
-const START = 'coastStart(COAST_PACK, FRAME_PACK);\n', REG = '\n// ---- js/core/00b-game-site.js';   // (the last line of the core; the first file after the registry)
+const START = 'coastStart(COAST_PACK, FRAME_PACK);\n', REG = '  for (const f of COAST_IN.q.splice(0)) f(COAST_IN.d);\n}\n';   // (the last line of the core; the end of coastStart itself)
 // a value as one number: all it holds, in its order, a thing met again as the number it had; a function only as one
 function mark(v){ const seen = new Map(), h = createHash('md5');
   const go = v => {
@@ -30,12 +30,12 @@ export default function (t){
   // ---- the data are in the registry and nowhere else ----
   const js = d => readdirSync(d, {withFileTypes:true}).flatMap(e => e.isDirectory() ? js(join(d, e.name)) : e.name.endsWith('.js') ? [join(d, e.name)] : []);
   const has = js(join(SRC, 'js')).flatMap(f => [...readFileSync(f, 'utf8').matchAll(/\/\*@(?:include|text)\((data\/[^)]+\.json)\)\*\//g)].map(m => [f.slice(SRC.length + 4), m[1]]));
-  t.eq(has.filter(([f, d]) => f !== 'core/00-proj.js' && d !== 'data/cloud.json'), [], 'ingen fil utenom kystpakka legger inn en datafil (cloud.json er oppsettet, ikke kysten)');
+  t.eq(has.filter(([f, d]) => f !== 'core/01-world.js' && d !== 'data/cloud.json'), [], 'ingen fil utenom kystpakka legger inn en datafil (cloud.json er oppsettet, ikke kysten)');
   const C = t.K.COAST_KEYS.concat(t.K.FRAME_KEYS), core = js(join(SRC, 'js')).map(f => readFileSync(f, 'utf8')).join('\n');
   t.eq(C.filter(k => k !== 'id' && !new RegExp('\\b(?:D|K|COAST_IN\\.d)\\.' + k + '\\b').test(core)), [], 'alt i pakka blir lest');
 
   // ---- put in last or put in at once: the same game ----
-  const last = t.edited(s => SEED + s), first = t.edited(s => SEED + s.replace(START, '').replace(REG, '\n' + START + REG)), A = marks(last), B = marks(first);
+  const last = t.edited(s => SEED + s), first = t.edited(s => SEED + s.replace(START, '').replace(REG, REG + START)), A = marks(last), B = marks(first);
   t.eq(last.COAST_IN.id + ' ' + first.COAST_IN.id, t.K.COAST_PACK.id + ' ' + t.K.COAST_PACK.id, 'begge har kysten inne');
   t.ok(Object.keys(A).length > 850, Object.keys(A).length + ' verdier i kjernen sammenlignet');
   t.eq(diff(A, B), [], 'regnet ut til slutt eller der de står: alle verdiene er like');

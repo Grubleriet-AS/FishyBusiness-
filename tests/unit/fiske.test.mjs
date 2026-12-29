@@ -112,7 +112,7 @@ export default function (t){
   t.ok(xkb < 80, `fiske-arter.json er under 80 kB (${xkb.toFixed(0)} kB)`);
   t.ok(Object.keys(X.sp).every(s => !(s in F.sp)), 'ingen av dem står i fiske.json sp (spillets arter og tetthet er urørt)');
   const f03 = readFileSync(join(SRC, '..', 'js', 'core', '03f-fiske.js'), 'utf8'), fkb = f03.slice(f03.indexOf('function fkBuild('), f03.indexOf('\n}\n', f03.indexOf('function fkBuild(')));
-  t.ok(readFileSync(join(SRC, '..', 'js', 'core', '00-proj.js'), 'utf8').includes('/*@text(data/fiske-arter.json)*/null') && f03.includes('FISKEA_T = D.fiskeArter;') && fkb.length > 100 && !/fkaData|FISKEA/.test(fkb), 'fiske-arter.json er i siden (S6), men fkBuild leser den ikke');
+  t.ok(readFileSync(join(SRC, '..', 'js', 'core', '01-world.js'), 'utf8').includes('/*@text(data/fiske-arter.json)*/null') && f03.includes('FISKEA_T = D.fiskeArter;') && fkb.length > 100 && !/fkaData|FISKEA/.test(fkb), 'fiske-arter.json er i siden (S6), men fkBuild leser den ikke');
   t.eq(XM.years, M.years, 'samme år som fiske.json');
   for (const y of XM.years){ const ref = FDIR_X[y]; if (!ref){ t.note(`ingen årstall for de nye artene i testen for ${y}: legg dem inn fra tabell F.06.002`); continue; }
     for (const [s, tonnes] of Object.entries(ref)){ const got = (XM.tot[s] || {})[y] / 1000;
