@@ -78,7 +78,8 @@
   const flateBusy = () => QUAL.lvl === 0 && FLATE.on && !FLATE.keep && FLATE.by && FLATE.st !== 'av' && !(FLATE.T && (FLATE.T.st === 'ok' || FLATE.T.st === 'av'));
   function flateFrame(rdt){
     const drew = FLATE.by = FLATE.drew, was = FLATE.hold, now = performance.now(); if (!FLATE.P || !FLATE.tex || QUAL.lvl > 0 || FLATE.keep) FLATE.hold = false;
-    else { const T = FLATE.T || (FLATE.T = gfxTrial(now + 500)), s0 = T.st; FLATE.hold = gfxProve(T, 3, FLATE.k >= 1, !drew || SHBUSY || SHD.q.length > 0, rdt, now);
+    else { const T = FLATE.T || (FLATE.T = gfxTrial(now + 500)); if (!drew && T.st === 'med') Object.assign(T, gfxTrial(now + 500), {base:0});   // (sailed off in the middle of it: from the start by the next building)
+      const s0 = T.st; FLATE.hold = gfxProve(T, 3, FLATE.k >= 1, !drew || SHBUSY || SHD.q.length > 0, rdt, now);
       if (T.st !== s0 && (T.st === 'ok' || T.st === 'av')){ const Q = SHD.T;
         if (!Q || Q.st === 'før') SHD.T = Object.assign(gfxTrial(now + 1500), {st:'med', base:T.st === 'ok' ? T.with : T.base});
         else if (Q.st === 'med'){ Q.a = []; Q.t = 0; Q.w = now + 1500; if (T.st === 'ok') Q.base += T.with - T.base; } } }

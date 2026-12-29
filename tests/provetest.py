@@ -48,6 +48,12 @@ async def main():
         check(a['hold'] and a['cur'] is False and b['trial']['st'] == 'av' and b['hold'] and b['cur'] is False and b['near'] >= 1, 'flatene på byggene prøves først uten, og går av seg selv der de gjør bildet tregt; bygget står', [a, b])
         check(b['sk'] and b['sk']['st'] == 'med' and abs(b['sk']['base'] - b['trial']['base']) < 1, 'skyggene prøves etter flatene, mot det bildet flatene ble målt mot', b['sk'])
         k = await pg.evaluate(KEPT); await pg.close()
+        # sailed off in the middle of it: the trial starts again by the next building, it does not weigh one place against another
+        pg = await page(br, GAME3D_MIN, errs, 'low'); await pg.wait_for_function("() => { const t = BYGGFLATE.stand().trial; return t && t.st === 'med'; }"); a = await pg.evaluate("BYGGFLATE.stand().trial")
+        await pg.evaluate("(() => { const p = S.boat.pos; for (let r = 3; r < 40; r += 1) for (let v = 0; v < 6.28; v += 0.4){ const q = {x:p.x + Math.cos(v) * r, y:p.y + Math.sin(v) * r}; if (!isLand(q) && UNITA.every(U => Math.hypot(U.o[0] / 1000 - q.x, U.o[1] / 1000 - q.y) > 2) && rorbuNear(q, 2).length === 0){ S.boat.pos = q; G3._debug.flkLook(null); return; } } })()")
+        try: await pg.wait_for_function("() => BYGGFLATE.stand().trial.st === 'før'", timeout=60000)
+        except Exception: pass
+        b = await pg.evaluate("BYGGFLATE.stand().trial"); check(a['st'] == 'med' and b['st'] == 'før', 'seiler båten bort midt i prøven, begynner den på nytt ved neste bygg', [a, b]); await pg.close()
         pg = await page(br, GAME + ',skygge1', errs); await pg.evaluate(SLOW.replace("IS", "SPEILET.stand().k > 0.05")); await pg.wait_for_function("() => { const q = SPEILET.stand(); return q.st === 'på' && q.trial; }"); a = await pg.evaluate("SPEILET.stand()")
         try: await pg.wait_for_function("() => SPEILET.stand().trial.st === 'av'", timeout=90000)
         except Exception: pass
