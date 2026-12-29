@@ -962,7 +962,7 @@ function addWaypoint(pt, exact){
   // (an ocean vessel is not sent to a place that does not take her, by its quay or by the way in, 06b-coastports.js placeWhy: a
   // point of the route set by hand on the place is refused with the reason, as Autonav's tap is, ui/03b-route.js leiaTo. Before
   // 28.11.2026 only Autonav's tap asked, and a route drawn by hand ended at any quay)
-  if (near && !nt && (near.mottak || near.havOnly || near.sted || SJO.on)){ const why = placeWhy(near, b.type); if (why){ HJQ.toastHvorfor(S.lang === 'en' ? why[1] : why[0], 'autonav'); return; } }
+  if (near && !nt && (near.mottak || near.havOnly || near.sted || SJO.on) && placeNei(near, b.type)) return;
   if (nt && atN && !S.draft.length){ toast(t('already_here')); return; }
   if (!nt && near && draftPort() === near.id && !S.draft.length && !atN){ toast(t('already_here')); return; }
   // (a tap by one of the coast's harbours, shut to the players: says why, and a tap on its water is a point of the route as before)

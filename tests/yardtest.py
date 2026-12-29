@@ -59,11 +59,11 @@ async def main():
         await pg.evaluate("""(async id => { const q = portById(id); await mapNeed(q.p, 2); S.tut = 0; S.t = Math.round((Date.UTC(2027, 5, 12, 11) - EPOCH) / 6e4); S.mult = 0.00001; S.jobs = [];
           const b = S.boat; b.status = 'port'; b.port = id; b.berth = 'main'; b.plan = null; S.plan = null; })""", pick['id'])
         out = {}
-        # the model: the four platforms, the cable, the winch row (the near model comes when the boat is there: view3d/07-harbour-unit.js byggNear)
-        try: await pg.wait_for_function("(() => { const M = G3._debug.unitModel('y'); return !!(M && M.lifts && M.lifts.filter(x => x).length); })()", timeout=200000)
+        # the model: the four platforms, the cable, the winch row (the near model comes when the boat is there: view3d/07-harbour-unit.js byggNear; the yard's own copy of the look, in its colours, holds it: unitBody)
+        try: await pg.wait_for_function("id => BYGGFLATE.mottak(id).lifts > 0", arg=pick['id'], timeout=200000)
         except Exception as e: print('the near model never came', str(e)[:80])
-        m = await pg.evaluate("""(() => { const M = G3._debug.unitModel('y'); const L = M && M.A.lift; return {has:!!M, lifts:M && M.lifts ? M.lifts.filter(x => x).length : 0, cable:!!(M && M.cable), classes:L ? L.classes.map(c => [c.len, c.wid]) : null, winch:L ? L.winch.length : 0,
-          solids:M ? M.A.solids.length : 0, bunker:M ? !!M.A.pump : false, berths:M ? M.A.berths : null, bottom:M ? M.A.face.bottom : null}; })()""")
+        m = await pg.evaluate("""(id => { const M = G3._debug.unitModel('y'); const L = M && M.A.lift; return {has:!!M, lifts:BYGGFLATE.mottak(id).lifts, cable:!!(M && M.cable), classes:L ? L.classes.map(c => [c.len, c.wid]) : null, winch:L ? L.winch.length : 0,
+          solids:M ? M.A.solids.length : 0, bunker:M ? !!M.A.pump : false, berths:M ? M.A.berths : null, bottom:M ? M.A.face.bottom : null}; })""", pick['id'])
         print(json.dumps(m))
         print(ok(m['has'] and m['lifts'] == 4 and m['cable'] and m['winch'] >= 12 and m['bunker'] and m['berths']['main']['len'] == 90), 'the yard model has four platforms, the cable, a row of winch houses and the diesel pump', m)
         for ty, cls in (('skiff', 0), ('snekke', 0), ('kyst15', 1), ('kyst21', 1), ('autoliner', 2), ('snokrabbe', 2), ('bunntral', 3), ('pelagisk', 3)):

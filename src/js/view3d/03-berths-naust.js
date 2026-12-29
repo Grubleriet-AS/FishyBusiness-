@@ -110,7 +110,7 @@
     // coast is in, and then the sites are made again)
     const V = VESSELS[S.boat.type] || {}, pit = (a, o) => { const q = siteOut(o); if (q !== q) SITENAN.push(o); return {d:Math.max(3, (V.draft || 1.5) + 1, SITE_DRAFT + 0.5 + tideZC()), w:Math.max((V.beam || 3) + 8, SITE_POCK.w) + (q === q ? q : 0), a}; };
     if (n && byggEx('naust')){ const nn = [-n.u[1], n.u[0]];
-      SITES.push({k:'naust', o:n.o, u:n.u, n:nn, lift:siteLift(SFOOT.naust, n.o, n.u, nn), pit:pit(12, n), clear:[[-14, -1, 14, 16]]}); }
+      SITES.push({k:'naust', v:'naust:' + naustFarge(n), o:n.o, u:n.u, n:nn, lift:siteLift(SFOOT.naust, n.o, n.u, nn), pit:pit(12, n), clear:[[-14, -1, 14, 16]]}); }
     // the rorbuer within 4 km of the boat (07d-rorbu.js; tools/harbour/rorbuer.py), each its own house and colour (R.v); the model's 'clear' is where the
     // map's houses go
     if (byggEx('rorbu')) for (const R of RBNEAR.l){ const o = R.site.o, u = R.site.u, n = [-u[1], u[0]], M = siteModel(R.v); if (!M) continue;

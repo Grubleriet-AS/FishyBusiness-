@@ -63,6 +63,9 @@ def colours():
     # Library's colour slides of old boathouses, and the grey house on posts Jonas showed)
     w('w1', (0.60, 0.575, 0.53)); w('w2', (0.48, 0.455, 0.415)); w('w3', (0.70, 0.675, 0.625)); w('w4', (0.40, 0.37, 0.33))
     w('w5', (0.55, 0.47, 0.375)); w('w6', (0.33, 0.30, 0.265)); w('wdark', (0.25, 0.235, 0.215)); w('wwet', (0.17, 0.16, 0.14), 0.3); w('trim', (0.62, 0.60, 0.55))
+    # the walls' own boards, the same wood in paint zone 5: grey in the north as it is, tarred or red further south (anchors.farger; the game's
+    # paintF, view3d/07-harbour-unit.js). Two boards of twelve are w3, put in later and never painted
+    for n in ('w1', 'w2', 'w4', 'w5'): m_ = C[n]; C['v' + n[1]] = mat('v' + n[1], tuple(m_['rgb']), 0.12, zone=5)
     w('inside', (0.05, 0.045, 0.04), 0.05); w('sark', (0.17, 0.15, 0.13), 0.05)
     w('tile1', (0.36, 0.215, 0.155), 0.15); w('tile2', (0.43, 0.27, 0.195), 0.15); w('tile3', (0.25, 0.185, 0.155), 0.15)
     w('lichen', (0.46, 0.44, 0.385)); w('moss_y', (0.36, 0.335, 0.135), 0.05); w('moss_g', (0.22, 0.245, 0.10), 0.05)
@@ -386,10 +389,10 @@ def dormer(A, rr, fine=True):
 def naust(A, Gl, fine=True, W=None):
     rr = random.Random(21)
     if not fine:
-        abox(A, NX0, NX1, NY0, NY1, FLOOR - 0.35, EAVES, C['w2'])
+        abox(A, NX0, NX1, NY0, NY1, FLOOR - 0.35, EAVES, C['v2'])
         for x in (NX0, NX1):
-            A.poly([V((x, NY0, EAVES)), V((x, NY1, EAVES)), V((x, YM, RIDGE))], C['w2'], (1 if x > 0 else -1, 0, 0))
-        A.poly([V((XD - DW / 2, NY0, EAVES)), V((XD + DW / 2, NY0, EAVES)), V((XD, NY0, DTOP))], C['w2'], (0, -1, 0))
+            A.poly([V((x, NY0, EAVES)), V((x, NY1, EAVES)), V((x, YM, RIDGE))], C['v2'], (1 if x > 0 else -1, 0, 0))
+        A.poly([V((XD - DW / 2, NY0, EAVES)), V((XD + DW / 2, NY0, EAVES)), V((XD, NY0, DTOP))], C['v2'], (0, -1, 0))
         for y in (NY0, YM, NY1):
             for x in (-3.0, 0.0, 3.0, NX1): abox(A, x - 0.13, x + 0.13, y - 0.13, y + 0.13, foot(x, y, 0.2), FLOOR - 0.32, C['w4'])
         abox(A, NX0 - 0.42, NX0 + 0.42, NY0, NY1, foot(NX0, YM, 0.3), FLOOR - 0.32, C['rock2'])
@@ -418,7 +421,7 @@ def naust(A, Gl, fine=True, W=None):
     fo = [(x - NX0 - w / 2 - 0.09, x - NX0 + w / 2 + 0.09, z - 0.05, z + h + 0.1) for x, z, w, h, b in wins['front']] + [(DOOR[0] - NX0 - 0.1, DOOR[1] - NX0 + 0.1, zb - 0.1, DOOR[2] + 0.12)]
     # a gap high in the dormer's gable where boards came off
     fo.append((XD - NX0 - 0.35, XD - NX0 + 0.2, DTOP - 0.95, DTOP + 1.0))
-    T9 = [C[k] for k in ('w1', 'w2', 'w3', 'w5', 'w1', 'w2', 'w1', 'w5', 'w3', 'w2', 'w4', 'w1')]
+    T9 = [C[k] for k in ('v1', 'v2', 'w3', 'v5', 'v1', 'v2', 'v1', 'v5', 'w3', 'v2', 'v4', 'v1')]
     kledning(W, (NX0, NY0), (NX1, NY0), (0, -1), zb, ftop, fo, rr, T9, miss=0.05)
     bo = [(NX1 - x - w / 2 - 0.09, NX1 - x + w / 2 + 0.09, z - 0.05, z + h + 0.1) for x, z, w, h, b in wins['back']]
     kledning(W, (NX1, NY1), (NX0, NY1), (0, 1), zb, lambda s: EAVES, bo, rr, T9, miss=0.05)
@@ -539,7 +542,9 @@ def anchors():
             'solids': [[(NX0 + NX1) / 2, -(NY0 + NY1) / 2, NX1 - NX0 + 0.9, NY1 - NY0 + 1.0, -1.0, RIDGE + 0.3], [9.7, -8.9, 4.8, 1.8, 0.0, QTOP + 1.2]],
             # the ground the model brings (the bank), and where the map's houses go
             'bank': {'x0': -17.0, 'x1': 17.0, 'y0': -3.0, 'y1': 16.0}, 'clear': [[-14.0, 1.0, 14.0, -16.0]],
-            'lamps': [G(LAMP[0], LAMP[1], LAMP[2] - 0.05)]}
+            'lamps': [G(LAMP[0], LAMP[1], LAMP[2] - 0.05)],
+            # the walls by the part of the country (core/07c-naust.js naustFarge): never painted, tarred, and an old red
+            'farger': [[None, None, None], [None, [0.56, 0.42, 0.31], None], [None, [0.80, 0.37, 0.27], None]]}
 
 SHOTS = [('sea', (-4.0, -21.0, 2.4), (0.5, 6.0, 3.6), 30), ('sea3q', (17.0, -15.0, 6.5), (0.0, 5.0, 3.0), 30),
          ('quay', (7.0, 0.9, QTOP + 1.7), (-4.0, 3.6, QTOP + 1.8), 26), ('door', (2.6, 0.6, QTOP + 1.65), (0.6, 3.4, QTOP + 1.9), 28),

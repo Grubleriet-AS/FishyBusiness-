@@ -232,6 +232,9 @@ function naustSite(){
   if (!far && S.naust && S.naust.port === pid && S.naust.ver === 2 && S.naust.o && naustWayOk(S.naust, pid)){ S.naust.ver = 3; if (SJO.on) NAUST_LIM.set(S.naust, null); return S.naust; }
   S.naust = naustFind(pid); S.naust.qk = qk; return S.naust.o ? S.naust : null;
 }
+// the naust's walls by the part of the country (steg 321; tools/harbour/naust.py anchors.farger): 0 never painted, from Helgeland and north, as
+// on Jonas' photo; 1 tarred, on the west coast from Jæren to Romsdal; 2 an old red, in the south, on Nordmøre and in Trøndelag
+const naustFarge = n => { const g = natLL({x:n.o[0] / 1000, y:n.o[1] / 1000}); return g.lat > 65 ? 0 : g.lon < 7.3 && g.lat > 58.6 && g.lat < 62.8 ? 1 : 2; };
 // Father's naust as a berth in the home harbour (Jonas 05.10.2026: «Nye spillere skal starte ved det nye naustet», and «fast
 // liggeplass»): the face of its pile quay (naust.py QUAY: x -8.6 .. 7.6 along the face, the deck at QTOP), as quayFace gives the
 // harbours' faces; null away from home or before the home's map is in. The water under it is the bank's, 2.6 m at mean sea level.

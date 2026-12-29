@@ -191,9 +191,9 @@ function hullWarn(b){
   if (d.w > 0) return {cls:'r1', short:L('Vann i båten · pumpa lenser · Verft ›', 'Water in the boat · pumping out · Yard ›'), long:L('Lenser ' + Math.round(d.w) + ' l', 'Pumping out ' + Math.round(d.w) + ' l')};
   return null;
 }
-// «Kjør til verft»: Autonav to the nearest yard, as the dock's «Kjør dit» to a buoy (10c-dock.js goTo)
+// «Kjør til verft»: Autonav to the nearest yard that takes her (a small yard does not take an ocean vessel, steg 326), as the dock's «Kjør dit» to a buoy (10c-dock.js goTo)
 function hudGoYard(){
-  const b = S.boat, L = (no, en) => S.lang === 'no' ? no : en, y = nearestYard(b.pos); if (!y){ toast(L('Fant ikke noe verft.', 'No yard found.')); return; }
+  const b = S.boat, L = (no, en) => S.lang === 'no' ? no : en, y = nearestYard(b.pos, b.type) || nearestYard(b.pos); if (!y){ toast(L('Fant ikke noe verft.', 'No yard found.')); return; }
   if (b.status === 'sailing'){ S.plan = null; b.status = 'idle'; b.v = 0; }
   if (!['idle', 'port'].includes(b.status) || (S.plan && S.plan.depAt)){ toast(L('Båten er opptatt. Stopp det den holder på med først.', 'The boat is busy. Stop what it is doing first.')); return; }
   if (S.draft.length) draftEdit(() => { S.draft = []; });
