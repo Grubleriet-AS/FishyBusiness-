@@ -66,7 +66,7 @@
       h = Math.min(h, -q.d + e * NPIT.slope); } }
     return h;
   }
-  // ---------- Father's naust and the Finnsnes shop (tools/harbour/naust.py, butikk.py; where: core/07c-naust.js) ----------
+  // ---------- Father's naust and the Finnsnes shop (tools/harbour/naust.py, butikker.py n; where: core/07c-naust.js) ----------
   // Each a model set down at a quay face, in its frame: x along the face (s.u), out to sea s.n, y up from mean sea level. The naust
   // stands on the map's own ground as it is (Jonas 01.11.2026: its own bank of 1 m squares «ser for jævlig ut», and «modellen må ikke
   // grave ut landmasse ... Den må ligge oppå landmassen»; naust.py has no ground since): nothing is cut, its piles and posts reach down
@@ -74,8 +74,8 @@
   // is lifted over it (s.lift, SFOOT: at most 2.5 m). Only the sea bed in front of its quay goes down (NPITW: where the chart has
   // sea; the shore of the map falls 1 in 3 from the coast line, which had the boat dry on the foreshore), as in front of a held berth
   // (BPIT): to her draught and a metre (at least 3 m), 16 m each way along the face and her beam and 8 m out, back within 8 m.
-  // The rorbuer the same since the same day (Jonas: «Fiks samme løsning for de andre relevante byggene også»; rorbu.py has no bank):
-  // lifted over the map's ground by their quay, cabin and veranda (SFOOT.rorbu), the sea bed down in front of their quay (14 m each way).
+  // The rorbuer the same since the same day (Jonas: «Fiks samme løsning for de andre relevante byggene også»; tools/harbour/rorbuer.py has no bank):
+  // lifted over the map's ground by their quay, house and gallery (anchors.foot), the sea bed down in front of their quay (14 m each way).
   // The shop's yard (anchors.apron, from the deck's back to 27.5 m in) is levelled 0.1 m under the deck and goes back within 12 m. The
   // map's houses on their ground go (onSite, in bldOnUnit) and so do the scattered trees. Drawn in full within 900 m, simply to 4 km.
   const SHOP_APRON = [-19, 19, 9.6, 27.5];
@@ -111,23 +111,22 @@
     const V = VESSELS[S.boat.type] || {}, pit = (a, o) => { const q = siteOut(o); if (q !== q) SITENAN.push(o); return {d:Math.max(3, (V.draft || 1.5) + 1, SITE_DRAFT + 0.5 + tideZC()), w:Math.max((V.beam || 3) + 8, SITE_POCK.w) + (q === q ? q : 0), a}; };
     if (n && byggEx('naust')){ const nn = [-n.u[1], n.u[0]];
       SITES.push({k:'naust', o:n.o, u:n.u, n:nn, lift:siteLift(SFOOT.naust, n.o, n.u, nn), pit:pit(16, n), clear:[[-14, -1, 14, 16]]}); }
-    // the rorbuer within 4 km of the boat (07d-rorbu.js; tools/harbour/rorbu.py), each in its colour; the model's 'clear' is where the
+    // the rorbuer within 4 km of the boat (07d-rorbu.js; tools/harbour/rorbuer.py), each its own house and colour (R.v); the model's 'clear' is where the
     // map's houses go
-    if (byggEx('rorbu')) for (const R of RBNEAR.l){ const o = R.site.o, u = R.site.u, n = [-u[1], u[0]], M = siteModel('rorbu:' + R.v);
-      SITES.push({k:'rorbu', v:R.v, id:R.id, o, u, n, lift:siteLift(SFOOT.rorbu, o, u, n), pit:pit(14, R.site), clear:[[-15, -1, 15, 21]]});
+    if (byggEx('rorbu')) for (const R of RBNEAR.l){ const o = R.site.o, u = R.site.u, n = [-u[1], u[0]], M = siteModel(R.v); if (!M) continue;
+      SITES.push({k:'rorbu', v:R.v, id:R.id, o, u, n, lift:siteLift(M.A.foot, o, u, n), pit:pit(14, R.site), clear:[[-15, -1, 15, 21]]});
       // its bollards (the model's anchors, x along the face and z out to sea) take the mooring lines (drawMooring)
-      if (M && M.A.bollards) QB[faceKey({x:o[0], z:o[1]})] = M.A.bollards.map(q => ({x:o[0] + u[0] * q[0] + n[0] * q[2], z:o[1] + u[1] * q[0] + n[1] * q[2], a:q[0]})); }
+      if (M.A.bollards) QB[faceKey({x:o[0], z:o[1]})] = M.A.bollards.map(q => ({x:o[0] + u[0] * q[0] + n[0] * q[2], z:o[1] + u[1] * q[0] + n[1] * q[2], a:q[0]})); }
     // a site that came after the ground round it was built: those terrain chunks and the near mesh are made again with its ground
     if (SITEK){ for (const [k, c] of CH) if (SITES.some(q => Math.hypot(c.x - q.o[0], c.z - q.o[1]) < 700)){ freeChunk(c); CH.delete(k); }
       if (NEARM) NEARM.stale = true; }
     return SITES;
   }
   // how far a naust or a rorbu must be lifted to stand on the map's ground, 0.1 m clear of it: [x0, x1, y0, y1 inland, the underside]
-  // per part. The naust: its quay deck (QTOP - 0.55, naust.py QUAY) and its floor's sills (QTOP - 0.22, NX0..NY1); the rorbu: its quay
-  // deck (QTOP - 0.5, rorbu.py QUAY), the cabin's floor beams (FLOOR - 0.58, RX0..RY1) and the veranda's beams (VFLOOR - 0.27, VX0..VYS).
+  // per part. The naust: its quay deck (QTOP - 0.55, naust.py QUAY) and its floor's sills (QTOP - 0.22, NX0..NY1); a rorbu's parts are
+  // the model's own (anchors.foot, rorbuer.py): its quay deck, the house's floor beams and the gallery's.
   // Worked out again once the packs of heights round it are in (siteReady is in SITEK; off the tiles with no pack, the far heights)
-  const SFOOT = {naust:[[-8.6, 7.6, 0.4, 3.4, QTOP - 0.55], [-5.9, 5.9, 3.4, 9.4, QTOP - 0.22]],
-    rorbu:[[-7, 7, 0.4, 3.5, QTOP - 0.5], [-3.25, 3.25, 5.2, 13.2, QTOP + 0.22], [-3.45, 4.75, 3.5, 8.6, QTOP + 0.48]]};
+  const SFOOT = {naust:[[-8.6, 7.6, 0.4, 3.4, QTOP - 0.55], [-5.9, 5.9, 3.4, 9.4, QTOP - 0.22]]};
   const siteReady = o => { const T = MAPD.man.tile * 1000; for (const k of ['view', 'far']) for (const dx of [-25, 25]) for (const dz of [-25, 25]){
     const pk = MAPD.byTile.get(k + ':' + Math.floor((o[0] + dx) / T) + ':' + Math.floor((o[1] + dz) / T)); if (pk && !pk.buf) return false; } return true; };
   function siteLift(F, o, u, nn){

@@ -1,6 +1,6 @@
 """The old boathouse with its worn pile quay, where every new player starts (Jonas 05.10.2026: «Lag en blender-modell av et gammelt
 falle-ferdig naust med en sliten kai av påler. Dette skal være plassen hvor alle nye spillere starter spillet», with a photo of a grey
-two-storey sea house on posts over the foreshore). Built in Blender like the harbour unit (kaimottak.py) and the shop (butikk.py).
+two-storey sea house on posts over the foreshore). Built in Blender like the harbour unit (kaimottak.py) and the shops (butikker.py).
 
 What it is: a naust of silver-grey standing boards, never painted, some missing, the bottoms dark with damp, on posts over the shore
 with a dry-stone pier under its west gable; an old tile roof with moss and lichen that sags in the middle, a few tiles gone, a wall

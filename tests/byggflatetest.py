@@ -39,7 +39,7 @@ async def main():
         await boot(pg, GAME3D_MIN); pg.set_default_timeout(180000)
         await pg.wait_for_function("G3.isActive()")
         await pg.evaluate("S.t = Math.round((Date.UTC(2027, 5, 12, 13) - EPOCH) / 6e4)")   # (a summer afternoon whatever the clock says: at night the wood is black in every picture)
-        T = "['harbour','harbour-b','harbour-c','harbour-d','harbour-e','harbour-f','harbour-s','harbour-y','harbour-v','harbour-w','naust','rorbu','shop']"
+        T = "['harbour','harbour-b','harbour-c','harbour-d','harbour-e','harbour-f','harbour-s','harbour-t','harbour-u','harbour-y','harbour-v','harbour-w','naust','rorbu','rorbu-d','rorbu-g','rorbu-h','shop']"
         r = await pg.evaluate("({byGG:DATAB.has('glb-bygg') || glbHas('bygg'), ute:%s.filter(t => glbWaits(t)), near:[...byggTypes(S.boat.pos, 1.2)]})" % T)
         check(r['byGG'] and 'naust' in r['near'] and 'naust' not in r['ute'] and len(r['ute']) >= 5, 'starten har de enkle byggene og bare de nære modellene som står rundt båten', r)
         await pg.wait_for_function("BYGGFLATE.stand().st === 'på' && BYGGFLATE.stand().k === 1")

@@ -576,7 +576,7 @@ const UNIT = {E:27.4, B:24.4, bot:-9, basinX:33.4, basinZ:26, dredge:6.6, berth:
 // the pelagic seiner, is 75 m long, 15.5 m abeam and draws 7.5 m, and the lift has to go down under her keel and out to the sides. So a face of
 // 120 m, a deck 34 m deep, a basin dredged to 13 m below chart datum (about 11.5 m at the lowest tide; the lift's deck lies 7.5 m + 0.65 m under
 // the water for her, 0.8 m lower while it is let down, and its girders reach 1.5 m deeper), the main berth long enough for her and the bunker berth east of the lift. Units
-// with y set (tools/harbour/steder.py y; 06c-steder.js) use these, the others UNIT: ugeo(U).
+// with y set (tools/harbour/verft.py y; 06c-steder.js) use these, the others UNIT: ugeo(U).
 const UNIT_Y = {E:60, B:34, bot:-14, basinX:66, basinZ:44, dredge:13, berth:{main:[-20, 90], bunker:[30, 40]}};
 // A plant that takes the ocean vessels over 54 m has a longer quay (steg 325, 29.12.2026: the trawler of 60 m and the seiner of 75 m stuck out 8 and 15 m
 // past the end of it; the register's quays there are 74 to 251 m): 11 m more at either end, the plant and its berths as they are. l is set in

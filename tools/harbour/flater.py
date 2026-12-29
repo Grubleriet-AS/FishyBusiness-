@@ -44,6 +44,10 @@ LAYERS = [
     ('grus', 'low_tide_rocks', 2.17, None, 0, (0.5, 0.5, 0.48), False),
 ]
 
+# paint lies thick over the grain: how much of the photograph's own light and shade is kept where the paint is whole (a white wall came out as
+# grey raw wood on close hold, 29.12.2026)
+DEMPET = {'malt': 0.3, 'panel': 0.6}
+
 
 def fetch(i):
     os.makedirs(SRC, exist_ok=True); need = {'d': 'Diffuse', 'n': 'nor_gl'}
@@ -78,6 +82,7 @@ def layer(name, pid, how, cov, turn):
     # taken half down, or the eye finds the tile in a big wall
     a = (lum * (1 - own)).sum() / max((1 - own).sum(), 1); w = (lum * own).sum() / own.sum() if own.sum() > N * N * 0.004 else a
     L = lum / (a * (1 - own) + w * own); L = L / (0.5 + 0.5 * blur(L, N / 5)); L = L / L.mean()
+    L = own * L + (1 - own) * (1 + (L - 1) * DEMPET.get(name, 1)); L = L / L.mean()
     nx, ny = Q[..., 0] * 2 - 1, Q[..., 1] * 2 - 1
     if turn: L, m = np.rot90(L), np.rot90(m); nx, ny = np.rot90(-ny), np.rot90(nx)
     m = np.asarray(Image.fromarray((m * 255).astype(np.uint8)).resize((M, M), Image.BOX), dtype=np.float32) / 255

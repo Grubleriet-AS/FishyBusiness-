@@ -103,7 +103,7 @@ export default function (t){
   const W = K.glbLoad('worker'), WR = R.glbLoad('worker'), wn = W ? Object.keys(W.parts).filter(nm => W.parts[nm] || WR.parts[nm]) : [], wbad = [];   // (the bones are nodes without a mesh)
   for (const nm of wn){ const a = W.parts[nm], b = WR.parts[nm]; if (!a || !b){ wbad.push(nm); continue; }
     for (const k of ['p', 'n', 'c', 'zone', 'ao']) if (!(a[k] || []).length || hashNums(2166136261, a[k]) !== hashNums(2166136261, b[k])) wbad.push(nm + '.' + k); }
-  const hb = [], hn = []; for (const u of ['harbour', 'harbour-y', 'harbour-s', 'harbour-naust', 'harbour-shop', 'harbour-rorbu']){ const A = K.glbLoad(u), B = R.glbLoad(u); if (!A || !B || !A.parts.lod0) continue; hn.push(u);
+  const hb = [], hn = []; for (const u of ['harbour', 'harbour-y', 'harbour-s', 'harbour-t', 'harbour-naust', 'harbour-shop', 'harbour-rorbu', 'harbour-rorbu-d', 'harbour-rorbu-g', 'harbour-rorbu-h']){ const A = K.glbLoad(u), B = R.glbLoad(u); if (!A || !B || !A.parts.lod0) continue; hn.push(u);
     const ga = A.parts.glass || {p:[], n:[], c:[]}, gb = B.parts.glass || {p:[], n:[], c:[]};
     for (const k of ['p', 'n', 'c']) if (hashNums(2166136261, K.f32cat(A.parts.lod0[k], ga[k])) !== hashNums(2166136261, B.parts.lod0[k].concat(gb[k]))) hb.push(u + '.' + k); }
   t.ok(wn.length > 60 && !wbad.length && hn.length >= 1 && !hb.length, `folka (${wn.length} deler, med sonene og skyggen) og havneanleggenes nære nett med glasset (${hn.join(', ')}) like float32 for float32` + (wbad.length || hb.length ? ': ulike ' + wbad.concat(hb).slice(0, 8).join(', ') : ''));

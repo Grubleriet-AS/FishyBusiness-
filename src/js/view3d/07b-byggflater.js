@@ -9,7 +9,7 @@
   // driver a shader it cannot take (tests/byggflatetest.py), #flate512 and #flate256 choose the size.
   const FLATE = {on:!/flate0/.test(location.hash), bad:/flatebad/.test(location.hash), P:null, tex:null, k:0, st:'', t0:0, n:0};
   // the worn colour of each surface and how strong its normal is (the order of LAYERS in flater.py; the first is «no surface»)
-  const FLSL = new Float32Array([0,0,0,0, .46,.44,.40,.8, .47,.42,.36,.8, .50,.45,.38,.7, .40,.39,.36,.8, .36,.19,.10,1, .38,.22,.13,1, .42,.31,.22,.9, .62,.63,.58,.9,
+  const FLSL = new Float32Array([0,0,0,0, .46,.44,.40,.8, .47,.42,.36,.3, .50,.45,.38,.45, .40,.39,.36,.8, .36,.19,.10,1, .38,.22,.13,1, .42,.31,.22,.9, .62,.63,.58,.9,
     .58,.48,.16,1, .38,.27,.18,.6, .30,.30,.30,.4, .07,.07,.07,.6, .33,.16,.08,.5, .55,.53,.42,1, .22,.24,.08,.9, .5,.5,.48,.8]);
   const FLM = [1, .62, .76, 1.6, 1.5, 1.12, 2, 1.8, 3, 3, 2, 3, 3, 2, 2.42, 1, 2.17], FLLAG = 16, FLU = 12;   // metres a tile covers; how many surfaces; the texture unit they stand on
   const FLCOV = new Float32Array([0, 0, .24, .08, 0, 0, 0, .04, .03, .12, .05, 0, .02, .8, .02, .7, 0]);   // how much of each photograph is worn (flater.py)

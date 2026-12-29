@@ -41,7 +41,7 @@ Gjelder alle fiskemottak, verft, utstyrsbutikker, rorbuer og fars naust, og alle
 ## Knappene ved hvert sted (Jonas 07.10.2026, andre melding)
 
 - **Fiskemottaket** har ikke lenger knappene Marked og Verft. Det tar bare imot fisk og selger is og agn, så knappene er Lever, Is og Agn (og Mannskap og Beholdning som ellers).
-- **Utstyrsbutikken** er den som står på kaia i Finnsnes i dag (modellen finnes: `tools/harbour/butikk.py`). Den skal settes ut på strategiske steder langs hele landet.
+- **Utstyrsbutikken** er den som står på kaia i Finnsnes i dag (modellen: `tools/harbour/butikker.py n`). Den skal settes ut på strategiske steder langs hele landet.
 - **Verftet** er et eget sted med egen modell (finnes ikke ennå), også satt ut på strategiske steder langs kysten.
 - **Alt som i dag ligger under Marked og Verft fordeles på de tre stedene**, etter listene over. Kartet over dagens menyer: Marked (Lever, Is, Agn) går til mottaket. Verft (Båthandel, Vedlikehold, Malerverksted og antigro/bunnsmøring og motor under Oppgrader) går til verftet. Fiskeutstyr, haler, juksamaskin, elektronikk og redning under Oppgrader, og klær, går til utstyrsbutikken.
 - **Alle tre handelsstedene har fortsatt knappen Bygd** (pub, bank, oppdrag, ansatte). Naustet og rorbuene har ingen handelsknapper.
@@ -51,7 +51,7 @@ Gjelder alle fiskemottak, verft, utstyrsbutikker, rorbuer og fars naust, og alle
 
 - Dagens spill har butikken (`shopBuy`, siden «Fiskeutstyr»), isen, agnet og verftet som menyer på kaia i **hver** havn, og alt kan nås også fra naustet. Det er det som skal rives opp.
 - **Verftet** har ingen Blender-modell. Den må lages og settes ut langs hele kysten på strategiske steder (ikke i hver havn).
-- **Utstyrsbutikken** har en modell (`tools/harbour/butikk.py`), men står bare på kaia i Finnsnes og ved naustet i en start langs kysten. Plassering langs hele kysten må avgjøres.
+- **Utstyrsbutikken** har fire modeller (`tools/harbour/butikker.py`, steg 327: handelshuset, sjøhuset og hallen langs kysten, og Finnsnes sin egen). Plassering langs hele kysten må avgjøres.
 - **Fiskemottaket** finnes alt langs hele kysten (`src/data/mottak.json`), med kai, kran og isrenne.
 
 ## Første tur (veiledningen), vedtatt 07.10.2026

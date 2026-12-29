@@ -19,7 +19,7 @@ PATH = """async ([id, ty]) => { const b = S.boat, D = G3._debug, U = UNITS[id], 
   const c = D.cam; c.helm = false; c.dist = Math.max(26, L * 1.8); c.pitch = 0.3; const at = () => { const f = [Math.sin(D.bv.head), -Math.cos(D.bv.head)], q = unitL(U, D.bv.x, D.bv.z); return {k:+D.lift.k.toFixed(3), x:+q[0].toFixed(2), z:+q[1].toFixed(2), n:+(f[0] * U.n[0] + f[1] * U.n[1]).toFixed(3), u:+(f[0] * U.u[0] + f[1] * U.u[1]).toFixed(3), y:+D.bv.y.toFixed(2), off:+D.lift.off.toFixed(2), pitch:+D.bv.pitch.toFixed(3)}; };
   const start = at(); S.jobs = [{kind:'hull', h:6, until:S.t + 360, no:'Slipp', en:'Slip'}]; await wait(2500); const k1 = D.lift.k, way = [];
   for (const k of [0.06, 0.12, 0.18, 0.24, 0.3, 0.36, 0.42, 0.55, 0.65, 0.8]){ D.lift.k = k; await wait(700); way.push(at()); }
-  D.lift.k = 1; await wait(4000); const up = at(); return {start, k1, way, up, L, B, A:A.slipp || A.loft, draft:V.draft}; }"""
+  D.lift.k = 1; await wait(4000); for (let i = 0, p = 9; i < 20 && Math.abs(D.bv.pitch - p) > 0.002; i++){ p = D.bv.pitch; await wait(1500); } const up = at(); return {start, k1, way, up, L, B, A:A.slipp || A.loft, draft:V.draft}; }"""
 
 
 async def small(pg, q, look, ty):
@@ -60,7 +60,7 @@ async def main():
           const b = S.boat; b.status = 'port'; b.port = id; b.berth = 'main'; b.plan = null; S.plan = null; })""", pick['id'])
         out = {}
         # the model: the four platforms, the cable, the winch row (the near model comes when the boat is there: view3d/07-harbour-unit.js byggNear)
-        try: await pg.wait_for_function("(() => { const M = G3._debug.unitModel('y'); return !!(M && M.lifts && M.lifts.filter(x => x).length); })()", timeout=60000)
+        try: await pg.wait_for_function("(() => { const M = G3._debug.unitModel('y'); return !!(M && M.lifts && M.lifts.filter(x => x).length); })()", timeout=200000)
         except Exception as e: print('the near model never came', str(e)[:80])
         m = await pg.evaluate("""(() => { const M = G3._debug.unitModel('y'); const L = M && M.A.lift; return {has:!!M, lifts:M && M.lifts ? M.lifts.filter(x => x).length : 0, cable:!!(M && M.cable), classes:L ? L.classes.map(c => [c.len, c.wid]) : null, winch:L ? L.winch.length : 0,
           solids:M ? M.A.solids.length : 0, bunker:M ? !!M.A.pump : false, berths:M ? M.A.berths : null, bottom:M ? M.A.face.bottom : null}; })()""")

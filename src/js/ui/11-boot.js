@@ -246,7 +246,7 @@ function nearTypes(){
 // waited for with the boats', the rest are fetched when one is near (steg 320)
 function byggTypes(p, r){
   const o = new Set(), at = (t, q) => { if (q && Math.hypot(q[0] / 1000 - p.x, q[1] / 1000 - p.y) < r) o.add(t); };
-  try { if (p){ for (const U of UNITA) at(U.v && U.v !== 'a' ? 'harbour-' + U.v : 'harbour', U.o); const n = naustSite(), a = shopSite(), b = shopNear(); at('naust', n && n.o); at('shop', a && a.o); at('shop', b && b.o); if (rorbuNear(p, r).length) o.add('rorbu'); } } catch (e){}
+  try { if (p){ for (const U of UNITA) at(U.v && U.v !== 'a' ? 'harbour-' + U.v : 'harbour', U.o); const n = naustSite(), a = shopSite(), b = shopNear(); at('naust', n && n.o); at('shop', a && a.o); at('shop', b && b.o); for (const {R} of rorbuNear(p, r)) o.add(R.v.split(':')[0]); } } catch (e){}
   return o;
 }
 function dataLate(){ const own = ownTypes(); return el => { const m = /^glb-(.+)$/.exec(el.id); return !!(m && VESSELS[m[1]] && !own.has(m[1])); }; }

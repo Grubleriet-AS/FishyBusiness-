@@ -1,7 +1,8 @@
   // ---------- the harbour unit (tools/harbour/kaimottak.py): quay, fish plant, crane, forklift, ice silo and bunker station in one ----------
   // Six plants (U.v, given by core/06b-coastports.js plantLooks from what the place takes in; tools/harbour/mottak.py: d the small old one, e
   // the small new one, b the row of old wharf houses, a the newer middling plant, f the fillet factory of the 1960s, c the big plant), all
-  // on the same quay with the crane, forklift, door and chute in the same places; the shop s (tools/harbour/steder.py); and the yards
+  // on the same quay with the crane, forklift, door and chute in the same places; the shops (U.sb, tools/harbour/butikker.py): t the old
+  // trading place, u the red sea house, s the hall of today; and the yards
   // (tools/harbour/verft.py): v the small one with the slip, w the small one with the boat hoist, y the big one with the ship lift. Drawn
   // in full within 900 m and in its simple version further out; a look whose model is not in the page falls back to a.
   // Its moving parts (the crane's slewing column, the boom and its extension, the hook, the forklift and its forks, the roller door
@@ -30,15 +31,16 @@
   // A plant's body as it stands at its place: the look's model in the place's own colours (U.c, an entry in the anchors' farger: [new / built]
   // for the paint zones 4, 5 and 6, or null) and with the snow of the day on its roofs (siteSnow, zone 2). Its moving parts and anchors are
   // the look's own (unitModel). Made again when the snow line moves, as the sites below.
+  const paintF = F => P => {
+    P = siteSnow(P, snowNow); if (!P.zone || !F || !F.some(Boolean)) return P; const c = P.c.slice();
+    for (let i = 0; i < P.zone.length; i++){ const q = F[P.zone[i] - 4]; if (q) for (let j = 0; j < 3; j++) c[i * 4 + j] = Math.min(1, c[i * 4 + j] * q[j]); }
+    return {p:P.p, n:P.n, c, ao:P.ao, sn:P.sn}; };
   const UBOD = {};
   function unitBody(U){
     const M = unitModel(U.v), lo = M && byggPart(M.t, 'lod1'); if (!lo || !lo.zone || !M.A.farger) return M;
     const k = M.t + ':' + (U.c || 0), E = UBOD[k]; if (E && E.sn === snowNow) return E.M;
     if (E){ if (E.M.near) freeB(E.M.near); freeMesh(E.M.far); }
-    const F = M.A.farger[U.c || 0] || [], paint = P => {
-      P = siteSnow(P, snowNow); if (!P.zone || !F.some(Boolean)) return P; const c = P.c.slice();
-      for (let i = 0; i < P.zone.length; i++){ const q = F[P.zone[i] - 4]; if (q) for (let j = 0; j < 3; j++) c[i * 4 + j] = Math.min(1, c[i * 4 + j] * q[j]); }
-      return {p:P.p, n:P.n, c, ao:P.ao, sn:P.sn}; };
+    const paint = paintF(M.A.farger[U.c || 0]);
     return (UBOD[k] = {sn:snowNow, M:{...M, near:null, paint, far:upA(paint(lo))}}).M;
   }
   // the ends of the longer quay (U.l, core/01-world.js UNIT_L) in the look's own style, near (from its near model's file) and simple, or null
@@ -76,7 +78,7 @@
     const S0 = A.silo.axis; drawN(M.chute, chain(UM, M4.T(S0[0], S0[1], S0[2]), M4.RY(ch)));
     return {tip:g.tip, hk};
   }
-  // ---------- the yard's ship lift (tools/harbour/steder.py; Jonas 07.10.2026: «dock eller slipvogn som kan tørrlegge alle båtene») ----------
+  // ---------- the yard's ship lift (tools/harbour/verft.py y; Jonas 07.10.2026: «dock eller slipvogn som kan tørrlegge alle båtene») ----------
   // At a yard (UNITS v 'y') the boat at the main berth lies over a steel platform that hangs in cables from the winch houses on the kerb.
   // When she has a job on the hull or a repair (the slip: 'hull' and 'repair' in core/06-services.js, the boat is held in port while
   // they run) the platform rises under her keel blocks (a cm or ten under her keel to begin with), lifts her out of the water to the
@@ -177,8 +179,7 @@
   }
   // the naust and the shop (SITES, by the terrain above)
   const SMOD = {};
-  // a site's model; 'rorbu:o' is the rorbu with its cladding (paint zone 1) in ochre, 'rorbu:w' in white, 'rorbu:r' as it is (red)
-  const RBCOL = {o:[0.74, 0.5, 0.17], w:[0.86, 0.85, 0.81]};
+  // a site's model; 'rorbu-g:2' is the old rorbu in the third of its colours (its anchors' farger, as the plants': unitBody)
   // Its own ground takes the snow as the terrain round it does (Jonas 05.10.2026: «Ser jo rart ut at det er grønt gress rundt rorbua, så
   // er det snø overalt ellers»): paint zone 2 (rock above the high-water line, the roof) gets snow where it faces up, zone 3 (grass and
   // heather) too, and its upright tufts go the colour of straw; how much by recolor's rule, the snow line (snowNow) against the height
@@ -203,7 +204,7 @@
     if (E === false) return false; if (E && E.key === key) return E.M;
     const [t, v] = k.split(':'), A = byggEx(t); if (!A) return SMOD[k] = false;
     if (E){ if (E.M.near) freeB(E.M.near); freeMesh(E.M.far); }
-    const col = RBCOL[v], paint = P => { P = siteSnow(P, snowNow); if (!col || !P.zone) return P; const c = P.c.slice(); for (let i = 0; i < P.zone.length; i++) if (P.zone[i] === 1){ const a = P.ao[i]; c[i * 4] = col[0] * a; c[i * 4 + 1] = col[1] * a; c[i * 4 + 2] = col[2] * a; } return {p:P.p, n:P.n, c, ao:P.ao, sn:P.sn}; };
+    const paint = paintF(A.farger && A.farger[+v || 0]);
     const M = {t, near:null, far:upA(paint(byggPart(t, 'lod1'))), paint, A};
     SMOD[k] = {key, M}; return M;
   }
@@ -212,7 +213,7 @@
     const L = [[], []];
     for (const s of sitesNow()){
       const d = Math.hypot(s.o[0] - eye[0], s.o[1] - eye[2]); if (d > Math.min(far, 4000) || d + 40 < past) continue;
-      const M = siteModel(s.k === 'rorbu' ? 'rorbu:' + s.v : s.k); if (!M) continue; const full = near && d / ZF() < 900 * QUAL.lodK[QUAL.lvl] * (+PGFX.dist || 1) && !!byggNear(M);
+      const M = siteModel(s.v || s.k); if (!M) continue; const full = near && d / ZF() < 900 * QUAL.lodK[QUAL.lvl] * (+PGFX.dist || 1) && !!byggNear(M);
       L[full ? 0 : 1].push([full ? M.near : M.far, siteMat(s, eye)]);
     }
     if (L[0].length){ flateOn(VP, true); for (const [m, M] of L[0]) drawB(m, M); flateOff(); }
@@ -220,9 +221,9 @@
     if (L[0].length || L[1].length){ gl.disableVertexAttribArray(2); gl.useProgram(PL.p); }
   }
   // ---------- sponsors' signs (M7, docs/planer/butikker-og-sponsorer.md F2 and 4.4) ----------
-  // A partner with a written agreement (core/09l-sponsor.js spOf('sign', …)) gets a banner with the logo in front of the shop, on the Finnsnes shop (site 'shop') and on the tackle shops along the coast (harbour unit 's'). The target is
-  // the port's id, or 'all'. Its place is in the shop model's frame (tools/harbour/butikk.py: the front at y = SHOP[2] = 11.5, the door at
-  // x = -7; steder.py shifts the shop by BX, BY = -5, -2 on the unit). Nothing at sea, in the chart plotter or in the HUD.
+  // A partner with a written agreement (core/09l-sponsor.js spOf('sign', …)) gets a banner with the logo in front of the shop, on the Finnsnes shop (site 'shop') and on the tackle shops along the coast (U.sb). The target is
+  // the port's id, or 'all'. Its place is the model's own (anchors.sign, tools/harbour/butikker.py), in the
+  // Finnsnes shop's frame with the front at y = 11.5 and the door at x = -6.4. Nothing at sea, in the chart plotter or in the HUD.
   // The measure as IAB's intrinsic in-game guidelines 2.0 (4.4 and 10.6; the rules in ui/10r-sponsor.js SPM): the field counts as seen
   // while it covers at least 1.5 % of the screen, faces the camera within 55°, has half of it inside the screen and half its six cells
   // neither behind a 3D object (signOcc) nor under the UI (SPM.uiOver), in sight (not in fog thicker than the distance, not at night);
@@ -239,7 +240,7 @@
   // the placement for a place: its own (the port's id), its kind's ('butikk:all', 'mottak:all', 'verft:all'), or everywhere ('all')
   const signSp = (id, kind) => typeof spOf === 'function' ? (spOf('sign', id) || spOf('sign', kind + ':all') || spOf('sign', 'all')) : null;
   // the plant (kaimottak.py: the building x -26..0.5, the silo at x 2.5, the pump at 17.5): high on the plant building's front at its west end (the deck east of the silo had the ice chute and the truck in front); the yard
-  // (steder.py y: the berths at x -20 and 30, the hull on blocks at x -57): at the deck's east end, 6 m in
+  // (verft.py y: the berths at x -20 and 30, the hull on blocks at x -57): at the deck's east end, 6 m in
   SIGNF.mottak = {x0:-24.0, x1:-20.2, y0:QTOP + 3.4, y1:QTOP + 5.3, z:-(10.0 - 0.08)}; SIGNF.y = {x0:43.0, x1:46.8, y0:QTOP + 2.0, y1:QTOP + 3.9, z:-6.0};
   // a model's own place for it (anchors.sign = [x0, x1, y0, y1, z] in the game's frame, from the next export of the buildings), else the one here
   const signF = (M, k) => { const A = M && M.A && M.A.sign; return Array.isArray(A) && A.length === 5 ? {x0:A[0], x1:A[1], y0:A[2], y1:A[3], z:A[4]} : SIGNF[k]; };
@@ -294,8 +295,8 @@
     const now = performance.now(), dt = Math.min(SPM.DT, (now - (SIGNV.last || now)) / 1000); SIGNV.last = now;   // at most 0.2 s a frame (IAB 3.2.6; the rule is SPM's, its constant here so the frame time handed over is already the credited one)
     const live = !document.hidden && now - SIGNV.act < 120000, list = [];
     for (const s of sitesNow()) if (s.k === 'shop' && !s.near){ const sp = signSp('finnsnes', 'butikk'); if (sp) list.push({sp, F:signF(siteModel('shop'), 'shop'), key:'shop', M:chain(M4.T(s.o[0] - eye[0], (s.lift || 0) - eye[1], s.o[1] - eye[2]), M4.RY(Math.atan2(-s.u[1], s.u[0]))), o:s.o}); }
-    for (const U of UNITA){ if (Math.hypot(U.o[0] - eye[0], U.o[1] - eye[2]) > 600) continue; const k = U.v === 's' ? 's' : U.v === 'y' || U.vs ? 'y' : 'mottak', sp = signSp(U.id, k === 's' ? 'butikk' : k === 'y' ? 'verft' : 'mottak');
-      if (sp) list.push({sp, F:signF(unitModel(U.v), k), key:k + (U.v === 's' || U.v === 'y' ? '' : (U.v || 'a')), M:unitMat(U, eye), o:U.o}); }
+    for (const U of UNITA){ if (Math.hypot(U.o[0] - eye[0], U.o[1] - eye[2]) > 600) continue; const k = U.sb ? 's' : U.v === 'y' || U.vs ? 'y' : 'mottak', sp = signSp(U.id, k === 's' ? 'butikk' : k === 'y' ? 'verft' : 'mottak');
+      if (sp) list.push({sp, F:signF(unitModel(U.v), k), key:k + (U.v === k ? '' : (U.v || 'a')), M:unitMat(U, eye), o:U.o}); }
     SIGNV.seen = 0; SIGNV.cur = []; SIGNV.flags = 0; SIGNV.drawn = list.map(L => L.key); if (!list.length) return;
     const look = new Map();   // per placement: what this frame saw of it
     for (const L of list){

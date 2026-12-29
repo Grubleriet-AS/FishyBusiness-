@@ -41,17 +41,20 @@ const yardSmall = (pt, type) => !!pt && pt.stor === false && (VESSELS[type] || {
     COASTQ[id] = {main:{a:[cx - ux * hl, cz - uz * hl], b:[cx + ux * hl, cz + uz * hl], n:[nx, nz]}};
     // a big yard's unit is the big one (UNIT_Y, 01-world.js): the biggest vessels lie on its lift; a small yard's is UNIT_V
     const g = stor ? UNIT_Y : kind ? UNIT_V : UNIT, U = {id, o:[cx, cz], u:[nz, -nx], n:[nx, nz], f:[g.E, -g.B, g.E, -g.B - 4, -g.E, -g.B - 4, -g.E, -g.B], v:kind ? 'y' : 's', coastal:true, sted:true};
-    if (stor) U.y = true; else if (kind) U.vs = 1;
+    if (stor) U.y = true; else if (kind) U.vs = 1; else U.sb = 1;
     UNITS[id] = U; UNITA.push(U);
     PORTS.push({id, name, xy:[x, y], shore:[x, y], pier:true, fuel:!!kind, ice:false, mottak:false, pf:1, coast:{x:(cx - nx * 30) / 1000, y:(cz - nz * 30) / 1000},
       p:{x:Math.round(cx + nx * 15) / 1000, y:Math.round(cz + nz * 15) / 1000}, i:PORTS.length, coastal:true, sted:kind ? 'verft' : 'butikk', ...(kind ? {stor} : null)});
   }
-  // the small yards' two looks, v the old boatbuilder's with a slipway and w the newer one with a boat hoist: by the id, and never the same as the
-  // nearest one's within 60 km that has its look already; c the walls' colour
-  const V = [];
-  for (const p of PORTS){ const U = UNITS[p.id]; if (!U || !U.vs) continue; let h = 7; for (const ch of p.id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-    U.v = h % 7 < 4 ? 'v' : 'w'; U.c = (h >>> 3) % 4; let n = null, bd = 60; for (const q of V){ const d = dist(p.p, q.p); if (d < bd){ bd = d; n = q; } }
-    if (n && UNITS[n.id].v === U.v) U.v = U.v === 'v' ? 'w' : 'v'; if (n && UNITS[n.id].c === U.c) U.c = (U.c + 1) % 4; V.push(p); }
+  // the looks along the coast. The small yards' two: v the old boatbuilder's with a slipway, w the newer one with a boat hoist. The shops' three
+  // (tools/harbour/butikker.py): t the old trading place, u the red sea house, s the hall of today. By the id, and never the same as the nearest
+  // one's of its kind within 60 km that has its look already; c the walls' colour
+  for (const [k, L] of [['vs', ['v', 'w']], ['sb', ['t', 'u', 's']]]){
+    const V = [];
+    for (const p of PORTS){ const U = UNITS[p.id]; if (!U || !U[k]) continue; let h = 7; for (const ch of p.id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+      U.v = L[Math.floor(h % 7 / 7 * L.length)]; U.c = (h >>> 3) % 4; let n = null, bd = 60; for (const q of V){ const d = dist(p.p, q.p); if (d < bd){ bd = d; n = q; } }
+      if (n && UNITS[n.id].v === U.v) U.v = L[(L.indexOf(U.v) + 1) % L.length]; if (n && UNITS[n.id].c === U.c) U.c = (U.c + 1) % 4; V.push(p); }
+  }
 })();
 // What a place offers, as {mottak, butikk, verft, bunker}: the plant takes the catch and sells ice, bait and fuel; the tackle shop sells
 // gear and electronics; the yard sells and mends boats and sells fuel; Finnsnes has the shop and the boat hall in one. Father's naust

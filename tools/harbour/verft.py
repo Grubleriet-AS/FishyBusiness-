@@ -21,7 +21,6 @@ import sys
 import mottak as M
 from mottak import *
 from mathutils import Matrix
-import steder as ST
 
 LOOK = next((a for a in sys.argv[1:] if a in ('v', 'w', 'y')), 'v'); STOR = LOOK == 'y'
 Q = M.Q; C = M.C; m = M.m
@@ -33,6 +32,12 @@ L = LOOKS[LOOK]; M.LOOK = LOOK; M.L = L; FILE = 'harbour-unit-' + LOOK
 E, B, BOT = (60.4, 34.4, -14.0) if STOR else (34.0, 34.0, -9.0); HL, DEPTH = E - 0.4, B - 0.4
 MAIN, BUNK = ((-20.0, 90.0), (30.0, 40.0)) if STOR else ((-1.5, 24.0), (21.0, 24.0))
 K.PUMP = (BUNK[0] + 1.0, 1.7); K.TANK = (BUNK[0] + 3.0, 22.0) if STOR else (24.6, 28.6)
+# the big yard's ship lift: the winch houses on the kerb (clear of the lamp posts and the ladders); its platforms, smallest first: [name, length, width
+# from the inner edge's line] (the game takes the smallest with the boat's length + 3 m and her beam + 1.2 m, and scales it a little to fit); the
+# platform's inner edge out from the face, the keel blocks' height over its deck, where the cables hang from, the deck at its top
+WINCH = [-58.0 + 6.0 * k for k in range(14)]
+CLASSES = [['yard_lift_a', 14.0, 6.4], ['yard_lift_b', 26.0, 9.6], ['yard_lift_c', 56.0, 14.0], ['yard_lift_d', 90.0, 21.0]]
+EDGE, BLOCK, CABLE_Y, CABLE_Z, LDECK = 0.22, 0.55, 0.33, Q + 0.40, Q - 0.03
 SONE = (-32.5, -17.0)                                              # the slips' or the dock's place, cut into the block
 SLX, SLB, SLY = -21.5, 4.4, 31.0                                   # the slip: its middle, half its width, where its head is
 SLOPE = 0.118; slz = lambda y: Q - SLOPE * (SLY - y)               # the rails' height
@@ -280,8 +285,8 @@ def kai_y(fine):
 
 def vinsjer(fine):
     """the ship lift's winch houses along the kerb with a sheave out over the face at each, where the game hangs the cables"""
-    A = Acc('vinsjer'); h = C['vinsjhus']; Z = ST.CABLE_Z
-    for k, x in enumerate(ST.WINCH):
+    A = Acc('vinsjer'); h = C['vinsjhus']; Z = CABLE_Z
+    for k, x in enumerate(WINCH):
         abox(A, x - 1.2, x + 1.2, 0.95, 3.1, Q, Q + 2.3, h, ('-z',)); abox(A, x - 1.3, x + 1.3, 0.85, 3.2, Q + 2.3, Q + 2.42, C['galvd'], ())
         if not fine: continue
         for q in range(7): xx = x - 1.2 + 0.4 * q; abox(A, xx - 0.02, xx + 0.02, 0.925, 0.95, Q + 0.1, Q + 2.3, h, ('+y',)); abox(A, xx - 0.02, xx + 0.02, 3.1, 3.125, Q + 0.1, Q + 2.3, h, ('-y',))
@@ -289,7 +294,7 @@ def vinsjer(fine):
         abox(A, x - 0.14, x + 0.14, -0.3, 0.95, Q + 0.12, Q + 0.3, C['svart']); acyl(A, (x - 0.12, 0, Z - 0.33), (x + 0.12, 0, Z - 0.33), 0.33, lambda z: C['rustj'], 18); acyl(A, (x - 0.14, 0, Z - 0.33), (x + 0.14, 0, Z - 0.33), 0.09, lambda z: C['galv'], 8); [obox(A, (x + s * 0.17, 0.05, Z - 0.42), (0.02, 0, 0), (0, 0.3, 0), (0, 0, 0.3), C['gul']) for s in (-1, 1)]; abox(A, x - 0.2, x + 0.2, 0.3, 0.95, Q + 0.3, Z - 0.3, C['svart'])
         tau(A, [(x + 1.0, 3.0, Q + 2.42), (x + 1.0, 3.0, Q + 2.9)], 0.02, C['galv'], 5); acyl(A, (x + 1.0, 3.0, Q + 2.9), (x + 1.0, 3.0, Q + 3.04), 0.06, lambda z: C['orange'], 8)
     ut(A, veggvaer(Q, Q + 2.5, 0.78, 1.03, 0.92, 31, 0.4) if fine else None)
-    if fine: M.S.boks(ST.WINCH[0] - 1.4, ST.WINCH[-1] + 1.4, 0.8, 3.2, Q, Q + 2.5)
+    if fine: M.S.boks(WINCH[0] - 1.4, WINCH[-1] + 1.4, 0.8, 3.2, Q, Q + 2.5)
 
 
 # ---------- the colours that only the yards have ----------
@@ -573,15 +578,15 @@ def stroppdel():
     """a piece of the hoist's sling (w), 1 m long down from its pivot and 0.32 m wide along the boat: the game stretches and leans it"""
     A = Acc('stropp'); abox(A, -0.012, 0.012, -0.16, 0.16, -1.0, 0.0, C['stroppb'], ()); o = A.done(); o.name = 'YARD_STROPP'; return o
 def lofteplate(name, length, width):
-    """one of the ship lift's platforms (y) at its top, as in steder.py lift_part: the steel deck in plates, the girders under it, the keel's and the bilge's
+    """one of the ship lift's platforms (y) at its top, the steel deck in plates, the girders under it, the keel's and the bilge's
     blocks, the yellow edge, the eyes the cables hold"""
-    A = Acc(name); x0, x1 = MAIN[0] - length / 2, MAIN[0] + length / 2; ya, yb = -width, -ST.EDGE; z = ST.LDECK; g = m('girder', (0.30, 0.32, 0.33), 0.2, 'jern', 0.25); pl = m('platedekk', (0.37, 0.38, 0.38), 0.2, 'jern', 0.18); t = 0.28 if length < 40 else 0.4; gi = 0.85 if length < 40 else 1.5
-    golv(A, x0, x1, ya, yb, z, pl, 2.0); abox(A, x0, x1, ya, yb, z - t, z - 0.002, pl, ('+z',)); nx = max(2, int(length / 2.0)); ny = max(2, int((width - ST.EDGE) / 1.9))
+    A = Acc(name); x0, x1 = MAIN[0] - length / 2, MAIN[0] + length / 2; ya, yb = -width, -EDGE; z = LDECK; g = m('girder', (0.30, 0.32, 0.33), 0.2, 'jern', 0.25); pl = m('platedekk', (0.37, 0.38, 0.38), 0.2, 'jern', 0.18); t = 0.28 if length < 40 else 0.4; gi = 0.85 if length < 40 else 1.5
+    golv(A, x0, x1, ya, yb, z, pl, 2.0); abox(A, x0, x1, ya, yb, z - t, z - 0.002, pl, ('+z',)); nx = max(2, int(length / 2.0)); ny = max(2, int((width - EDGE) / 1.9))
     for k in range(nx + 1): x = x0 + length * k / nx; abox(A, x - 0.1, x + 0.1, ya, yb, z - gi, z - t, g, ('+z',))
-    for k in range(ny + 1): y = ya + (width - ST.EDGE) * k / ny; abox(A, x0, x1, y - 0.12, y + 0.12, z - gi - 0.05, z - t, g, ('+z',))
+    for k in range(ny + 1): y = ya + (width - EDGE) * k / ny; abox(A, x0, x1, y - 0.12, y + 0.12, z - gi - 0.05, z - t, g, ('+z',))
     for a in ((x0, x1, ya, ya + 0.14), (x0, x0 + 0.14, ya, yb), (x1 - 0.14, x1, ya, yb)): abox(A, *a, z, z + 0.16, C['gul'], ('-z',))
     ym = (ya + yb) / 2; sp = 1.4 if length < 40 else 1.8
-    for k in range(int((length - 1.0) / sp)): x = x0 + 0.7 + sp * k; abox(A, x - 0.26, x + 0.26, ym - 0.32, ym + 0.32, z, z + ST.BLOCK - 0.12, C['betl'], ('-z',)); abox(A, x - 0.24, x + 0.24, ym - 0.3, ym + 0.3, z + ST.BLOCK - 0.12, z + ST.BLOCK, C['trev'], ('-z',))
+    for k in range(int((length - 1.0) / sp)): x = x0 + 0.7 + sp * k; abox(A, x - 0.26, x + 0.26, ym - 0.32, ym + 0.32, z, z + BLOCK - 0.12, C['betl'], ('-z',)); abox(A, x - 0.24, x + 0.24, ym - 0.3, ym + 0.3, z + BLOCK - 0.12, z + BLOCK, C['trev'], ('-z',))
     st = 2.8 if length < 40 else 3.6
     for r in [1.5] if width < 8 else [width * 0.18, width * 0.34] if width < 17 else [width * 0.16, width * 0.28, width * 0.38]:
         for s in (-1, 1):
@@ -589,7 +594,7 @@ def lofteplate(name, length, width):
     for k in range(int(length / 6) + 1): x = x0 + 1.0 + 6.0 * k; abox(A, x - 0.25, x + 0.25, yb - 0.04, yb + 0.1, z - 0.4, z + 0.12, C['rustj'], ())
     o = A.done(35, lambda p, mt, n: (lambda f: (f, f * 0.99, f * 0.97))(0.84 + 0.24 * M.bolger(p, 1.9)) if n.z > 0.8 else None); o.name = name.upper(); return o
 def vaierdel():
-    A = Acc('vaier'); acyl(A, (0.0, -ST.CABLE_Y, ST.CABLE_Z), (0.0, -ST.CABLE_Y, ST.CABLE_Z - 1.0), 0.045, lambda z: C['svart'], 8); abox(A, -0.1, 0.1, -ST.CABLE_Y - 0.1, -ST.CABLE_Y + 0.1, ST.CABLE_Z - 0.14, ST.CABLE_Z, C['svart'], ()); o = A.done(); o.name = 'YARD_CABLE'; return o
+    A = Acc('vaier'); acyl(A, (0.0, -CABLE_Y, CABLE_Z), (0.0, -CABLE_Y, CABLE_Z - 1.0), 0.045, lambda z: C['svart'], 8); abox(A, -0.1, 0.1, -CABLE_Y - 0.1, -CABLE_Y + 0.1, CABLE_Z - 0.14, CABLE_Z, C['svart'], ()); o = A.done(); o.name = 'YARD_CABLE'; return o
 
 
 # ---------- the simple versions, from afar ----------
@@ -645,7 +650,7 @@ def anchors():
              bollards=[G(x, 0.5, Q + 0.55) for x in BOLL], sign=[round(v, 3) for v in M.INFO['sign']], lamps=[G(x, y - 0.3, Q + 8.85) for x, y in LP], farger=[[None if c is None else [round(c[i] / M.BYGD[LOOK][k][i], 3) for i in range(3)] for k, c in enumerate(v)] for v in M.FARGEVALG[LOOK]])
     blokk = [R(-E, E, 0, B)] if STOR else [R(SONE[1], E, 0, B), R(-E, SONE[0], 0, B), R(*SONE, SLY, B)] if LOOK == 'v' else [R(HX + HB, E, 0, B), R(-E, HX - HB, 0, B), R(HX - HB, HX + HB, HY, B)]
     A['solids'] = blokk + M.INFO['sol']
-    if STOR: A['lift'] = {'x': MAIN[0], 'edge': ST.EDGE, 'block': ST.BLOCK, 'deck': round(ST.LDECK, 3), 'cable': [round(ST.CABLE_Y, 3), round(ST.CABLE_Z, 3)], 'winch': [round(x, 3) for x in ST.WINCH], 'depth': 13.0, 'classes': [{'part': n, 'len': l, 'wid': w} for n, l, w in ST.CLASSES]}
+    if STOR: A['lift'] = {'x': MAIN[0], 'edge': EDGE, 'block': BLOCK, 'deck': round(LDECK, 3), 'cable': [round(CABLE_Y, 3), round(CABLE_Z, 3)], 'winch': [round(x, 3) for x in WINCH], 'depth': 13.0, 'classes': [{'part': n, 'len': l, 'wid': w} for n, l, w in CLASSES]}
     # the slip (the rails' height is top - slope * (head - y)) and the hoist's dock: where the boat is drawn up (view3d/07-harbour-unit.js liftStep)
     if LOOK == 'v': A['slipp'] = {'x': SLX, 'head': SLY, 'top': Q, 'slope': SLOPE, 'block': 0.62, 'len': 10.0, 'wid': 5.0, 'winch': [SLX, 31.1, round(Q + 0.55, 2)]}
     if LOOK == 'w': A['loft'] = {'x': HX, 'dock': HY, 'half': HB, 'keel': round(Q + 0.55, 2), 'top': round(Q + 9.18, 2), 'side': round(HB + 0.10, 2), 'run': [LBEN[0] + 0.9, LBEN[1] - 0.9]}
@@ -660,7 +665,7 @@ def main():
     solids, glass = build(True); print('%s: %d trekanter' % (LOOK, sum(len(p.vertices) - 2 for o in solids for p in o.data.polygons)), flush=True)
     if 'tell' in sys.argv and not se: return
     join(solids, 'BOAT0'); join(glass, 'GLASS0'); more = []
-    if STOR: more = [{'name': n, 'obj': lofteplate(n, l, w), 'xf_p': K.rel_game((MAIN[0], 0.0, ST.LDECK)), 'ao': True, 'show': True} for n, l, w in ST.CLASSES] + [{'name': 'yard_cable', 'obj': vaierdel(), 'xf_p': K.rel_game((0.0, -ST.CABLE_Y, ST.CABLE_Z)), 'ao': False, 'show': True}]
+    if STOR: more = [{'name': n, 'obj': lofteplate(n, l, w), 'xf_p': K.rel_game((MAIN[0], 0.0, LDECK)), 'ao': True, 'show': True} for n, l, w in CLASSES] + [{'name': 'yard_cable', 'obj': vaierdel(), 'xf_p': K.rel_game((0.0, -CABLE_Y, CABLE_Z)), 'ao': False, 'show': True}]
     if LOOK == 'v': vg = vogndel(); more = [{'name': 'yard_vogn', 'obj': vg, 'xf_p': K.rel_game((0.0, 0.0, 0.0)), 'ao': True, 'show': True}]
     if LOOK == 'w': more = [{'name': 'yard_stropp', 'obj': stroppdel(), 'xf_p': K.rel_game((0.0, 0.0, 0.0)), 'ao': False, 'show': True}, {'name': 'yard_kasse', 'obj': kassedel(), 'xf_p': K.rel_game((0.0, 0.0, 0.0)), 'ao': False, 'show': True}]
     if 'fast' not in sys.argv:
