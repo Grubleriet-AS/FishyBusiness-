@@ -24,8 +24,8 @@ def _n(x, y=0.0): return noise.noise(V((x, y, 3.7)))
 class Skitt:
     def __init__(s, name, wear, fine=True, step=0.030):
         """wear(p, m, n): the boat's own, so the ribbon's edges are the plate's colour; fine False: the middle version, big runs only; step: how
-        far apart a run's rows are (a bigger boat with longer runs takes a longer one); rag: how ragged a patch's edge is (under 1 rounder)"""
-        s.name, s.wear, s.fine, s.step = name, wear, fine, step; s.rag = 1.0; s.bm = bmesh.new(); s.mats = []; s.ix = {}; s.k = 0
+        far apart a run's rows are (a bigger boat with longer runs takes a longer one); rag: how ragged a patch's edge is (under 1 rounder); many: a share of the drips fringe() gives"""
+        s.name, s.wear, s.fine, s.step = name, wear, fine, step; s.rag = s.many = 1.0; s.bm = bmesh.new(); s.mats = []; s.ix = {}; s.k = 0
         L = s.bm.verts.layers.float; s.a = L.new('a'); s.c = s.bm.verts.layers.float_vector.new('c'); s.q = L.new('q'); s.lv = s.bm.faces.layers.int.new('lv')      # (lv: how high the ribbon lies, 0-13)
     def _off(s): s.k += 1; return 0.0009 + 0.00005 * (s.k % 14)                              # each a hair further out than the last: never two in one plane
     def _v(s, p, a, kind): v = s.bm.verts.new(p); v[s.a] = max(0.0, min(0.95, a)); v[s.c] = V(KINDS[kind]); v[s.q] = KEEP.get(kind, 0.45); return v
@@ -72,7 +72,7 @@ class Skitt:
     def fringe(s, at, u0, u1, z, per_m, ln, kind, k, mat, seed=0.0, w=0.006, clear=(), lean=0.0, cuts=(), floor=None):
         """what drips off an edge (a fender, a strake, a rail) along u0..u1: z(u) the edge, per_m how many a metre, most of them short and a
         few up to ln long, gathered where the noise has it; clear: the stretches (from, to) to leave alone (a name, a mark)"""
-        n = int((u1 - u0) * per_m); zf = z if callable(z) else (lambda u: z); fl = floor if callable(floor) else (lambda u: floor)
+        n = int((u1 - u0) * per_m * s.many); zf = z if callable(z) else (lambda u: z); fl = floor if callable(floor) else (lambda u: floor)
         for i in range(n):
             r = [_h(seed * 7.7 + i * 1.913 + q * 0.37) for q in range(5)]; u = u0 + (u1 - u0) * (i + r[0]) / n
             if any(a < u < b for a, b in clear) or _n(u * 2.6 + seed * 5, 2.0) < -0.12: continue

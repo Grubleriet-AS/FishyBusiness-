@@ -273,18 +273,19 @@ def panel(A, x0, x1, y0, y1, zf, h, m, r=0.05, step=0.22, edge=None):
 
 
 # ---------- walls with round-cornered panes in black rubber, as on the photographs ----------
-def windows(A, G, H, bays, m_wall, m_in, m_rub, m_glass, fine=True, step=0.22, zk=None, grime=None):
+def windows(A, G, H, bays, m_wall, m_in, m_rub, m_glass, fine=True, step=0.22, zk=None, grime=None, nc=None):
     """every wall of the house H as a grid with real openings. bays[i]: [('win', u0, u1, z0, z1, r) or ('door', u0, u1, z0, z1)] along
     wall i; what is between them is wall. The rubber stands proud round each pane, the glass lies 14 mm in, the reveal and the inside
     with its trim behind. zk: a height the grid must keep (the knuckle where the front starts to rake). A window's 7th and 8th: how far
-    its left and its right edge lean, the head's u less the sill's"""
+    its left and its right edge lean, the head's u less the sill's. nc(i): how many pieces a pane's corner on wall i is drawn in (an even
+    number): more where the skipper sits close behind it"""
     def pane(w):
         """the opening's outline, leaning, and the upright one it came from (what the wall round it is cut after)"""
         kind, u0, u1, z0, z1 = w[:5]; R0 = rrect((u0 + u1) / 2, (z0 + z1) / 2, u1 - u0, z1 - z0, w[5] if len(w) > 5 else 0.07, n_)
         if len(w) < 8: return R0, R0
         return [(pu + lerp(w[6], w[7], (pu - u0) / (u1 - u0)) * ((pz - z0) / (z1 - z0) - 0.5), pz) for pu, pz in R0], R0
-    n_ = 4 if fine else 2                                   # (an odd number left the wall's corners open: the piece round the pane has a point of its own there)
     for i in range(H.n):
+        n_ = nc(i) if nc and fine else 4 if fine else 2           # (an odd number left the wall's corners open: the piece round the pane has a point of its own there)
         L = H.len(i); nr = H.nrm(i); W = sorted(bays[i] or [], key=lambda w: w[1]); cut = [0.0] + [(a[2] + b[1]) / 2 for a, b in zip(W, W[1:])] + [L]
         def quadgrid(P, us, zs_, m, out):
             q = [[A.v(P(u, z)) for z in zs_] for u in us]
@@ -473,10 +474,10 @@ def round_plan(poly, r, n=5):
         for j in range(n + 1): t = j / n; p = (b + u * q) * (1 - t) ** 2 + b * (2 * t * (1 - t)) + (b + w * q) * t * t; out.append((p.x, p.y))
     return out
 
-def mould_roof(A, plan, zr, h, camber, m_visor, m_roof, m_in, over=0.16, r=0.18, fine=True, back=0.10, inset=0.10, drop=0.035, div=0.0):
+def mould_roof(A, plan, zr, h, camber, m_visor, m_roof, m_in, over=0.16, r=0.18, fine=True, back=0.10, inset=0.10, drop=0.035, div=0.0, rows=None):
     """a moulded roof over plan (the walls' tops, the canopy aft included): the soffit, a rolled lower edge, the visor's face sloping in and
     up, a rolled upper edge, a shallow gutter and the crowned top panel (div: points along the straight sides at most so far apart,
-    or the crown and the soot round a mast show the corners' diagonals as a star). Returns crown(x, y), the top's height"""
+    or the crown and the soot round a mast show the corners' diagonals as a star; rows: the top panel's inner rings, closer together under a mast's legs for the same reason). Returns crown(x, y), the top's height"""
     hw = max(p[1] for p in plan); zt = zr + h; n = 5 if fine else 1; crown = lambda x, y: zt + camber * (1 - min(1.0, (y / hw) ** 2))
     rp = lambda o: round_plan(offset_poly(plan, o), [max(0.02, q + o) for q in (r if isinstance(r, (list, tuple)) else [r] * len(plan))], n)
     b = rp(0.0); cut = [max(1, math.ceil(math.dist(p, b[(i + 1) % len(b)]) / div)) if div else 1 for i, p in enumerate(b)]
@@ -487,7 +488,7 @@ def mould_roof(A, plan, zr, h, camber, m_visor, m_roof, m_in, over=0.16, r=0.18,
     if fine: S += [(up - 0.010, zt - 0.012, m_visor), (up - 0.030, zt - 0.004, m_visor), (up - 0.075, zt - 0.004, m_roof), (up - 0.095, lambda x, y: crown(x, y) - 0.010, m_roof), (up - 0.115, crown, m_roof)]
     else: S += [(up - 0.05, crown, m_roof)]
     rings = [Q(o, z) for o, z, _ in S]; F.loft(A, rings, lambda i: S[i + 1][2], cap0=False, cap1=False, out=lambda mid, cc: V((mid.x - cc.x, mid.y - cc.y, 0.2 if mid.z > lo + 0.03 else -3.0)))
-    last = rings[-1]; cx = sum(p[0] for p in last) / len(last); K_ = (0.80, 0.58, 0.36, 0.16) if fine else (0.5,)
+    last = rings[-1]; cx = sum(p[0] for p in last) / len(last); K_ = (rows or (0.80, 0.58, 0.36, 0.16)) if fine else (0.5,)
     TR = [last] + [[(cx + (x - cx) * k, y * k, crown(0, y * k)) for x, y, _ in last] for k in K_]; F.loft(A, TR, lambda i: m_roof, cap0=False, cap1=True, out=lambda mid, cc: V((0, 0, 1)))
     A.poly([(x, y, zr - 0.002) for x, y, _ in rings[0]], m_in, (0, 0, -1)); return crown
 

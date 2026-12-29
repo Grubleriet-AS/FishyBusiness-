@@ -878,6 +878,30 @@ Jonas så på bildet av den nye snekka at treluka gikk gjennom vindskjermen. Ing
 
 **Hva som gjør en arbeidsbåt ekte** er det arbeidet har satt der: spaken ute ved haleren, tauhanken på rekka, slangen på kroken, båtshaken på taket, en slitt sti i den røde sklilakken, sagtanna rust under pullerten. Ta det fra foto av båter i drift, ikke fra salgsbilder av nye.
 
+## 30. Havsjarken på nytt: budsjettet, klippkontrollen og det bare spillet viser (29.12.2026)
+
+**Detaljer koster punkter, ikke trekanter.** En detaljert havsjark ble først 5 MB. Fila holdt seg på størrelsen fra før med valg skriptet slår på selv (av når de ikke er bedt om):
+
+| Valg | Hvor | Hva det gjør |
+|---|---|---|
+| `ROUND = True` | `hullkit.py` | Kassene skygges rundt over kantene: 24 punkter per kasse, ikke 96. En kasse under noen centimeter får åtte (`BEV`) |
+| `FEW = [(radius, sider), …]` | `hullkit.py` | Høyeste antall sider på rør og runde ting etter tykkelsen. Rattet og målerne trenger sin egen, rausere liste, ellers blir de kantete |
+| `Sheet.done(vinkel, small=WEE)` | `hullkit.py` | Småting deler skygge der de er glatte |
+| `soft=True` | `fittings.tread_plate` | Hver knast i dørkplata er én avrundet kul på seks punkter |
+| `nc=…` | `hullkit.windows` | Flere punkter i vindushjørnene der skipperen sitter tett bak ruta |
+| `rows=(…)`, `div=…` | `hullkit.mould_roof` | Flere ringer og punkter i taket der ei mast står: skyggen blir ellers en stjerne |
+| `step`, `rag`, `many` | `skitt.Skitt` | Avstanden mellom radene i en renne, hvor ujevn kanten av en flekk er, og hvor stor del av dryppene `fringe` gir |
+
+Tell punktene per del før noe kuttes. Kuttet tas der ingen ser det (baksiden, det som er under 1 cm), aldri i silhuetten.
+
+**Klippkontrollen må kunne ta feil av seg selv.** `qa/clip_havsjark35.py prov` legger inn seks kasser på gale steder og skal finne alle. Uten den visste ingen om en tom liste betød en god modell. Den fant et hjørne som stakk 5 cm ut gjennom huset, som ingen rendring hadde vist. En kasse inne i et hus med skrå hjørner bygges etter veggens egen form, ikke som en rett kasse.
+
+**Hull skjæres med en stråle, ikke med et anslag.** Slissene i en overdel som lener seg, var skåret for grunt og ble mørke groper. Mål avstanden gjennom begge skallene og skjær så dypt.
+
+**Noe ser en bare i spillet.** Tauhanken på veggen var fin i rendringen, men spillet henger livbøya der. Viskeren var på rett sted på veggen, men sto midt i ruta fra skipperens øye. Ta bildene fra spillet før testene, også fra rattet og med alt utstyret på plass.
+
+**Se etter andre som bruker skriptet.** `tools/brand/logo.py` importerer havsjarken; da nullhøyden ble flyttet, ville hun stått 1,57 m over sjøen i logoen.
+
 ## Endringslogg
 
 - 29.12.2026: kap. 29, det plastsjarken og den strengere selvsjekken lærte (nærbilder, `glass.py`, `bakside.mjs` og `turn_out`, jevn skygge, gulvet i mellomversjonen, glass er aldri gulv, avrundede hjørner, skitten rundt åpningene, plater og bokstaver, navnet på bremmen, plass til folkene).
