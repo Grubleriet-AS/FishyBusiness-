@@ -9496,3 +9496,17 @@
 2026-12-29 01:43	claude/wizardly-edison-pyxzuc	8e98aca	trip2	OK	24	lite	samtidig	
 2026-12-29 01:44	claude/wizardly-edison-pyxzuc	8e98aca	autonav2	OK	38	lite	samtidig	
 2026-12-29 10:38	claude/friendly-knuth-gswqdb	22c0005+	cloudtest	OK	37	lite	alene	
+2026-12-29 16:50	claude/jolly-fermi-cysiwe	fa1c1c2	shoptest	OK	16	lite	samtidig	
+2026-12-29 16:50	claude/jolly-fermi-cysiwe	fa1c1c2	rorbutest	FEIL	15	lite	samtidig	FEIL the rorbuer along the coast: one by each fishing harbour and more between, named, in three colours, known to portById but not harbours  {"n": 517, "h": 148
+2026-12-29 16:50	claude/jolly-fermi-cysiwe	fa1c1c2	looktest	OK	14	lite	samtidig	
+2026-12-29 16:50	claude/jolly-fermi-cysiwe	fa1c1c2	slippbunker	OK	9	lite	samtidig	
+2026-12-29 16:51	claude/jolly-fermi-cysiwe	fa1c1c2	hulltest	FEIL	68	lite	samtidig	FEIL 7a. by hand into the ferry: the contact in the manoeuvring model's steps, damage to your hull, and to hers when her blow is a knot or more  [{"id": "ferje"
+2026-12-29 16:53	claude/jolly-fermi-cysiwe	fa1c1c2+	rorbutest	OK	23	lite	alene	
+2026-12-29 16:55	claude/jolly-fermi-cysiwe	fa1c1c2+	signtest	OK	250	3d	alene	
+2026-12-29 16:59	claude/jolly-fermi-cysiwe	fa1c1c2+	sitetest	OK	220	3d	alene	
+2026-12-29 17:08	claude/jolly-fermi-cysiwe	6d8fe1b	yardtest	FEIL	590	3d	alene	FEIL Værøy småbåtverft, kyst21: she lies as the slip does, the bow up 0.159
+2026-12-29 17:19	claude/jolly-fermi-cysiwe	6d8fe1b+	coast3d	FEIL	642	3d	alene	sidefeil: ["Cannot read properties of null (reading '1')", "Cannot read properties of null (reading '1')", "Cannot read properties of null (reading '1')"]
+2026-12-29 17:21	claude/jolly-fermi-cysiwe	6d8fe1b+	byggflatetest	FEIL	88	3d	alene	avsluttet med kode 1
+2026-12-29 17:25	claude/jolly-fermi-cysiwe	e72703f+	skyggetest	FEIL	271	3d	alene	FEIL og bildet er som uten skyggene  {"mørkere": 0.022, "lysere": 0.011}
+2026-12-29 17:29	claude/jolly-fermi-cysiwe	e72703f+	havnelivtest	OK	213	3d	alene	
+2026-12-29 17:30	claude/jolly-fermi-cysiwe	e72703f+	pubchatstille	OK	72	3d	alene	

@@ -151,7 +151,8 @@
     const d = env.shadowDir, lm = c => c ? c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11 : 0, sun = d && d[1] > 0.02 && (env.cloud || 0) < (SHD.mode === 1 ? 0.86 : 0.78) && lm(env.sunCol) > lm(env.amb) * (SHD.mode === 1 ? 0.22 : 0.3), want = PGFX.shadow === false || SHD.off || held || !SHD.up ? 0 : sun ? 1 : 2;
     if (want !== SHD.mode){ SHD.k = Math.max(0, SHD.k - dt / 0.6); if (SHD.k <= 0){ SHD.mode = want; SHD.dkey = ''; } } else if (want) SHD.k = Math.min(1, SHD.k + dt / 0.8);
     if (!SHD.mode){ SHV.R[3] = 0; return; }
-    const g = SHD.mode === 1 ? d : [0.12, 0.985, 0.12], st = Math.max(0.006, 0.02 * Math.min(1, g[1] * 2)), key = SHD.mode + ':' + g.map(v => Math.round(v / st)).join(',') + ':' + QUAL.lvl; let turned = false;
+    if (d) SHD.sun = d;   // (the last light there was: with the sun down and no moon there is none, and the shadow it threw still fades out for half a second)
+    const g = SHD.mode === 1 && SHD.sun || [0.12, 0.985, 0.12], st = Math.max(0.006, 0.02 * Math.min(1, g[1] * 2)), key = SHD.mode + ':' + g.map(v => Math.round(v / st)).join(',') + ':' + QUAL.lvl; let turned = false;
     if (key !== SHD.dkey && (!SHD.dkey || now - (SHD.dt || 0) > [2500, 1500, 700, 400][QUAL.lvl])){ SHD.dkey = key; SHD.dt = now; const l = Math.hypot(...g); SHD.ax = shAxes(g.map(v => v / l)); for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) SHD.L[j * 3 + i] = SHD.ax[i][j]; turned = true; }
     const t0 = PROF.on || SHD.time ? performance.now() : 0, F = shFocus(), far = Math.hypot(eye[0] - F[0], eye[2] - F[2]) > 260 ? [eye[0], 2, eye[2]] : F;
     // layer 1: what the last frame drew (turned: noted once more under the new light)
