@@ -179,8 +179,14 @@ function gutToggle(b){
   if (!gutChoice()) return '';
   return '<label class="tog"><input type="checkbox" id="setGut"' + (b.gutAboard !== false ? ' checked' : '') + '><span>' + GL('Sløy om bord', 'Gut aboard') + '<small>' + GL(GUT_WHY[0], GUT_WHY[1]) + '</small></span></label>';
 }
-// (a wreck lot, V, is paid 1 kr/kg for meal as in sell(), not 0)
-function valueEst(sp, g){ if (g === 'V') return 1; const H = S.t / 60, ps = plantsNear(S.boat.pos, 8).map(x => price(x.pt, sp, H)); return ps.reduce((a, c) => a + c, 0) / ps.length * GM[g]; }
+// what a kilo of the lot x is worth now, the mean of the nearest plants: by its own class, as sell() pays it (#2038: every king crab was
+// priced as the class SPECIES.ref). Shellfish landed alive have no grades and are worth nothing dead; a wreck lot, V, is paid 1 kr/kg for
+// meal, not 0
+function valueEst(x){
+  const sd = SPECIES[x.sp], live = !!(sd.shell && sd.live), g = grade(x.fresh); if (live ? (x.fresh || 0) < KC.dead : g === 'V') return live ? 0 : 1;
+  const H = S.t / 60, c = x.cls != null ? x.cls : sd.ref, ps = plantsNear(S.boat.pos, 8).map(q => clsPrice(q.pt, x.sp, c, H, live ? false : x.hook, !live && x.frozen));
+  return ps.reduce((a, v) => a + v, 0) / ps.length * (live ? 1 : GM[g]);
+}
 function panelHold(){
   const b = S.boat, HF = holdFmt(), tot = HF.round, h = [], L = (no, en) => S.lang === 'no' ? no : en;
   h.push('<div class="kv"><span>' + t('load') + '</span><span>' + HF.txt + (HF.fz ? ' ' + L('produkt', 'product') : '') + '</span></div>' + holdBar(HF));
@@ -192,17 +198,18 @@ function panelHold(){
   h.push('<div class="kv"><span>' + t('fuel') + '</span><span>' + fmt(b.fuel, 0) + ' / ' + BOAT.fuelCap + ' L</span></div>');
   h.push(gutToggle(b));   // (R1: Om bord, Lasterom, where UI 2 shows the hold; the Fishing tab of the side panel has it too)
   if (!tot){ h.push('<p class="note">' + t('hold_empty') + '</p>'); return h.join(''); }
-  const agg = {};
+  const agg = {}, vk = {};   // (vk: the value a kilo of the lots alike, reckoned once a drawing)
   // (the snow crab by what it is: the clusters done and waiting, the live crab, the dead crab for meal; H3b)
   const sf = x => x.sp !== 'snokrabbe' ? null : x.tank ? 'lev' : x.rund ? 'rund' : x.frozen ? 'klor' : 'fab', SFN = {klor:L('klør, fryst', 'clusters, frozen'), fab:L('venter i fabrikken', 'waiting in the factory'), lev:L('levende', 'live'), rund:L('død, rund', 'dead, round')};
-  for (const x of S.hold){ const g = grade(x.fresh), f = sf(x), k = x.sp + g + (f || ''); agg[k] = agg[k] || {sp:x.sp, g, kg:0, f, v:0}; agg[k].kg += x.kg; if (f){ const pt = (plantsNear(S.boat.pos, 1)[0] || {}).pt; agg[k].v += x.kg * snoPrice(pt, x, S.t / 60); } }
+  for (const x of S.hold){ const g = grade(x.fresh), f = sf(x), k = x.sp + g + (f || ''); agg[k] = agg[k] || {sp:x.sp, g, kg:0, f, v:0}; agg[k].kg += x.kg; if (f){ const pt = (plantsNear(S.boat.pos, 1)[0] || {}).pt; agg[k].v += x.kg * snoPrice(pt, x, S.t / 60); }
+    else { const q = [x.sp, x.cls, g, (x.fresh || 0) < KC.dead, x.hook, !!x.frozen].join('|'); if (vk[q] == null) vk[q] = valueEst(x); agg[k].v += x.kg * vk[q]; } }
   const rows = Object.values(agg).sort((a, c) => ALLSP.indexOf(a.sp) - ALLSP.indexOf(c.sp) || 'EABX'.indexOf(a.g) - 'EABX'.indexOf(c.g));
   let sum = 0;
   h.push('<table class="tbl"><thead><tr><th>' + t('species') + '</th><th>' + t('quality') + '</th><th>' + t('kg') + '</th><th>' + t('value') + '</th></tr></thead><tbody>');
-  rows.forEach(r => { const v = r.f ? r.v : r.kg * valueEst(r.sp, r.g); sum += v; h.push('<tr><td>' + spName(r.sp) + '</td><td>' + (r.f ? SFN[r.f] : t('grade_' + r.g)) + '</td><td>' + fmt(r.kg, 0) + '</td><td>' + kr(v) + '</td></tr>'); });
+  rows.forEach(r => { const v = r.v; sum += v; h.push('<tr><td>' + spName(r.sp) + '</td><td>' + (r.f ? SFN[r.f] : t('grade_' + r.g)) + '</td><td>' + fmt(r.kg, 0) + '</td><td>' + kr(v) + '</td></tr>'); });
   h.push('<tr class="sum"><td>' + t('total') + '</td><td></td><td>' + fmt(tot, 0) + '</td><td>' + kr(sum) + '</td></tr>');
   // (steg 150) what of the hold would be confiscated if it were landed now, per species, under the sum: the hold says it before the quay does
-  try { const C = landConf(S.t / 60, quotaState(), access()); for (const sp of ALLSP){ const cs = C.confBy[sp] || 0; if (!cs) continue; const kg = rows.filter(r => r.sp === sp).reduce((a, r) => a + r.kg, 0) * cs, v = rows.filter(r => r.sp === sp).reduce((a, r) => a + (r.f ? r.v : r.kg * valueEst(r.sp, r.g)), 0) * cs;
+  try { const C = landConf(S.t / 60, quotaState(), access()); for (const sp of ALLSP){ const cs = C.confBy[sp] || 0; if (!cs) continue; const kg = rows.filter(r => r.sp === sp).reduce((a, r) => a + r.kg, 0) * cs, v = rows.filter(r => r.sp === sp).reduce((a, r) => a + r.v, 0) * cs;
       // (steg 161: what was taken on purpose over the quota, and the species § 3 leaves out, get no compensation; confPay in core/03l-room.js)
       const ved = confPay({[sp]:{kg, kr:v}}, {[sp]:{kg:C.tiKg[sp] || 0}}).ved;
       // (steg 162: the same words as the quay and the landing note, TI_WHY: the part taken on purpose by its name)
