@@ -364,12 +364,14 @@ function lottSplit(D){
   // weight the old and new splits by round weight, rounding only at payment.
   const fresh = prev ? Math.min(1, (prev.added || 0) / Math.max(holdTotal(), 0.001)) : 1;
   const value = Math.max(0, D), per = [];
-  for (const p of Q.P){
+  // (one put ashore since, no longer in the party, has only the share in the old split; addCatch, tilbakemelding #1871)
+  const gone = prev ? (S.crew || []).filter(c => !Q.P.some(p => p.c === c) && prev.left.some(x => x.id === c.id)).map(c => ({c, gone:true})) : [];
+  for (const p of Q.P.concat(gone)){
     const old = prev && prev.left.find(x => x.id === p.c.id);
     if (!fresh && !old) continue;
-    const rate = Q.tot > 0 ? Q.M * (p.lots + (p.sk ? Q.skX : 0)) / Q.tot : 0;
+    const rate = Q.tot > 0 && !p.gone ? Q.M * (p.lots + (p.sk ? Q.skX : 0)) / Q.tot : 0;
     const share = fresh * rate + (1 - fresh) * (old ? old.rate : 0);
-    const {lots, sk, appr} = fresh ? p : old, x = fresh ? (sk ? Q.skX : 0) : old.x;
+    const now = fresh && !p.gone, {lots, sk, appr} = now ? p : old, x = now ? (sk ? Q.skX : 0) : old.x;
     // Preserve the original order of arithmetic on ordinary trips.
     const kr = prev ? Math.round(value * share) : Math.round((Q.tot > 0 ? value * Q.M / Q.tot : 0) * (lots + x));
     per.push({c:p.c, lots, sk, appr, kr, x, rate:share});
@@ -523,7 +525,7 @@ function holdNet(){
 function crewSettle(c){
   lotMigrate(c); let lott = 0;
   // the shared catch of the hold as it would be landed now: its value less the levies and the trip's common costs so far
-  if (c.trip && S.hold.length){
+  if (S.hold.length && (c.trip || S.boat.trip?.settled?.left.some(x => x.id === c.id))){
     const L = lottSplit(holdNet() - tripCost().sum), p = L.per.find(x => x.c === c);
     if (p){
       lott = p.kr;

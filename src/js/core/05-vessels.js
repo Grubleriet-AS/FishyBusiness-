@@ -1466,7 +1466,15 @@ function addCatch(sp, kg, cls, hook, opt){
   // (another boat in the company: the card has her name, Discord 12.12.2026; and her fish go into no 3D queue above: vSeen)
   if (typeof catchFeed === 'function') catchFeed(sp, kg, VTAG && S.cur !== VFOL ? S.boatName || S.cur : null);   // the card over the sea as it comes aboard (ui/05j-catchfeed.js, U4)
   const trip = tripOf();
-  if (!S.hold.length) delete trip.settled;
+  // (an empty hold: nobody has a share left in it, also when the last catch was lost and never landed)
+  if (!S.hold.length){ delete trip.settled; for (const c of S.crew || []) delete c.trip; }
+  // someone put ashore before this trip (offTrip), or come aboard since the shares were closed: the shares on the fish so far are closed as
+  // they stand, and those aboard now share what comes (lottSplit; tilbakemelding #1871)
+  else if ((S.crew || []).some(c => c.trip && c.offTrip) || (trip.settled && crewAboard(null, true).some(c => !c.trip))){
+    const {M, n, tot, own, f, ref, skX, per} = lottSplit(1);
+    trip.settled = {M, n, tot, own, f, ref, skX, left:per.map(({c, lots, sk, appr, x, rate}) => ({id:c.id, lots, sk, appr, x, rate})), added:0};
+    for (const c of S.crew) if (c.offTrip) delete c.trip;
+  }
   trip.caught = true;
   if (trip.settled) trip.settled.added += kg;
   for (const c of crewAboard(null, true)) c.trip = 1;   // aboard for this catch: a share of it at the landing, or when let go before it (crewSettle)
