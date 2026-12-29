@@ -1039,7 +1039,7 @@ def kit_places(G):
             'stamps': {'at': G(0.975, 0.34, z_deck(0.975)), 'ry': r(math.pi), 'n': 4},   # (steg 125d: to port aft, where the net tub stands; the table has their place)
             'cargo': [G(HC, 0.0, zl) + [0.0], G(1.10, 0.0, z_deck(1.1)) + [r(math.pi / 2)]]}
 
-def bower(G): return {'kind': 'plog', 'kg': 14, 'fair': G(XF + 0.06, 0, zs(XF - 0.05) + 0.085), 'gypsy': G(WIND + 0.02, -0.129, rdeck(WIND, 0) + 0.215), 'side': 0, 'deck': True}
+def bower(G): return {'kind': 'plog', 'kg': 14, 'fair': G(XF + 0.06, 0, zs(XF - 0.05) + 0.085), 'gypsy': G(WIND + 0.02, -0.129, rdeck(WIND, 0) + 0.215), 'side': 0, 'deck': False}
 
 HX = 3.75                    # the hauler's station on the starboard cap, just aft of the wheelhouse
 TUB = (2.375, -0.92)         # the bleeding tub along the starboard rail aft of the fisher at the hauler, clear of him (steg 125d: he stood in it at 3.10, -1.20)

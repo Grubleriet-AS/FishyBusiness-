@@ -1344,7 +1344,7 @@ def kit_places(G):
             'stamps': {'at': G(STAMP0[0], STAMP0[1], ddeck(*STAMP0)), 'ry': r(math.pi), 'n': 6},
             'cargo': [G(HC, 0.0, z_deck(HC) + HATCH_H) + [r(math.pi / 2)], G(0.72, 0.36, ddeck(0.72, 0.36) + 0.01) + [0.0]]}
 
-def bower(G): return {'kind': 'plog', 'kg': 16, 'fair': G(XF + RLX, 0, cap(XF - 0.02) + 0.020 + 0.045), 'gypsy': G(WIND + 0.02, -0.129, rdeck(WIND, 0) + 0.215), 'side': 0, 'deck': True}
+def bower(G): return {'kind': 'plog', 'kg': 16, 'fair': G(XF + RLX, 0, cap(XF - 0.02) + 0.020 + 0.045), 'gypsy': G(WIND + 0.02, -0.129, rdeck(WIND, 0) + 0.215), 'side': 0, 'deck': False}
 
 HP, FOV = -0.26, 60          # the bridge view's pitch (rad) and field: the dash inside it (check())
 def anchors():

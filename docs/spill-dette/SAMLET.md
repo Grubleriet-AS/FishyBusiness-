@@ -1,6 +1,6 @@
 # Spill dette, samlet
 
-Skrevet av `python3 tools/plan/venter.py --liste`; rediger ikke for hånd. 201 steg venter på at Jonas ser på dem: 30 fra før 2026-11-12 og 171 nye. Sortert etter hvor i spillet det prøves.
+Skrevet av `python3 tools/plan/venter.py --liste`; rediger ikke for hånd. 202 steg venter på at Jonas ser på dem: 30 fra før 2026-11-12 og 172 nye. Sortert etter hvor i spillet det prøves.
 
 ## Til havs (havbåtene)
 
@@ -93,6 +93,7 @@ Skrevet av `python3 tools/plan/venter.py --liste`; rediger ikke for hånd. 201 s
 - _BN5: havsjarken på 35 fot bygd på nytt (29.12.2026)_ (`havsjarken-291226.md`, ny): **Førsteperson (bare i Admin-appen):** gå rundt på dekket og se om noe er i veien.
 - _BN6: hurtigsjarken på 10,99 m bygd på nytt (29.12.2026)_ (`hurtigsjarken-291226.md`, ny): **Førsteperson (bare i Admin-appen):** gå rundt på dekket og se om noe er i veien.
 - _#461 Kjølvannet: det bare du kan se og måle_ (`kjolvann-461.md`, ny): Åpne testadressen med `#fps` i adressen, på telefonen eller nettbrettet du bruker.
+- _BN9: kystbåten på 15 m bygd på nytt (29.12.2026)_ (`kyst15-291226.md`, ny): **Førsteperson (bare i Admin-appen):** gå rundt på shelterdekket, ned leideren til arbeidsdekket og inn i styrhuset, og se om noe er i veien.
 - _Nødbremsen teller en telefon i omstartssløyfe som én. Det du gjør (Jonas)_ (`nodbrems-telling.md`, ny): Til punkt 2 er gjort, teller nødbremsen som før. En telefon i omstartssløyfe rett etter et slipp kan altså trekke det slippet igjen.
 - _PWA1: Bruk spillet som app (15.12.2026)_ (`pwa1.md`, ny): **Android-telefon eller nettbrett, i Chrome (ikke appen), testadressen:** åpne telefonen i spillet. Kortet «Bruk spillet som app · Installer appen · få 5 000 kr ›» står blant «Nå». Trykk det: Chrome skal spørre om å installere.
 - _BN7: den nye hurtigsjarken på 10,99 m bygd på nytt (29.12.2026)_ (`sjarkny-291226.md`, ny): **Førsteperson (bare i Admin-appen):** gå rundt på dekket og se om noe er i veien.
@@ -166,6 +167,7 @@ Skrevet av `python3 tools/plan/venter.py --liste`; rediger ikke for hånd. 201 s
 - _Kaiene ut av de lukkede bassengene, og bakken ved mottak, butikker og verft (13.11.2026)_ (`kaier-131126.md`, ny): **Har du hjem ved et av mottakene** (for eksempel Fosnavåg): fars naust skal ligge der båten kommer ut, eller bli funnet på nytt ved den nye kaia.
 - _Kaiene ut av de lukkede bassengene, og bakken ved mottak, butikker og verft (13.11.2026)_ (`kaier-131126.md`, ny): **Engenes verft og et par mottak:** zoom ut og se rett ovenfra. Langs bak- og kortsidene skal bakken gå rett inn til kaikanten, uten blå hakk eller sagtagger.
 - _Kaiene ut av de lukkede bassengene, og bakken ved mottak, butikker og verft (13.11.2026)_ (`kaier-131126.md`, ny): Si fra om noen kai ser ut til å stå på et rart sted, eller om bakken bak den ser gravd ut.
+- _BN9: kystbåten på 15 m bygd på nytt (29.12.2026)_ (`kyst15-291226.md`, ny): **Verftet, «Mal båten», med kystbåten på 15 m:** når skroget får en ny farge, skal bremmen på taket følge med, til du gir den en egen («stripefarge»). Merket, kallesignalet og navnet på bremmen og på hekken skal være lette å lese i alle fargene.
 - _BN4: plastsjarken på 31 fot bygd på nytt (29.12.2026)_ (`plastsjark-291226.md`, ny): **Verftet, «Mal båten», med plastsjarken:** prøv skrog, stripe, styrhus og dekk hver for seg, og to farger på skroget. Merket på den svarte plata og navnet på takkanten skal være lette å lese i alle fargene.
 - _PR #53: motorrommet fullt igjen (tilbakemelding #117)_ (`pr53.md`): Trebåt med et stort hull (grunnstøt på fjell i 6–8 knop) ved kai: kast loss mens lensepumpa er langt etter. Når motorrommet blir fullt under veis, skal motoren stoppe, loggen si «Motorrommet er fullt av vann …» og redningsskøyta komme og slepe båten til nærmeste verft, også når det har vært fullt før.
 - _BN7: den nye hurtigsjarken på 10,99 m bygd på nytt (29.12.2026)_ (`sjarkny-291226.md`, ny): **Verftet, «Mal båten», med den nye hurtigsjarken:** prøv skrog, tak, styrhus og dekk hver for seg, også et tofarget skrog. Merket, kallesignalet, navnet på takkanten og navnet på hekken skal være lette å lese i alle fargene.
@@ -330,6 +332,9 @@ Skrevet av `python3 tools/plan/venter.py --liste`; rediger ikke for hånd. 201 s
 - _#461 Kjølvannet: det bare du kan se og måle_ (`kjolvann-461.md`, ny): `tools/d3d/shadere.json` er fanget på nytt fra denne grenen (`python3 tools/d3d/fang.py`), om en feil skal deles opp med `tools/d3d/kompiler.py` (bare på Windows).
 - _#461 Kjølvannet: det bare du kan se og måle_ (`kjolvann-461.md`, ny): Trebåten og pelagisk rett fram og i hard sving: følger propellstrømmen svingen, og står det noe spøkelse ved baugen?
 - _#461 Kjølvannet: det bare du kan se og måle_ (`kjolvann-461.md`, ny): Hurtigsjarken: lite skum i rundt 8 knop, og i plan en lys stripe midt bak med to hvite kanter og turkist vann mellom.
+- _BN9: kystbåten på 15 m bygd på nytt (29.12.2026)_ (`kyst15-291226.md`, ny): **Kystbåten på 15 m til sjøs, i dagslys, sett rundt fra alle sider:** ligner hun de ekte 15-meterne? Se på fargen som svinger opp i baugen, hekken med åpningen, skansen rundt shelterdekket, portalen og masta på taket, og om noe flimrer når du zoomer.
+- _BN9: kystbåten på 15 m bygd på nytt (29.12.2026)_ (`kyst15-291226.md`, ny): **Ved rattet (førersyn):** er sikten god nok forover, og er kartplotteren, VHF-en, kompasset og målerne gode å se?
+- _BN9: kystbåten på 15 m bygd på nytt (29.12.2026)_ (`kyst15-291226.md`, ny): **Line, garn og juksa om bord, underveis og på feltet:** redskapet skal komme inn i åpningen forut om styrbord og gå ut gjennom porten i hekken, og ingenting skal stå inne i veggene, rørene eller folkene.
 - _BN4: plastsjarken på 31 fot bygd på nytt (29.12.2026)_ (`plastsjark-291226.md`, ny): **Plastsjarken til sjøs, i dagslys, sett rundt fra alle sider:** ligner hun de ekte arbeidsbåtene på denne størrelsen? Se på den runde hekken, knekken i skutesida, fenderen med stripa over, fordekket, masta med lossebommen, og om noe flimrer når du zoomer.
 - _BN4: plastsjarken på 31 fot bygd på nytt (29.12.2026)_ (`plastsjark-291226.md`, ny): **Ved rattet (førersyn):** er kartplotteren og VHF-en gode å bruke, og er sikten over fordekket god nok?
 - _BN4: plastsjarken på 31 fot bygd på nytt (29.12.2026)_ (`plastsjark-291226.md`, ny): **Line, garn og juksa om bord, underveis og på feltet:** ingenting skal stå inne i masta, bommen, rekka eller folkene.

@@ -278,3 +278,86 @@ Bildene er sett, ikke lagret i repoet; bare mål og observasjoner står her. Nav
 - **Skroget er glassfiber** og ikke tre kledd med glassfiber som hovedkilden. Formen er den samme.
 - **Merket på siden er av samme størrelse som på de andre båtene**, ikke som på fotoet.
 - **Den skrå bjelka i skillet mellom åpningene** står på fotoet akkurat der spillet setter juksamaskinen ved x 4,86. Skillet er bygd uten den, så maskinen og den som står ved den, har plass.
+
+### 11.4 Det som er bygd
+
+Alle radene i 11.2 er bygd som tiltaket sier. Dette ble bestemt eller endret underveis:
+
+| Rad | Det som er bygd |
+|---|---|
+| 2 | Svingen er regnet ut som én linje med jevn krumning, så fargen dekker hele baugen til ripa og faller til arbeidsdekkets høyde ved halestasjonen. Listen i skillet følger den |
+| 3 | Fenderen i to høyder om styrbord og babord, med sko av stål i hver ende. Den er 6,28 m bred over gummien, og det er den spillet legger mot kaia |
+| 5 | Åpningen i hekken er 2,40 m bred fra y −2,25 til 0,15, med rull i terskelen 0,58 m over arbeidsdekket. Renna til setteren ligger på rullen |
+| 7 | To åpninger på 3,20 og 2,20 m, 0,97 m høye, med rullet duk under karmen |
+| 10 | Luka, slusa, to boltede plater, lydpotten med røret, pullertene, kveilene og vannrørene ligger der krana, flåtene, lasten og gangen ikke er |
+| 13–14 | Portalen bærer antennene og lysene, masta står i en kasse forut for den, og toppen er 9,30 m over vannet (`air` 9,41) |
+| 16 | Slanger, rør og kabler går i taket langs midtskottet og ned til ventilene. Leideren opp til shelterdekket går gjennom en luke som er fri for rør og bjelker |
+| 17 | Rullen har to kinn med horn, og spillets plogankar ligger i den. Vinsjen har egen kjetting i modellen (`bower.deck` er `False`) |
+| 19 | Pulten i eik med to rader runde målere, kompass, VHF, girspak og to skjermer; skipperstol, benk, kartbord og nedgang til lugarene. `anchors.scr` har plotteren og VHF-en, som er levende |
+
+**Plassene for arbeidet** er de samme som før (`docs/planer/dekk/forslag.json`, uendret); haleren står 9,5 cm lenger ut, på den nye ripa (`STAB_AT.kyst15`), og setteren på rullen i terskelen. Leideren på hekken står i modellen (`anchors.ladder`), så raden i `LADDERS` er borte.
+
+**Å gjøre den til sin egen:** skroget, bremmen, det hvite og dekkene males hver for seg. Bremmen følger skrogfargen til spilleren gir den en egen. Merket står på det hvite under fenderen, kallesignalet under styrhusvinduene, navnet på bremmen foran og på hekken under setteporten.
+
+### 11.5 Tallene
+
+| | Før | Nå |
+|---|---|---|
+| Nær (`lod0`) | 74 839 trekanter, 89 071 punkter | 132 430 trekanter, 110 584 punkter |
+| Middels (`lodm`) | 39 296 trekanter | 11 865 trekanter (bygd av skriptet) |
+| Langt unna (`lod1`) | 3 719 trekanter, 5 110 punkter | 1 947 trekanter, 2 008 punkter |
+| Fila | 4 241 320 byte | 4 240 068 byte |
+| Vekt ved spillets vannlinje | 75,1 t | 75,74 t (krav 75,0 ± 5 %) |
+
+`check()` er grønn på alle linjene: lengde 14,99, bredde 6,52 på skroget og 6,28 over fenderen, dypgang 2,98, dekkenes høyder, takhøyden 2,04 og 2,16, øyet ved rattet, lanternene, propellens klaring, plassene mot stolper og rekker, leideren (nederste trinn 0,36 m under vannlinja), merket og bokstavene.
+
+### 11.6 Det kontrollen underveis fant
+
+Rettet før levering:
+
+- **Benken i styrhuset gikk ut gjennom babord side.** Sida smalner nedover og forover der benken står. Klippkontrollen målte bare mot husets vegger. Benken følger nå sida, og kontrollen måler alt inne i huset også mot skroget.
+- **Merket var hvitt på hvitt.** Feltet ligger inne i én stor, jevn flate, og spillet fant ingen farge der (`stripPaint` i `vessel3d.js`). Rettet i spillet; `vessel3d.test.mjs` var rød på begge merkene og kallesignalet før.
+- **Ankeret sto inni baugen**, og skjæret kom ut gjennom skansen foran rattet. Det gjaldt alle de 13 båtene med plogankar i en rull, 4 til 46 cm. Spillet regner nå ut hvor langt fram ankeret må ligge for å henge fritt av stevnen (`anchorSeat`); `ankerrull.test.mjs` var rød på alle 13 før.
+- **Kjettingen på dekket var en svart stang** på alle båtene der spillet tegner den: den ble tegnet som om den lå under vann. Ni modeller hadde dessuten sin egen kjetting under stangen. Rettet i `21-rescue-anchor.js` og i ankrene til de ni.
+- **Shelterdekket lå tvers over nedgangen til lugarene**, 12 cm under styrhusgulvet, så trinnene ikke syntes.
+- **Slange, rør, kabler og en bjelke gikk gjennom luka over leideren.** De svinger inn før den nå.
+- **Setterens renne sto mot rullen i terskelen** (`oppmodell.test.mjs` rød). Den ligger på rullen nå.
+- **Første utkast veide 85 t.** Bunnen er tegnet slankere til vekta ble 75,7.
+- **Fila var 0,8 MB for stor.** Kuttet etter en liste over hva hver linje i skriptet koster.
+- En hvit tapp stakk ut gjennom stevnen, svingen i fargen hadde en knekk, arbeidslysene hang i lufta, vindmålerens kopper manglet armer, og dybdemerkene sto 11 mm utenfor skroget.
+
+Klippkontrollen (`qa/clip_kyst15.py`) prøves med kasser satt feil med vilje (`prov`), og den finner alle åtte. Treffene som står igjen, er bolter, lamper og brytere som ligger på platene sine, slangene som går inn i husets front, og kjølene.
+
+### 11.7 Gemini som andre øyne
+
+Ett kall 29.12.2026, med før og etter for denne båten og breisjarken. **Svaret kom aldri:** kallet gikk ut på tid etter 60 sekunder. Regelen er ett betalt kall per steg, så det er ikke sendt på nytt; arkene legges ved kallet for den siste båten.
+Økta gikk gjennom de samme spørsmålene selv i full størrelse (hva svever, hva går gjennom noe annet, hva dekker for sikten, hva var bedre før), og fant ankeret, kjettingen og nedgangen i lista over på den måten.
+
+### 11.8 Arbeidet om bord, før og etter
+
+`tests/ombord.py kyst15` på den gamle og den nye modellen, liggende, samme mannskap: 24 klipp med bilder på hver. Bildene er sett ved siden av hverandre.
+
+Kontrollen i opptakene (`clipcheck`: gjennom båten, ut over ripa, av dekket, gjennom redskapet) er tom i alle 24, både før og etter.
+
+| Oppgave | Sett | Merknad |
+|---|---|---|
+| Ved kai: kaste loss, losse, ise, hvile, holde varmen | ja | Kassene løftes opp gjennom luka på shelterdekket, og kaikrana når den over skansen |
+| Kassene med teiner, båtens egen kran | ja | Kassene står mellom kranen og styrhuset som før. Krana folder seg klar av den nye masta og rekka |
+| Til feltet og hjem | ja | Baugen er høy og rød, og båten leses fra lang avstand |
+| Juksa for hånd og med maskin | ja | To plasser i hver åpning; maskinene står på karmen, klar av kantlista |
+| Sløying | ja | Bordet står i den fremre åpningen. Den ene av de to er skjult bak veggen mellom åpningene i dette bildet |
+| Line: sette og trekke, med linesetter | ja | Lina går inn i den fremre åpningen ved haleren og ut gjennom hekkporten |
+| Garn: sette og trekke, med garnrenne | ja | Renna ligger på rullen i terskelen og går midt gjennom porten, som er dobbelt så bred som før |
+| Spyle, koste | ja | Det er fritt å gå rundt luka, lufteluka og slusa på shelterdekket |
+
+### 11.9 Selvvurdering (samme skala som i kap. 10; Jonas setter karakteren)
+
+| Punkt | Vekt | Kap. 10 | Nå | Begrunnelse |
+|---|---|---|---|---|
+| Skrogutforming | 20 | 16 | 18 | Den høye skansen forut, fargen som svinger opp over baugen, den flate hekken og fenderne i trapp er som på båten i bildene; vekta 75,74 t mot 75. Trekk: bunnen er antatt mellom bildene |
+| Detaljer | 20 | 12 | 18 | Det som står i 11.2, er bygd eller begrunnet i 11.3: ventiler, nødstopp, slanger, koøyer, lensporter, luker, anoder, sveiser. Skitten følger sluk og utløp. Trekk: materialene er farge og skygge, ikke tekstur |
+| Lanterner | 5 | 3 | 4 | Lovlige etter `check()`; ikke sett om natta i denne økta |
+| Styrhus | 10 | 6 | 9 | Lyst treverk, levende kartplotter og VHF, kompass med rose, målere og spaker, og fri sikt over skansen fra øyet ved rattet. Trekk: rommet er mørkt når sola står bak |
+| Arbeidsflyt | 25 | 17 | 21 | Haleren, bordet, karet og setterenna på rad, to høye åpninger, bred setteport og egen luke for lossing. Trekk: garnet fra haleren til bingen tegnes ikke av spillet |
+| Utforming av dekk | 20 | 14 | 18 | Shelterdekket er et arbeidsdekk med skanse, luke, sluse og mast, ikke en flat plate. Trekk: tre av fire plasser for hvile er ved rekka |
+| **Sum** | **100** | **68** | **88** | |

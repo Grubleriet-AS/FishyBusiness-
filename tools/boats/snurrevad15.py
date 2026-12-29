@@ -625,7 +625,7 @@ def anchors():
     kit = {'raft': [G(8.98, -0.88, ZM + 0.075) + [0.0], G(8.98, 0.88, ZM + 0.075) + [0.0]], 'buoys': [G(WX0 - 0.03, -1.40, Z0 + 0.62) + [0.0], G(1.05, yin(1.05, ZD + 0.66) - 0.05, ZD + 0.66) + [r(q)]], 'radar': G(RXY[0], 0, ZPL), 'cargo': [G(3.35, 0.9, zw) + [0.0]],
            'crane': {'at': G(CR[0], CR[1], fd(CR[0], CR[1])), 'ry': r(CR[2]), 's': 1.0}}
     L_ = lambda p, c, t: [G(*p), c, t]; wc = [1, 0.95, 0.85]
-    return {'bower': {'kind': 'plog', 'kg': 90, 'fair': G(xb + 0.18, 0, capz(XF) + 0.11), 'gypsy': G(WLX, -0.24, fd(WLX) + 0.32), 'side': 0, 'deck': True},
+    return {'bower': {'kind': 'plog', 'kg': 90, 'fair': G(xb + 0.18, 0, capz(XF) + 0.11), 'gypsy': G(WLX, -0.24, fd(WLX) + 0.32), 'side': 0, 'deck': False},
             'eye': G(*EYE), 'skipperAt': G(SKIP[0], SKIP[1], Z0), 'hp': HP, 'fov': FOV, 'leanY': None,
             'crewSpots': [G(*BLEED, zw) + [1.57], G(*TEND, zw) + [1.57], G(*GUT, zw) + [1.57], G(1.98, 2.10, zw) + [3.14], G(3.4, 0.35, zw) + [1.57]],
             'lights': [L_(WHITE, wc, 'masthead'), L_((LAMP[0] + 0.012, ly, LAMP[1]), [1, 0.12, 0.1], 'port'), L_((LAMP[0] + 0.012, -ly, LAMP[1]), [0.1, 1, 0.35], 'stbd'), L_((GTX - 0.15, 0, ZGT + 0.05), wc, 'stern'), L_((FISH[0], 0, FISH[1] + 0.03), [1, 0.12, 0.1], 'fishR'), L_((FISH[0] - 0.10, 0, FISH[2] + 0.03), wc, 'fishW'),

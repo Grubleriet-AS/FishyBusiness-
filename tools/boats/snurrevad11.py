@@ -619,7 +619,7 @@ def anchors():
     G = lambda x, y, z: [round(v, 3) for v in to_game((x, y, z))]; r = lambda a: round(a, 3); q = math.pi / 2; px, py = POLE; zw = ZD + 0.03; xb = xof(XF, zs(XF)); ly = WY + 0.050; zst = deck_z(6.5, 1.6) + 0.004; tx = sum(TAB[:2]) / 2
     kit = {'raft': [G(7.48, 0.0, ZM + 0.055) + [r(q)]], 'buoys': [G(BUOY[sg][0], sg * (WY + 0.03), Z0 + BUOY[sg][1]) + [r(-sg * q)] for sg in (-1, 1)], 'radar': G(RXY[0], 0, ZPL), 'cargo': [G(3.62, 1.00, zw) + [0.0]]}
     L_ = lambda p, c, t: [G(*p), c, t]; wc = [1, 0.95, 0.85]
-    return {'bower': {'kind': 'plog', 'kg': 25, 'fair': G(xb + 0.12, 0, capz(XF) + 0.10), 'gypsy': G(WLX + 0.05, -0.157, deck_z(WLX) + 0.21), 'side': 0, 'deck': True},
+    return {'bower': {'kind': 'plog', 'kg': 25, 'fair': G(xb + 0.12, 0, capz(XF) + 0.10), 'gypsy': G(WLX + 0.05, -0.157, deck_z(WLX) + 0.21), 'side': 0, 'deck': False},
             'eye': G(*EYE), 'skipperAt': G(SKIP[0], SKIP[1], Z0), 'hp': HP, 'fov': FOV,
             'crewSpots': [G(*TEND, zw) + [1.57], G(*SPOT, zw) + [1.57], G(*GUT, zw) + [1.57], G(1.24, 0.60, zw) + [3.14]],
             'lights': [L_(WHITE, wc, 'allround'), L_((LAMP[0] + 0.012, ly, LAMP[1]), [1, 0.12, 0.1], 'port'), L_((LAMP[0] + 0.012, -ly, LAMP[1]), [0.1, 1, 0.35], 'stbd'), L_((BLK[0] - 0.135, 0, ZD + 2.46), wc, 'stern'), L_((FISH[0], 0, FISH[1] + 0.03), [1, 0.12, 0.1], 'fishR'), L_((FISH[0] + 0.09, 0, FISH[2] + 0.03), wc, 'fishW'),

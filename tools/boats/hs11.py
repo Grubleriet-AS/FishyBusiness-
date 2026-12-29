@@ -1345,7 +1345,7 @@ def kit_places(G):
             'cargo': [G(HC, 0.0, zl) + [r(h)], G(CARGO[0], CARGO[1], ddeck(*CARGO)) + [r(h)]],
             'crane': {'at': G(CRANE_X, crane_y(), LT + 0.013), 'ry': r(CRANE_RY), 's': CRANE_S, 'rest': None}}
 
-def bower(G): return {'kind': 'plog', 'kg': 20, 'fair': G(XF + RLX, 0, cap(XF) + 0.067 + 0.040), 'gypsy': G(WINX, -0.042, rdeck(WINX, 0.05) + 0.115 + 0.050), 'side': 0, 'deck': True}
+def bower(G): return {'kind': 'plog', 'kg': 20, 'fair': G(XF + RLX, 0, cap(XF) + 0.067 + 0.040), 'gypsy': G(WINX, -0.042, rdeck(WINX, 0.05) + 0.115 + 0.050), 'side': 0, 'deck': False}
 
 HP, FOV = -0.26, 60          # the bridge view's pitch (rad) and field: the dash inside it (check())
 EYE_H = 1.65

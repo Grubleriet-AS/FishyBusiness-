@@ -76,10 +76,11 @@ export default function (t){
   // (28.12.2026) the mark and the call sign are drawn on a picture four times as wide as it is high (view3d/13-instruments.js markTex): a
   // model's own places must have that shape, or the letters are squashed (the snekke's mark stood in a strip seven times as long as high).
   // Seen red against that model.
-  // And on one paint, not half on a band (red for kyst15, 0.79, before sideStrip followed the lower rail past a shelter's end;
-  // no paint found is no fault: the breisjark's call sign lies inside one big white face, which has its middle elsewhere)
+  // And on one paint, not half on a band (red for kyst15, 0.79, before sideStrip followed the lower rail past a shelter's end).
+  // (29.12.2026) And the paint is always found: a strip inside one big face had none, and the letters took the hull's colour for it, so the
+  // 15 m boat's mark came out white on her white topside. Seen red against that code (kyst15, both marks and a call sign)
   { const len = r => r.slice(1).reduce((a, p, i) => a + Math.hypot(...p.map((v, k) => v - r[i][k])), 0), asp = ([B, T]) => len(B) / (B.reduce((a, p, i) => a + Math.hypot(...p.map((v, k) => v - T[i][k])), 0) / B.length), bad = [];
-    for (const k of all) for (const [n, st] of [['merket', markStrips(k)], ['kallesignalet', callStrips(k)]]) for (const s of st || []) { const P = stripPaint(k, s); if (asp(s) < 2.8 || asp(s) > 5.4 || (P && P.even < 0.88)) bad.push(k + ' ' + n + ' ' + asp(s).toFixed(1) + ' ' + (P ? P.even.toFixed(2) : '-')); }
+    for (const k of all) for (const [n, st] of [['merket', markStrips(k)], ['kallesignalet', callStrips(k)]]) for (const s of st || []) { const P = stripPaint(k, s); if (asp(s) < 2.8 || asp(s) > 5.4 || !P || P.even < 0.88) bad.push(k + ' ' + n + ' ' + asp(s).toFixed(1) + ' ' + (P ? P.even.toFixed(2) : '-')); }
     t.ok(!bad.length, 'merket og kallesignalet på alle typene står på felt med bokstavenes egen form (4:1, innen en tredel) og på én farge' + (bad.length ? ': ' + bad.join(', ') : '')); }
   // (28.12.2026) nothing of the hull stands out through the name or the home port on the stern: a lapped plank's lower edge cut every letter
   // in two on the snekke. Seen red against that code (2 mm through, on a strip 12 mm off the planks)

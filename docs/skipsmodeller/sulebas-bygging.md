@@ -982,3 +982,19 @@ dekket er, og prøv regelen mot de radene som finnes.
 fenderlist gjorde hekken kantet.
 
 **Det mannen ser rett foran seg, skal ha den fine utgaven.** `hullkit.FEW` er budsjettet for hele båten; sett et eget for konsollen, og se på førersynet i spillet, ikke bare utenfra.
+
+## 34. Kystbåten på 15 m på nytt: innsiden kan gå ut, og fila har et tak (29.12.2026)
+
+**Bygg fritt, mål så, og kutt etter liste.** Første utgave var 0,8 MB over den gamle fila. Et skript som regnet hvor mange byte hver linje i byggeskriptet koster (17 per hjørnepunkt, 12 per trekant), viste at skruer, taukveiler, stoler og
+bakrommet tok mer enn skroget. Listen ble kuttet ovenfra til fila var under, uten å røre det som ses mot himmelen eller fra rattet.
+
+**Klippkontrollen må kjenne begge grensene.** En benk inne i styrhuset sto fritt inne i husets vegger og likevel ute gjennom skroget, fordi sida smalner nedover og forover under vinduene. Kontrollen målte bare mot husveggen og var grønn.
+Spillbildet viste en brun kile på den hvite sida. Nå måles alt inne i huset også mot skroget (`qa/clip_kyst15.py`), og det er en kasse satt feil med vilje for det.
+
+**Se ned i hvert hull.** Nedgangen til lugaren hadde trinn, sjakt og rekkverk, og et dekk tvers over 12 cm nede. Det ble funnet ved å se hva strålen fra øyet treffer først, ikke av en test.
+
+**Rør og bjelker må vike for luker.** Slange, rør, kabler og en bjelke i taket gikk rett gjennom luka over leideren. Tegn lukene først, og la alt som går langs taket, svinge inn i veggen før den.
+
+**En stor, jevn flate har ingen midte der merket står.** Merket ble skrevet hvitt på hvitt fordi spillet lette etter flater med midten sin i feltet. Se på merket i spillet på begge sider, også når flata er jevn.
+
+**Visningsverktøyet lyver nær kameraet.** `proev.py` hopper over flater som går bak kameraet, så det bak dem synes. Spør hva strålen treffer (`pek`) før du retter noe som bare vises der.

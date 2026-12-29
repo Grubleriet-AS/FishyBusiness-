@@ -1532,7 +1532,7 @@ def kit_places(G):
     return {'raft': [G(RAFT[0], RAFT[1], rcrown(*RAFT) + 0.023) + [0.0]], 'buoys': [wall(1.315, -1), wall(0.865, 1)], 'radar': G(RDM[0], RDM[1], crown(*RDM) + 0.20), 'radarA': G(*ARR),
             'setter': [0.05, r(SPORT[2] + 0.09), r(XM - 0.01), 0, 1], 'garn': {'at': G(GARN[0], GARN[1], ddeck(*GARN)), 'ry': 0.0}, 'stamps': {'at': G(STAMP0[0], STAMP0[1], ddeck(*STAMP0)), 'ry': 0.0, 'n': 4},
             'cargo': [G(HC, 0.0, z_deck(HC) + HATCH_H + 0.003) + [r(h)], G(CARGO[0], CARGO[1], ddeck(*CARGO)) + [0.0]]}
-def bower(G): return {'kind': 'plog', 'kg': 16, 'fair': G(XF + RLX, 0, cap(XF) + 0.067 + 0.034), 'gypsy': G(WINX, -0.042, rdeck(WINX, 0.05) + 0.115 + 0.050), 'side': 0, 'deck': True}
+def bower(G): return {'kind': 'plog', 'kg': 16, 'fair': G(XF + RLX, 0, cap(XF) + 0.067 + 0.034), 'gypsy': G(WINX, -0.042, rdeck(WINX, 0.05) + 0.115 + 0.050), 'side': 0, 'deck': False}
 def lamp(sg): return ((WY1 if sg > 0 else -WY0) + 0.068) * sg
 def hauler_y(): return -(gunwale_y(HXX, -1) - 0.02)
 

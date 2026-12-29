@@ -537,6 +537,7 @@ function glbModel(type, lod, liv){
   if (L){ cap = []; for (let i = 0; i < L.p.length; i += 9) cap.push([[L.p[i], L.p[i + 1], L.p[i + 2]], [L.p[i + 3], L.p[i + 4], L.p[i + 5]], [L.p[i + 6], L.p[i + 7], L.p[i + 8]]]); }
   const geo = Object.assign({gw:1, open:false, hand:false}, G.ex.anchors), add = KITADD[type];
   if (add){ geo.kit = Object.assign({}, geo.kit || {}); for (const k in add) if (!(k in geo.kit)) geo.kit[k] = add[k]; }   // (the model's own places first)
+  { const bw = lod >= 1 && geo.bower; if (bw && bw.kind === 'plog' && bw.fair && !bw.pipe && !bw.stow) geo.bower = Object.assign({}, bw, {stow:ANCSEAT[type] || (ANCSEAT[type] = anchorSeat(part, bw))}); }   // (the anchor in its roller, clear of the stem)
   return {o, glass:lod >= 1 && G.parts.glass ? G.parts.glass : {p:[], n:[], c:[]}, cap, geo, hs:null, glb:true};
 }
 // ---- the places a model does not carry in its own anchors (kit), added to them when it is read (glbModel): the ladder aft and the line
@@ -546,10 +547,9 @@ function glbModel(type, lod, liv){
 const KITADD = {};
 // ---- the ladder aft (FOR-2013-11-22-1404 § 63, read on Lovdata 06.11.2026: «På fartøyets aktre del skal det være montert fast leider med
 // håndrekker. Leiderens nederste trinn skal nå minst 300 millimeter under vannlinjen», every boat under 15 m; Ø11.5). Checked on each model
-// with rays: the plastic snekke's meets it (its lowest rung 0.32 m under, the stiles hooked over the transom's top to hold); the 15 m
-// boat's lowest rung is 0.17 m under (and she has no handrails), so she gets a rung more under it; the skiff's folded one on the port pod
-// a rung more and a handrail up to the transom's top. The plastic sjark's, the havsjark's, both fast sjarks' and the breisjark's stand in
-// the models since 28. and 29.12.2026 (stern_gear, anchors.ladder). The double-ended wooden boat has none (Jonas 09.11.2026: a bare boat,
+// with rays: the plastic snekke's meets it (its lowest rung 0.32 m under, the stiles hooked over the transom's top to hold); the skiff's
+// folded one on the port pod gets a rung more and a handrail up to the transom's top. The plastic sjark's, the havsjark's, both fast
+// sjarks', the breisjark's and the 15 m boat's stand in the models since 28. and 29.12.2026 (anchors.ladder). The double-ended wooden boat has none (Jonas 09.11.2026: a bare boat,
 // VESSELS.trebat.bare; the one in the water comes in over her low gunwale, 14b-sikkerhet.js mobLiftOpts). Until Ø4
 // gives the models their own: each piece is the stiles' centre line (top down, the game's frame), the way across it (a), the stiles'
 // spacing (w) and the rungs' heights (r, over the waterline). Drawn in stainless tube by the deck kit (view3d drawSafety)
@@ -559,9 +559,7 @@ const LADDERS = {
   // (steg 272: the catamaran's between the two motors, over the platform's edge; under the juksebåt's and the garnsjark's own folded ones)
   teinekat:[{c:[[0, 0.52, 3.62], [0, 0.52, 3.86], [0, -0.42, 3.86]], a:[1, 0, 0], w:0.4, r:[-0.35, -0.07, 0.21]}],
   juksebat:[{c:[[-1.04, 0.03, 4.87], [-1.04, -0.42, 4.87]], a:[1, 0, 0], w:0.28, r:[-0.36, -0.14], ext:1}],
-  garnsjark:[{c:[[-0.42, 0.03, 5.5], [-0.42, -0.42, 5.5]], a:[1, 0, 0], w:0.28, r:[-0.36, -0.14], ext:1}],
-  kyst15:[{c:[[1.55, -0.45, 7.555], [1.55, -0.52, 7.555]], a:[1, 0, 0], w:0.4, r:[-0.45], ext:1},
-    {c:[[1.55, 3.21, 7.555], [1.55, 3.75, 7.555], [1.55, 3.75, 7.47], [1.55, 3.37, 7.47]], a:[1, 0, 0], w:0.4, r:[]}]};
+  garnsjark:[{c:[[-0.42, 0.03, 5.5], [-0.42, -0.42, 5.5]], a:[1, 0, 0], w:0.28, r:[-0.36, -0.14], ext:1}]};
 for (const k in LADDERS){ (KITADD[k] = KITADD[k] || {}).ladder = LADDERS[k]; }
 // ---- the place over the stern for the line setter or the net chute (OPP5, 10.11.2026; tools/deck/oppgr.py): [x, y, z, ry, mag], the
 // middle of the stern rail's top at its outer edge, the part's +z turned ry from dead aft (to starboard positive), and mag 0 where the
@@ -1140,6 +1138,20 @@ function stripPaint(type, st){
     const w = Math.hypot(E(q, 1, 1) * E(q, 2, 2) - E(q, 2, 1) * E(q, 1, 2), E(q, 2, 1) * E(q, 0, 2) - E(q, 0, 1) * E(q, 2, 2), E(q, 0, 1) * E(q, 1, 2) - E(q, 1, 1) * E(q, 0, 2)) / 2;
     for (let k = 0; k < 3; k++) a[k] += c[k] * w; W += w; L.push([lum, w]); if (P.zone[v] === 1) z1n += w; else if (P.zone[v] === 2) z2n += w; else if (P.zone[v] === 3) z3n += w;
   }
+  // (29.12.2026) a strip inside a big face has no face's middle in it (the 15 m boat's mark on her white topside; the letters then came
+  // out light on white, by the hull's red): the outermost face behind fifteen points of the strip says it
+  if (L.length < 3){ L.length = 0; a.fill(0); W = z1n = z2n = z3n = 0; const mix = (p, q, k) => p + (q - p) * k;
+    for (const f of [0, 0.25, 0.5, 0.75, 1]) for (const g of [0.2, 0.5, 0.8]){
+      const i = Math.min(N - 1, Math.floor(f * N)), k = f * N - i, m = j => mix(mix(B[i][j], B[i + 1][j], k), mix(T[i][j], T[i + 1][j], k), g), x = m(0), y = m(1), z = m(2); let at = -1, ax = x - 0.2;
+      for (let v = 0; v * 3 + 9 <= P.p.length; v += 3){
+        const q = v * 3, sx = port ? -1 : 1; if (Math.min(P.p[q + 2], P.p[q + 5], P.p[q + 8]) > z || Math.max(P.p[q + 2], P.p[q + 5], P.p[q + 8]) < z || Math.min(P.p[q + 1], P.p[q + 4], P.p[q + 7]) > y || Math.max(P.p[q + 1], P.p[q + 4], P.p[q + 7]) < y) continue;
+        const y1 = E(q, 1, 1), z1 = E(q, 2, 1), y2 = E(q, 1, 2), z2 = E(q, 2, 2), d = y1 * z2 - y2 * z1; if (Math.abs(d) < 1e-9 || sx * (P.n[q] + P.n[q + 3] + P.n[q + 6]) / 3 < 0.4) continue;
+        const py = y - P.p[q + 1], pz = z - P.p[q + 2], u = (py * z2 - y2 * pz) / d, w = (y1 * pz - py * z1) / d; if (u < 0 || w < 0 || u + w > 1) continue;
+        const h = sx * (P.p[q] + u * E(q, 0, 1) + w * E(q, 0, 2)); if (h > ax && h < x + 0.05){ ax = h; at = v; }
+      }
+      if (at < 0) continue;
+      const ao = Math.max(0.05, P.ao[at]), c = [0, 1, 2].map(k => P.c[at * 4 + k] / ao); for (let k = 0; k < 3; k++) a[k] += c[k];
+      W++; L.push([0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2], 1]); if (P.zone[at] === 1) z1n++; else if (P.zone[at] === 2) z2n++; else if (P.zone[at] === 3) z3n++; } }
   if (L.length < 3 || !(W > 0)) return null;
   const rgb = a.map(v => v / W), m = 0.3 * rgb[0] + 0.59 * rgb[1] + 0.11 * rgb[2], even = L.reduce((e, [l, w]) => (l < 0.5) === (m < 0.5) ? e + w : e, 0) / W;
   return {rgb, zone1:z1n / W, zone2:z2n / W, zone3:z3n / W, even, n:L.length};
@@ -1200,6 +1212,27 @@ function callRGB(type, liv){ callStrips(type); const P = CALLPAINT[type], p = P 
 // the anchor's length over all from its kind and mass (tools/deck/anker.py: the plough 1.00 m for 20 kg, the Hall 1.49 m for 1000 kg,
 // the grapnel 0.56 m), by the cube root of the mass
 function anchorLen(bw){ const kg = bw.kg || 10; return bw.kind === 'hall' ? 1.49 * Math.cbrt(kg / 1000) : bw.kind === 'dregg' ? 0.56 : 1.0 * Math.cbrt(kg / 20); }
+// where a plough anchor lies stowed in an open bow roller, for a model that says no place of its own for it (bower.stow) and has no hawse
+// pipe: the shank level on the roller, and so far forward that the fluke under it hangs clear of the stem. It lay at one fixed place for
+// all of them, and the toe stood 4 to 46 cm inside the bow of all thirteen boats that carry one; on the 15 m boat it came out through the
+// bulwark before the wheel (29.12.2026). The fluke's shape is tools/deck/anker.py plog's, in lengths of the anchor. P the near or the
+// middle model's mesh, read once a type (ANCSEAT)
+const ANCSEAT = {};
+function anchorFluke(L){ const o = []; for (let i = 0; i <= 12; i++){ const v = i / 12, w = Math.max(0.012, 0.25 * v ** 0.8), th = 0.016 + 0.045 * (1 - v) ** 3;
+  for (const u of [0.02, 0.5, 1]){ const y = -0.36 + 0.26 * v - 0.55 * w * u ** 1.3; for (const sg of [1, -1]) for (const k of [0, 1]) o.push([sg * u * w * L, (y - k * th) * L, (0.36 + 0.6 * v) * L]); } } return o; }
+function anchorSeat(P, bw){
+  const L = anchorLen(bw), F = bw.fair, p = P.p, y1 = F[1] - 0.12 * L, y0 = F[1] - 0.8 * L, T = [];
+  // (what stands under the roller, near the middle: the roller's own shoe and cheeks are over y1)
+  for (let q = 0; q + 9 <= p.length; q += 9) if (Math.min(p[q + 2], p[q + 5], p[q + 8]) < F[2] + L && Math.min(p[q + 1], p[q + 4], p[q + 7]) < y1 && Math.max(p[q + 1], p[q + 4], p[q + 7]) > y0 && Math.min(p[q], p[q + 3], p[q + 6]) < F[0] + 0.3 * L && Math.max(p[q], p[q + 3], p[q + 6]) > F[0] - 0.3 * L) T.push(q);
+  // the shank's underside on the roller, at e lengths from the eye
+  const rest = e => (0.05 * (e / 0.8) ** 2 + (0.085 + 0.075 * e) / 2) * L; let e = 0.62;
+  for (const [dx, dy, dz] of anchorFluke(L)){ const x = F[0] + dx, y = F[1] + rest(0.45) + dy; if (y > y1) continue; let z = Infinity;
+    for (const q of T){ const ax = p[q + 3] - p[q], ay = p[q + 4] - p[q + 1], bx = p[q + 6] - p[q], by = p[q + 7] - p[q + 1], d = ax * by - bx * ay; if (Math.abs(d) < 1e-9) continue;
+      const u = ((x - p[q]) * by - (y - p[q + 1]) * bx) / d, w = ((y - p[q + 1]) * ax - (x - p[q]) * ay) / d; if (u < 0 || w < 0 || u + w > 1) continue;
+      z = Math.min(z, p[q + 2] + u * (p[q + 5] - p[q + 2]) + w * (p[q + 8] - p[q + 2])); }
+    if (z < Infinity) e = Math.min(e, (z - 0.03 - F[2] + dz) / L); }
+  e = Math.max(0.2, e); const y = F[1] + rest(e); return {eye:[F[0], y, F[2] + e * L], crown:[F[0], y, F[2] + (e - 0.92) * L]};
+}
 // the colour under the registration mark: the hull's own paint (as she is painted, liv) where it lies on it, else the paint that is
 // there (a stripe, a band that is not the player's to paint)
 function markRGB(type, liv){
