@@ -229,3 +229,52 @@ Satt som en egen evaluering av en uavhengig underagent som bare fikk de seks fø
 ### 10.8 Det som står igjen
 
 Kyst15 trenger en runde til for 75. Det sensoren mener gir mest: de som sløyer, spredt ved bordet og synlige; ryddingen ned i halestasjonen (OB14); bilder som viser det som ikke er vist (lanternene om natta, fra roret, undervannsskroget, innenfra arbeidsdekket); lemmer på porten og åpningene; slitasje. Spørsmål til Jonas: har du et bilde av en ekte 15-meter med shelterdekk sett aktenfra og fra styrbord, så luka og porten kan kontrolleres mot det?
+
+## 11. Bygd på nytt etter foto av ekte 15-metere (steg 307, BN9, 29.12.2026)
+
+Jonas 28.12.2026: «reviderte versjoner av alle båtene i spillet som vi ikke har laget nye modeller av den siste tiden», med «superdetaljerte og realistiske båter basert på ekte bilder og tegninger» og «ganske frie tøyler designmessig så lenge realismen er ivaretatt». Modellen til nå var laget uten et eneste foto av typen (10.1: «Ingen bilder er funnet, og ingen er sett»). Nå er det funnet over hundre.
+
+### 11.1 Kildene
+
+Bildene er sett, ikke lagret i repoet; bare mål og observasjoner står her. Navn på båter, verft og eiere brukes ikke i spillet.
+
+| Kilde | Hva den viser |
+|---|---|
+| https://www.finn.no/428405680 (2008, garn og line; 100 bilder) | **Hovedkilden for skroget og dekkene.** 14,63 × 6,86 m, 77,4 t lett skip: samme bredde og vekt som spillets 14,99 × 6,6 m og 75 t. Forfra, bakfra fra begge sider, shelterdekket fra begge ender, arbeidsdekket inni, haleplassen, styrhuset inne, mastene |
+| https://www.worldfishing.net/trefjar-delivers-lofoten-netter/1453111.article (garnbåt, 14,99 m, 2021) | **Hovedkilden for overbygget.** Åpen halestasjon om styrbord, lemmene akter for den, krana på shelterdekket, støtteseilet, taket med dyp brem, rekka rundt fordekket |
+| https://www.worldfishing.net/cleopatra-50b-for-norwegian-fishing-company/1218405.article (linebåt, 15 m, 2019) | Hele profilen nær rett fra siden: høydene, fenderlista som trapper ned, spylespaltene i par |
+| https://www.worldfishing.net/longliner-delivered-to-norway/107559.article (linebåt, 14,99 m) | Styrhuset skrått forfra, trinnene i sida, rekka |
+
+### 11.2 Lista: ekte båter mot modellen (skrevet før skriptet)
+
+| # | På de ekte båtene | Modellen til nå | Tiltak |
+|---|---|---|---|
+| 1 | Skroget er bredt og fullt med nesten rette sider, høy og kraftig utfallende baug og en nær loddrett stevn | Rund baug med lite utfall | Hengende spant forut, høy baug |
+| 2 | **Skrogfargen svinger opp i en myk S forut** og dekker hele baugen til ripa; akter for styrhuset er alt over arbeidsdekket hvitt | Rødt bånd midt på sida, hvit topp hele veien | Fargeskillet følger svingen, med en støpt halvrund list i skillet |
+| 3 | Fenderen er en tykk, svart gummi med stålsko i endene, langs ripa forut, i skrå trapp ned til arbeidsdekkets høyde og brutt ved halestasjonen | Tynn hvit list | Fenderen i trapp, brutt ved åpningene |
+| 4 | Hekken er flat, høy og bred med lett rundede hjørner: hvit over, farget under, med en list i skillet | Rund, lav hekk | Flat hekk med rundet hjørne |
+| 5 | **Stor åpning i styrbord side av hekken** med runde hjørner og lys karm, bred nok til at to står i den; under den en firkantet luke med preget plate | Port på 1,2 m som mannen fyller | Åpningen gjøres 2,2 m bred, luken under |
+| 6 | Leider på hekken i to deler, malt i fargen den står på; klyss med ring; dybdemerker i hvitt | Leider i ett | Som på fotoet |
+| 7 | To høye åpninger i styrbord side med runde hjørner, og en skrå bjelke i skillet mellom dem; lemmer av plate eller pleksi som slås opp | To nakne hull | Karm og lemmer av duk rullet opp under karmen; den skrå bjelka bygges ikke (11.3) |
+| 8 | Spylespalter i par, to over hverandre, med lys ramme, tett i tett langs arbeidsdekket | Fem spalter ved shelterdekket | Parvis i begge dekk |
+| 9 | Shelterdekket har **tett skanse med spanter innvendig og rør på toppen**, ikke bare rekke | Lav kant med rekke | Skansen 0,55 m med spanter, røret på 1,0 m |
+| 10 | Shelterdekket er fullt: stor luke med lokk, sluse i aluminium, boltede plater over motorrommet, lyddemper og rør, blå pullerter, taukveiler, garnkar, vannrør, eksos med knekk | Tomt | Bygges, unntatt det som er i veien for krana og folkene |
+| 11 | Eksosrøret er høyt, brunsvidd og går opp akter for styrhuset; støtteseilets mast er trebeint og har en leider i beina, bommen med rødt, surret seil | Tynt rør, en stolpe | Bygges |
+| 12 | Styrhuset går i full bredde med to smale ruter på siden, en på skrå og tre foran, høye og med runde hjørner i svart gummi; vinduene står nær loddrett | Et sammenhengende svart bånd som lener forover | Egne ruter med gummilist |
+| 13 | Taket har dyp brem i farge med navnet, og oppå den en tett brystning, rekke og en **portal av firkantrør** tvers over med master, antenner og lys | Flat plate med stang | Bygges |
+| 14 | Masta er en tykk, skrå kasse med to plattformer, radaren på den ene, vindmåler på toppen | Rør | Bygges; radaren er spillets |
+| 15 | Akterveggen på styrhuset: livbøye, leider, luftrør, ventiler, avtrekk, lys | Glatt vegg | Bygges |
+| 16 | Arbeidsdekket: grå dørk slitt til brunt der de står, hvite vegger med avskalling, synlige bjelker i taket med gul slange, hydraulikkrør og blå ventiler med spaker ved haleren, fiskeluke, bingevegger av rillet aluminium, bløggebinge i grå plast | Grønn flate, hvite vegger | Bygges, uten å ta plassene fra spillets redskap |
+| 17 | Stevnen har en kraftig ankerrull med to horn, og fordekket en vinsj, pullerter og leider ned fra styrhuset | Klyss i skutesida med anker midt i merket | Ankeret i rullen, som på de andre nye båtene |
+| 18 | Merket står i svart på det hvite under styrhusvinduene | På skrogfargen, der et tofarget skrog skjærer gjennom det | Flyttes til det hvite |
+| 19 | Inne: lyst treverk, brune lister rundt rutene, svart skinnstol på fot, skjermer hengt i taket, to skjermer på pulten, blank girspak, grønne matter, tavle med brytere | Grå pult, svarte plater | Bygges |
+| 20 | Slitasje: renner fra hver spalte og lukebeslag, skrubbmerker etter kai i vannlinja, rust ved bolter og lyddemper, grønske og avskalling på shelterdekket, sot rundt eksosen | Nesten rent | `skitt.py`, middels hånd (2012) |
+
+### 11.3 Der modellen går en annen vei enn fotoene, og hvorfor
+
+- **Målene i spillet står:** 14,99 × 6,6 × 3,0 m, 75 t, arbeidsdekket 0,90 m og shelterdekket 3,05 m over vannet, haleren, luka, setteporten, leideren og krana der de er. Krana, radaren, flåtene, livbøyene og redskapet er spillets, på plassene i `kit`.
+- **Skroget er rødt og hvitt**, som på bildene Jonas viste 06.10.2026. Hovedkilden er blå; spilleren maler selv.
+- **Navnet står bare på bremmen og på hekken** (Jonas 11.11.2026, for alle de nye båtene).
+- **Skroget er glassfiber** og ikke tre kledd med glassfiber som hovedkilden. Formen er den samme.
+- **Merket på siden er av samme størrelse som på de andre båtene**, ikke som på fotoet.
+- **Den skrå bjelka i skillet mellom åpningene** står på fotoet akkurat der spillet setter juksamaskinen ved x 4,86. Skillet er bygd uten den, så maskinen og den som står ved den, har plass.
