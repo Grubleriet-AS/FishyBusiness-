@@ -24,7 +24,7 @@ from naustrom import ferdig, smooth, kaffekjele, krus, hogg, hsh
 UT = os.path.join(HERE, 'out', 'rom'); DATA = os.path.join(ROOT, 'src', 'data', 'rom'); TRYKK = os.path.join(HERE, 'out', 'pub')
 TING = 'round_wooden_table_01 bar_chair_round_01 painted_wooden_chair_02 brass_candleholders mantel_clock_01 dutch_ship_medium wicker_basket_01 Lantern_01 lifebuoy wooden_barrels_01 lemon wooden_cutting_board brass_goblets binoculars fishermans_hat dartboard tea_set_01 vintage_oil_lamp'.split()
 FLATER = 'rough_wood wood_planks_grey dark_wood bark_brown_02 dark_rock rough_linen brown_planks_09 rosewood_veneer1'.split()
-C = NR.C; rr = random.Random(9); FORAN = []   # (FORAN: what the people can be behind)
+C = NR.C; rr = random.Random(9); KSTOL = []; FORAN = []   # (FORAN: what the people can be behind)
 BEAMS = (1.4, 3.0, 4.6, 6.3)
 # the eyes: the stool, and the four chairs at the card table (as sit() in ui/09b-pub.js puts them: 0.5 m back from the chair, 1.58 m up)
 def oye(k):
@@ -50,6 +50,8 @@ def farger():
                  ('korkt', dict(rgb=(0.33, 0.20, 0.10), rough=0.95, korn=0.5, kornst=260)), ('tavle', dict(rgb=(0.030, 0.038, 0.035), rough=0.85, korn=0.12, kornst=30)), ('kritt', dict(rgb=(0.72, 0.72, 0.68), rough=0.95)), ('skiltb', dict(rgb=(0.012, 0.020, 0.032), rough=0.38, coat=0.3)), ('hjulhvit', dict(rgb=(0.80, 0.80, 0.80), rough=0.7)), ('rust2', dict(rgb=(0.05, 0.045, 0.04), rough=0.6, metal=0.7, korn=0.2)),
                  ('nal', dict(rgb=(0.5, 0.03, 0.02), rough=0.3)), ('peis', dict(rgb=(0.016, 0.014, 0.013), rough=0.95, korn=0.5, kornst=40)), ('nattvann', dict(rgb=(0.004, 0.008, 0.014), rough=0.12)), ('as', dict(rgb=(0.004, 0.005, 0.008), rough=1.0)), ('snoas', dict(rgb=(0.05, 0.07, 0.11), rough=1.0)), ('husv', dict(rgb=(0.0, 0.0, 0.0), rough=1.0, emit=(1.0, 0.62, 0.28), power=9.0)), ('kaibord', dict(rgb=(0.02, 0.018, 0.016), rough=0.7))):
         C[n] = glatt(mat(n, a['rgb']), bevel=0 if n in ('ol', 'skum', 'rav', 'rodv', 'gyllen', 'gg', 'gb', 'gk', 'gd', 'lysfl', 'perep') else 0.002, **a)
+    # the wheel's face: white for the eye (the game multiplies its own picture with it), the wheel's mean colour for all the rest of the light
+    t, b = nodes(C['hjulhvit']); p = t.nodes.new('ShaderNodeLightPath'); m = t.nodes.new('ShaderNodeMix'); m.data_type = 'RGBA'; m.inputs[6].default_value = (0.13, 0.13, 0.10, 1); m.inputs[7].default_value = (0.80, 0.80, 0.80, 1); t.links.new(p.outputs['Is Camera Ray'], m.inputs[0]); [t.links.remove(l) for l in list(b.inputs['Base Color'].links)]; t.links.new(m.outputs[2], b.inputs['Base Color'])
     for n in ('etiketter', 'lapper', 'foto', 'draft'): trykk(n)
 
 
@@ -147,6 +149,7 @@ def dor():
         for a, b in ((0.02, 2.23),) if k in (0, n - 1) else ((0.02, 1.28), (1.84, 2.23)): planke(A, (x, y, a), (x, y, b), w - 0.003, 0.04, C['dorb'], up=(0, 1, 0), rr=rr, wob=0.0006)
     for z in (0.25, 1.24, 1.88, 2.12): planke(A, (x0 + 0.02, y + 0.022, z), (x1 - 0.02, y + 0.022, z), 0.12 if z != 1.88 else 0.08, 0.022, C['dorb'], up=(0, 1, 0), rr=rr, wob=0.0005)
     for x in (x0 - 0.045, x1 + 0.045): planke(A, (x, Y0 + 0.035, 0), (x, Y0 + 0.035, 2.34), 0.11, 0.035, C['vindu'], up=(0, 1, 0), rr=rr)
+    abox(A, x0 - 0.02, x0 + 0.035, y - 0.075, y - 0.022, -0.02, 2.27, C['mork']); abox(A, x1 - 0.035, x1 + 0.02, y - 0.075, y - 0.022, -0.02, 2.27, C['mork']); abox(A, x0 - 0.02, x1 + 0.02, y - 0.075, y - 0.022, 2.20, 2.27, C['mork']); abox(A, x0 - 0.02, x1 + 0.02, y - 0.075, y - 0.022, -0.02, 0.05, C['mork'])   # (the stops behind the leaf)
     planke(A, (x0 - 0.12, Y0 + 0.04, 2.30), (x1 + 0.12, Y0 + 0.04, 2.30), 0.13, 0.04, C['vindu'], up=(0, 1, 0), rr=rr); planke(A, (x0, Y0 + 0.02, 0.012), (x1, Y0 + 0.02, 0.012), 0.16, 0.02, C['list'], rr=rr); ferdig(A, 13, lambda p, n, m: 0.8 + 0.2 * smooth(p.z / 0.6))
     G = Acc('dorglass'); G.poly([V((x0 + w, y - 0.02, 1.28)), V((x1 - w, y - 0.02, 1.28)), V((x1 - w, y - 0.02, 1.84)), V((x0 + w, y - 0.02, 1.84))], C['glass'], (0, 1, 0)); g = G.done(); g.visible_shadow = False
     B = Acc('dorbes'); obox(B, V((x1 - 0.10, y + 0.03, 1.06)), V((0.022, 0, 0)), V((0, 0.004, 0)), V((0, 0, 0.09)), C['messing']); ferdig(B); traad('klinke', [lin([(x1 - 0.10, y + 0.03, 1.09), (x1 - 0.10, y + 0.075, 1.09), (x1 - 0.13, y + 0.085, 1.09), (x1 - 0.22, y + 0.085, 1.085)], 0.006)], 0.009, C['messing'], 10)
@@ -154,7 +157,7 @@ def dor():
     K = Acc('knagger'); planke(K, (2.05, Y0 + 0.035, 1.78), (3.2, Y0 + 0.035, 1.78), 0.12, 0.022, C['list'], up=(0, 1, 0), rr=rr); ferdig(K, 15)
     for k in range(6): x = 2.18 + 0.18 * k; traad('knagg', [lin([(x, Y0 + 0.035, 1.79), (x, Y0 + 0.085, 1.785), (x, Y0 + 0.105, 1.82)], 0.006)], 0.007, C['messing'], 8)
     for x, m, s in ((2.18, C['oljeg'], 1), (2.54, C['olje'], 2), (2.72, C['blaa'], 3)): jakke((x, Y0 + 0.075, 1.77), m, s)
-    ting('fishermans_hat', (3.08, Y0 + 0.13, 1.80), (-70, 0, 180), 0.95); ting('lifebuoy', (5.05, Y0 + 0.05, 1.62), (90, 0, 0), 0.75)
+    ting('fishermans_hat', (3.08, Y0 + 0.13, 1.80), (-70, 0, 180), 0.95); ting('lifebuoy', (5.05, Y0 + 0.05, 1.30), (0, 0, 0), 0.75)
 
 
 def jakke(p, m, seed):
@@ -197,7 +200,7 @@ def bar():
     o = flate('klut', lambda u, v: V((-1.62 + 0.30 * u + 0.012 * math.sin(v * 9), 6.18 + 0.26 * v + 0.010 * math.sin(u * 8), BT + 0.004 + 0.010 * (0.5 + 0.5 * math.sin(u * 13 + 2 * math.sin(v * 5))) * (0.5 + 0.5 * math.sin(v * 8 + u * 3)))), 40, 34, C['handkle'], 0.003); brett(o); foran(o)
     foran(ting('wicker_basket_01', (0.70, 6.33, BT), (0, 0, 12), 0.55)); N_ = Acc('notter'); R = random.Random(2)
     for k in range(60): arock(N_, V((0.70 + R.gauss(0, 0.045), 6.33 + R.gauss(0, 0.03), BT + 0.042 + R.uniform(0, 0.018))), R.uniform(0.006, 0.010), (1, 1, 1.5), R, lambda n, q: C['lys'])
-    foran(ferdig(N_)); klokke((1.05, 6.34, BT)); kasse((2.18, 6.33, BT))
+    foran(ferdig(N_)); klokke((1.05, 6.34, BT)); kasse((-3.12, 6.33, BT))   # (on the left: from the stool the wheel hangs over the bar's right end)
 
 
 def brikke(c, a):
@@ -341,10 +344,11 @@ def stol(x, y, h, k=0):
 def bord():
     for (x, y), r in ((T_CREW, 0.5), (T_CARD, 0.45)):
         O = ting('round_wooden_table_01', (x, y, 0), (0, 0, 25 if r > 0.47 else 70), 1.0); s = r / 0.7
-        for o in O: o.matrix_world = mathutils.Matrix.Translation((x, y, 0)) @ mathutils.Matrix.Diagonal((s, s, 0.74, 1)) @ mathutils.Matrix.Translation((-x, -y, 0)) @ o.matrix_world
+        for o in O: o.matrix_world = mathutils.Matrix.Translation((x, y, 0)) @ mathutils.Matrix.Diagonal((s, s, 0.74 / 1.0037, 1)) @ mathutils.Matrix.Translation((-x, -y, 0)) @ o.matrix_world
         foran(O)
     for k in range(4): a = k * math.pi / 2 + math.pi / 4; stol(T_CREW[0] + 0.78 * math.cos(a), T_CREW[1] + 0.78 * math.sin(a), a + math.pi / 2, k)
-    for k, a in enumerate(CARD_CHAIRS): stol(T_CARD[0] + 0.72 * math.cos(a), T_CARD[1] + 0.72 * math.sin(a), a + math.pi / 2, 5 + k)
+    for k, a in enumerate(CARD_CHAIRS):
+        n0 = set(bpy.data.objects); stol(T_CARD[0] + 0.72 * math.cos(a), T_CARD[1] + 0.72 * math.sin(a), a + math.pi / 2, 5 + k); KSTOL.append([o for o in bpy.data.objects if o not in n0])
     o = dreid('kortfilt', [(0.0, 0.0012), (0.375, 0.0012), (0.378, 0.0)], C['filt'], 64, (T_CARD[0], T_CARD[1], 0.7401)); brett(o)
     # the fiskarlag's long table: three planks on trestles, two benches, the pennant
     x, y = T_LAG; A = Acc('langbord')
@@ -363,7 +367,7 @@ def bord():
     # on the crew's table: a candle in a bottle and a cap; at the lag's: a bowl, a paper
     kandl((T_CREW[0] - 0.02, T_CREW[1] + 0.04, 0.74)); kandl((T_LAG[0] - 0.36, T_LAG[1] - 0.05, 0.75))
     D = Acc('kort'); R = random.Random(3)
-    for k in range(18): obox(D, V((T_CARD[0] + 0.03, T_CARD[1] + 0.20, 0.7418 + k * 0.0004)), V((0.031, 0.004 + R.uniform(-0.002, 0.002), 0)), V((-0.005, 0.044, 0)), V((0, 0, 0.00018)), C['papir'])
+    for k in range(18): obox(D, V((T_CARD[0] + 0.14, T_CARD[1] + 0.265, 0.7418 + k * 0.0004)), V((0.031, 0.004 + R.uniform(-0.002, 0.002), 0)), V((-0.005, 0.044, 0)), V((0, 0, 0.00018)), C['papir'])
     ferdig(D)
     for x_ in (-2.4, -1.2, 0.0, 1.6): krakk(x_, BF - 0.42)
 
@@ -555,11 +559,12 @@ def lys():
     for k, (x, y, z) in enumerate(SCONCES):
         nx = 1 if abs(x - X0) < 0.5 else -1 if abs(x - X1) < 0.5 else 0; ny = 1 if abs(y - Y0) < 0.5 else 0; pt('lampett%d' % k, (x + nx * 0.03, y + ny * 0.03, z + 0.10), 11, (1.0, 0.60, 0.28), 0.03)
     for k, p in enumerate(LYSE): pt('stearin%d' % k, p, 1.6, (1.0, 0.52, 0.18), 0.008)
+    s = bpy.data.lights.new('hjullys', 'SPOT'); s.energy = 120; s.color = (1.0, 0.72, 0.44); s.spot_size = math.radians(56); s.spot_blend = 0.7; s.shadow_soft_size = 0.05; o = bpy.data.objects.new('hjullys', s); bpy.context.scene.collection.objects.link(o); o.location = (WC[0] - 0.1, WC[1] - 1.35, H - 0.12); d = V((WC[0], WC[1] - 0.05, WC[2] + 0.05)) - V(o.location); o.rotation_mode = 'QUATERNION'; o.rotation_quaternion = d.to_track_quat('-Z', 'Y'); o.visible_camera = o.visible_glossy = False; LY['hjullys'] = o   # (a lamp on the beam at the wheel)
     pt('ild', (FIRE[0] + 0.66, (FIRE[1] + FIRE[2]) / 2, 0.50), 80, (1.0, 0.38, 0.10), 0.16)
     # a warm strip under the top of the shelves, over the bottles
     for k, z in enumerate((2.24, 1.88, 1.56)): l = bpy.data.lights.new('hylle%d' % k, 'AREA'); l.energy = 9; l.color = (1.0, 0.70, 0.40); l.shape = 'RECTANGLE'; l.size = BX1 - BX0 - 0.6; l.size_y = 0.02; o = bpy.data.objects.new('hylle%d' % k, l); bpy.context.scene.collection.objects.link(o); o.location = ((BX0 + BX1) / 2, Y1 - 0.31, z); o.rotation_euler = (math.radians(-20), 0, 0); o.visible_camera = o.visible_glossy = False; LY['hylle%d' % k] = o
-    l = bpy.data.lights.new('skilt', 'AREA'); l.energy = 9; l.color = (1.0, 0.74, 0.46); l.shape = 'RECTANGLE'; l.size = 5.6; l.size_y = 0.06; o = bpy.data.objects.new('skilt', l); bpy.context.scene.collection.objects.link(o); o.location = (-0.4, Y1 - 0.42, H - 0.04); o.rotation_euler = (math.radians(38), 0, 0); o.visible_camera = o.visible_glossy = False; LY['skilt'] = o
-    f = bpy.data.lights.new('fyll', 'AREA'); f.energy = 90; f.color = (1.0, 0.78, 0.56); f.size = 6; o = bpy.data.objects.new('fyll', f); bpy.context.scene.collection.objects.link(o); o.location = (0, 3.4, H - 0.3); o.visible_camera = False; o.visible_glossy = False; LY['fyll'] = o   # (the smoke and dust in the air, what a camera set for the room would lift)
+    l = bpy.data.lights.new('skilt', 'AREA'); l.energy = 14; l.color = (1.0, 0.74, 0.46); l.shape = 'RECTANGLE'; l.size = 5.6; l.size_y = 0.06; o = bpy.data.objects.new('skilt', l); bpy.context.scene.collection.objects.link(o); o.location = (-0.4, Y1 - 0.42, H - 0.17); o.rotation_euler = (math.radians(20), 0, 0); o.visible_camera = o.visible_glossy = False; LY['skilt'] = o
+    f = bpy.data.lights.new('fyll', 'AREA'); f.energy = 135; f.color = (1.0, 0.78, 0.56); f.size = 6; o = bpy.data.objects.new('fyll', f); bpy.context.scene.collection.objects.link(o); o.location = (0, 3.4, H - 0.3); o.visible_camera = False; o.visible_glossy = False; LY['fyll'] = o   # (the smoke and dust in the air, what a camera set for the room would lift)
 
 
 def bygg():
@@ -568,11 +573,91 @@ def bygg():
         if o.type == 'MESH' and o.data.materials and o.data.materials[0] in [C[k] for k in ('gk', 'gg', 'gb', 'gd', 'rav', 'gyllen', 'rodv', 'gronngl', 'blaagl')]: o.visible_shadow = False
 
 
+def sitt(eye):
+    """her own chair at the cards is not in her way: the eye is over her shoulder there (sit() in ui/09b-pub.js)"""
+    for k, O in enumerate(KSTOL):
+        for o in O: o.hide_render = eye == 'k%d' % k
+
+
 def se(px=440, faces='f', samples=16, eye='bar'):
-    os.makedirs(UT, exist_ok=True); bygg(); oppsett(samples, EXPO)
-    for f in faces.split(','): kamera(oye(eye), *SIDER[f]); bilde(os.path.join(UT, 'se_%s.jpg' % f), px, px, 'JPEG', 92)
+    os.makedirs(UT, exist_ok=True); bygg(); oppsett(samples, EXPO); sitt(eye)
+    for f in faces.split(','): kamera(oye(eye), *SIDER[f]); bilde(os.path.join(UT, 'se_%s%s.jpg' % (f, '' if eye == 'bar' else '_' + eye)), px, px, 'JPEG', 92)
+
+
+PXB = {'f': 1536, 'l': 1536, 'r': 1280, 'b': 1280, 'u': 768, 'd': 768}; PXK = {'f': 1024, 'l': 1024, 'r': 1024, 'b': 1024, 'u': 512, 'd': 1024}
+def alt(eyes='bar,k1,k0,k2,k3', samples=28):
+    """pub-<face>-<eye>.png, then the fire's share for each eye"""
+    os.makedirs(UT, exist_ok=True); hjulbilde(); bygg(); oppsett(samples, EXPO)
+    for e in eyes.split(','):
+        sitt(e)
+        for f in 'flrbud':
+            p = os.path.join(UT, 'pub-%s-%s.png' % (f, e)); px = (PXB if e == 'bar' else PXK)[f]
+            if not os.path.exists(p): kamera(oye(e), *SIDER[f]); bilde(p, px, px); print('FERDIG', p, flush=True)
+    ild_andel(eyes.split(','))
+
+
+def ild_andel(eyes, px=160):
+    """how much of the light on each face is the fire's, for every eye: six squares side by side"""
+    import numpy as np
+    sc = bpy.context.scene; bg = next(n for n in sc.world.node_tree.nodes if n.type == 'BACKGROUND'); sc.cycles.samples = 48; A = {}
+    def les(n): p = os.path.join(UT, n + '.exr'); bilde(p, px, px, 'OPEN_EXR'); i = bpy.data.images.load(p, check_existing=False); a = np.array(i.pixels[:]).reshape(px, px, 4)[::-1, :, :3]; bpy.data.images.remove(i); return a @ np.array([0.2126, 0.7152, 0.0722])
+    for e in eyes:
+        sitt(e)
+        for f in SIDER: kamera(oye(e), *SIDER[f]); A[e, f] = les('pall')
+    bg.inputs[1].default_value = 0
+    for n, l in LY.items():
+        if n != 'ild': l.hide_render = True
+    for m in ('perep', 'lampett', 'lysfl', 'husv'): nodes(C[m])[1].inputs['Emission Strength'].default_value = 0
+    for e in eyes:
+        S = []; sitt(e)
+        for f in SIDER: kamera(oye(e), *SIDER[f]); S.append(np.clip(les('pild') / np.maximum(A[e, f], 1e-5), 0, 1))
+        np.save(os.path.join(UT, 'pub-ild-%s.npy' % e), np.concatenate(S, 1).astype(np.float32)); print('FERDIG ild', e, flush=True)
+
+
+def hjulbilde(px=1024, samples=48):
+    """the wheel's face straight on, on white: the game multiplies it with the white face in the room's picture, so the light is the room's.
+    Painted fields with a worn gold line between, the names along the radius, brass pegs with their shadows"""
+    p = os.path.join(UT, 'pub-hjul.png')
+    if os.path.exists(p): return
+    os.makedirs(UT, exist_ok=True); bpy.ops.wm.read_factory_settings(use_empty=True); MATS.clear(); hent(TING, FLATER); farger(); A = Acc('felt'); K = Acc('strek'); T = Acc('tekst'); tot = sum(w for _, w in PB.WHEEL); a = 0.0
+    COL = {'tom': (0.070, 0.115, 0.155), 'rykte': (0.40, 0.185, 0.030), 'haill': (0.030, 0.165, 0.060), 'luksus': (0.62, 0.40, 0.06)}; M = {k: stoff(mat('felt_' + k, c), 'rough_wood', 0.5, c, var=0.10, keep=0.06, bump=0.15, rough=0.5, bevel=0) for k, c in COL.items()}
+    gull = glatt(mat('gullstrek', (0.7, 0.5, 0.2)), (0.66, 0.44, 0.13), 0.5, bevel=0); krem = glatt(mat('krem', (0.9, 0.86, 0.7)), (0.80, 0.74, 0.58), 0.6, bevel=0); P = lambda r, t, z=0.0: V((r * math.sin(t), r * math.cos(t), z))
+    for k, w in PB.WHEEL:
+        s0, s1 = a, a + w / tot * 2 * math.pi; a = s1; n = max(3, int((s1 - s0) / math.radians(3)))
+        for i in range(n): t0, t1 = s0 + (s1 - s0) * i / n, s0 + (s1 - s0) * (i + 1) / n; A.poly([P(0.05, t0), P(WR, t0), P(WR, t1), P(0.05, t1)], M[k], (0, 0, 1))
+        e = P(1, s0); q = V((-e.y, e.x, 0)); K.poly([e * 0.07 - q * 0.003 + V((0, 0, 0.001)), e * WR - q * 0.004 + V((0, 0, 0.001)), e * WR + q * 0.004 + V((0, 0, 0.001)), e * 0.07 + q * 0.003 + V((0, 0, 0.001))], gull, (0, 0, 1))
+        for c in ([s0] + [s0 + (s1 - s0) * j / 2 for j in (1,)] if s1 - s0 > 0.9 else [s0]): dreid('pinne', [(0.0, 0.034), (0.006, 0.032), (0.0085, 0.026), (0.0075, 0.0)], C['messing'], 18, P(WR - 0.032, c))
+        m = (s0 + s1) / 2; er = P(1, m); up = V((-er.y, er.x, 0))
+        lab = {'rykte': ('RYKTE', 0.105), 'haill': ('HAILL', 0.072)}.get(k)
+        if lab: PB.text(T, lab[0], lab[1], krem, er * 0.375 + V((0, 0, 0.0012)), er, up)
+        elif k == 'luksus': c = er * 0.44 + V((0, 0, 0.0012)); pt = [c + V((r * math.sin(m + math.pi + j * math.pi / 5), r * math.cos(m + math.pi + j * math.pi / 5), 0)) for j in range(10) for r in ((0.046 if j % 2 == 0 else 0.019),)]; [T.poly([c, pt[j], pt[(j + 1) % 10]], C['rod'], (0, 0, 1)) for j in range(10)]
+        else:   # an empty field: a small painted anchor's ring, so it reads as a nought
+            c = er * 0.40 + V((0, 0, 0.0012)); [T.poly([c + P(r_, j * math.pi / 16) for r_, j in ((0.030, i), (0.040, i), (0.040, i + 1), (0.030, i + 1))], krem, (0, 0, 1)) for i in range(32)]
+    for r0, r1 in ((WR - 0.062, WR - 0.057), (0.135, 0.14), (WR - 0.007, WR)): [K.poly([P(r0, j * math.pi / 60, 0.0016), P(r1, j * math.pi / 60, 0.0016), P(r1, (j + 1) * math.pi / 60, 0.0016), P(r0, (j + 1) * math.pi / 60, 0.0016)], gull, (0, 0, 1)) for j in range(120)]
+    ferdig(A, 3, lambda p, n, m: 0.86 + 0.14 * smooth((p.length - 0.1) / 0.2)); [ferdig(x) for x in (K, T)]
+    sc = oppsett(samples, 0.0, 'None'); sc.view_settings.view_transform = 'Standard'; w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; bg = next(n for n in w.node_tree.nodes if n.type == 'BACKGROUND'); bg.inputs[0].default_value = (1, 1, 1, 1); bg.inputs[1].default_value = 1.02
+    l = bpy.data.lights.new('sol', 'SUN'); l.energy = 0.75; l.angle = 0.15; o = bpy.data.objects.new('sol', l); sc.collection.objects.link(o); o.rotation_euler = (math.radians(-35), math.radians(-25), 0)
+    cam = kamera((0, 0, 2)); cam.rotation_euler = (0, 0, 0); cam.data.type = 'ORTHO'; cam.data.ortho_scale = 2 * WR; bilde(p, px, px); print('FERDIG hjul', flush=True)
+
+
+def dybde(limit=1.0):
+    """what the people can be behind, as triangles in the game's frame (millimetres, 16 bits): its depth is drawn before them"""
+    import numpy as np, struct
+    bygg(); dg = bpy.context.evaluated_depsgraph_get(); VV, FF = [], []; n0 = 0; tot = 0
+    for o in dict.fromkeys(FORAN):
+        if o is None or o.type != 'MESH': continue
+        k = len(o.data.polygons); tri = sum(len(p.vertices) - 2 for p in o.data.polygons); tot += tri; c = bpy.data.objects.new('d', o.data.copy()); bpy.context.scene.collection.objects.link(c); c.matrix_world = o.matrix_world
+        w = c.modifiers.new('w', 'WELD'); w.merge_threshold = 0.0006; size = max(o.dimensions); want = max(16, min(tri, int(limit * (22 + 95 * min(size, 2.2)))))
+        if tri > want: d = c.modifiers.new('d', 'DECIMATE'); d.ratio = want / tri
+        t = c.modifiers.new('t', 'TRIANGULATE'); bpy.context.view_layer.update(); dg.update(); e = c.evaluated_get(dg); me = e.to_mesh(); P = np.array([c.matrix_world @ v.co for v in me.vertices]).reshape(-1, 3); F = np.array([list(p.vertices) for p in me.polygons]).reshape(-1, 3)
+        VV.append(np.stack([P[:, 0], P[:, 2], -P[:, 1]], 1)); FF.append(F + n0); n0 += len(P); e.to_mesh_clear(); bpy.data.objects.remove(c)
+    P = np.concatenate(VV); F = np.concatenate(FF); Q = np.round(P * 1000).astype(np.int32); Q, ix = np.unique(Q, axis=0, return_inverse=True); F = ix.reshape(-1)[F]; F = F[(F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2])]; assert len(Q) < 65536 and abs(Q).max() < 32768
+    os.makedirs(DATA, exist_ok=True); p = os.path.join(DATA, 'pub-dybde.bin'); open(p, 'wb').write(struct.pack('<II', len(Q), len(F)) + Q.astype('<i2').tobytes() + F.astype('<u2').tobytes()); print('DYBDE %d ting, %d av %d trekanter, %d punkter, %.0f KB' % (len(VV), len(F), tot, len(Q), os.path.getsize(p) / 1024))
 
 
 if __name__ == '__main__':
     a = sys.argv[1:]
     if a and a[0] == 'se': se(int(a[1]) if len(a) > 1 else 440, a[2] if len(a) > 2 else 'f', int(a[3]) if len(a) > 3 else 16, a[4] if len(a) > 4 else 'bar')
+    if a and a[0] == 'alt': alt(*a[1:2])
+    if a and a[0] == 'hjul': hjulbilde()
+    if a and a[0] == 'dybde': dybde(float(a[1]) if len(a) > 1 else 1.0)

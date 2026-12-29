@@ -145,15 +145,17 @@ const NAUST3D = (() => {
     gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND); gl.depthMask(true);
     const p = P.pr; gl.useProgram(p.p); gl.uniformMatrix4fv(p.u.uVP, false, VP); gl.uniform1f(p.u.uT, t); gl.uniform1f(p.u.uFl, naustHas('ovn') ? flick : 1);
     for (let i = 0; i < 3; i++) gl.enableVertexAttribArray(i);
-    const inn = P.rom ? P.rom.st.a : 0;
-    if (inn < 1){
+    const vent = P.rom && P.rom.venter();   // (dark while the pictures are on their way, two seconds at most, so the old room does not flash by)
+    if (!vent && !(P.rom && P.rom.klar() && (P.rom.a >= 1 || !P.gml))){
+      P.gml = true;
       part('room'); part(naustHas('tak') ? 'roofnew' : 'roofold'); part(naustHas('benk') ? 'benk' : 'benkold');
       if (naustHas('ovn')) part('ovn');
       if (naustHas('vegg')) part('vegg');
     }
     if (P.rom){
       P.rom.vil(naustRom(naustHas));
-      if (P.rom.tegn(VP, E, naustHas('ovn') ? flick : 1, t, dt)){ gl.clear(gl.DEPTH_BUFFER_BIT); fiskINaustet(E); labels(); if (now - (frame.chk || 0) > 1000){ frame.chk = now; tick(); } return; }
+      if (P.rom.tegn(VP, E, naustHas('ovn') ? flick : 1, t, dt)){ if (P.rom.a >= 1) P.gml = false; gl.clear(gl.DEPTH_BUFFER_BIT); fiskINaustet(E); labels(); if (now - (frame.chk || 0) > 1000){ frame.chk = now; tick(); } return; }
+      if (vent) return;
       gl.useProgram(p.p); for (let i = 0; i < 3; i++) gl.enableVertexAttribArray(i);
     }
     // Father's cod on its board, there from the start whatever the wall is like; the player's fish on the wall below
