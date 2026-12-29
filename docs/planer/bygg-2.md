@@ -1,0 +1,181 @@
+# Bygg 2: byggene spilleren bruker, på nytt (plan 29.12.2026)
+
+Status: **bare en plan. Ingenting er bygget, og ingenting i spillet er endret.** Venter på at Jonas svarer på valgene nederst.
+
+## Hva Jonas ba om
+
+Jonas 29.12.2026:
+
+> Jeg ønsker en kraftig økning i modell-kvaliteten til alle bygg som spilleren har noen med å gjøre i spillet, som da gjelder: Naustet innvendig og utvendig, fiskemottakene, Verftene, Utstyrsbutikkene, Rorbuene. Puben innvendig. Kom gjerne med flere forslag til hva som kan gjøres for å løfte den grafiske kvaliteten på spillet betraktelig
+
+> Legg en plan før du starter å bygge
+
+> Alt som skal bygges må være av en høy grad av realisme og gjennkjennbarhet for spilleren slik at for dem virker det som det ekte livet. Bruk gjerne bilder og vurder hele tiden ditt eget arbeid og avgjørelser underveis. Vær kritisk. Jeg tenker også at vi sikkert trenger flere modeller for de samme tingene slik at vi får litt variasjon.
+
+> Husk også hvilke typer båter som skal bunne benytte kaiene ved de forskjellige stedene. Det er urealistisk om en 70m stor havbåt fornøyer seg til et naust eller en rorbue liksom.
+
+## Slik er det i dag
+
+Bildene er tatt i spillet 29.12.2026: `bygg-2/i-dag-ute.jpg`, `bygg-2/i-dag-naustet-inne.jpg`, `bygg-2/i-dag-puben.jpg` (trær, marina og skjær var slått av da bildene ute ble tatt).
+
+| Bygg | Modeller i dag | Steder | Trekanter nær |
+|---|---|---|---|
+| Naustet ute | 1 | 1 per spiller | 21 914 |
+| Naustet inne | 1 rom, 12 tilstander (tak, ovn, benk, vegg) | – | 9 615 |
+| Rorbu | 1, i 3 farger | 527 | 11 036 |
+| Fiskemottak | 3 (`a`, `b`, `c`) | 174 havner | 12 000–13 000 |
+| Utstyrsbutikk | 1, og en egen på Finnsnes | 65 | 11 020 / 15 590 |
+| Verft | 1 | 129 | 14 505 og løfteplattformene |
+| Puben inne | 1 rom | – | 52 549 |
+| Til sammenligning: kystnotbåten | | | 149 924 |
+
+**Hvorfor det ser ut som plast:**
+
+1. **Ingen overflater.** Hver flate har bare farge i hjørnene (`COLOR_0`): ingen treverk, bølgeblikk, rust eller betong. Det ble planlagt (F2 i `grafikk-batmodeller.md`), men aldri bygget.
+2. **Ingen skygger.** Hus, kaier, båter og folk kaster ikke skygge (F3 samme sted, aldri bygget). Bare fjell og skyer gjør det (`sunV` i `view3d/01-shaders.js`).
+3. **Lyset inne er bakt i hjørnene** (`ui/09b-pub.js`, `ui/09c-naust3d.js`), så skygger og gjenskinn blir utflytende flekker.
+4. **For lite innhold.** Verftet er et stort, tomt dekk med en tom hall. Lyktene på naustet og rorbua lyser ikke.
+
+### Målt mot ekte bilder
+
+Sett mot Riksantikvarens bilder fra Henningsvær (side 4, 6, 32, 37, 58, 73 og 94–97 i forvaltningsplanen) og sjøhusveilederen fra Rogaland og Vestland (side 4 og 10):
+
+| I virkeligheten | Hos oss i dag |
+|---|---|
+| Et fiskebruk er flere bygg som har vokst sammen: ulike takvinkler, tilbygg i annet materiale, lavt sløyeskur foran | Én boks |
+| Kaia står på en tett rad peler med ujevn avstand, mørke og begrodde opp til flomålet | Glatt, mørk vegg med noen få stolper (mottakene). Naustet og rorbua er nærmere |
+| Flasset maling, bølgeblikk og eternitt med synlig profil, rust under spiker og beslag | Én jevn farge per vegg |
+| Gavl mot sjøen med lasteluke og heisebom på de gamle bryggene | Mangler |
+| Vinduer fra ulike tiår om hverandre, lite fargeforskjell på tak og vegg | Like vinduer med sterke hvite rammer på mørk vegg |
+| Røde blåser, trosser, nøter, kar og snø måkt i hauger på vått tredekke | Ryddig og nesten tomt |
+| Husene står tett, skulder ved skulder langs kaia | Ett bygg alene på en flat plate |
+| Rorbua står rett på berget, med pælet kai ut i sjøen | Riktig grep, men berget rundt er en flat stripe |
+
+### Feil i dag som også handler om troverdighet
+
+- **Utseendet på mottakene er tilfeldig** (`'abc'[hv % 3]` i `core/06b-coastports.js`). Myre, det største i spillet (17 900 tonn i året), vises som det lille gamle bruket. Tolv steder under 100 tonn har den store fabrikken.
+- **Alle mottak har samme 55 m kai.** 17 mottak tar imot båter på 50 m eller mer. Den største båten (75 m) stikker 15 m ut forbi enden av kaia i Senjahopen, Båtsfjord og Selje; frysetråleren (60 m) stikker 8 m ut på Melbu.
+- **Alle 129 verft er samme 120 m storverft** med løft for 75 m. Etter kaiene som er der på ekte, hadde 17 av dem hatt plass til en så stor båt.
+
+## Hvilke båter ligger hvor
+
+Regelen for naust og rorbu finnes alt: **båter over 15 m slipper ikke til** (`SITE_MAXLEN` i `core/07-harbours.js`, Jonas 13.11.2026). Den beholdes. Det nye er at bygget og kaia skal se ut som det båtene der tilsier.
+
+| Sted | Hvem i dag | Hva spilleren ser i dag | Planen |
+|---|---|---|---|
+| Naustet, rorbua | Opp til 15 m | Trekai på 14–16 m | Samme regel. Bygges for sjark og kystbåt, og ser liten ut |
+| Fiskemottak, lite (under 1 000 t) | Alle kystbåter, til 21 m | 55 m kai, tilfeldig bygg | Gammelt eller lite bruk, pælet trekai |
+| Fiskemottak, middels | Kystbåtene, og de havbåtene den ekte kaia tar (lengde og dybde) | 55 m kai, tilfeldig bygg | Kystnotbåten (39 m) og autolineren (45 m) får plass på 55 m |
+| Fiskemottak, stort (17 steder) | Også 50, 60 og 75 m etter den ekte kaia | 55 m kai, skipet stikker ut | Fabrikk med lang, dyp kai som rommer hele skipet |
+| Utstyrsbutikk | Kystbåtene. Havbåtene slipper ikke til (liggeplassen er 24 m) | 55 m betongkai | Samme regel, mindre og mer butikklik kai |
+| Verft | Alle, der det er plass til å snu | 120 m storverft overalt | Tre størrelser: slipp for små båter, middels verft, stort verft med skipsløft (valg 3) |
+
+## Slik sikrer jeg at det blir ekte
+
+Dette gjelder hver modell, og økta kan ikke hoppe over det:
+
+1. **Bilder først.** Minst seks ekte bilder av bygningstypen, fra ulike deler av kysten, i ulikt vær. Ut av dem lages en liste på 8–10 **kjennetegn** med mål (for eksempel «peler 25–30 cm tykke, begrodd opp til flomålet»). Bildene legges ikke i repoet, bare lista, målene og kildene. Ingen ekte firmanavn eller logoer, og ingen kopi av ett bestemt bygg.
+2. **Ekte overflater.** Treverk, bølgeblikk, eternitt, betong og asfalt hentes fra fotograferte teksturer som er frigitt til all bruk (Poly Haven, lisensen CC0; sjekket 29.12.2026).
+3. **Målestokk.** En mann på 1,8 m, en dør på 2,1 m og båten som hører til, står alltid i kontrollbildet.
+4. **Blindprøve.** En fersk agent som ikke har bygget modellen, får skjermbildet uten forklaring og svarer på hva bygget er, hvor i Norge, hvor gammelt og hva som avslører at det er et spill. Svarer den feil på hva det er, er modellen ikke ferdig.
+5. **Karakter mot bildene,** 1–5 på form, materialer, slitasje, målestokk, rot og bruk, lys. Under 4 på ett punkt: gjøres om. Etter to forsøk på samme punkt endres framgangsmåten, ikke tallene.
+6. **Sett der spilleren ser det:** fra båten på 15 og 60 m og fra kaia, stående og liggende, på laveste og høy grafikk, dag, kveld og snø.
+7. **Jonas sist,** på nettbrettet.
+
+## Løsningen
+
+**Utvendig**
+- Hver flate får et materiale. Fargen kommer fortsatt fra modellen, så rød, hvit og okergul rorbu og snø på taket virker som før; teksturen legger på årer, profil, slitasje og glans. Ett oppslag per bildepunkt, så det også går på laveste nivå.
+- Tre utgaver av hver modell: fin nær (rundt 60 000–100 000 trekanter), dagens nivå i mellom, enkel langt unna. Den fine lastes først etter at 3D-bildet er oppe, så oppstarten ikke blir tregere.
+- Eget skyggeprogram med reserve: vil ikke enheten ha det, vises dagens utseende (noen Adreno- og Windows-maskiner nekter nye skyggeprogrammer).
+
+**Innvendig**
+- Spilleren står på ett fast punkt i både naustet og puben (ett ekstra ved pokerbordet). Da kan hele rommets lys regnes ut på forhånd i filmkvalitet, sett akkurat derfra: ekte skygger, gjenskinn i glass og messing, lys fra peisen. Telefonen viser bare resultatet, omtrent like lett som i dag.
+- Folk, lykkehjul, skilt og pynt er fortsatt egne ting oppå. Flakkingen fra peisen beholdes.
+- Lyset lagres for seg og treverket som tekstur, ellers blir bildet uskarpt på nettbrettet.
+
+**Variasjon uten å tegne alt om igjen**
+- Et byggesett (`tools/harbour/byggkit.py`, ny): vegger, vinduer, dører, tak, peler, lasteluker, tilbygg. Modellene settes sammen av delene.
+- Hvilket bygg et sted får, bestemmes av stedet: mengden fisk, kaia og landsdelen. Oppå det farge, speilvending, slitasje og rot på kaia. To nabosteder får aldri samme utgave.
+
+| Bygg | I dag | Etter |
+|---|---|---|
+| Fiskemottak | 3 | 6: gammelt lite bruk, nytt lite, gammelt middels, nytt middels, filetfabrikk, stort anlegg med lang kai |
+| Verft | 1 | 3: båtbyggeri med slipp, middels verft, stort verft med skipsløft |
+| Utstyrsbutikk | 1 (+ Finnsnes) | 3: gammel handelsbrygge, moderne hall, butikk i sjøhus (+ Finnsnes) |
+| Rorbu | 1 i 3 farger | 4: enkel rorbu, dobbel rorbu, gammel med torvtak, sjøhus i to etasjer, i 3–5 farger |
+| Naustet | 1 | 1 svært god, med tre utvendige utgaver etter landsdel til slutt |
+| Puben | 1 | 1 svært god |
+
+## Fasene
+
+Hver fase er én økt. Etter B1 stopper det til Jonas har sett og godkjent.
+
+**B0. Grunnlaget.** Overflatene, skyggeprogrammet for bygg med reserve, byggesettet, og måling av dagens bildetid.
+- Filer: `tools/harbour/byggkit.py` og `src/js/view3d/07b-byggflater.js` (nye), malen, `COVER` i `tests/run.py`. Tester: `gfxtest`, `sitetest`, ny `byggflatetest`.
+- Ferdig når: en prøvevegg i tre, blikk og betong er godkjent mot foto (minst 4 av 5); laveste nivå er ikke mer enn 5 % tregere på A52s; reserven er sett virke.
+
+**B1. Piloten: naustet ute og inne.** Det første hver nye spiller ser.
+- Filer: `naust.py`, `naustinne.py`, `09c-naust3d.js`, `view3d/03-berths-naust.js`. Tester: `sitetest`, `naust3dtest`, `tutnaust`, `oppstart`-budsjettet.
+- Ferdig når: alle kjennetegnene er på plass; blindprøven sier «naust, Norge»; alle 12 utgavene av rommet virker; ventetiden før rommet vises er ikke lengre enn i dag; Jonas har sagt ja.
+
+**B2. Riktig mottak på riktig sted.** Liten: dagens tre bygg fordeles etter mengde fisk og kai i stedet for tilfeldig.
+- Filer: `core/06b-coastports.js`. Leses også av `07-harbour-unit.js`, skiltene (samarbeidsskilt henger på utseendet), `looktest`, `kaiflytt.py`.
+- Ferdig når: Myre har det største bygget, ingen steder under 100 tonn har fabrikken, og Lofoten, Vestlandet og Finnmark er sett i bilder.
+
+**B3. Små og middels mottak:** fire modeller. Kran, liggeplass og bunkring står der de står. Tester: `coast3d`, `unittest`, `sitetest`.
+
+**B4. De 17 store mottakene:** filetfabrikken og anlegget med lang kai.
+- Rører kjernen (kaias mål i `core/01-world.js`), så innseilingen for havbåtene måles på nytt på alle 17. Kan ikke stedet ha lengre kai, blir den kort og havbåten sendes til neste.
+- Ferdig når: ingen båt stikker ut forbi kaia den ligger ved, sjekket av en test over alle mottak og båter; Autonav kommer inn og ut.
+
+**B5. Verftene:** tre størrelser, slippen med vogn og skinner, verksted man ser inn i, stillas, propeller, paller. Etter valg 3 følger regelen størrelsen. Tester: `yardtest`, `stedertest`, `shoptest`.
+
+**B6. Utstyrsbutikkene.** Tester: `shoptest`, `looktest`, `unittest`.
+
+**B7. Rorbuene.** Tester: `rorbutest`, `sitetest`.
+
+**B8. Puben.** Tester: `pubtest`, `pubfolk2`, pokertestene.
+
+Hver fase får før- og etterbilder, bildetid på Pad 3 og A52s, prøve på minst tre steder (sør, midt, nord) og patchnotat.
+
+## Flere forslag til å løfte grafikken
+
+Ordnet etter hvor mye jeg tror spillerne merker det:
+
+1. **Skygger fra hus, kaier, båter og folk.** Det som får ting til å stå på bakken i stedet for å sveve. Ekte skygger på høy grafikk, en enkel, billig skygge på laveste.
+2. **Lettere sjø på iPad og iPhone.** Rundt 59 % av målingene fra spillerne siste uke er på laveste nivå, og iPhone og iPad er 37 % av alle og ligger nesten alltid der. Sjøen er det dyreste i bildet. Blir den billigere, får de et bedre nivå uten å bytte telefon.
+3. **Husene i bygda og bakken rundt havna.** De samme overflatene på husene bak kaia, og grus, asfalt, gress og fjære i stedet for en flat stripe.
+4. **Kveld og natt:** lykter som lyser, varme vinduer, gjenskinn i vått dekke.
+5. **Liv i havna:** røyk fra piper, tau og flagg som rører seg, måker på mønet, tørrfisk på hjell om våren.
+6. **De samme overflatene på båtene,** når båtarbeidet i PR #1124 er ferdig.
+7. **Kai og båt speilet i sjøen** på høy grafikk. Vakrest i stille vær, men mest risiko på enkelte Android-brett.
+
+## Valgene
+
+1. **Hva bygges først?** A: naustet ute og inne som pilot (**anbefalt**: hver ny spiller ser det først, og da avgjør du stilen før resten bygges). B: fiskemottakene. C: alt uten stopp.
+2. **Hvor mye variasjon?** A: tallene i tabellen over (**anbefalt**: 16 modeller med farger og slitasje gir at nabosteder aldri er like). B: færre, bare én svært god av hver. C: dobbelt så mange, som tar rundt dobbelt så lang tid.
+3. **Skal størrelsen på verftet bestemme hvem som kan bruke det?** A: ja, havbåtene må til middels og store verft (**anbefalt**: samme prinsipp som på mottakene). B: nei, bare utseendet endres. Med A beholdes nok store verft til at ingen havbåt får urimelig langt, og det måles før det tas i bruk.
+4. **Hvilke av de andre forslagene skal med?** Anbefalt: 1, 2 og 3, rett etter piloten for skyggene og etter byggene for de to andre.
+
+## Usikkert
+
+- Bildetid, nedlastingsstørrelse og hvor lang tid lyset inne tar å regne ut, er **ikke målt**. Anslaget er 1–2 MB per rom og rundt 1 MB per bygg. B0 og B1 måler det, og tallene avgjør hvor fine modellene kan være.
+- Ikke prøvd på iPhone. Svaret der må komme fra feillista fra spillerne.
+- Skarpheten inne på et stort nettbrett er den største tekniske tvilen. Piloten prøver to størrelser.
+- Om de 17 store mottakene har plass til lengre kai på kartet, er ikke sjekket ett for ett.
+- Med de ekte dybdene slått på har 75-meteren ingen mottak igjen (`dybde-naer-land.md`). Det løses ikke her.
+- Bildene så langt er mest fra Lofoten og Vestlandet. Verft, moderne mottak, butikker, pub, Sørlandet og Finnmark mangler. Bildearkivene (Wikimedia Commons, Openverse) stengte for flere søk i dag.
+
+## Det planen ikke gjør
+
+- Ingen nye handelssteder, og ingen endring i priser eller hva man kan kjøpe.
+- Ingen fri gange inne i naustet eller puben.
+- Rører ikke filene PR #1124 (båtene) eller steg 121 (`deckcrew.js`, `08-plants.js`) eier.
+
+## Kilder
+
+- Riksantikvaren: [Forvaltningsplan for kulturmiljøfredning i Henningsvær, 2022](https://riksantikvaren.no/content/uploads/2022/12/Forvaltningsplan-for-Henningsvaer-2022.pdf) (byggeskikk, kai, farger, side 94–97)
+- Rogaland og Vestland fylkeskommuner: [Veileder for sjøbruksbygninger, forhåndsvisning](https://www.rogfk.no/_f/p1/ia565e7d7-4e99-4810-a310-95dd707fedbb/forhandsvisning-veileder-for-sjobruksbygninger.pdf)
+- [Poly Haven, lisensen for teksturene](https://polyhaven.com/license)
+- Mengde fisk og kailengde: Fiskeridirektoratets register i `src/data/mottak.json`; verft og butikker i `src/data/steder.json`. Spillernes enheter: `tools/feedback/agent.py tech`, siste sju dager.
