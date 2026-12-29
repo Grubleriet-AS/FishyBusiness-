@@ -12,7 +12,7 @@
 //     search goes again, a few times at most.
 // Within a length and a half of the two ends her own quay does not count (the bench's rule for her own berth, tools/autonav/benk.js).
 // Where there is no way, the answer says why and where. Nothing calls this but the bench (--autonav ny) and the flag (planOn).
-const PLAN = {on:null, realAir:false, softK:8, ver:'', sent:0, cell:2, co:100, fineR:350, k:1, w8:1.15, tries:6, boatTries:16, shoal:100, room:3, maxExp:6e6, w:null, id:0, wait:new Map(), n:{plans:0, ms:0, tiles:0}};
+const PLAN = {on:null, realAir:false, softK:8, ver:'', sent:0, cell:2, co:100, fineR:350, k:1, w8:1.15, tries:6, boatTries:16, aside:{most:4}, shoal:100, room:3, maxExp:6e6, w:null, id:0, wait:new Map(), n:{plans:0, ms:0, tiles:0}};
 // The search: self-contained (it runs in the worker, and in Node for the unit tests). start(J) begins one; run() goes on till it has a
 // way {path, exp}, has none {why, at, cause}, or needs tiles {need:[[cell, fx, fz] ...]}, which put() gives it; block() shuts a disc.
 // Two sizes of cell on one lattice: the fine one (J.c2 m; a tile of it is a block) within J.fineR of the two ends and where a search
@@ -559,13 +559,14 @@ async function planBane(a, b, type, opt){ if (hledWant(a, b, opt)){ const R = aw
   const skip = (h, X, Z) => planSkip(h, X, Z, endA, endB, own, boat.L, zn, ends);
   // (the worker keeps the tiles it was given: thrown when the map has changed since, more of it come in, and when they are many)
   if (!way){ const fv = farbFieldVer(); if (PLAN.ver !== fv || PLAN.sent > 300){ await send({op:'reset'}); PLAN.ver = fv; PLAN.sent = 0; } }
-  let r = way ? {path:way} : await send({op:'start', J}), tiles = 0, tries = 0, exp = 0, boatShut = null; const shut = [], gv = {tries:0, boats:0};   // (shut: what the check on the geometry found and shut, for the answer)
+  const aside = {n:0, last:null}; let r = way ? {path:way} : await send({op:'start', J}), tiles = 0, tries = 0, exp = 0, boatShut = null; const shut = [], gv = {tries:0, boats:0};   // (shut: what the check on the geometry found and shut, for the answer)
   const o = Object.assign({}, bb, {end:!(opt && opt.end === false)}), memo = opt && opt.memo || new Map(), rMin = Math.max(boat.B / 2, bb.R / 16);
   // (the harbour manoeuvres at the ends, where the caller gave her berths, opt.from and opt.to: planEnd's)
   const r2 = v => Math.round(v * 100) / 100;
   const hv = {dep:!!(opt && opt.from && opt.from.hd != null), arr:!!(opt && opt.to && opt.to.hd != null), Dh:Math.max(PLAN.havn.dMin, PLAN.havn.d * boat.L), join:Math.max(8, PLAN.havn.join * boat.L), n:0, drop:(opt && opt.hvDrop || []).slice(), why:(opt && opt.hvWhy || []).slice(), ban:{d:[], a:[]}, man:{d:null, a:null}, w2:0};
   const exact = opt && (opt.exact || way), nBerths = Number(hv.dep) + Number(hv.arr);
   if (hv.dep || hv.arr) try { await farbNeed([a, b], (hv.Dh + 3 * boat.L + 60) / 1000); } catch (e){}
+  await planMoor();
   const zn = planZones(boat, Hmin, side, own, ax, az, bx, bz, opt, hv.dep, hv.arr);
   const sw = planSweepOpt(boat, side, sq, P, skip), atB = way && !hv.dep && hv.arr;   // (a way laid beforehand: the part of it that is swept, from her berth)
   // (the tiles the search will come to by the chart, built while it goes: one more than there are workers for them at a time, so what it asks for now is not kept waiting)
@@ -665,7 +666,7 @@ async function planBane(a, b, type, opt){ if (hledWant(a, b, opt)){ const R = aw
       if (!await farbNeed(box, 0.25)) return fail({why:'way', cause:'ukjent', at:[W[0][0], W[0][1]]}, {}); }
     else for (let i = 0; i + 1 < Q.length; i++){ const n = Math.max(1, Math.ceil(Math.hypot(Q[i + 1][0] - Q[i][0], Q[i + 1][1] - Q[i][1]) / 2000));
       for (let j = 0; j < n; j++) if (!await farbNeed([{x:(Q[i][0] + (Q[i + 1][0] - Q[i][0]) * j / n) / 1000, y:(Q[i][1] + (Q[i + 1][1] - Q[i][1]) * j / n) / 1000}, {x:(Q[i][0] + (Q[i + 1][0] - Q[i][0]) * (j + 1) / n) / 1000, y:(Q[i][1] + (Q[i + 1][1] - Q[i][1]) * (j + 1) / n) / 1000}], 0.4)) return fail({why:'ingen vei', cause:'ukjent', at:[Q[i][0], Q[i][1]]}, {tiles, tries, exp}); }
-    for (let guard = 0; guard < 400; guard++){ B = baneBuild(Q, o); Q = B.Q; if (way) sw.part = opt.whole ? planShore(B, opt.known, ax, az) : atB ? [[B.len - HLED.swept, B.len]] : [[0, HLED.swept]]; hit = await farbRunA(baneFriG(B, boat, Hmin, sw, memo)); if (!hit || hit.what === 'ukjent') break;
+    await planMoor(); for (let guard = 0; guard < 400; guard++){ B = baneBuild(Q, o); Q = B.Q; if (way) sw.part = opt.whole ? planShore(B, opt.known, ax, az) : atB ? [[B.len - HLED.swept, B.len]] : [[0, HLED.swept]]; hit = await farbRunA(baneFriG(B, boat, Hmin, sw, memo)); if (!hit || hit.what === 'ukjent') break;
       if (head || tail){ const hx = hit.px != null ? hit.px : hit.x, hz = hit.pz != null ? hit.pz : hit.z, zr = hv.join + boat.L, inD = head && Math.hypot(hx - ax, hz - az) < (hv.dD || hv.Dh) + zr, inA = tail && Math.hypot(hx - bx, hz - bz) < (hv.dA || hv.Dh) + zr;
         // (a touch within the manoeuvre itself: the place she stood at is shut to the harbour search and the manoeuvre found again,
         // PLAN.havn.retry times; the search asks her hull at its places and half way between, the check every 0.3 m. Past that, or
@@ -677,6 +678,8 @@ async function planBane(a, b, type, opt){ if (hledWant(a, b, opt)){ const R = aw
         // and none out, most of them for a vessel lying still 30 to 50 m from the berth, --alle)
         if ((inD || inA) && !exact){ if (inD) hv.dep = false; if (inA) hv.arr = false; hv.drop.push((inD ? 'd:' : 'a:') + hit.what + ':' + hit.id + '@' + Math.round(hit.x) + ',' + Math.round(hit.z) + ' s' + Math.round(hit.s) + '/' + Math.round(B.len) + ' ' + Math.round(Math.hypot(hx - (inD ? ax : bx), hz - (inD ? az : bz))) + 'm'); redo = true; break; } }
       const p = B.P[hit.i];
+      // (a vessel lies in the way that was given: round her, and on along it)
+      if (way){ const A = planAside(Q, B, hit, aside, boat, side); if (A){ Q = A; continue; } if (aside.last && aside.last.k >= 4){ hit = aside.last.hit; break; } }
       // (water too shallow for her squat at the speed she has there: she goes slower over it, down to BANE.vSlow, before it is shut)
       if (hit.what === 'grunn' && p.vl > BANE.vSlow + 1e-6){ const v2 = r2(Math.max(BANE.vSlow, p.vl / 2));
         if (p.k === 'a'){ Q[p.c][4] = v2; continue; }
@@ -702,6 +705,24 @@ async function planBane(a, b, type, opt){ if (hledWant(a, b, opt)){ const R = aw
     // (round the touch where that is known, the land's and the water's; round where she stood for a thing, whose touch is its middle)
     tries = gv.tries; const bl = planBlockOf(hit, boat, side, c2, tries, seen); if (hit.what === 'båt') boatShut = [hit.x, hit.z];
     r = await send({op:'block', x:bl.x, z:bl.z, r:bl.r, list:bl.list}); } }
+// The boats of a harbour are laid at their quays and buoys the first time they are looked at with its map in (05-vessels.js moorHarbour), and a plan that has fetched the map to a place looked at all the
+// harbours on the way at once: up to a second without a breath. Here one at a time, before the plan looks
+async function planMoor(){ const p = S && S.boat && S.boat.pos; if (!p || !MAPD.man) return; try { for (const t of VEC.tiles.values()) for (const h of t && t.npc || []){ const b = h.boats && h.boats[0]; if (!b || dist(h, p) - (h.reach || 5) > AIS_KM || h.moorVer === VEC.ver * 1000 + COAST.built) continue; b.h = h; const t0 = performance.now(); coastMoor(b); if (performance.now() - t0 > 4) await farbBreath(); } } catch (e){} }
+// A way laid beforehand and a vessel that lies in it today, at a quay or on her buoy: the way steps out round her and goes on as it was, instead of a search of the whole harbour for three metres' difference
+// (steg 142, 29.12.2026: 0.6 to 1 s of the wait, four times that on a slow machine). st {n (vessels gone round), last {Q (the points before it), p (the piece), hit, x, z, r (how far round her a touch is this
+// step's own), k (which of the steps is tried)}}. The steps: as far as she needs to pass, half a length's swing more, and the same on her other side; in a bend its corner is moved, towards the bend's middle
+// or from it. A touch by the step is the next one's turn. Gives the points with the step in them, null where there is none (left); PLAN.aside.most vessels on one way
+function planAside(Q, B, hit, st, boat, m){ const hx = hit.px != null ? hit.px : hit.x, hz = hit.pz != null ? hit.pz : hit.z, r2 = v => Math.round(v * 100) / 100; let s = st.last;
+  if (s && Math.hypot(hx - s.x, hz - s.z) < s.r) s.k++; else { if (hit.what !== 'båt' || !(hit.R > 0) || st.n >= PLAN.aside.most) return null; st.n++; s = st.last = {Q:Q.map(q => q.slice()), p:B.P[hit.i], hit, x:hit.x, z:hit.z, r:hit.R + 3 * boat.L + 20, k:0}; }
+  const p = s.p, c = p.c, q = s.Q[c]; if (!q || q[5]) return null; const free = boat.B / 2 + m + 0.5, more = Math.max(1.5, boat.L * 0.1), O = s.Q.map(q => q.slice());
+  if (p.k === 'a'){ const d = Math.hypot(s.x - p.cx, s.z - p.cz) - p.r, sg = d > 0 ? 1 : -1, l = Math.hypot(p.cx - q[0], p.cz - q[1]) || 1, need = s.hit.R + free - Math.abs(d); if (s.k > 3) return null;
+    const off = [need * 1.1, need * 1.4 + 2 * more, -(need + 2 * Math.abs(d)) * 1.1, -(need + 2 * Math.abs(d)) * 1.4 - 2 * more][s.k] * sg; s.r = Math.max(s.r, Math.abs(off) * 4 + boat.L); O[c][0] = r2(q[0] + (p.cx - q[0]) / l * off); O[c][1] = r2(q[1] + (p.cz - q[1]) / l * off); return O; }
+  // (how far she reaches to the sides of the leg and along it: a box by its corners, a circle by its radius)
+  const ux = (p.bx - p.ax) / p.len, uz = (p.bz - p.az) / p.len, lat = -(s.x - p.ax) * uz + (s.z - p.az) * ux, t = (s.x - p.ax) * ux + (s.z - p.az) * uz, sg = lat > 0 ? -1 : 1, X = s.hit.box, cs = X ? Math.abs(X[0] * ux + X[1] * uz) : 1, sn = X ? Math.abs(X[0] * uz - X[1] * ux) : 0;
+  const wide = X ? X[2] * sn + X[3] * cs : s.hit.R, long = X ? X[2] * cs + X[3] * sn : s.hit.R, F = Math.max(0.3, wide + free - Math.abs(lat));
+  for (; s.k < 4; s.k++){ const off = [F, F + more, -F - 2 * Math.abs(lat), -F - 2 * Math.abs(lat) - more][s.k] * sg, b = long + boat.L * 0.8, a = b + Math.max(boat.L, 4 * Math.abs(off)), ins = []; s.r = Math.max(s.r, a + boat.L);
+    for (const [v, o] of [[t - a, 0], [t - b, off], [t + b, off], [t + a, 0]]) if (v > 1 && v < p.len - 1) ins.push([r2(p.ax + ux * v - uz * o), r2(p.az + uz * v + ux * o), 0, q[3] || 0, 0, 0]); if (!ins.length) continue; O.splice(c, 0, ...ins); return O; }
+  return null; }
 // Where a bane to or from a place ends: at her berth there (07-harbours.js berthPose: where her middle lies by the quay, {x, y} km and
 // her heading hd), not at the harbour's point. The simulation keeps her at the harbour's point while she is in port and the views
 // draw her at the berth, so a bane to the point ended some tens of metres from where she lies, and the last of the way was a jump

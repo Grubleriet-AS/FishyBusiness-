@@ -241,7 +241,7 @@
       // the player who opens the plotter does not wait for it. 1.9 s of the first trip from Vardø, 29.12.2026)
       // (and the net and the map round her are fetched while the player looks at the chart, planWarm: how long that took is wm, not a part of the wait. The map first: the vessels by a quay
       // that is not in are worked out when it comes)
-      const w0 = performance.now(); await mapNeed(S.boat.pos, MAPD.simR); if (typeof planWarm === 'function'){ HLED.warm = ''; await planWarm(); } const wm = Math.round(performance.now() - w0); try { npcStates(S.t / 60); await BK.vecReady([S.boat.pos], AIS_KM); npcStates(S.t / 60); FIX.boats = null; fixBoats(S.boat.pos.x * 1000, S.boat.pos.y * 1000); } catch (e){}
+      const w0 = performance.now(); if (typeof mapNeed === 'function') await mapNeed(S.boat.pos, MAPD.simR); if (typeof planWarm === 'function'){ HLED.warm = ''; await planWarm(); } const wm = Math.round(performance.now() - w0); try { npcStates(S.t / 60); await BK.vecReady([S.boat.pos], AIS_KM); npcStates(S.t / 60); FIX.boats = null; fixBoats(S.boat.pos.x * 1000, S.boat.pos.y * 1000); } catch (e){}
       const ch = new MessageChannel(); let last = performance.now(), gap = 0, on = true; ch.port1.onmessage = () => { const t = performance.now(); if (t - last > gap) gap = t - last; last = t; if (on) ch.port2.postMessage(0); }; ch.port2.postMessage(0);
       const t0 = performance.now(), sl0 = FARB.F.n.slice; FARB.F.n.slice = 0; let R;
       // (the ends at her berths, planEnd, with the harbour search with her heading at each, planBane's opt.from and opt.to; BK.berthEnds false: the harbours' points, as before 27.11.2026)

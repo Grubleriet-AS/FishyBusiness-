@@ -20,14 +20,14 @@
 // observer (tools/autonav/benk.js) reads the raw data itself, not this, and tools/autonav/farsjekk.py holds the two against each other.
 // Metres on the grid throughout: x east, z south, psi from north clockwise (as the boat model); H game hours.
 const FARB = {C:250, cap:100, airOver:1, keel:0.5, side:2, eps:0.03, step:0.3, skip:60, slice:0.6, t0:0, live:false,
-  shore:{top:2, g:1 / 3, gMole:1 / 1.5, deep:-2.5, reach:13.5},
+  shore:{top:2, g:1 / 3, gMole:1 / 1.5, deep:-2.5, reach:13.5}, strip:{turn:0.13, d:1, near:1.5, least:1.2},   // (strip: farbStrip, farbSweep: radians, m, m of water, and m, the shortest looked at)
   // a breakwater as the 3D view builds it (view3d/05-quays-breakwaters.js MOLO): its rock meets the water at mean sea level half m
   // out from a line (on the outline of one mapped as an area), and falls 1 in run from there down to foot m under it
   molo:{half:8, run:1.4, foot:6},
   // her waterline, the starboard half from the bow aft: fractions of L forward and of B abeam (a rounded bow, a square stern)
   hullF:[[0.5, 0], [0.44, 0.27], [0.33, 0.45], [0.2, 0.5], [-0.5, 0.5]],
   lay:{stat:null, statN:-1, unit:null, unitN:-1, site:null, siteKey:null}, til:new WeakMap(), tq:new Map(), nTil:0, mk:new Map(), rk:new Map(), keelP:new Map(),
-  kn:new Map(), knV:'', buf:[], cs:[], pk:new WeakMap(), tp:new Map(), rkm:new Map(), rkV:-1, ovr:new Map(), ovd:new Set(), pz:null, q:0, mole:0, test:null, w:null, n:{pose:0, near:0, ms:0}};
+  kn:new Map(), knV:'', buf:[], cs:[], pk:new WeakMap(), tp:new Map(), td:{H:NaN, f:null, M:new Map()}, rkm:new Map(), rkV:-1, ovr:new Map(), ovd:new Set(), pz:null, q:0, mole:0, test:null, w:null, n:{pose:0, near:0, ms:0}};
 const FARB_UNK = {d:NaN, what:'ukjent', id:'', x:0, z:0, o:null}, FARB_NONE = [];
 // (the 3D view's own generator for a rock's shape, view3d/00-head.js rng)
 const farbRng = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -362,8 +362,10 @@ const farbZC = (x, z) => FARB.w ? FARB.w.zc(x, z) : farbTideP(x, z).zc;
 // (what a bridge's sailing height is measured from), the sum of the tide's parts at the place. Kept on the piece
 const farbHat = (x, z) => { if (FARB.w) return FARB.w.hat ? FARB.w.hat(x, z) : 0; let a = 0; for (const c of farbTideP(x, z).C) a += c[0]; return a; };
 const farbUnder = o => o.uh !== undefined ? o.uh : (o.uh = o.under - farbHat((o.ax + o.bx) / 2, (o.az + o.bz) / 2));
-// the water level over chart datum at H (game hours)
-const farbTide = (H, x, z) => FARB.w ? FARB.w.tide(H, x, z) : tideCD(H, {x:x / 1000, y:z / 1000});
+// the water level over chart datum at H (game hours). Kept by the km for the hour asked last, and for the tide's function (a test puts its own there): it is asked for every place her hull is laid
+// down at, a tenth of a way's whole check and half of it where the ways looked at lay over a km's border (29.12.2026)
+function farbTide(H, x, z){ if (FARB.w) return FARB.w.tide(H, x, z); const T = FARB.td; if (T.H !== H || T.f !== tideH || T.M.size > 4000){ T.H = H; T.f = tideH; T.M.clear(); }
+  const rx = Math.round(x / 1000), rz = Math.round(z / 1000), k = rx * 65536 + rz; let v = T.M.get(k); if (v === undefined) T.M.set(k, v = tideCD(H, {x:rx, y:rz})); return v; }
 // Whether x, z lies in the pit the 3D view digs in front of Father's naust's or a rorbu's quay (view3d/03-berths-naust.js siteTerr:
 // the bank in front of the face cut down to the berth's depth, «also where the 3D shore stood over the sea there»): the pocket the
 // simulation dredges (07-harbours.js sitePockE: 12 m each way along the face, 14 m out and as far as the quay is built to her),
@@ -565,6 +567,35 @@ function farbPose(X, Z, psi, boat, H, opt){ FARB.n.pose++; const m = opt && opt.
   const lvl = farbTide(H, X, Z) - boat.T - sq;
   for (const [f, g] of farbKeelPts(boat, !off)){ const x = X + f * s + g * c, z = Z - f * c + g * s, k = farbDepth(x, z, off) + lvl; if (k !== k) return {what:'ukjent', id:'', x, z}; if (k < kl + FARB.eps) { const h_ = out({what:'grunn', id:Math.round(x / 50) + ',' + Math.round(z / 50), x, z, keel:k}); if (h_) return h_; } }
   return null; }
+// ---- the strip her hull goes over, looked at once ----
+// Along a quay or down a sound her hull was laid down every 0.3 m, and the same water, coast and things asked about each time: most of the wait for a short trip once its way was found (steg 142,
+// 29.12.2026). Where nothing touches the whole strip between two poses, with the margin, nothing touches her on any of them: one question for up to twenty metres. true only then. Whatever the
+// strip comes near, a quay's own pocket, a part of the map that is not in, is false, and farbSweep goes on as before there, pose by pose, with the caller's rule for what does not count.
+// The strip is the smallest convex outline round her at both ends; turning no more than FARB.strip.turn between them, she is nowhere more than an
+// eighth of her length times half its square outside it. The margin is the one farbSweep lays her down with, half a step more than asked for, so the two say the same
+function farbStrip(a, b, boat, H, opt){ const W = FARB.w; if (W && !W.segs) return false; const T = b.psi - a.psi; if (!(Math.abs(T) <= FARB.strip.turn)) return false;
+  const m = (opt && opt.m || 0) + FARB.step / 2 + boat.L * T * T / 16, P = farbAround(farbHull(a.X, a.Z, a.psi, boat).concat(farbHull(b.X, b.Z, b.psi, boat))), X = (a.X + b.X) / 2, Z = (a.Z + b.Z) / 2; let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+  for (const [x, z] of P){ if (x < x0) x0 = x; if (x > x1) x1 = x; if (z < z0) z0 = z; if (z > z1) z1 = z; } x0 -= m; z0 -= m; x1 += m; z1 += m; const half = Math.hypot(x1 - x0, z1 - z0) / 2, R = half + 4; if (!farbKnown(X, Z, R)) return false;
+  if (!W){ const K = MAPD.man.tile * 1000; for (let ty = Math.floor(z0 / K); ty <= Math.floor(z1 / K); ty++) for (let tx = Math.floor(x0 / K); tx <= Math.floor(x1 / K); tx++) if (!MAPD.byTile.get('chart:' + tx + ':' + ty)) return false; }   // (no fine coast there: the land is known by its squares alone)
+  for (const [x, z] of P) if (farbLand(x, z) !== 0) return false;
+  const cs = FARB.cs, nc = farbCoastSegs(x0, z0, x1, z1); if (nc < 0) return false;
+  for (let k = 0; k < nc; k += 5) if (!(Math.max(cs[k], cs[k + 2]) < x0 || Math.min(cs[k], cs[k + 2]) > x1 || Math.max(cs[k + 1], cs[k + 3]) < z0 || Math.min(cs[k + 1], cs[k + 3]) > z1) && farbSegPoly(P, cs[k], cs[k + 1], cs[k + 2], cs[k + 3]) <= m) return false;
+  if (!W) try { for (const q of [a, b]){ const PK = farbPockets(q.X, q.Z); if (PK) for (const p of PK) if (farbWallTouch(P, X, Z, farbWalls(p), m, [x0, z0, x1, z1])) return false; } } catch (e){ return false; }
+  const air = boat.air + FARB.airOver, sq = opt && opt.squat || 0, kl = opt && opt.keel || 0, tide = Math.min(farbTide(H, a.X, a.Z), farbTide(H, b.X, b.Z)), n = farbGather(X, Z, R), buf = FARB.buf;
+  for (let i = 0; i < n; i++){ const o = buf[i]; if (o.k === 's' && !(farbUnder(o) < air)) continue; const q = o.bb || farbBB(o); if (q[0] > x1 || q[2] < x0 || q[1] > z1 || q[3] < z0) continue;
+    if ((o.molo ? farbCoreD(P, o) - farbMoloR(o, boat.T + sq + kl + FARB.eps - tide + farbZC(X, Z)) : farbPolyD(P, o)) <= m && !farbGone(o, n)) return false; }
+  if (opt && opt.boats && !W) try { if (farbBoatTouch(X, Z, a.psi, {L:2 * half, B:0}, m, h => h, P)) return false; } catch (e){ return false; }
+  return farbStripWater(a, b, boat, tide - boat.T - sq, kl + FARB.eps, farbCoast(X, Z, half + FARB.shore.reach + 2, true) >= half + FARB.shore.reach + 2); }
+// and whether there is water enough on all of it: asked every FARB.strip.d m along the lines her outline and her keel draw over the ground, and four times as close by a place with less than
+// FARB.strip.near m to spare. lvl: what is added to the chart's depth, lim: what is to be left. off: farbDepth's
+function farbStripWater(a, b, boat, lvl, lim, off){ const D = FARB.strip, dx = b.X - a.X, dz = b.Z - a.Z, tr = Math.hypot(dx, dz), sa = Math.sin(a.psi), ca = Math.cos(a.psi), sb = Math.sin(b.psi), cb = Math.cos(b.psi), ask = (x, z) => farbDepth(x, z, off) + lvl;
+  const line = (x, z, u, v) => { const L = Math.hypot(u - x, v - z), n = Math.max(1, Math.ceil(L / D.d)), hx = (u - x) / n / 4, hz = (v - z) / n / 4;
+    for (let i = 0; i <= n; i++){ const px = x + hx * 4 * i, pz = z + hz * 4 * i, k = ask(px, pz); if (!(k >= lim)) return false; if (k < lim + D.near) for (let j = i ? -2 : 1; j <= (i < n ? 1 : -1); j++) if (j && !(ask(px + hx * j, pz + hz * j) >= lim)) return false; } return true; };
+  // (straight ahead or astern her whole length draws the same few lines; else each place of her outline and keel its own)
+  if (tr > 0 && Math.abs(b.psi - a.psi) < 1e-9 && Math.abs(dx * ca + dz * sa) < 1e-3 * tr){ const on = dx * sa - dz * ca > 0, p = on ? a : b, q = on ? b : a, h = boat.L / 2, w = boat.B / 2, n = Math.max(2, Math.ceil(boat.B / 2)); for (let j = 0; j <= n; j++){ const g = -w + boat.B * j / n; if (!line(p.X - h * sa + g * ca, p.Z + h * ca + g * sa, q.X + h * sa + g * ca, q.Z - h * ca + g * sa)) return false; } return true; }
+  for (const [f, g] of farbKeelPts(boat, true)) if (!line(a.X + f * sa + g * ca, a.Z - f * ca + g * sa, b.X + f * sb + g * cb, b.Z - f * cb + g * sb)) return false; return true; }
+// the convex outline round some points
+function farbAround(Q){ Q.sort((p, q) => p[0] - q[0] || p[1] - q[1]); const H = []; for (const s of [1, -1]){ const k0 = H.length; for (let i = s > 0 ? 0 : Q.length - 1; i >= 0 && i < Q.length; i += s){ while (H.length >= k0 + 2 && farbTurn(H[H.length - 2][0], H[H.length - 2][1], H[H.length - 1][0], H[H.length - 1][1], Q[i][0], Q[i][1]) <= 0) H.pop(); H.push(Q[i]); } H.pop(); } return H; }
 // Her hull swept from one pose to another ({X, Z, psi}): the first thing it touches, or null; 'ukjent' where the map is not in. A pose
 // every FARB.step m of the farthest any point of her moves, each with half a step's margin so nothing slips between two of them.
 // Where nothing is within her reach she goes on over the open water at once, with the water under her asked at each stop. Two
@@ -575,7 +606,7 @@ function farbPose(X, Z, psi, boat, H, opt){ FARB.n.pose++; const m = opt && opt.
 //    lesser of them in a turn), so the water is asked under every metre she passes (a 7.9 m boat stepped 12.5 m over a bar).
 function farbSweep(p0, p1, boat, H, opt){ const dx = p1.X - p0.X, dz = p1.Z - p0.Z; let dpsi = p1.psi - p0.psi; while (dpsi > Math.PI) dpsi -= 2 * Math.PI; while (dpsi < -Math.PI) dpsi += 2 * Math.PI;
   const m = opt && opt.m || 0, tr = Math.hypot(dx, dz), move = tr + Math.abs(dpsi) * boat.L / 2, R = Math.hypot(boat.L, boat.B) / 2 + m + FARB.step + FARB.shore.reach + 2, o2 = Object.assign({}, opt, {m:m + FARB.step / 2}), sq = opt && opt.squat || 0, kl = opt && opt.keel || 0, sk = opt && opt.skip; let u = 0;
-  let prev = 0, thin = false, wasThin = false;
+  let prev = 0, thin = false, wasThin = false, h = 1, hold = 0; const at = v => ({X:p0.X + dx * v, Z:p0.Z + dz * v, psi:p0.psi + dpsi * v}), least = move > 0 ? FARB.strip.least / move : 1;
   const water = (X, Z, psi) => {
     const s = Math.sin(psi), cs = Math.cos(psi), lvl = farbTide(H, X, Z) - boat.T - sq;
     thin = false;
@@ -598,6 +629,9 @@ function farbSweep(p0, p1, boat, H, opt){ const dx = p1.X - p0.X, dz = p1.Z - p0
       if (hit) return hit;
     } else {
       thin = true;
+      // (the strip on from here at once, half as far where something is in it, and pose by pose past that)
+      if (u < 1 && u >= hold && (u - prev) * move <= FARB.step + 1e-6){ const u0 = u; let on = true; while (on && u < 1){ on = false; for (h = Math.min(h, 1 - u); h >= Math.min(least, 1 - u); h /= 2) if (farbStrip(at(u), at(u + h), boat, H, opt)){ u = u + h > 1 - 1e-9 ? 1 : u + h; h *= 2; on = true; break; } }
+        if (u >= 1) return null; h = 2 * least; hold = u + h; if (u > u0){ prev = u; wasThin = true; u = Math.min(1, u + FARB.step / move); continue; } }
       const t = farbPose(X, Z, psi, boat, H, o2); if (t){ t.px = X; t.pz = Z; return t; }
     }
     // A long step cleared the coast, not necessarily the bottom. At Urangsvåg the
@@ -605,7 +639,7 @@ function farbSweep(p0, p1, boat, H, opt){ const dx = p1.X - p0.X, dz = p1.Z - p0
     // the original samples and fill the gap if either end is within a metre of
     // the limit. Only long steps over open water need this extra depth check.
     const n = Math.ceil((u - prev) * move / FARB.step - 1e-8), endThin = thin;
-    if (wasThin || endThin) for (let i = 1; i < n; i++){
+    if ((wasThin || endThin) && !(n > 2 && Math.abs(dpsi) <= FARB.strip.turn && farbStripWater(at(prev), at(u), boat, Math.min(farbTide(H, p0.X, p0.Z), farbTide(H, p1.X, p1.Z)) - boat.T - sq, kl + FARB.eps, true))) for (let i = 1; i < n; i++){
       const t = prev + (u - prev) * i / n;
       const hit = water(p0.X + dx * t, p0.Z + dz * t, p0.psi + dpsi * t);
       if (hit) return hit;

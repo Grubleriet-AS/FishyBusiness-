@@ -16,8 +16,12 @@ LED.from = (N, b, i, k, lim) => { const {open, q} = b, cost = j => N.len[j] * (o
 tideH = (H, p) => -tideZC(p);
 // (a place's own berth, and id~naust the boathouse's)
 LED.berth = (id, type) => { const [p, k] = id.split('~'); return planEnd(p, type, k || 'main'); };
-LED.leads = async (id, type) => { fixBoats = () => []; const N = await hledGet(), b = LED.boat(N, type), {q, open} = b, bb = baneBoat(type), HV = LED.HV, L = b.boat.L; const P0 = PORTS.find(p => p.id === id.split('~')[0]); await mapNeed(P0.p, 3); await farbNeed([P0.p], 1.7);
-  const e = LED.berth(id, type); if (!e || e.hd == null) return {why:'ingen kaiplass'}; const X = e.x * 1000, Z = e.y * 1000, H = LED.lowAt(X, Z), boat = planBoat(type, X, Z), M = planCoarseM(X, Z, X, Z, 1); let n = 0;
+// the circles the coast's own boats swing on at their mooring buoys round a place (05-vessels.js moorHarbour: the same every day, whether the boat is home or not), as fixBoats has them: a way through one was
+// searched anew on every trip (7 of the first 81 places, 29.12.2026). Boats at the quays none of them went through; what else lies there is the day's own, and is swept for then
+LED.buoys = async p => { const X = p.x * 1000, Z = p.y * 1000, Q = [], R = 6000, C = new Map(); for (const t of vecTilesIn(X - R, Z - R, X + R, Z + R)) for (const h of t.npc || []) if (dist(h, p) < R / 1000){ await mapNeed(h, 1); for (const b of h.boats){ b.h = h; coastMoor(b); const m = b.moored && b.moored.buoy; if (m) Q.push({t:0, x:m.x * 1000, z:m.y * 1000, r:b.L + MOOR.PEN, k:'båt', boat:true}); } }
+  const f = Q.length ? (x, z) => { const i = Math.floor(x / 1000), j = Math.floor(z / 1000), k = i * 65536 + j; let l = C.get(k); if (!l) C.set(k, l = Q.filter(o => Math.hypot(o.x - (i + 0.5) * 1000, o.z - (j + 0.5) * 1000) < 1500)); return l; } : () => []; f.any = Q.length; return f; };
+LED.leads = async (id, type, bare) => { fixBoats = () => []; const N = await hledGet(), b = LED.boat(N, type), {q, open} = b, bb = baneBoat(type), HV = LED.HV, L = b.boat.L; const P0 = PORTS.find(p => p.id === id.split('~')[0]); await mapNeed(P0.p, 3); await farbNeed([P0.p], 1.7);
+  const e = LED.berth(id, type); if (!e || e.hd == null) return {why:'ingen kaiplass'}; if (!bare) fixBoats = await LED.buoys(P0.p); const X = e.x * 1000, Z = e.y * 1000, H = LED.lowAt(X, Z), boat = planBoat(type, X, Z), M = planCoarseM(X, Z, X, Z, 1); let n = 0;
   for (let v = Z - M; v < Z + M + 6000; v += 6000) for (let u = X - M; u < X + M + 6000; u += 6000) await mapNeed({x:Math.min(u, X + M) / 1000, y:Math.min(v, Z + M) / 1000}, 4.5); await farbBlocks(X - M, Z - M, X + M, Z + M);
   const co = await farbRunA(planCoarseG(X, Z, X, Z, 1)); if (!co) return {why:'ingen dybde'}; let S = [], F = null; const near = Math.max(120, 6 * L);
   for (const pond of HLED.pond){ F = await farbRunA(hledFieldG(co, X, Z, pond)); for (const reach of [HV.reach, HV.wide]){ if (S.length) break;
@@ -37,7 +41,7 @@ LED.leads = async (id, type) => { fixBoats = () => []; const N = await hledGet()
     if (!R.bane || !(s.q[0] || s.q[1])){ s.c = Infinity; if (R.bane) why.push('svingen'); for (const t of S) if (!t.r && Math.hypot(t.x - s.x, t.z - s.z) < 300) t.c = t.c + 1000; continue; }
     s.c = R.bane.len; kk = Math.min(kk, s.c / s.c0); if (kk > 1) for (const t of S) if (!t.r) t.c = Math.max(t.c, t.c0 * kk);   // (no way is shorter by the chart than the one it guessed best)
     const d = s.c - was; if (d > was * 0.15 + 100) for (const t of S) if (!t.r && (Math.hypot(t.x - s.x, t.z - s.z) < 1000 || was + Math.hypot(t.x - s.x, t.z - s.z) <= t.c0 * 1.1)) t.c = Math.max(t.c, t.c0 + d); }
-  W = pick(S.filter(s => s.r && s.c < Infinity)); return {n, of:S.length, why, e, H, w:W.map(s => ({i:s.i, len:Math.round(s.c), r:s.q, p:s.p}))}; };
+  W = pick(S.filter(s => s.r && s.c < Infinity)); if (!W.length && !bare && fixBoats.any) return LED.leads(id, type, true); return {n, of:S.length, why, e, H, w:W.map(s => ({i:s.i, len:Math.round(s.c), r:s.q, p:s.p}))}; };
 // The way found, as it is kept: the search's own points as far as the manoeuvre goes and the checked ones after it, with their radii and speeds (p), and the
 // radius she can turn on to the leg with at its end, towards the leg's B and its A (q: 0 none, 255 her own)
 LED.havnOn = async (N, b, s, R, H, boat, bb) => { const w = R.way, r1 = v => Math.round(v * 4) / 4; s.p = []; for (let k = 0; k < w.P.length && w.cum[k] <= w.d0 + 1; k++) s.p.push([r1(w.P[k][0]), r1(w.P[k][1]), 0, 0]); for (const p of R.bane.Q.slice(w.n)) s.p.push([r1(p[0]), r1(p[1]), Math.round(p[2] || 0), Math.round((p[3] || 0) * 10) / 10]);

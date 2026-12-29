@@ -1,7 +1,7 @@
 // The short trip (core/17f-kortvei.js; Autonav 2.0, steg 142, the waiting time): the way over the chart's depth cells from one ready way to the other, and what of it her hull need not be swept
 // along (17e-hovedled.js hledDeep, hledClear, 17c-plan.js planShore). On a chart made up here: nothing of the real map
 export default async function (t){
-  const K = t.K, names = ['rcell', 'mapPackOf', 'depthF', 'mapPacksIn', 'fixBoats', 'planBane', 'farbNeed', 'farbPose', 'planLowWater'], was = names.map(n => [n, K.get(n)]), MAPD = K.get('MAPD'), L0 = MAPD.L, run = g => { let r = g.next(); while (!r.done) r = g.next(); return r.value; };
+  const K = t.K, names = ['rcell', 'mapPackOf', 'depthF', 'mapPacksIn', 'fixBoats', 'planBane', 'farbNeed', 'farbPose', 'planLowWater', 'farbDepth', 'farbNearest'], was = names.map(n => [n, K.get(n)]), MAPD = K.get('MAPD'), L0 = MAPD.L, run = g => { let r = g.next(); while (!r.done) r = g.next(); return r.value; };
   // the chart: depth (m) at x, z (m), its cells of 50 m, and the coast's mask of 25 m; packs from 0 to 60 km each way, and 40 m of water outside them
   let depth = () => 40, land = () => false, asked = 0;
   try { MAPD.L = {depth:{name:'depth', c:0.05, n:200, ix0:0, iy0:0, nx:1200, ny:1200}, mask:{name:'mask', c:0.025, n:400, ix0:0, iy0:0, nx:2400, ny:2400}};
@@ -40,6 +40,12 @@ export default async function (t){
       let R = await go(1e9); t.ok(R && R.led.short && ask.length === 1 && ask[0].whole && ask[0].near && ask[0].known.at(5050, 5050) && !ask[0].known.at(9050, 5050), 'veien legges og kontrolleres, med det som er kjent', R && [R.bane.len, ask.length]); const len = R.bane.len;
       t.eq(await go(len * 1.01), null, 'er nettets vei nesten like kort, tas den'); ask.length = 0;
       hit = (W, n) => n < 3 ? {what:'grunn', x:W[1][0], z:W[1][1], px:W[1][0], pz:W[1][1]} : null; R = await go(1e9); t.ok(R && ask.length === 3 && ask[2].way.every(p => Math.hypot(p[0] - ask[0].way[1][0], p[1] - ask[0].way[1][1]) > 60), 'tar hun borti noe, går den neste utenom', [ask.length, R && R.bane.len]);
-      ask.length = 0; hit = () => ({what:'ukjent'}); t.eq(await go(1e9), null, 'er kartet ikke inne, sies det nei'); t.eq(ask.length, 1, 'med én gang'); }
+      ask.length = 0; hit = () => ({what:'ukjent'}); t.eq(await go(1e9), null, 'er kartet ikke inne, sies det nei'); t.eq(ask.length, 1, 'med én gang');
+      // the net's way was shorter: no, and how long this one is, for the caller
+      let said = 0; ask.length = 0; hit = () => null; const none = await K.get('kortWay')({x:5, y:2}, {x:15, y:2}, 'skiff', {hour:0}, N, boat, K.baneBoat('skiff', 18), 2, 0.2, null, null, len * 0.97, l => { said = l; }); t.ok(none === null && !ask.length && Math.abs(said - len) < 60, 'er nettets vei kortere: nei uten å kontrollere noe, og den sier hvor lang den selv var', [none, ask.length, said, len]);
+      // three banks the chart's cells do not show, each across half the sound, and a post in the gap beside the second: seen from the middle of the way before her hull is swept along it
+      land = (x, z) => z < 1000 || z > 3000; N.hid = K.get('hledSeaRead')({x0:0, y0:0, c:100, w:200, h:60}, Uint8Array.from(Array.from({length:60}, () => [1, 60, 60]).flat())); const bank = (x, z) => x > 7000 && x < 7200 && z > 1500 || x > 9000 && x < 9200 && z < 2500 || x > 11000 && x < 11200 && z > 1600; let deep = 0;
+      K.set('farbDepth', (x, z) => { deep++; return bank(x, z) ? 0.3 : 40; }); K.set('farbNearest', (x, z, cap) => Math.hypot(x - 9100, z - 2700) < cap ? {what:'merke', d:0} : null); hit = W => { for (let i = 1; i < W.length; i++) for (let q = 0; q <= 400; q++){ const x = W[i - 1][0] + (W[i][0] - W[i - 1][0]) * q / 400, z = W[i - 1][1] + (W[i][1] - W[i - 1][1]) * q / 400; if (bank(x, z)) return {what:'grunn', x, z, px:x, pz:z}; } return null; };
+      R = await go(1e9); t.ok(R && ask.length === 1 && deep > 100, 'grunner kartrutene ikke viser, ses midt i veien før hele skroget sveipes: én kontroll, ikke én for hver', [ask.length, deep, R && R.bane.len]); }
   } finally { for (const [n, f] of was) K.set(n, f); MAPD.L = L0; }
 }
