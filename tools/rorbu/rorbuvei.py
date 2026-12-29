@@ -34,7 +34,7 @@ LOW = os.environ.get('KYST_RORBU_TIDE', 'cd') != 'live'
 # only the quay to see). --bratt lists the rorbuer that stand so; they are the ids for KYST_RORBU
 BRATT = os.environ.get('KYST_RORBU_BRATT') == '1' or '--bratt' in sys.argv
 FRONT, WALL = 3.9, 5.4
-GROUND = r"""async (id, FRONT, WALL) => { const R = RBID.get(id); await mapNeed(R.cand, 2.5); await Promise.all(['view', 'fin'].flatMap(q => mapPacksIn(q, R.cand.x - 1, R.cand.y - 1, R.cand.x + 1, R.cand.y + 1)).map(mapLoad)); rorbuSite(R); if (!R.site) return null;
+GROUND = r"""async (id, FRONT, WALL) => { const R = RBID.get(id); await mapPreload([R.cand], [['sim', 3], ['chart', 3], ['vec', 1.5]]); await Promise.all(['view', 'fin'].flatMap(q => mapPacksIn(q, R.cand.x - 1, R.cand.y - 1, R.cand.x + 1, R.cand.y + 1)).map(mapLoad)); rorbuSite(R); if (!R.site) return null;
   const o = R.site.o, u = R.site.u, n = [-u[1], u[0]], g = y => { let m = -99; for (const x of [-5, 0, 5]) m = Math.max(m, G3._debug.terrRaw(o[0] + u[0] * x - n[0] * y, o[1] + u[1] * x - n[1] * y)); return +m.toFixed(1); }, a = g(5), b = g(6.5);
   return {front:a, wall:b, deep:g(12), bad:a > FRONT || b > WALL}; }"""
 
@@ -67,14 +67,15 @@ TRY = r"""async ([id, apart, FAST, LOW, BRATT, FRONT, WALL]) => { const ground =
     let r2 = null; try { r2 = await draftWay(op, R.p, null, id, false, null); } catch (e){} b.status = 'port'; b.port = id; b.pos = {x:R.p.x, y:R.p.y}; return !!(r2 && r2.wps); };
   const setAt = p => { R.cand = {x:p.x, y:p.y}; R.p = {x:p.x, y:p.y}; R.coast = {x:p.x, y:p.y}; R.xy = [p.x, p.y]; R.shore = [p.x, p.y]; delete R.site; RORBU.ver = (RORBU.ver || 0) + 1; delete APPROACH[id]; R.free = undefined; if (typeof QUAYF !== 'undefined') QUAYF = null; };
   for (const rr of [0.3, 0.6, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5]){
-    const ring = []; for (let a = 0; a < 6.28; a += 0.2618){ const p = {x:c0.x + Math.cos(a) * rr, y:c0.y + Math.sin(a) * rr}; ring.push(p); }
+    const ring = []; for (let a = 0; a < 6.28; a += 0.2618){ const p = {x:+(c0.x + Math.cos(a) * rr).toFixed(2), y:+(c0.y + Math.sin(a) * rr).toFixed(2)}; ring.push(p);   // (the very point that is written: at 0.1 km another stretch of shore was found than the one tried, 29.12.2026)
+      }
     for (const p of ring){
       if (others.some(o => dist(o, p) < apart)) continue;
       try { await mapPreload([p], [['sim', 3], ['chart', 3], ['vec', 1.5]]); if (isLand(p) || coastDist(p) > 0.25) continue; } catch (e){ continue; }
       setAt(p); let s = null; try { s = rorbuSite(R); } catch (e){} if (!s){ tried.push([rr, 'no site']); continue; }
       if (BRATT){ const g = await ground(id, FRONT, WALL); if (!g || g.bad){ tried.push([rr, 'steep']); continue; } }
       const w = await wayOut(); { const ll = natLL(R.p); tried.push([rr, w.ok ? 'ok' : w.why, +ll.lat.toFixed(4), +ll.lon.toFixed(4)]); }
-      if (w.ok){ const ll = natLL(p); return {ok:true, x:+p.x.toFixed(1), y:+p.y.toFixed(1), rr, ll:[+ll.lat.toFixed(4), +ll.lon.toFixed(4)], nm:w.nm, h:w.h, n:tried.length}; }
+      if (w.ok){ const ll = natLL(p); return {ok:true, x:p.x, y:p.y, rr, ll:[+ll.lat.toFixed(4), +ll.lon.toFixed(4)], nm:w.nm, h:w.h, n:tried.length}; }
     }
   }
   setAt(c0); return {ok:false, n:tried.length, last:tried.slice(-4), all:tried}; }""".replace('GROUND', GROUND)
