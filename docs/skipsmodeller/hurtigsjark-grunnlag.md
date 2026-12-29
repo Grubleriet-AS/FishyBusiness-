@@ -192,3 +192,65 @@ Etter Jonas' skala (valg 17, `om-bord.md` kap. 2). Forslaget i OB0 var 59 etter 
 | **Sum** | **100** | **75** | På grensen. Ingen funn med alvor A igjen som er hurtigsjarkens egne; det som trekker, er felles kode (F4, F23, klumpen ved haleren) og spørsmålet om juksamaskinene |
 
 Jonas setter karakteren.
+
+## 10. Ny utgave: båten slik fotoene viser henne (29.12.2026, steg 304)
+
+Jonas: «Vi må lage superdetaljerte og realistiske båter basert på ekte bilder og tegninger.» Lista under er skrevet før skriptet.
+
+### 10.1 Kildene
+
+Bildene ligger ikke i repoet. Lest 29.12.2026:
+
+- 57 bilder av en 10,99 meters hurtigsjark fra 2023 i drift, 10,99 × 4,15 × 2,02 m, sett fra alle sider, på dekk, i styrhuset og i maskinrommet (hovedkilden): https://www.finn.no/443709718
+- En på 35 fot fra 2018 med garnbinge i aluminium, tårn og mesan på tre bein: https://www.finn.no/321726979
+- En fra 2017: https://www.finn.no/412471958
+- En fra 2024: https://www.finn.no/422832760
+
+De gamle bildene Jonas viste 13.10.2026, var av samme type, men uten målestokk. Nå er kameraet løst for to av bildene (ett fra babord baug, ett fra
+styrbord side) med lengden 10,99 m, vannlinja og punkter som synes i begge, og høydene og lengdene er lest rett av dem (noen få cm). Bredden er skalert fra 4,15 m
+til spillets 3,90 (0,94).
+
+| Målt (over vannet, x fra hekken) | Verdi |
+|---|---|
+| Fenderlista, midten | 1,23 ved hekken, 1,28 ved x 4,6, 1,42 ved 8,4, 1,58 i stevnen |
+| De to støpte trinnene i sida | det nedre 0,72 ved hekken, 0,66 midtskips, 0,80 ved stevnen; det øvre 1,13 ved x 5,5, 1,30 ved stevnen, borte under lista akter for x 4,3 |
+| Stevnen | nesten loddrett: x 10,32 i vannlinja, 10,42 ved 0,70, 10,56 ved 0,98, 10,78 ved 1,32, 10,99 ved lista |
+| Kanten på den hvite overdelen | 1,63 ved hekken, 1,78 ved x 4,5, 1,90 ved 6,1, 2,05 ved 8,4, 2,19 i baugen |
+| Styrhuset | akterveggen x 5,95, fronten x 8,16–8,20 ved foten og 8,34 ved vinduets topp; rutene fra 2,30 til 2,88 |
+| Taket | nedre kant 2,93 foran, 3,1–3,2 over haleren akter; kronen 3,45–3,54 |
+| Masta | foten x 6,2 på taket, toppen 7,9; radomen 4,9, lyskasteren 5,75, tverrtreet 7,17 |
+| Mesanmasta | foten x 2,36 på tårnet, toppen 6,6 |
+| Aluminiumskarmen akter | 2,57 fra hekken til x 1,06, i bue ned til 1,9 ved x 1,92 |
+| Åpningen på babord side | x 2,63–4,54, fra 1,78 til 3,0 |
+
+### 10.2 Det den gamle modellen mangler
+
+| # | På ekte båter | Den gamle modellen | Tiltak |
+|---|---|---|---|
+| 1 | Huset er usymmetrisk: babord vegg går i flukt med skutesida helt akterut til x 4,6, gangen forover er bare til styrbord | Smalt hus midt på båten med gang på begge sider | Bygd slik: et større hus, bredere styrbord gang, og kjennemerket ved typen |
+| 2 | Fronten har to brede ruter og en skrå hjørnerute til babord; sideruter med skråskåret akterhjørne; svart bånd rundt rutene | Fem like ruter i en bue | Alle ti rutene etter bildene, lent framover |
+| 3 | Taket er støpt i fasetter: en bred brem som lener seg innover, en vinge ut over haleren til styrbord og en smal stripe akterover til babord | Flatt tak med tynn brem | Taket bygd i fasetter, med det hevede midtfeltet foran masta |
+| 4 | Stevnen er nesten loddrett i vannlinja og sida har to støpte trinn som løper ut i stevnen | Lang, skrå stevn og én knekk | Linjene tegnet på nytt; vekta er fortsatt 12 t |
+| 5 | Svart gummilist rundt hele båten, hvit overdel som lener seg innover, avrundet kant | List på sidene | Lista går rundt speilet også |
+| 6 | Bakken er flat og i flukt med kanten, uten skansekledning; støpt felt med mørk luke, fortøyningspullert med tverrbolt, aluminiumsboks med ring i stevnen | Skansekledning rundt bakken | Alt etter bildene |
+| 7 | Todelt rekke i blankt rør med åpning i stevnen, to rør høy | Pulpit | Rekka etter bildene |
+| 8 | Høy karm av aluminiumsplater rundt hekken med rundt rør på toppen, sveisesømmer og klyssåpninger nede ved hjørnene | Skansekledning i plast | Karmen, 22 cm lavere enn på forbildet (se 10.3) |
+| 9 | Lenseportene er lave slisser rett under lista, i rekke | Firkantede hull | Slissene, åpne (Jonas: «Har båten ingen spygatt?») |
+| 10 | Redskapstårn til babord med dør i aluminium, livbøye på utsida og mesanen på tre bein, rødbrun mesan rullet på bommen | Tynn stang akter | Tårnet og mesanen, satt i sjøen og rullet ved kai |
+| 11 | Babord gang under takstripa er åpen mot sjøen med rekke og gardin av plast | Skjul tvers over dekket | Gangen; der står linestampene i ly og to av juksaplassene |
+| 12 | Tilbaketrukket akterdør i aluminium i to blad med rund rute, svart vindu ved siden av så skipperen ser haleren | Dør uten rute | Begge |
+| 13 | Rørmast på taket med lange støtter forover, trinn, lyskaster, tverrtre med antenner, kabelbunt og lossebom med talje | Bukkemast | Masta, støttene og bommen |
+| 14 | Lasteluka har lokk av tårnplate i to hengslede deler på en karm av aluminium | Lokk i ett stykke | Karmen og lokket |
+| 15 | Kasse med lokk av tårnplate i rekka til styrbord, karm av rør på ripa | Finnes ikke | Begge |
+| 16 | Styreplassen sitter: skipperstol til styrbord, stor skrå kartskjerm, sidekonsoll med spak og styrestikke, to skjermer og radioer i hylla over rutene, bord og benker til babord, svarte vindusrammer, gardiner | Rattkonsoll fra en eldre båt, skjermer uten bilde | Bygd på nytt, med levende kartplotter og VHF |
+| 17 | Flomlys på roterende fot foran på taket, tauleggen surret på rekka, slange, kjølevannet ut i speilet | Lite | Alle |
+| 18 | Avtrykk av drift: trålslitte kanter, renner under slissene, saltet glass, sot, rust ved boltene | Jevn skygge | `skitt.py` |
+
+### 10.3 Der modellen går en annen vei enn fotoene, og hvorfor
+
+- **Karmen rundt hekken** er 2,35 m over vannet og ikke 2,57, og den er lav i 0,85 m til babord med rull i bunnen: spillets folk setter garn, line og teiner over
+  hekken der. På forbildet går garnet ut over en egen setterenne, som spilleren kjøper.
+- **Garnbingens skott** av bølgeplater er tatt ut og står surret mot karmen: dekket må være åpent for teiner og stamper også.
+- **Kranen** står på en sokkel i styrbord hekk, der spillet har den (`lossing.test`: båten legger styrbord til kai). På forbildet sitter armen på tårnet.
+- **Haleren** står 0,9 m lenger akter enn på forbildet, akter for takvingen, så teinehaleren går klar av taket.
+- **Skroget er gult**, som på bildene Jonas viste 13.10.2026; typen leveres hvit. Spilleren maler det selv.
