@@ -168,6 +168,7 @@ jobs:
           print('wait=%d' % (1 if d.get('legal') or d.get('money') or d.get('saves') else 0))
           print('marked=%s' % ((d.get('marked') or [''])[0]))
           print('nmig=%d' % len(d.get('migrations') or []))
+          print('migs=%s' % ' '.join(d.get('migrations') or []))
           PY
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
           echo "old=$(git rev-parse origin/main)" >> "$GITHUB_OUTPUT"
@@ -202,6 +203,7 @@ jobs:
         env:
           MIG: ${{ inputs.migreringer }}
           NMIG: ${{ steps.what.outputs.nmig }}
+          MIGS: ${{ steps.what.outputs.migs }}
           SHA: ${{ steps.what.outputs.sha }}
           GATE_HOST: ${{ secrets.GATE_HOST }}
           GATE_KEY: ${{ secrets.GATE_KEY }}
@@ -231,7 +233,13 @@ jobs:
           done
           rsync -q -e "$R" "$H:out/migrer-log.txt" "$RUNNER_TEMP/migrer-log.txt" 2>/dev/null && cat "$RUNNER_TEMP/migrer-log.txt" || echo "(ingen logg fra serveren)"
           [ -s "$RUNNER_TEMP/migrer.json" ] && cat "$RUNNER_TEMP/migrer.json" | tee -a "$GITHUB_STEP_SUMMARY"
-          if [ "$ok" = go ]; then echo "Migreringene er kjørt i produksjon fra serveren." | tee -a "$GITHUB_STEP_SUMMARY"; exit 0; fi
+          if [ "$ok" = go ]; then
+            # a go counts only when every migration of the release is among those the server says it ran: on 29.12.2026 it would have said
+            # go to a release with seven after running none (GitHub's list of changed files stops at 300, tools/server/gate/migrer.py)
+            mangler=$(python3 -c "import json,os,sys; k=set(json.load(open(sys.argv[1]))['kjort']); print(' '.join(m for m in os.environ['MIGS'].split() if m[:-4] not in k))" "$RUNNER_TEMP/migrer.json") || mangler="(svaret sier ikke hva som ble kjørt)"
+            if [ -n "$mangler" ]; then echo "::error::Serveren sa ja, men kjørte ikke: $mangler. main flyttes ikke. Kjør dem for hånd i denne rekkefølgen, og start slippet med «kjørt»."; exit 1; fi
+            echo "Migreringene er kjørt i produksjon fra serveren." | tee -a "$GITHUB_STEP_SUMMARY"; exit 0
+          fi
           if [ "$ok" = stop ]; then echo "::error::Serveren stoppet migreringene (grunnen står over): main flyttes ikke."; exit 1; fi
           echo "::error::Serveren svarte ikke på 15 minutter (journalctl -u dsb-migrer på serveren): main flyttes ikke."; exit 1
       - name: main flyttes fram
