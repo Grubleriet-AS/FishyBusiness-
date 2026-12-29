@@ -329,13 +329,14 @@ def bake_ao(o, samples=48, distance=0.9):
     return o
 
 
-def even_shade(o, turn=0.88):
+def even_shade(o, turn=0.88, place=False):
     """one shade at a point: the bake gives each face its own at a corner it shares with its neighbours, with the noise of its few samples, and
-    a smooth deck of small faces looked like a quilt (the snekke, 28.12.2026). The mean over the faces that lie nearly the same way there"""
+    a smooth deck of small faces looked like a quilt (the snekke, 28.12.2026). The mean over the faces that lie nearly the same way there.
+    place: the points that lie at one place count as one (a wall drawn in pieces has two points at each seam, and the seam showed as a line)"""
     me = o.data; lay = me.color_attributes['AO'].data; at = {}; wee = me.attributes.get('WEE')                  # (WEE: hullkit's Sheet.done, a bolt and the like: one shade at each point)
     for f in me.polygons:
         nn = V((0, 0, 1)) if wee and wee.data[f.index].value else f.normal
-        for vi, li in zip(f.vertices, f.loop_indices): at.setdefault(vi, []).append((li, nn, max(1e-6, f.area) ** 0.5))
+        for vi, li in zip(f.vertices, f.loop_indices): at.setdefault(tuple(round(c, 3) for c in me.vertices[vi].co) if place else vi, []).append((li, nn, max(1e-6, f.area) ** 0.5))
     old = [c.color[0] for c in lay]
     for L in at.values():
         for li, n, _ in L:

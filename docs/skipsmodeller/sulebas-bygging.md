@@ -1015,3 +1015,4 @@ Spillbildet viste en brun kile på den hvite sida. Nå måles alt inne i huset o
 
 **Et navnefelt som settes av spillet, må ses fra der spilleren ser det.** På fem båter fant spillets eget søk veggen under bremmen, og bremmen skjulte øvre halvdel av navnet. `nameplaces.py find` måler bremmens forside med stråler, og `navn.test.mjs` ser på navnet forfra og 30 grader ovenfra.
 
+**Se på de hvite veggene i nærbilde.** Skyggen bakes i hjørnepunktene, så en stor trekant drar skyggen fra et hjørne langt bortover veggen og gir en skarp kant der neste trekant begynner. På en vegg med små koøyer: `tight=True` i `hullkit.windows`, et tettere rutenett (`step` 0,30), `inset=0.05` i `calm_shade` der en tynn plate møter veggen i hjørnet, og `place=True` i `even_shade`.

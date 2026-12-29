@@ -313,7 +313,7 @@ Ett kall med to ark fra spillet (før og etter), om det som svever, målestokken
 |---|---|---|---|---|
 | Skrogutforming | 20 | 14 | 17 | Profilen er målt på foto rett fra siden; overdelen lener seg innover, knekken og hekken går rundt i ett; vekta 12,25 t. Trekk: ingen linjetegning, bunnen er antatt mellom bildene |
 | Detaljer | 20 | 15 | 18 | De 19 radene i 10.2 er bygd. Trekk: materialene er farge og skygge, ikke tekstur |
-| Lanterner | 5 | 4 | 4 | Lovlige etter `check()`, `lanterntest` grønn; ikke sett om natta i denne økta |
+| Lanterner | 5 | 4 | 4 | Lovlige etter `check()`, `lanterntest` grønn; sett tent om natta 29.12.2026, rødt til babord, grønt til styrbord og hvitt akter |
 | Styrhus | 10 | 8 | 9 | Tre, svarte plater, levende plotter og VHF, roterende rute, viskere utenfor sikten |
 | Arbeidsflyt | 25 | 19 | 20 | De samme plassene, og døra akter gir kortere vei fra roret til haleren (10.7) |
 | Utforming av dekk | 20 | 16 | 17 | Tårnet på babord side gir fritt dekk under armen der den gamle hadde et rom midt akter |

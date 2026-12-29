@@ -6173,7 +6173,7 @@ the people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turns, w
   - 233 `drawRescue(BMrel, eye, VP, t)`
   - 248 `drawRescueLights(VP, t)`
 
-## `src/js/view3d/22-docks-air.js` (421 linjer)
+## `src/js/view3d/22-docks-air.js` (425 linjer)
 
 ---------- the coast harbours' floating docks and mooring buoys (core/05-vessels.js moorHarbour, tools/harbour/brygge.py) ----------
 
@@ -6202,10 +6202,10 @@ the people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turns, w
 - **346** the lanterns in thick weather (Ø11.2; sjøveisreglene rule 20 c and vedlegg I, read 06.11.2026)
   - 352 `lanternFog()`
   - 353 `lampFade(d, kind, L, LF)`
-  - 366 `lampArc(M, lp, lk)`
-  - 379 `lampsMore(L3, st, len)`
-  - 390 `lampOut(q)`
-  - 391 `drawNPCLights(VP)`
+  - 369 `lampArc(M, lp, lk)`
+  - 383 `lampsMore(L3, st, len)`
+  - 394 `lampOut(q)`
+  - 395 `drawNPCLights(VP)`
 
 ## `src/js/view3d/23-camera-frame.js` (104 linjer)
 

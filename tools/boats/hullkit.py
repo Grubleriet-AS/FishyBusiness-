@@ -273,12 +273,14 @@ def panel(A, x0, x1, y0, y1, zf, h, m, r=0.05, step=0.22, edge=None):
 
 
 # ---------- walls with round-cornered panes in black rubber, as on the photographs ----------
-def windows(A, G, H, bays, m_wall, m_in, m_rub, m_glass, fine=True, step=0.22, zk=None, grime=None, nc=None):
+def windows(A, G, H, bays, m_wall, m_in, m_rub, m_glass, fine=True, step=0.22, zk=None, grime=None, nc=None, tight=False):
     """every wall of the house H as a grid with real openings. bays[i]: [('win', u0, u1, z0, z1, r) or ('door', u0, u1, z0, z1)] along
     wall i; what is between them is wall. The rubber stands proud round each pane, the glass lies 14 mm in, the reveal and the inside
     with its trim behind. zk: a height the grid must keep (the knuckle where the front starts to rake). A window's 7th and 8th: how far
     its left and its right edge lean, the head's u less the sill's. nc(i): how many pieces a pane's corner on wall i is drawn in (an even
-    number): more where the skipper sits close behind it"""
+    number): more where the skipper sits close behind it. tight: the piece round a pane reaches 12 cm out from it and no further, and the wall
+    beside it is grid too (kyst21, 29.12.2026: round a porthole it reached the wall's corner, and the corner's shade lay in a hard-edged bar
+    a metre along the wall)"""
     def pane(w):
         """the opening's outline, leaning, and the upright one it came from (what the wall round it is cut after)"""
         kind, u0, u1, z0, z1 = w[:5]; R0 = rrect((u0 + u1) / 2, (z0 + z1) / 2, u1 - u0, z1 - z0, w[5] if len(w) > 5 else 0.07, n_)
@@ -304,10 +306,14 @@ def windows(A, G, H, bays, m_wall, m_in, m_rub, m_glass, fine=True, step=0.22, z
                     quadgrid(P, split(c0, u0), split(zb, zt, [z1]), m, out); quadgrid(P, split(u1, c1), split(zb, zt, [z1]), m, out); quadgrid(P, split(u0, u1), split(z1, zt), m, out)
                     if z0 > zb + 0.01: quadgrid(P, split(u0, u1), [zb, z0], m, out)
                     continue
-                za, zc = z0 - g, z1 + g
-                quadgrid(P, split(c0, c1), split(zb, za, [zk] if zk else []), m, out); quadgrid(P, split(c0, c1), split(zc, zt), m, out)
+                za, zc = z0 - g, z1 + g; b0 = u0 - 0.12 if tight and u0 - c0 > 0.34 else c0; b1 = u1 + 0.12 if tight and c1 - u1 > 0.34 else c1; kp = [b for b in (b0, b1) if tight]
+                quadgrid(P, split(c0, c1, kp), split(zb, za, [zk] if zk else []), m, out); quadgrid(P, split(c0, c1, kp), split(zc, zt), m, out)
+                for ba, bb in ((c0, b0), (b1, c1)):
+                    if bb - ba < 0.01: continue
+                    quadgrid(P, split(ba, bb), split(za, zc), m, out); bs = b0 if bb == b0 else b1
+                    if fine: A.f([A.v(H.P(i, u, z, d - 0.0015 * (1 if side else -1))) for u, z in ((bs - 0.006, za), (bs + 0.006, za), (bs + 0.006, zc), (bs - 0.006, zc))], m, out)
                 R, R0 = pane(w); k = n_ + 1; N = len(R); O = []
-                box = [(c1, zc), (c0, zc), (c0, za), (c1, za)]                                  # (the corner each arc looks at, in rrect's order)
+                box = [(b1, zc), (b0, zc), (b0, za), (b1, za)]                                  # (the corner each arc looks at, in rrect's order)
                 for q, (pu, pz) in enumerate(R0):
                     a, t = q // k, (q % k) / max(1, n_); bu, bz = box[a]; su, sz = (bu, pz), (pu, bz); f0, f1 = (su, sz) if a in (0, 2) else (sz, su)
                     O.append((lerp(f0[0], bu, min(1, 2 * t)), lerp(f0[1], bz, min(1, 2 * t))) if t <= 0.5 else (lerp(bu, f1[0], 2 * t - 1), lerp(bz, f1[1], 2 * t - 1)))

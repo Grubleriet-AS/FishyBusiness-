@@ -342,7 +342,7 @@ Ett kall, med før- og etterbilder fra spillet. **Fant:** ingenting svever, inge
 |---|---|---|---|---|
 | Skrogutforming | 20 | 15 | 17 | Hekken, bordene, lista og kjølen etter foto fra alle sider og på land. Trekk: ingen linjetegning; spantene under vann er antatt mellom bildene |
 | Detaljer | 20 | 15 | 18 | De sytten punktene i 10.2 er bygd eller begrunnet. Trekk: tre og stål er farge og skygge, ikke tekstur |
-| Lanterner | 5 | 4 | 4 | Lovlige etter `check()`; ikke sett om natta i denne økta |
+| Lanterner | 5 | 4 | 4 | Lovlige etter `check()`; sett tent om natta 29.12.2026, rødt til babord, grønt til styrbord og hvitt akter |
 | Styrhus | 10 | 8 | 9 | Panel med ur og brytere, levende plotter og VHF, vindskjerm med viskere |
 | Arbeidsflyt | 25 | 20 | 20 | Samme arbeidsplasser som før, pausene på begge sider (10.9) |
 | Utforming av dekk | 20 | 15 | 17 | Teak med luker og avløp, hekken fri for den som setter |

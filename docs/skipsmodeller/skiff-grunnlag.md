@@ -342,7 +342,7 @@ Gemini fikk før- og etterbildene (28.12.2026; det første kallet ble brutt av v
 |---|---|---|---|---|
 | Skrogutforming | 20 | 15 | 16 | Samme linjer etter tegningen; vekta innen 5 %. Trekk: ingen tegning av akkurat en 5,9 m fiskebåt |
 | Detaljer | 20 | 15 | 18 | Lista i 11.2 er bygd, én for én, med det som er utelatt og hvorfor |
-| Lanterner | 5 | 4 | 4 | Som før |
+| Lanterner | 5 | 4 | 4 | Som før; sett tent om natta 29.12.2026, rødt til babord, grønt til styrbord og hvitt rundt |
 | Styrhus | 10 | 8 | 9 | Konsollen etter bilder; skjermene, rattet og hendelen virker |
 | Arbeidsflyt | 25 | 18 | 21 | Alt redskapet hun kan ha, er sett; garnkaret og stolen flyttet. Trekk: binga sperrer fortsatt styrbord side når garnet er om bord |
 | Utforming av dekk | 20 | 15 | 17 | Dørken, benken, bryteren, slangen og avløpene som på ekte båter |

@@ -553,7 +553,7 @@ Kontrollen i opptakene (`clipcheck`: gjennom båten, ut over ripa, av dekket, gj
 |---|---|---|---|---|
 | Skrogutforming | 20 | 16 | 18 | Den runde baugen med opptrekket bakk, vulsten langs sida, den runde hekken med setteporten og roret med hælen er som på den ekte båten; vekta 19,75 t mot 20. Trekk: bunnen er antatt mellom bildene |
 | Detaljer | 20 | 14 | 18 | Alt i 11.2 er bygd: galgen med hekkrullen, maskinkappa med eksosen, lyets ruter, bakken med vinsj, rull og kjetting. Skitten følger sluk, utløp og beslag. Trekk: materialene er farge og skygge, ikke tekstur |
-| Lanterner | 5 | 4 | 4 | Lovlige etter `check()`; ikke sett om natta i denne økta |
+| Lanterner | 5 | 4 | 4 | Lovlige etter `check()`; sett tent om natta 29.12.2026, rødt til babord, grønt til styrbord og hvitt akter |
 | Styrhus | 10 | 7 | 9 | Konsollen har målere, brytere, spaker, kompass med rose, levende plotter og VHF. Trekk: rattet står ute til siden for blikket rett fram |
 | Arbeidsflyt | 25 | 16 | 20 | Haleren, karet, bordet og luka på rad om styrbord, setteporten fri mellom galgestolpene, setteren 10 cm klar av stolpen og teinestabelen klar av porten. Trekk: lina og garnet fra haleren til stampen tegnes ikke av spillet, og tre står tett når det trekkes teiner |
 | Utforming av dekk | 20 | 14 | 17 | Aktermasta står på galgen og ikke lenger midt på dekket foran porten; åpent dekk fra luka til hekken. Trekk: kappa og stampene deler plassen om babord |

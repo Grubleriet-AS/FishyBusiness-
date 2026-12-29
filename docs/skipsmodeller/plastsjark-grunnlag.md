@@ -382,7 +382,7 @@ Ett kall, med før- og etterbilder fra spillet. **Fant, og rettet:** stagene man
 |---|---|---|---|---|
 | Skrogutforming | 20 | 14 | 16 | Rund hekk, hevet fordekk og skansekledning etter foto fra alle sider; vekta 6,04 t. Trekk: ingen linjetegning, bunnen er antatt mellom bildene |
 | Detaljer | 20 | 15 | 18 | Lista i 11.2 er bygd eller begrunnet. Trekk: materialene er farge og skygge, ikke tekstur |
-| Lanterner | 5 | 4 | 4 | Lovlige etter `check()`, `lanterntest` grønn; ikke sett om natta i denne økta |
+| Lanterner | 5 | 4 | 4 | Lovlige etter `check()`, `lanterntest` grønn; sett tent om natta 29.12.2026, rødt til babord, grønt til styrbord og hvitt akter |
 | Styrhus | 10 | 8 | 9 | Innredet konsoll med levende plotter og VHF, viskere utenfor sikten |
 | Arbeidsflyt | 25 | 20 | 20 | De samme plassene (11.7) |
 | Utforming av dekk | 20 | 17 | 17 | Uendret plan: haler, kar, bord og luke samlet |

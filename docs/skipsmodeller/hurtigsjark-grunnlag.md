@@ -338,7 +338,7 @@ Ett kall med to ark fra spillet (før og etter, og den nye fra flere kanter), om
 |---|---|---|---|---|
 | Skrogutforming | 20 | 14 | 18 | Høydene og lengdene er lest av foto med løst kamera; stevnen, de støpte trinnene, lista rundt hekken og det usymmetriske huset er typens egne; vekta 11,92 t. Trekk: bunnen er antatt mellom bildene |
 | Detaljer | 20 | 15 | 18 | De 18 radene i 10.2 er bygd. Trekk: materialene er farge og skygge, ikke tekstur |
-| Lanterner | 5 | 4 | 4 | Lovlige etter `check()`; ikke sett om natta i denne økta |
+| Lanterner | 5 | 4 | 4 | Lovlige etter `check()`; sett tent om natta 29.12.2026, rødt til babord, grønt til styrbord og hvitt akter |
 | Styrhus | 10 | 8 | 9 | Skipperen sitter, ser haleren gjennom ruta akter, og har levende plotter og VHF. Trekk: styrestikka ses ikke fra førersynet |
 | Arbeidsflyt | 25 | 18 | 21 | Rett linje fra haleren til karet, bordet og luka (2,1 m), stampene i ly i gangen, settingen fritt over hekken |
 | Utforming av dekk | 20 | 16 | 17 | Luka midt på, åpent dekk fra huset til hekken til styrbord. Trekk: kranen og bordet står nær hverandre |

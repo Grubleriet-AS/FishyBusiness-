@@ -654,7 +654,7 @@ def wframe(A, h, i, w, m='edge', rail=True):
 def deckhouse(A, G):
     """the white house on the deck, its foot in the deck, round portholes under their eyebrows, its doors; the after edge of its sides sweeping aft; the boat deck on it"""
     hi = Q == 2; h = dhouse(); by, kf = dbays(); W = C['white']; up = V((0, 0, 1)); aft = V((-1, 0, 0)); c = dict(C, gasket=C['rubber'], leaf=C['white'], lin=C['panel'])
-    windows(A, G, h, by, W, C['cabin'], C['galv'], C['glass'], hi, 0.60, None, nc=lambda i: 4)
+    windows(A, G, h, by, W, C['cabin'], C['galv'], C['glass'], hi, 0.30, None, nc=lambda i: 4, tight=hi)
     for i, w in [(i, w) for i in range(h.n) for w in (by[i] or [])]:
         n = h.nrm(i); u = (w[1] + w[2]) / 2
         if w[0] == 'win':
@@ -693,7 +693,7 @@ def wheelhouse(A, G):
     """the wheelhouse: the after part white with two small panes a side, the door, the round front of five panes in wood over the teak skirt, the band under the thin roof"""
     hi = Q == 2; h = house(); by = bays(); W = C['white']; up = V((0, 0, 1)); f0 = set(A.bm.faces); c = dict(C, gasket=C['rubber'], leaf=C['teak'], lin=C['panel'])
     f0 = set(A.bm.faces) if hi else set()
-    windows(A, G, h, by, W, C['panel'], C['edge'], C['glass'], hi, 0.60, None, nc=lambda i: 2)
+    windows(A, G, h, by, W, C['panel'], C['edge'], C['glass'], hi, 0.30, None, nc=lambda i: 2, tight=hi)
     if hi:                                                      # (the panes' reveals are of wood, their rounded corners with them: white, they lit up between the frames seen from the helm)
         lt_, wd_ = (A.mi(C['panel']), A.mi(W)), A.mi(C['edge'])
         for f in A.bm.faces:
@@ -1184,20 +1184,25 @@ def afterdeck(A):
 
 # ---------- under water: the heel, the rudder, the propeller in its aperture, the bilge keels, the anodes (the photographs from the slip) ----------
 PROP = (2.66, 0.0, 1.42); PR = 0.86
-RUDZ = (0.20, 3.34)                                             # the rudder: from, to
+RUDZ, RUDC = (0.20, 3.06), 1.16                                 # the rudder: from, to; its chord abaft the stock
+def rudc(z):
+    """the rudder's chord at the height z: round abaft, its top falling away from the stock (the builder's drawing), so all of it lies under water"""
+    a, b = RUDZ; return RUDC * max(0.0, 1 - abs((z - (a + b) / 2) / ((b - a) / 2)) ** 2.5) ** 0.4
 def underwater(A):
     """the heel from the keel to the rudder's foot, the plate rudder with its straps, the bronze propeller on its shaft, the bilge keels, the zinc"""
-    hi = Q == 2; af, s = C['af'], C['steel']; up = V((0, 0, 1)); za, zb = RUDZ; cr = 1.16; t_ = 0.020
+    hi = Q == 2; af, s = C['af'], C['steel']; up = V((0, 0, 1)); za, zb = RUDZ; t_ = 0.020
     obb(A, (2.50, 0, 0.085), (0.78, 0, 0), (0, 0.090, 0), up * 0.065, af, 0.012 if hi else 0)
-    O = [(XRS + 0.10, za), (XRS - cr + 0.22, za), (XRS - cr, za + 0.26), (XRS - cr - 0.02, zb - 0.30), (XRS - cr + 0.10, zb - 0.06), (XRS + 0.10, zb)]; F.prism_side(A, O, -t_, t_, af)
+    n_ = 24 if hi else 10 if Q else 6; ZR_ = [(za + zb) / 2 - (zb - za) / 2 * math.cos(math.pi * k / n_) for k in range(n_ + 1)]
+    F.prism_side(A, [(XRS + 0.10, za)] + [(XRS - max(0.02, rudc(z)), z) for z in ZR_] + [(XRS + 0.10, zb)], -t_, t_, af)
     sweep(A, [(XRS, 0, 0.12), (XRS, 0, zr(XRS) + 0.06)], 0.062, af, 14 if hi else 4)
     if not Q: return
     px, py, pz = PROP; sweep(A, [(px + 0.10, 0, pz), (X_KA + 0.10, 0, pz)], 0.080, s, 12 if hi else 5)
     F.propeller(A, PROP, (1, 0, 0), PR, C['prop'], n=4, hub=0.23, pitch=0.80, skew=0.20, cpp=False, fine=hi)
     if not hi: return
     lathe(A, (X_KA - 0.10, 0, pz), (1, 0, 0), [(0, 0.10), (0.004, 0.150), (0.09, 0.160), (0.12, 0.19), (0.40, 0.19)], af, 20, caps=False)
-    for z in (0.52, 1.15, 1.78, 2.41, 3.02):                    # the straps round the stock and over the plate, riveted
-        for sg in (1, -1): obb(A, (XRS - 0.44, sg * (t_ + 0.008), z), (0.44, 0, 0), (0, 0.009, 0), up * 0.045, af, 0.004); rivets(A, [(V((XRS - 0.12 - 0.14 * k, sg * (t_ + 0.0165), z)), V((0, sg, 0))) for k in range(6)], 'af', 0.018, 0.010)
+    for z in (0.50, 1.07, 1.64, 2.21, 2.78):                    # the straps round the stock and over the plate, riveted, as long as the blade is there
+        L_ = min(0.88, min(rudc(z - 0.05), rudc(z + 0.05)) - 0.10)
+        for sg in (1, -1): obb(A, (XRS - L_ / 2, sg * (t_ + 0.008), z), (L_ / 2, 0, 0), (0, 0.009, 0), up * 0.045, af, 0.004); rivets(A, [(V((XRS - 0.12 - 0.14 * k, sg * (t_ + 0.0165), z)), V((0, sg, 0))) for k in range(6) if 0.12 + 0.14 * k < L_ - 0.03], 'af', 0.018, 0.010)
         lathe(A, (XRS, 0, z - 0.050), up, [(0, 0.064), (0.002, 0.082), (0.098, 0.082), (0.100, 0.064)], af, 16, caps=False)
     lathe(A, (XRS, 0, zr(XRS) - 0.09), up, [(0, 0.064), (0.002, 0.110), (0.10, 0.125), (0.16, 0.14)], af, 18, caps=False); lathe(A, (XRS, 0, 0.140), up, [(0, 0.105), (0.05, 0.100), (0.055, 0.064)], af, 16, caps=False)
     for sg in (1, -1):
@@ -1493,7 +1498,7 @@ def kit_places(G):
     that they float free; four ring buoys, two on the boat deck's rail by the wheelhouse and two on the companion's sides; the open array on its post on the roof; the net tubs in the pen on the after deck
     inside the stern's roller, the line tubs to port of the hatch, the freight between the house and the hatch; the crane on its pedestal forward to port (she lies port side to, 07-harbours.js berthSide)"""
     r = lambda a: round(a, 3); h = math.pi / 2; rail = lambda x, sg: G(x, sg * (HY - 0.035 + 0.022), bz(x, 2.4) + 0.954) + [r(-sg * h)]; kap = lambda sg: G(BUOY[0], sg * KAP[2], sdeck(KAP[0], 0) - 0.02 + BUOY[1] + 0.30) + [r(-sg * h)]; xs_ = set_x()
-    return {'raft': [G(x, y, bz(x, y) + 0.068) + [r(h)] for x, y in RAFTS[::-1]], 'buoys': [rail(7.75, -1), rail(7.75, 1), kap(-1), kap(1)], 'radarA': G(RADP[0], 0, RADP[1]),
+    return {'raft': [G(x, y, bz(x, y) + 0.068) + [r(h)] for x, y in RAFTS[::-1]], 'buoys': [rail(8.12, -1), rail(8.12, 1), kap(-1), kap(1)], 'radarA': G(RADP[0], 0, RADP[1]),
             'garn': {'at': G(GARN[0], GARN[1], sdeck(*GARN)), 'ry': 0.0}, 'stamps': {'at': G(STAMP[0], STAMP[1], sdeck(*STAMP)), 'ry': 0.0}, 'setter': G(xs_ - 0.02, SETY, zs(0.1) + 0.112) + [0.0, 1],
             'cargo': [G(x, y, sdeck(x, y) if dz <= 0 else hatch_top()) + [r(ry)] for x, y, dz, ry in CARGO], 'crane': {'at': G(CRANE[0], CRANE[1], CRZ), 'ry': r(math.pi), 's': 1.2, 'rest': None}}
 def bower(G):
@@ -1589,7 +1594,7 @@ def main():
     ex = {'frame': 'kystfiske: x starboard, y up from the waterline, z aft; metres', 'type': 'kyst21', 'name': 'Older coastal vessel 21 m', 'len': L, 'beam': BEAM, 'draft': DRAFT, 'anchors': anchors()}
     from havkit import calm_shade
     export_boat(build, to_game, to_game_n, OUT, 'kyst21.glb', os.path.join(ROOT, 'src', 'data', 'boat-kyst21.b64'), ex, side=(os.path.join(ROOT, 'src', 'data', 'boat-kyst21-side.b64'), 10.5, 7.0, 24.0), dry='dry' in sys.argv, mid=middle, samples=128,
-                shade_fix=lambda o: (calm_shade(o, big=0.20, side=0.05, off=0.06), even_shade(o)))
+                shade_fix=lambda o: (calm_shade(o, big=0.20, side=0.05, off=0.06, inset=0.05), even_shade(o, place=True)))
 
 
 if __name__ == '__main__':

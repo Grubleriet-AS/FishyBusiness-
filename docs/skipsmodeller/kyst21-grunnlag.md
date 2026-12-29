@@ -260,3 +260,102 @@ Bildene er sett, ikke lagret i repoet; bare mål og observasjoner står her. Nav
 - **Bommen står toppet mot masta** (B15) og ikke lagt akterover som på noen av fotoene: spillet tipper teiner og løfter last over luka.
 - **Navnet står på det hvite båndet over rutene og i hekken** (Jonas 11.11.2026, for alle de nye båtene), ikke i baugen og på teaken. Rombemerket på skorsteinen er utelatt: det er et rederimerke.
 - **Skroget er grønt**, som på fotoet Jonas viste, og spilleren maler selv.
+- **Rattet står til babord**, som på fotoene inne fra styrhuset, med radar og kart foran skipperen og girspakene midt i. Styreplassen er flyttet fra (0,8, 2,4) til (−0,62, 1,86) i spillets ramme (`STAB_AT.kyst21`).
+- **Masta er kortere enn på fotoet:** 0,50 av båtens lengde mot rundt 0,60. Seilingshøyden i spillet (`VESSELS.kyst21.air`, 10,56 m) bestemmer hvilke bruer båten går under, og den er ikke endret.
+- **Ingen vindusviskere:** de synes ikke på noe av fotoene, og klarsynsruta ville stått midt i sikten.
+- **Blåseholderen, livbøyene, flåtene, ankrene, krana og radaren** settes av spillet på modellens plasser, og er derfor ikke tegnet i modellen.
+
+### 13.4 Det som er bygd
+
+Alle radene i 13.2 er bygd som tiltaket sier. Dette ble bestemt eller endret underveis:
+
+| Rad | Det som er bygd |
+|---|---|
+| 1–3 | Skroget er én flate med ripa i ett sveip. Dekket følger den: 1,02 m over vannet midtskips og 1,99 m ved masta. Vannlinjene er jevnet ut til den største endringen i stigningen er 17 mm per 6 cm |
+| 4 | Åtte bordganger med kant, naglerader, skjøter og dobbeltplater. Naglene og platene stopper ved lensportene |
+| 5 | Stjernen, strekene, stripen og båndet over rutene er sone 2 (hvit fra verftet), så spilleren kan gi dem en egen farge. Merket står der navnet står på fotoet |
+| 7 | Klyssene ligger på begge sider med ankerspillet mellom seg; spillet henger ankeret og reserven i dem |
+| 8–9 | Styrhuset står på en konsoll ut over dekkshusets front, med stående teakbord under rutene, treramme rundt hver rute ute og inne, og den hvite delen med plank bak |
+| 10 | Skorsteinen er okergul med båndet øverst i skrogets farge, rist, luftrør og eksosrøret opp av den |
+| 11 | Masta går 8,2 m opp fra fordekket (10,2 m over vannet) med trinn, to bein, kraver, lyskastere og tverrtre. Bommen står toppet, med taljer, blokker og en hydraulisk blokk |
+| 12 | Aktermast med tverrtre, vant og flagglinje, daviten på babord side av båtdekket |
+| 13 | Kappen mellom masta og beina, med døra akter |
+| 14 | Dekkene er grønne (sone 4) med slitasje der det gås, innsiden av skansen er hvit (sone 3) med spanter |
+| 17 | Rattet med åtte eiker, kompass i kardang mellom to grønne stolper, girspak og gasspak med rød og svart kule, messingmålere, nettbrett med kartet, VHF, stol, lanternetavle på skottet, benk og bord bak |
+| 18 | `skitt.py`: rust i renner fra naglerader, klyss, koøyer og lensporter, avskalling i vannlinja, sot på skorsteinen, blod og gjørme ved haleren |
+
+**Arbeidet på dekk** går i den rekkefølgen fisken går: haleren med galgen over, bløggekaret, sløyebordet og den åpne delen av luka, alt på styrbord side. Teinestablene står på tvers foran luka, stampene om babord, garnet i bingen akter rett forut for setterullen, og kranen når luka og kaia fra sokkelen forut.
+
+**Å gjøre den til sin egen:** skroget (med skansekledningen, kappen over ripa og båndet på skorsteinen), stripefargen, overbygget og dekkene males hver for seg. Teaken er teak uansett. Navnet står på båndet over rutene og rundt hekken, kallesignalet på siden av styrhuset.
+
+### 13.5 Tallene
+
+| | Før | Nå |
+|---|---|---|
+| Nær (`lod0`) | 152 556 trekanter, 184 008 punkter | 191 378 trekanter, 164 472 punkter |
+| Middels (`lodm`) | 39 999 trekanter, 66 951 punkter | 13 757 trekanter, 12 088 punkter (bygd av skriptet) |
+| Langt unna (`lod1`) | 3 269 trekanter, 4 596 punkter | 2 605 trekanter, 2 655 punkter |
+| Fila | 7 467 396 byte | 6 006 024 byte |
+| Vekt ved spillets vannlinje | 190,1 t | 190,6 t (krav 190 ± 5 %) |
+
+`check()` er grønn på alle linjene: lengde 21,00, bredde 7,19, dypgang 3,38, dekkenes høyder, takhøydene, øyet ved rattet og bommen fri av sikten, lanternene, plassene mot bord, stamper og rekker, ti og ti teiner i tre stabler, åtte juksaplasser, krana, radarens arm, merket og bokstavene, og vannlinjenes jevnhet.
+
+### 13.6 Det kontrollen underveis fant
+
+Rettet før levering:
+
+- **Garnbingen og pullertene akter stakk ut gjennom hekken.** Hekken er smal og rund, og hjørnene lå utenfor. Bingen er kuttet i hjørnene, og pullertene flyttet inn.
+- **Kveilene på skansen hang rett ned gjennom plata** der baugen faller ut. De ligger langs plata nå.
+- **Fordøra i dekkshuset lå under konsollen** til styrhuset, så karmen gikk inn i den. Døra er flyttet ut til babord, og konsollen er smalere.
+- **Nagler og dobbeltplater lå tvers over lensportene.** De er flyttet eller tatt bort der.
+- **Fotplatene til masta, beina, krana og pullertene var vannrette** på et dekk som skråner, så halve plata lå under. De følger dekket nå, med bolter og knær.
+- **Undersiden av hekken hadde en knekk** (33 mm i ett steg); den er halvert.
+- **Karmen rundt rutene lyste hvitt** mellom to trerammer sett fra rattet, også i de runde hjørnene. Den er kledd med tre.
+- **Topplanterna lyste hele horisonten rundt.** En topplanterne lyser 225 grader forover (sjøveisreglene, regel 21). Den har fått en skjerm akterover.
+- **Rennene ble borte under dobbeltplatene**, og under hver koøye var det tre like. De går over platene nå, og koøyene har én eller to, av ulik lengde og på ulikt sted.
+- **Luka var 10 cm for smal i mellomversjonen** til at spillets dekkskart regnet hele den åpne delen som luke (`dekkplan.test.mjs` rød). Kanten følger presenningen nå.
+- **VHF-en hang utenfor rekkevidde** fra rattet (1,46 m; grensen i `vessel3d.test.mjs` er 1,3). Den har byttet plass med skjermen ved siden av.
+- **Navnet på båndet over rutene kom 1 cm inn under takkanten** sett 30 grader ovenfra. Feltet er senket.
+- **Roret så ut som en rød planke bak hekken** når hun løftet akterenden: det var en rett plate som gikk helt opp i vannlinja. På tegningen av båten er bladet rundt akter, og toppen skrår ned fra stammen. Slik er det nå, og hele bladet ligger 34 cm under vannlinja.
+- **Skyggen på dekkshusets vegger hadde harde kanter:** en mørk firkant ved hjørnene akter og en stripe langs veggen. Veggen rundt en koøye var delt i for store trekanter, så skyggen fra hjørnet ble dratt en meter bortover, og hjørnepunktene lå inne i den tynne plata på sida. Rutenettet er tettere rundt koøyene (`tight` i `hullkit.windows`), punktene tas lenger inn på flata (`inset` i `havkit.calm_shade`), og to punkter på samme sted får samme skygge (`place` i `bpyutil.even_shade`). Alle tre er valg i skriptet, så de andre båtene er uendret; de er sett over i nærbilder og har ikke feilen.
+- **Livbøya på styrbord side dekket de første tegnene i kallesignalet** sett fra siden. Bøyene på båtdekket er flyttet 37 cm forover.
+
+Feil i spillet som båten viste, rettet for alle båtene:
+
+- **Dekket under styrhusets utbygg ble tatt for plassen ved rattet** (`deckPoints`), 2,2 m for lavt. Plassen må nå ligge i høyden modellen sier skipperen står på.
+- **Tofargen løp opp over skansen akter**, tvers av skorsteinen: båndet på den er i skrogets farge, og `topsides` tok det for toppen av skutesiden. Feilen var der på den gamle modellen også. Det som rager klart over ripa både forut og akter, teller ikke lenger. De andre 19 båtene er uendret.
+
+Klippkontrollen (`qa/clip_kyst21.py`) prøves med kasser satt feil med vilje (`prov`), og den finner alle åtte. Treffene som står igjen, er antennefoten i taket og kransokkelen i dekket (sveist ned), slepeøyet i stevnen og ett dypgangstall.
+
+### 13.7 Gemini som andre øyne
+
+Ett kall 29.12.2026, med før og etter for denne båten og de to forrige. **Svaret kom aldri:** kallet gikk ut på tid etter 60 sekunder. Regelen er ett betalt kall per steg, så det er ikke sendt på nytt. Økta gikk i stedet gjennom de samme spørsmålene selv, i full størrelse og mot fotoene (hva svever, hva går gjennom noe annet, hva dekker for sikten, hva ser feil ut), og fant blant annet tofargens skille, navnets overkant og roret i 13.6 slik.
+
+### 13.8 Arbeidet om bord, før og etter
+
+`tests/ombord.py kyst21` på den gamle og den nye modellen, liggende, samme mannskap: 22 klipp med bilder på hver, sett ved siden av hverandre. Setting av line og garn hoppes over i den vanlige kjøringen, fordi en båt på 21 m ikke får fiske torsk innenfor grunnlinja der klippene tas. Den nye modellen er kjørt en gang til med regelen av (`KYST_OMBORD_NORULE=1`), så de fire klippene er sett også.
+
+Kontrollen i opptakene (`clipcheck`: gjennom båten, ut over ripa, av dekket, gjennom redskapet) er tom i alle, både før og etter.
+
+| Oppgave | Sett | Merknad |
+|---|---|---|
+| Ved kai: kaste loss, losse, ise, hvile, holde varmen | ja | Krana når luka og kaia over skansen, og isslangen rekker til luka |
+| Til feltet og hjem | ja | Skorsteinen, det runde styrhuset og den runde hekken gjør henne lett å kjenne igjen på avstand |
+| Juksa for hånd og med maskin | ja | Plassene ligger på rad langs styrbord side, klar av vantet og haleren |
+| Sløying | ja | Bordet står ved styrbord skanse, med karet innenfor |
+| Line: sette og trekke, med linesetter | ja | Haleren står midtskips styrbord. Lina går ut over hekken, og setteren går klar av rekka |
+| Garn: sette og trekke, med garnrenne | ja | Bingene står på rad foran benken akter, og mannen ved renna har plass ved siden av dem |
+| Teiner: sette og trekke | ja | Teinene stables forut for luka, og krana går klar av masta |
+| Spyle, koste | ja | Det er fritt å gå rundt luka og langs begge sider av dekkshuset |
+
+### 13.9 Selvvurdering (samme skala som i kap. 8 og 12; Jonas setter karakteren)
+
+| Punkt | Vekt | Kap. 8 | Nå | Begrunnelse |
+|---|---|---|---|---|
+| Skrogutforming | 20 | 16 | 18 | Spring, fallende baug og rund hekk er tatt fra bilder og tegning av samme slags båt, og vannlinjene er jevne. Trekk: bunnen mellom spantene er antatt |
+| Detaljer | 20 | 14 | 18 | Det som står i lista over fotoene, er bygd eller begrunnet. Skitten følger sluk, koøyer og lensporter. Trekk: treverket er farge og striper, ikke bilde |
+| Lanterner | 5 | 3 | 4 | Lovlige etter `check()`, og topplanterna er skjermet akterover nå; sett tent om natta 29.12.2026, rødt til babord, grønt til styrbord og hvitt akter |
+| Styrhus | 10 | 7 | 9 | Rundt med teakpanel, ruter i trerammer, ratt på styremaskinen, kompass mellom to stolper, tre spaker, VHF innen rekkevidde og fri sikt fra rattet. Trekk: rommet er mørkt når sola står bak |
+| Arbeidsflyt | 25 | 15 | 22 | Haler, bord, kar og luke på rad langs styrbord side, fritt arbeidsdekk forut og plass til binger og renne akter. Trekk: dekket akter er trangt med fire binger |
+| Utforming av dekk | 20 | 15 | 18 | Dekket følger springen, luka har presenning og tremmer, og det er vei rundt hele huset. Trekk: det er trangt forut mellom kappa, krana og ankervinsjen |
+| **Sum** | **100** | **70** | **89** | Kap. 12 (runde 2): 76 |

@@ -356,7 +356,7 @@ Kontrollen i opptakene (`clipcheck`: gjennom båten, ut over ripa, av dekket, gj
 |---|---|---|---|---|
 | Skrogutforming | 20 | 16 | 18 | Den høye skansen forut, fargen som svinger opp over baugen, den flate hekken og fenderne i trapp er som på båten i bildene; vekta 75,74 t mot 75. Trekk: bunnen er antatt mellom bildene |
 | Detaljer | 20 | 12 | 18 | Det som står i 11.2, er bygd eller begrunnet i 11.3: ventiler, nødstopp, slanger, koøyer, lensporter, luker, anoder, sveiser. Skitten følger sluk og utløp. Trekk: materialene er farge og skygge, ikke tekstur |
-| Lanterner | 5 | 3 | 4 | Lovlige etter `check()`; ikke sett om natta i denne økta |
+| Lanterner | 5 | 3 | 4 | Lovlige etter `check()`; sett tent om natta 29.12.2026, rødt til babord, grønt til styrbord og hvitt akter |
 | Styrhus | 10 | 6 | 9 | Lyst treverk, levende kartplotter og VHF, kompass med rose, målere og spaker, og fri sikt over skansen fra øyet ved rattet. Trekk: rommet er mørkt når sola står bak |
 | Arbeidsflyt | 25 | 17 | 21 | Haleren, bordet, karet og setterenna på rad, to høye åpninger, bred setteport og egen luke for lossing. Trekk: garnet fra haleren til bingen tegnes ikke av spillet |
 | Utforming av dekk | 20 | 14 | 18 | Shelterdekket er et arbeidsdekk med skanse, luke, sluse og mast, ikke en flat plate. Trekk: tre av fire plasser for hvile er ved rekka |

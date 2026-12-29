@@ -522,7 +522,7 @@ Bildene er sett ved siden av hverandre.
 |---|---|---|---|---|
 | Skrogutforming | 20 | 14 | 18 | Den runde baugen, buen i overdelen, lista rundt hele båten og ripa som svinger opp til huset er typens egne; vekta 15,39 t mot 15. Trekk: bunnen er antatt mellom bildene, og fronten lener motsatt vei av fotoene (Jonas' tegning) |
 | Detaljer | 20 | 16 | 18 | De 20 radene i 11.2 er bygd. Trekk: materialene er farge og skygge, ikke tekstur; de store hvite veggene er rolige på nært hold |
-| Lanterner | 5 | 4 | 4 | Lovlige etter `check()`; ikke sett om natta i denne økta |
+| Lanterner | 5 | 4 | 4 | Lovlige etter `check()`; sett tent om natta 29.12.2026, rødt til babord, grønt til styrbord og hvitt akter |
 | Styrhus | 10 | 8 | 9 | Vidt utsyn gjennom sju ruter, levende plotter og VHF, girspak i synsfeltet. Trekk: nødrattet på sida ses ikke fra førersynet |
 | Arbeidsflyt | 25 | 18 | 21 | Rett linje langs styrbord fra haleren til karet, bordet og luka; alt redskapet settes fritt over hekken; frakt, is og lossing har hver sin plass. Trekk: tre står tett under taket ved haleren |
 | Utforming av dekk | 20 | 15 | 17 | Luka midt på, kista i babord hekk, gang rundt alt. Trekk: styrbord hekk er full med stamper eller garnkar, og akterdekket er kort fordi taket er tegningens |
