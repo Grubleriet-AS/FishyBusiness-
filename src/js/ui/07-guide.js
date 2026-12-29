@@ -74,6 +74,7 @@ function panelRoute(){
   }
   h.push('<p class="note">' + t('route_hint') + (S.marks.some(markLive) ? ' ' + t('marks_n') : '') + '</p>');
   if (LEIA_BUSY || LEIA_ARM) h.push('<p class="leiahint">' + (LEIA_BUSY ? (S.lang === 'no' ? 'Finner leia …' : 'Finding the fairway …') : (S.lang === 'no' ? 'Autonav: trykk i kartet der du vil. Båten holder seg unna land, grunner og skjær. Så trykker du «Kast loss».' : 'Autonav: tap the chart where you want to go. The boat keeps off land, shallows and rocks. Then tap «Cast off».')) + '</p>');
+  else if (draftSeeking()) h.push('<p class="leiahint">' + (S.lang === 'no' ? 'Ruta er klar. Ser etter en kortere vei …' : 'The route is ready. Looking for a shorter way …') + '</p>');
   if (!S.draft.length){ h.push('<p>' + t(b.status === 'port' && b.port === 'finnsnes' && !(S.tut && S.tut.f) ? 'route_empty_fs' : 'route_empty') + '</p>');
     return h.join(''); }
   const tl = draftTimeline(), L = (no, en) => S.lang === 'no' ? no : en, when = T => hm(T / 60) + ' <small>' + inReal(T - S.t) + '</small>';

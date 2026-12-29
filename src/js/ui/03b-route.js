@@ -264,12 +264,12 @@ function* draftPlotStats(pl){
   const cap = {speed:pl.speed, b2:{}}, legs = [], W = windAt(S.t / 60);
   let metres = 0, seconds = 0, fuel = 0;
   for (const g of pl.b2.legs){
-    const {B, at} = baneOf(g);
+    const {B, at} = baneOf(g), step = B.len > 3000 ? 60 : 15;   // (how far apart the limits are looked up, m: at every 15 as she sails, a long way took a third of the wait)
     let j = 0, last = 0, lastT = 0, elapsed = 0;
     for (let k = 1; k < B.S.length; k++){
       const s = B.S[k - 1], ds = B.S[k] - s;
       if (!(ds > 0)) continue;
-      const dt = Math.max(B.T[k] - B.T[k - 1], ds / baneCap(cap, B, s));
+      const dt = Math.max(B.T[k] - B.T[k - 1], ds / baneCap(cap, B, Math.floor(s / step) * step));
       fuel += fuelLph(ds / dt / KN_MS, W) * dt / 3600;
       while (j < at.length && (at[j] <= B.S[k] || k === B.S.length - 1)){
         const t = elapsed + dt * clamp((at[j] - s) / ds, 0, 1);
@@ -283,32 +283,54 @@ function* draftPlotStats(pl){
   }
   return {legs, nm:metres / 1852, hours:seconds / 3600, fuel};
 }
+// The plot at work: {key (the drawing it is for), shown (a route is up), seek (a shorter one is still looked for), done (the promise of that)}.
+// The way by the ready ones is up at once. Behind it the whole of it is checked as «Kast loss» does it (whole), what was swept as it was made too, and the
+// search for a shorter one, which is most of the wait, goes on; what it finds takes the route's place where the player has not touched it meanwhile (steg 142, 29.12.2026).
+let DRAFT_JOB = null;
+const DRAFT_LEGS = new Map();   // (the ways plotted, for the next plot: styrPlot how.had)
+const draftSeeking = () => !!(DRAFT_JOB && DRAFT_JOB.seek && DRAFT_JOB.on());
+async function draftPlotPut(job, pl, whole){
+  if (!pl || !pl.b2 || !await farbRunA(styrClearG(pl, job.boat, draftPlotHour(), !whole))) return false;
+  const stats = await farbRunA(draftPlotStats(pl));
+  if (!job.on() || !styrAtOrigin(pl, job.boat) || stats.legs.length !== pl.wps.length) return false;
+  const put = () => { S.draft = pl.wps.map(w => ({...w})); };
+  if (job.shown) put(); else draftEdit(put);   // (the shorter one is no step of its own to undo)
+  job.shown = true; job.key = draftPlotKey();
+  DRAFT_PLOT = {boat:job.boat, key:job.key, pl, stats};
+  return true;
+}
 async function draftPlot(goals, review){
   if (LEIA_BUSY || !canEditDraft() || !goals.length) return false;
-  const b = S.boat, key = draftPlotKey(), current = () => b === S.boat && key === draftPlotKey() && canEditDraft();
+  const b = S.boat, job = DRAFT_JOB = {boat:b, key:draftPlotKey(), shown:false, seek:false, done:null};
+  job.on = () => DRAFT_JOB === job && b === S.boat && job.key === draftPlotKey() && canEditDraft();
   LEIA_BUSY = true;
   try {
     panelDirty = true; renderPanel(); renderRouteTools();
-    const pl = await styrPlot(goals, S.draftSpeed, draftPlotHour());
-    if (!current()) return false;
-    if (!pl || !pl.b2 || !await farbRunA(styrClearG(pl, b, draftPlotHour()))){
-      if (current()) draftPlotError(pl && pl.shallowEnd);
-      return false;
-    }
-    const stats = await farbRunA(draftPlotStats(pl));
-    if (!current()) return false;
-    if (!styrAtOrigin(pl, b) || stats.legs.length !== pl.wps.length){ draftPlotError(false); return false; }
-    draftEdit(() => { S.draft = pl.wps.map(w => ({...w})); });
-    DRAFT_PLOT = {boat:b, key:draftPlotKey(), pl, stats};
+    const off = () => !job.on(), kept = DRAFT_LEGS.size > 0, ask = how => styrPlot(goals, S.draftSpeed, draftPlotHour(), null, Object.assign(how, {off, had:DRAFT_LEGS}));
+    let how = {quick:true}, pl = await ask(how), ok = job.on() && await draftPlotPut(job, pl, review);   // (review: after a cast-off that was refused, say. All of it is checked before it is up)
+    // (a way from an earlier plot may be the one that no longer holds: once more with none of them)
+    if (!ok && job.on() && pl && pl.b2 && kept){ DRAFT_LEGS.clear(); pl = await ask(how = {quick:true}); ok = job.on() && await draftPlotPut(job, pl, review); }
+    // (nor does the quick one always hold: then the search is waited for)
+    if (!ok && job.on() && pl && pl.b2 && how.more){ pl = await ask(how = {}); ok = job.on() && await draftPlotPut(job, pl, true); }
+    if (!ok){ if (job.on()) draftPlotError(pl && pl.shallowEnd); return false; }
+    const up = pl, legs = JSON.stringify(pl.b2.legs); job.seek = !!how.more;
+    job.done = (async () => {
+      const holds = await farbRunA(styrClearG(up, b, draftPlotHour())); if (!job.on() || holds && !how.more) return;
+      if (!holds) DRAFT_LEGS.clear();
+      const last = await ask({});
+      if (last && last.b2 && !RDRAG && job.on() && JSON.stringify(last.b2.legs) !== legs && await draftPlotPut(job, last, true)) save();
+      else if (!holds && job.on() && DRAFT_PLOT && DRAFT_PLOT.pl === up){ DRAFT_PLOT = null; draftPlotError(false); }   // (as when «Kast loss» finds it)
+    })().catch(e => console.error(e)).finally(() => { job.seek = false; if (DRAFT_JOB === job && !LEIA_BUSY) routeChanged(); });
     if (goals[goals.length - 1].port && window.innerWidth <= 700) document.body.classList.add('drawer');
     if (tab !== 'route') setTab('route');
     if (review) toast(S.lang === 'en' ? 'Route updated. Review it before casting off.' : 'Ruta er oppdatert. Se over den før du kaster loss.');
     save(); return true;
-  } catch (e){ console.error(e); if (current()) draftPlotError(false); return false; }
+  } catch (e){ console.error(e); if (job.on()) draftPlotError(false); return false; }
   finally { LEIA_BUSY = false; routeChanged(); }
 }
 async function draftPlotStart(el, pl){
   if (!pl) return draftPlot(draftPlotGoals(), true);
+  DRAFT_JOB = null;   // (she sails the one that is up: no other takes its place now)
   LEIA_BUSY = true;
   let clear = false;
   try {
@@ -319,7 +341,7 @@ async function draftPlotStart(el, pl){
   if (!canEditDraft() || !DRAFT_PLOT || DRAFT_PLOT.pl !== pl) return;
   if (pl !== draftPlotCurrent()){ draftPlotError(false); return; }
   if (DRAFT_PLOT.stats.fuel > S.boat.fuel){ toast(t('nofuel')); return; }
-  if (!clear){ DRAFT_PLOT = null; draftPlotError(false); return; }
+  if (!clear){ DRAFT_PLOT = null; DRAFT_LEGS.clear(); draftPlotError(false); return; }
   doAct(el, pl);
 }
 async function leiaTo(pt, buoy, act){   // buoy: to a set's buoy, to haul it (the rules are not asked); act: what the boat does there (a haul)

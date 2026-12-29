@@ -7,7 +7,7 @@
 // propeller, the wind's push) has her only where the plan has no bane, and when the player steers himself.
 // One call in 16b-dyn.js dynTick, before dynAuto; the minute's books while the model has her leave a plan with a bane as it is
 // (dynMinute: no detours laid into it, obsSail and landSail, which would make it a plan without a bane).
-const STYR = {job:0, hold:30, q:null, look:{t:-1, s:-1, hit:null, since:0, told:false, again:-1e9}, mem:new WeakMap()};   // (hold: game minutes she waits for her banes before she sails as before; snap: m from where a way starts within which she is set on it)
+const STYR = {job:0, hold:30, had:[12, 1], swept:new WeakMap(), low:0.1, eps:0.02, q:null, look:{t:-1, s:-1, hit:null, since:0, told:false, again:-1e9}, mem:new WeakMap()};   // (hold: game minutes she waits for her banes before she sails as before; had: how many plotted ways are kept for the next plot, and the game hours one is good for; low, eps: m of water that are no news to a way that was swept, the tide's and the sweep's own rounding, styrClearG; snap: m from where a way starts within which she is set on it)
 function styrTick(b, d, dtG){ const pl = S.plan; if (!pl) return false;
   if (pl.b2w && styrWait(pl)){ d.u = d.v = d.r = 0; b.v = 0; return true; }   // (her banes are being found: she lies where she is)
   if (!pl.b2) return false;
@@ -57,11 +57,11 @@ function styrDrift(pl, g, b){
 // One search at a time: the planner's worker holds one job, and a second search begun while the first is at it would take its
 // job from it and could be handed its way (the control 28.11.2026). And a bane is taken only where it starts and ends where it was
 // asked to. Older searches can use the harbour point if no manoeuvre was found.
-function styrFind(find, a, z, ty, o){ const run = async () => { let R = null; try { R = await find(a, z, ty, o); } catch (e){} const Q = R && R.bane && R.bane.Q;
-    if (R && !R.bane && R.shallowEnd) return R;
+function styrFind(find, a, z, ty, o){ const holds = R => { const Q = R && R.bane && R.bane.Q;
     // Plot coordinates are rounded to centimetres. The plotted path must reach both ends.
     const limit = o.exact ? 0.02 : 150;
     return Q && Q.length >= 2 && Math.hypot(Q[0][0] - a.x * 1000, Q[0][1] - a.y * 1000) < limit && Math.hypot(Q[Q.length - 1][0] - z.x * 1000, Q[Q.length - 1][1] - z.y * 1000) < limit ? R : null; };
+  const run = async () => { let R = null; try { R = await find(a, z, ty, o); } catch (e){} return R && !R.bane && R.shallowEnd ? R : holds(R); };
   const p = (STYR.q || Promise.resolve()).then(run, run); STYR.q = p.catch(() => null); return p; }
 // Plot before cast-off. The draft shows the samples of the same compact curves the two engines read.
 // Keep the curves in memory until accepted. A draft loaded again has to be plotted again.
@@ -75,7 +75,10 @@ function styrAtOrigin(pl, b){
     Math.hypot(a.point.x * 1000 - g.q[0][0], a.point.y * 1000 - g.q[0][1]) <= (a.port ? 0.02 : 1));
 }
 function styrHours(B, speed){ return Math.max(B.time, B.len / Math.max(1, speed * KN_MS)) / 3600; }
-async function styrPlot(goals, speed, hour, find){
+// how.quick: the ways that are found at once; how.more is then set where the search for a shorter one is left (hledShorter), and the same plot asked
+// again without quick makes it. how.off(): nobody waits any more. how.had: the ways plotted before, so a stop added to a route costs its own way and
+// not all of them again; the caller checks the plan (styrClearG), so one of them that no longer holds is seen.
+async function styrPlot(goals, speed, hour, find, how = {}){
   const b = S.boat, ty = b.type, orig = styrOrigin(b), pl = {idx:0, speed, wps:[]};
   let a = orig.point, from = orig.port && a;
   if (!a) return null;
@@ -83,14 +86,22 @@ async function styrPlot(goals, speed, hour, find){
     const w = goals[i], to = w.port ? planEnd(w.port, ty, w.berth === 'naust' ? 'naust' : 'main') : null;
     if ((w.port && !to) || S.boat !== b || b.type !== ty) return null;
     const z = to || w, end = wpStop(w) || i === goals.length - 1;
-    const R = await styrFind(find || planBane, a, z, ty, {kn:BOAT.vmax, from, to, end, hour, exact:true});
+    const key = how.had && JSON.stringify([ty, BOAT.vmax, a.x, a.y, z.x, z.y, from && from.id, to && to.id, end]), old0 = key && how.had.get(key), old = old0 && Math.abs(old0.hour - hour) < STYR.had[1] ? old0 : null;
+    const o = {kn:BOAT.vmax, from, to, end, hour, exact:true, later:!!how.quick, off:how.off}, off = () => how.off && how.off();
+    if (off()) return null;
+    let R = old ? old.R : await styrFind(find || planBane, a, z, ty, o), R1 = R;
+    if (R && R.more && !how.quick){ R = await styrFind(() => R1.more(how.off), a, z, ty, o) || R1; if (!off()) R1.more = null; }
+    if (off()) return null;   // (what a search gives that was stopped is not its answer, and is not kept)
     if (!R || !R.bane) return R;
+    if (R.more) how.more = true;
+    if (key){ how.had.delete(key); how.had.set(key, {R, hour:old && R === R1 ? old.hour : hour}); if (how.had.size > STYR.had[0]) how.had.delete(how.had.keys().next().value); }
     const i0 = pl.wps.length;
     pl.wps.push({...w, leia:true});
     planInto(pl, R, i0, i0 + 1);
     const g = pl.b2.legs[i], built = baneOf(g);
     if (!built) return null;
     if (i && !from) g.sea = true;
+    if (!(old && R === R1) && R.Hmin != null){ const [d, e] = R.bane.net ? R.swept || [] : [R.Hmin]; STYR.swept.set(g, [d == null ? NaN : farbTide(d, a.x * 1000, a.y * 1000), e == null ? NaN : farbTide(e, z.x * 1000, z.y * 1000)]); }
     hour += styrHours(built.B, speed) + (w.fish || 0);
     a = z; from = to;
   }
@@ -100,7 +111,9 @@ async function styrPlot(goals, speed, hour, find){
 }
 // Recheck the saved curves, never search for an unannounced replacement. The chart or the tide can have changed,
 // vessels can have moved, and a scheduled departure may have been delayed or loaded on another device.
-function* styrClearG(pl, b, hour){
+// (fresh: right after the plot. An end or a way the search has just swept her hull along, STYR.swept: the water it was swept for by each end, is not swept again
+// where the lowest she meets is within STYR.low m of that: it was a third of the wait for the route. At «Kast loss» all of it is, for the hour it then is)
+function* styrClearG(pl, b, hour, fresh){
   const Y = pl.b2;
   if (!Y || !Y.plot || pl.idx !== 0 || !styrAtOrigin(pl, b) || Y.len !== pl.wps.length) return false;
   const orig = styrOrigin(b);
@@ -120,13 +133,13 @@ function* styrClearG(pl, b, hour){
     const boat = planBoat(b.type, a[0], a[1]), own = BANE.own * boat.L, side = FARB.side, ends = {from, to};
     // (a way over the baked net: only its two ends are swept, 17e-hovedled.js, and never one laid on another edition of it)
     const net = g.net; if (net && net.v !== hledVer()) return false;
-    const hrs = styrHours(B, pl.speed), {Hmin} = planLowWater(hour, (net ? hrs * net.s0 / B.len : hrs) * 1.5 + 0.25, a[0], a[1]);
+    const hrs = styrHours(B, pl.speed), {Hmin, lv} = planLowWater(hour, (net ? hrs * net.s0 / B.len : hrs) * 1.5 + 0.25, a[0], a[1]), swept = fresh && STYR.swept.get(g) || [];
     const zn = planZones(boat, Hmin, side, own, a[0], a[1], z[0], z[1], ends, !!from, !!to);
     const skip = (h, X, Z) => planSkip(h, X, Z, a, z, own, boat.L, zn, ends);
-    const opt = planSweepOpt(boat, side, 0, dynCal(b.type).P, skip);
+    const opt = planSweepOpt(boat, side, 0, dynCal(b.type).P, skip); opt.keel -= STYR.eps;
     if (net) opt.part = [[0, net.s0 + 1]];
-    if (yield* baneFriG(B, boat, Hmin, opt)) return false;
-    if (net && !(yield* styrFarG(B, boat, side, own, g, ends, hour + hrs))) return false;
+    if (!(lv >= swept[0] - STYR.low) && (yield* baneFriG(B, boat, Hmin, opt))) return false;
+    if (net && !(yield* styrFarG(B, boat, side, own, g, ends, hour + hrs, swept[1]))) return false;
     hour += hrs + (last.fish || 0);
     prev = z; from = to;
   }
@@ -136,9 +149,9 @@ function* styrClearG(pl, b, hour){
 // departure set for later comes), swept as hledBane had it searched: at the lowest water of the tide's whole turn round the hour she
 // comes there, and where that touches, of the hour itself. The vessels that lie there now are not asked: they will be gone, or others there,
 // and the watch looks for them on the way in
-function* styrFarG(B, boat, side, own, g, ends, eta){ const z = g.q[g.q.length - 1], a = g.q[0], net = g.net, q = baneAt(B, net.s1);
+function* styrFarG(B, boat, side, own, g, ends, eta, swept){ const z = g.q[g.q.length - 1], a = g.q[0], net = g.net, q = baneAt(B, net.s1);
   if (!farbKnown(z[0], z[1], 300) || !farbKnown(q.X, q.Z, 300)) return true;
-  for (const [h, hrs] of [[eta - 3, 12.5], [eta - 0.5, 1.5]]){ const {Hmin} = planLowWater(h, hrs, z[0], z[1]), far = {from:null, to:ends.to}, zn = planZones(boat, Hmin, side, own, a[0], a[1], z[0], z[1], far, false, !!ends.to);
+  for (const [h, hrs] of [[eta - 3, 12.5], [eta - 0.5, 1.5]]){ const {Hmin, lv} = planLowWater(h, hrs, z[0], z[1]); if (lv >= swept - STYR.low) return true; const far = {from:null, to:ends.to}, zn = planZones(boat, Hmin, side, own, a[0], a[1], z[0], z[1], far, false, !!ends.to);
     const opt = planSweepOpt(boat, side, 0, dynCal(g.type).P, (t, X, Z) => planSkip(t, X, Z, a, z, own, boat.L, zn, far)); opt.boats = false; opt.part = [[net.s1 - 1, B.len]];
     const t = yield* baneFriG(B, boat, Hmin, opt); if (!t || t.what === 'ukjent') return true; if (t.what !== 'grunn') return false; }
   return false; }

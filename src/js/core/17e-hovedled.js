@@ -288,7 +288,9 @@ async function hledReady(a, b, ty, opt, N, boat, bb, side, sq, P, vAt){ const fr
   // straight there, where both are at sea and nothing is known to lie between
   const line = !from && !to ? hledSeaLine(N.sea, ...ends[0], ...ends[1], HLED.sea.end) : null; let direct = line && (line[0] + line[1] === 0 || line[0] <= HLED.sea.end && line[1] <= HLED.sea.end) ? line : null;
   // (the net's ways do not hold, and they were shorter than the one over the chart's cells: that one, before the planner's own search is asked)
-  const last = () => near ? near(Infinity) : null;
+  // (nor there: over cells half as big, open also where only the coast's mask says there is water. In among skerries the first ones shut her in where she lies, and the search took ten seconds on a tablet
+  // to find what is swept here in a tenth of one: in to Urangsvåg from the sound outside)
+  const last = async () => { let R = near && await near(Infinity); if (!R && Math.hypot(ends[1][0] - ends[0][0], ends[1][1] - ends[0][1]) < KORT.may[2]){ R = await kortWay(a, b, ty, opt, N, boat, bb, side, sq, vAt, open, Infinity, null, null, true); if (!R && opt && opt.hope) opt.hope.none = true; } return R || null; };
   for (let t = 0; t < HLED.sea.tries; t++){ const t1 = performance.now(); let W = null, pts; const cut = [0, 0];
     if (direct){ pts = ends.map(e => [e[0], e[1], 0, q.vf || 0, 0]); cut[0] = direct[0]; cut[1] = direct[1]; W = {len:Math.hypot(ends[1][0] - ends[0][0], ends[1][1] - ends[0][1]), legs:[], exp:0, s:{}, g:{}}; }
     else { W = SA.length && SB.length ? await farbRunA(hledPathG(N, q, open, SA, SB)) : null; const most = (W ? W.len : Infinity) / KORT.win[0] - KORT.win[1]; if (near && most > least){ const R = await near(W ? W.len : Infinity); if (R) return R; if (least < most) near = null; } if (!W) return last(); pts = hledPts(N, q, open, W); if (!from){ pts.unshift([ends[0][0], ends[0][1], 0, 0, 0]); cut[0] = W.s.sw; } if (!to){ pts.push([ends[1][0], ends[1][1], 0, q.vf || 0, 0]); cut[1] = W.g.sw; } }
@@ -313,7 +315,7 @@ async function hledReady(a, b, ty, opt, N, boat, bb, side, sq, P, vAt){ const fr
       const e = hit.e, p = ends[e], hx = hit.px != null ? hit.px : hit.x, hz = hit.pz != null ? hit.pz : hit.z, own = e ? W.g : W.s, keep = s => s !== own && !(s.x === own.x && s.z === own.z) && !(s.sw > 0 && Math.hypot(hx - p[0], hz - p[1]) > 1 && farbSegD(hx, hz, p[0], p[1], s.x, s.z) < boat.B / 2 + side); if (e) SB = SB.filter(keep); else SA = SA.filter(keep); continue; }
     try { if (from || to) await lnetLoad(B.Q.map(pt)); } catch (e){ console.warn('hovedled', e); return null; }
     const led = {ms:+ms.toFixed(1), nm:+((B.net.s1 - B.net.s0) / 1852).toFixed(1), legs:W.legs.length, exp:W.exp, tries:t, ready:true, least, snar:[Ka ? Math.round(Ka.R.bane.len) : 0, Kb ? Math.round(Kb.R.bane.len) : 0]}, hv = [Ra, Rb].filter(Boolean).map(r => r.havn); B.led = led; PLAN.n.plans++; const all = k => hv.reduce((o, h) => o.concat(h[k]), []);
-    return {bane:B, pts:banePts(B), nm:B.len / 1852, ms:Math.round(performance.now() - t0), tiles:0, tries:0, exp:0, Hmin:Ra || Rb ? (Ra || Rb).Hmin : opt && opt.hour != null ? opt.hour : S.t / 60, need:(Ra || Rb || {}).need, shut:[], h0:0, led,
+    return {bane:B, pts:banePts(B), nm:B.len / 1852, ms:Math.round(performance.now() - t0), tiles:0, tries:0, exp:0, Hmin:Ra || Rb ? (Ra || Rb).Hmin : opt && opt.hour != null ? opt.hour : S.t / 60, swept:[Ra && Ra.Hmin, Rb && Rb.Hmin], need:(Ra || Rb || {}).need, shut:[], h0:0, led,
       havn:{dep:!!Ra && Ra.havn.dep, arr:!!Rb && Rb.havn.arr, n:hv.reduce((n, h) => n + h.n, 0), drop:all('drop'), why:all('why'), ban:hv.reduce((n, h) => n + h.ban, 0), n0:null}, ends:{a:{x:a.x, y:a.y}, b:{x:b.x, y:b.y}}}; }
   return last(); }
 
@@ -336,7 +338,9 @@ async function hledFast(a, b, type, opt){ try { const N = await hledGet(); if (!
 async function hledShorter(R, a, b, ty, opt){ const km = Math.hypot(b.x - a.x, b.y - a.y), H = HLED.long, G = KORT.may, len = R.bane.len, much = m => m < len * G[0] && m < len - G[1]; if (km > HLED.direct || !much(km * 1000)) return R;
   const may = km * 1000 <= KORT.fine && len <= G[3] ? await kortMay(a, b, Math.max(0.5, Math.ceil((planBoat(ty, a.x * 1000, a.y * 1000).T + FARB.keel) * 2) / 2)) : 0; if (may > 0 && !much(may)) return R;
   if (!(may > 0)){ if (R.led && (R.led.short || R.led.least > 0 && len <= R.led.least * H[2] + H[1]) || len <= km * 1000 * H[0] + H[1]) return R; const h = await kortSea(a, b); if (h < Infinity ? len <= h * H[2] + H[1] : len <= km * 1000 * H[3] + H[1] * 10) return R; }
-  const R2 = await planBane(a, b, ty, Object.assign({}, opt, {net:false, brief:true, under:len, least:may, ask:Math.min(KORT.ask[2], KORT.ask[0] + KORT.ask[1] * len)})); return R2.bane && R2.bane.len < len && !(R2.bane.time > R.bane.time) ? R2 : R; }
+  // (opt.later: the way she has is given at once, and the search, which takes the most of the wait, is asked for afterwards by R.more(off): the plotter shows the one meanwhile)
+  const more = async off => { const R2 = await planBane(a, b, ty, Object.assign({}, opt, {later:false, off, net:false, brief:true, under:len, least:may, ask:Math.min(KORT.ask[2], KORT.ask[0] + KORT.ask[1] * len)})); return R2.bane && R2.bane.len < len && !(R2.bane.time > R.bane.time) ? R2 : R; };
+  if (opt && opt.later){ R.more = more; return R; } return more(opt && opt.off); }
 // The way from a to b over the net: what planBane gives, and bane.net {s0, s1 (m along: the net's own part, not swept again), v (the net's
 // name)}, led {ms (the search in the net), nm, legs, exp}. late: the planner's own search has been tried. null where the net has none and the whole way can be searched; else {why ...}
 async function hledBane(a, b, type, opt, late){ const t0 = performance.now(), N = await hledGet(), km = Math.hypot(b.x - a.x, b.y - a.y), ty = type || S.boat.type, none = r => km <= HLED.direct ? null : Object.assign({why:planWhy(r), cause:r.cause || r.why, at:r.at || null, ms:Math.round(performance.now() - t0)}, r.more || {});
@@ -398,7 +402,7 @@ async function hledBane(a, b, type, opt, late){ const t0 = performance.now(), N 
     // bootMapLoad, and a block that is not in stops them: the packs along the net's part are fetched as today's Autonav fetches its own)
     try { await lnetLoad(B.bane.Q.map(p => ({x:p[0] / 1000, y:p[1] / 1000}))); } catch (e){ console.warn('hovedled', e); return none({why:'ingen vei', cause:'ukjent', at:A}); }
     const led = {ms:+ms.toFixed(1), nm:+((B.bane.net.s1 - B.bane.net.s0) / 1852).toFixed(1), legs:W.legs.length, exp:W.exp, tries:t}; B.bane.led = led; PLAN.n.plans++;
-    return {bane:B.bane, pts:banePts(B.bane), nm:B.bane.len / 1852, ms:Math.round(performance.now() - t0), tiles:Ra.tiles + Rb.tiles, tries:Ra.tries + Rb.tries, exp:Ra.exp + Rb.exp, Hmin:Ra.Hmin, need:Ra.need, shut:Ra.shut.concat(Rb.shut), h0:0, led,
+    return {bane:B.bane, pts:banePts(B.bane), nm:B.bane.len / 1852, ms:Math.round(performance.now() - t0), tiles:Ra.tiles + Rb.tiles, tries:Ra.tries + Rb.tries, exp:Ra.exp + Rb.exp, Hmin:Ra.Hmin, swept:[Ra.Hmin, Rb.Hmin], need:Ra.need, shut:Ra.shut.concat(Rb.shut), h0:0, led,
       havn:{dep:Ra.havn.dep, arr:Rb.havn.arr, n:Ra.havn.n + Rb.havn.n, drop:Ra.havn.drop.concat(Rb.havn.drop), why:Ra.havn.why.concat(Rb.havn.why), ban:Ra.havn.ban + Rb.havn.ban, n0:null}, ends:{a:{x:a.x, y:a.y}, b:{x:b.x, y:b.y}}}; }
   return none(fail || {why:'for langt', cause:'led', at:[ax, az]}); }
 // How far along the bane B a place p it turns at or passes is, m: the end of the piece that leads to it, or, with after, the start of the

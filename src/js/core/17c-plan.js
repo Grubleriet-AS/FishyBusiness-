@@ -12,7 +12,7 @@
 //     search goes again, a few times at most.
 // Within a length and a half of the two ends her own quay does not count (the bench's rule for her own berth, tools/autonav/benk.js).
 // Where there is no way, the answer says why and where. Nothing calls this but the bench (--autonav ny) and the flag (planOn).
-const PLAN = {on:null, realAir:false, softK:8, ver:'', sent:0, cell:2, co:100, fineR:350, k:1, w8:1.15, tries:6, boatTries:16, aside:{most:4}, shoal:100, room:3, roomExp:3.5e6, just:3, maxExp:6e6, w:null, id:0, wait:new Map(), n:{plans:0, ms:0, tiles:0}};
+const PLAN = {on:null, realAir:false, softK:8, ver:'', sent:0, cell:2, co:100, fineR:350, k:1, w8:1.15, tries:6, boatTries:16, aside:{most:4}, shoal:100, room:3, roomExp:3.5e6, hope:2.5e6, just:3, maxExp:6e6, w:null, id:0, wait:new Map(), n:{plans:0, ms:0, tiles:0}};
 // The search: self-contained (it runs in the worker, and in Node for the unit tests). start(J) begins one; run() goes on till it has a
 // way {path, exp}, has none {why, at, cause}, or needs tiles {need:[[cell, fx, fz] ...]}, which put() gives it; block() shuts a disc.
 // Two sizes of cell on one lattice: the fine one (J.c2 m; a tile of it is a block) within J.fineR of the two ends and where a search
@@ -252,7 +252,7 @@ function planMake(){
       }
       const s = nearest(ax, az), g = nearest(bx, bz); if (!s) return {why:'start', at:J.a, cause:cause(ax, az)}; if (!g) return {why:'mål', at:J.b, cause:cause(bx, bz)};
       sx = s[0]; sz = s[1]; gx = g[0]; gz = g[1]; J.ready = true; stage = 1;
-      lim = exp + Math.min(J.maxExp, (J.room || 1) * (5e5 + 600 * hh(sx, sz) / (c2 * 2))); if (J.cap) lim = Math.min(lim, J.cap);   // (a search that finds no way stops when it has looked at 600 cells for each one of the way it took to be left: the way round a bridge too low for her, which the chart's cells know nothing of, is found by filling the water this side of it. J.room: this many times as many)
+      lim = exp + Math.min(J.maxExp, (J.room || 1) * (5e5 + 600 * hh(sx, sz) / (c2 * 2))); if (J.cap) lim = Math.min(lim, J.cap); if (J.all) lim = Math.min(lim, J.all);   // (a search that finds no way stops when it has looked at 600 cells for each one of the way it took to be left: the way round a bridge too low for her, which the chart's cells know nothing of, is found by filling the water this side of it. J.room: this many times as many)
       const n0 = nodeAt(sx, sz); if (n0 < 0) return miss(); QS[n0] = 1; QD[n0] = 0; QP[n0] = -1; push(hh(sx, sz), n0, 0); }
     if (stage === 1){ const r = squares(); if (r) return r; }
     if (stage === 2){ const r = tube(); return r || (pre === 1 ? preDone(true) : finish()); }
@@ -515,7 +515,7 @@ function planHavnReach(total, ends, join){
 // berth; {why:'way'} where that does not hold, 17e-hovedled.js hledReady), man (and its manoeuvres, {d, a}, out of the first berth and into the last,
 // each {k, mv}: how many half lengths past PLAN.havn's own distance it meets the way, and its moves, planHavnPts: searched only where it does not hold today, a vessel in the way),
 // whole (with way: swept from end to end, not only by the berth), known (what of it need not be, planShore), memo (the pieces already swept)}. Asynchronous: the tiles are built as the search asks for them
-async function planBane(a, b, type, opt){ if (!(opt && (opt.near || opt.soft || opt.keep || opt.net === false))){ planFresh(); const D = !(opt && opt.way) && await planDry(a, b, type || S.boat.type, opt); if (D) return D; } if (hledWant(a, b, opt)){ const R = await hledBane(a, b, type, opt); if (R) return R; opt = Object.assign({}, opt, {net:false}); } else if (hledQuick(a, b, opt)){ const R = await hledFast(a, b, type, opt); if (R) return R; }   // (a long way: over the net of fairways, 17e-hovedled.js; it has none: the whole search, and the net is not asked again)
+async function planBane(a, b, type, opt){ if (!(opt && (opt.near || opt.soft || opt.keep || opt.net === false))){ planFresh(); const D = !(opt && opt.way) && await planDry(a, b, type || S.boat.type, opt); if (D) return D; } if (hledWant(a, b, opt)){ const R = await hledBane(a, b, type, opt); if (R) return R; opt = Object.assign({}, opt, {net:false}); } else if (hledQuick(a, b, opt)){ opt = Object.assign({}, opt, {hope:{none:false}}); const R = await hledFast(a, b, type, opt); if (R) return R; }   // (a long way: over the net of fairways, 17e-hovedled.js; it has none: the whole search, and the net is not asked again)
   const t0 = performance.now(), ty = type || S.boat.type, boat = planBoat(ty, a.x * 1000, a.y * 1000), bb = baneBoat(ty, opt && opt.kn), F = FARB.F, c2 = PLAN.cell, H0 = opt && opt.hour != null ? opt.hour : S.t / 60;
   const ax = a.x * 1000, az = a.y * 1000, bx = b.x * 1000, bz = b.y * 1000, fail = (r, extra) => Object.assign({why:planWhy(r), cause:r.cause || r.why, at:r.at || null, decks:r.decks, refined:r.refined, fineN:r.fineN, ms:Math.round(performance.now() - t0)}, extra || {});
   const w = planWorker(); if (!w) return fail({why:'feil', cause:'ukjent'});
@@ -527,6 +527,9 @@ async function planBane(a, b, type, opt){ if (!(opt && (opt.near || opt.soft || 
   const J = Object.assign({c2, just:PLAN.just, N:F.N, q:F.q, a:[ax, az], b:[bx, bz], turnR:bb.R, slow:Math.max(1.5, Math.min(4, bb.vmax / BANE.vSlow)),
     pref:Math.min(F.cap - 1, Math.max(25, boat.B * 3)), k:PLAN.k, w:PLAN.w8, endR:own + c2 * 2, fineR:PLAN.fineR, maxExp:PLAN.maxExp}, planNeeds(boat, sq, lv, side, F, c2));
   // (a way that is long to sail though the places lie near, round a peninsula, grew past the search: where the net can be asked it is stopped sooner, and the net takes it, below)
+  // (hope.none: nor is there one over the chart's cells, not even where only the coast's mask has water, 17e-hovedled.js. Then one search is enough, and not one that looks at everything:
+  // those after it said no each time, and were more than half of the wait for the answer)
+  const none = !!(opt && opt.hope && opt.hope.none); if (none) J.all = PLAN.hope;
   const led = hledMay(a, b, opt); if (led || opt && opt.brief) J.maxExp = Math.min(J.maxExp, HLED.exp, opt && opt.ask || Infinity);
   if (opt && opt.soft) J.soft = PLAN.softK; if (opt && opt.room){ J.room = opt.room; J.maxExp = Math.min(J.maxExp, PLAN.roomExp); } if (opt && opt.under) J.most = opt.under * HLED.most;
   // (and the distance on the fine cells without the half cell the field's rounding is given: a mouth of 15 m is open to a hull that needs 11.2 with her margins, and shut where 13.5 is asked. The check has the last word)
@@ -554,7 +557,7 @@ async function planBane(a, b, type, opt){ if (!(opt && (opt.near || opt.soft || 
   PLAN.J = J;
   // (it had ways and gave up on what it touched on each, and the net has none: the whole search once more from the other end, with as much to look at. In to the yard
   // on Bokn with the autoliner there is a way from the quay out, and none that is found from the sea in)
-  const turned = async () => { const R = await planBane(a, b, type, Object.assign({}, opt || {}, {net:false, room:PLAN.room, turn:true})); return R.bane ? R : null; };
+  const turned = async () => { if (none) return null; const R = await planBane(a, b, type, Object.assign({}, opt || {}, {net:false, room:PLAN.room, turn:true})); return R.bane ? R : null; };
   const send = msg => new Promise(res => { const id = ++PLAN.id; PLAN.wait.set(id, res); w.postMessage(Object.assign({id}, msg)); });
   // Her own berth (the bench's rule, tools/autonav/benk.js: a touch within a length and a half of the ends is the quay she lies at). The land's touch is where it is; a thing's is the thing's middle, which says nothing of where along a
   // long quay she is, so a thing counts by where she herself is (within 0.9 of her length: her far end then within 1.4), and a vessel
@@ -580,6 +583,7 @@ async function planBane(a, b, type, opt){ if (!(opt && (opt.near || opt.soft || 
   // (the tiles the search will come to by the chart, built while it goes: one more than there are workers for them at a time, so what it asks for now is not kept waiting)
   let soon = [], going = 0; const ahead = () => { while (soon.length && going <= F.pool.length){ const [cell, fx, fz] = soon.shift(), Tf = F.N * cell; if (farbFieldTile(cell, fx, fz)) continue; going++; farbFieldNeed(fx * Tf + 1, fz * Tf + 1, (fx + 1) * Tf - 1, (fz + 1) * Tf - 1, cell).then(() => { going--; ahead(); }); } };
   for (;;){
+    if (opt && opt.off && opt.off()){ soon = []; return fail({why:'ingen vei', cause:'ukjent', at:[ax, az]}, {tiles, tries, exp, shut, hvWhy:[]}); }   // (nobody waits for it any more: the route was changed, or she cast off)
     if (r.need){ const out = [], tr = []; if (r.soon) soon = r.soon; tiles += r.need.length;
       const get = async (cell, fx, fz) => { const Tf = F.N * cell; let Y = farbFieldTile(cell, fx, fz);
         for (let k = 0; k < 5 && !Y; k++){ await farbFieldNeed(fx * Tf + 1, fz * Tf + 1, (fx + 1) * Tf - 1, (fz + 1) * Tf - 1, cell); Y = farbFieldTile(cell, fx, fz); } return Y; };   // (a tile is asked for again where the map changed under it: more of it came in)
@@ -603,7 +607,7 @@ async function planBane(a, b, type, opt){ if (!(opt && (opt.near || opt.soft || 
     // 33, Skrova to Ramberg. The net is asked at once, or another place on it where this is an end of a long way. The last search of all, PLAN.room, is one with a limit too: 11 s
     // of the three of them for a purse seiner by a bridge where none had a way, 29.12.2026)
     if (r.why){ let far = r.why === 'for langt', gave = false; const stop = far && (led || opt && (opt.brief || opt.under || opt.room)); if (stop && !led) return fail(r, {far});
-      if (!stop && (r.cause === 'grunt' || r.cause === 'trangt' || r.cause === 'bru' && shut.length) && !(opt && opt.soft)){ const R2 = await planBane(a, b, type, Object.assign({}, opt || {}, {soft:true}, led ? {brief:true} : {})); if (R2.bane){ R2.soft = true; return R2; } far = far || !!R2.far; gave = !!R2.gave; }
+      if (!stop && !(none && far) && (r.cause === 'grunt' || r.cause === 'trangt' || r.cause === 'bru' && shut.length) && !(opt && opt.soft)){ const R2 = await planBane(a, b, type, Object.assign({}, opt || {}, {soft:true}, led ? {brief:true} : {})); if (R2.bane){ R2.soft = true; return R2; } far = far || !!R2.far; gave = !!R2.gave; }
       // (and where the second search with its ring to the side has none either, once more with no ring at all, as it was before 27.11.2026: a 75 m hull out of a basin whose own dredged water the ring reaches past, Sandshamn verft)
       if ((r.cause === 'grunt' || r.cause === 'trangt') && opt && opt.soft && !opt.bare && !opt.cap){ const R3 = await planBane(a, b, type, Object.assign({}, opt, {bare:true})); if (R3.bane){ R3.soft = true; return R3; } far = far || !!R3.far; gave = !!R3.gave; }
       // (a vessel lying still was shut on the way and then there was none: she is what stands in the way, not the place the search
@@ -613,7 +617,7 @@ async function planBane(a, b, type, opt){ if (!(opt && (opt.near || opt.soft || 
       if (led && (far || gave)){ const R4 = await hledBane(a, b, type, opt, true); if (R4 && R4.bane) return R4;
         // (nor the net: there is nothing more to ask, so the last search looks at more before it gives up, PLAN.room. By Hitra 4 km as the crow flies is 12 km by sea,
         // and the chart's cells, which say 4, stopped the search a little short of the way)
-        if (far) return planBane(a, b, type, Object.assign({}, opt || {}, {net:false, room:PLAN.room})); const R5 = await turned(); if (R5) return R5; }
+        if (far && !none) return planBane(a, b, type, Object.assign({}, opt || {}, {net:false, room:PLAN.room})); const R5 = await turned(); if (R5) return R5; }
       PLAN.n.plans++; return fail(r, {tiles, tries, exp:exp + (r.exp || 0), shut, far, gave}); }
     exp += r.exp || 0;
     // The way as a bane she can sail, her hull swept along it on the geometry at the lowest water. An arc that touches is made
@@ -708,9 +712,10 @@ async function planBane(a, b, type, opt){ if (!(opt && (opt.near || opt.soft || 
     if (!hit){ PLAN.n.plans++; PLAN.n.tiles += tiles; const R1 = {bane:B, pts:banePts(B), nm:B.len / 1852, ms:0, tiles, tries, exp, Hmin, need:J, shut, way:raw, h0:r.h0 || 0, havn:{dep:!!head, arr:!!tail, man:hv.man, n:hv.n, drop:hv.drop, why:hv.why, ban:hv.ban.d.length + hv.ban.a.length, n0:zn ? [zn.a ? zn.a.n0s : null, zn.b ? zn.b.n0s : null] : null}, ends:{a:{x:a.x, y:a.y}, b:{x:b.x, y:b.y}}};
       // (a clear detour: the second search too, and the shorter of the two that the check let through. Only then, so a trip that goes
       // nearly straight is searched once)
-      if (!(opt && (opt.soft || opt.alt === false)) && planOmvei(B.len, r.h0)){ let R2 = null; try { R2 = await planBane(a, b, type, Object.assign({}, opt || {}, {soft:true, cap:planAgainCap(exp, B.len, opt), tries:PLAN.omveiCap[2]})); } catch (e){}
+      if (!(opt && (opt.soft || opt.alt === false)) && planOmvei(B.len, r.h0)){ const again = async off => { let R2 = null; if (opt && opt.later) planFresh(true); try { R2 = await planBane(a, b, type, Object.assign({}, opt || {}, {soft:true, cap:planAgainCap(exp, B.len, opt), tries:PLAN.omveiCap[2], off})); } catch (e){}
         R1.alt = R2 && R2.bane ? +(R2.bane.len / B.len).toFixed(3) : 0;
-        if (R2 && R2.bane && R2.bane.len < B.len * PLAN.omveiWin){ R2.soft = true; R2.alt = R1.alt; R2.ms = Math.round(performance.now() - t0); R2.tiles += tiles; R2.exp += exp; return R2; } }
+        if (R2 && R2.bane && R2.bane.len < B.len * PLAN.omveiWin){ R2.soft = true; R2.alt = R1.alt; R2.ms = Math.round(performance.now() - t0); R2.tiles += tiles; R2.exp += exp; return R2; } return R1; };
+        if (opt && opt.later && !opt.near) R1.more = again; else { const R2 = await again(opt && opt.off); if (R2 !== R1) return R2; } }
       R1.ms = Math.round(performance.now() - t0); PLAN.n.ms += R1.ms; return R1; }
     if (way) return fail({why:'way', cause:hit.what === 'grunn' ? 'grunt' : 'trangt', at:[hit.x, hit.z]}, {hit});
     const cs = hit.what === 'ukjent' ? 'ukjent' : hit.what === 'grunn' ? 'grunt' : hit.what === 'brudekke' ? 'bru' : 'trangt';
