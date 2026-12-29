@@ -9519,3 +9519,6 @@
 2026-12-29 17:42	claude/jolly-fermi-cysiwe	34ec1a8+	pubtest	OK	85	3d	alene	
 2026-12-29 17:44	claude/jolly-fermi-cysiwe	34ec1a8+	pubfolk	OK	137	3d	alene	
 2026-12-29 17:46	claude/jolly-fermi-cysiwe	34ec1a8+	pubfolk2	OK	103	3d	alene	
+2026-12-29 17:48	claude/jolly-fermi-cysiwe	68ecca9	pubmidt	OK	98	3d	alene	
+2026-12-29 17:53	claude/jolly-fermi-cysiwe	68ecca9	skyggetest	FEIL	335	3d	alene	FEIL når lyset forsvinner, tones skyggen ut uten feil  ["Cannot read properties of null (reading '1')"]
+2026-12-29 17:56	claude/jolly-fermi-cysiwe	68ecca9	byggflatetest	OK	139	3d	alene	
