@@ -460,7 +460,7 @@
     const ax = Math.sin(wdir) * wv - Math.sin(bv.head) * bms, az = -Math.cos(wdir) * wv + Math.cos(bv.head) * bms, appW = Math.hypot(ax, az), appB = Math.atan2(ax, -az);
     updateFlag(t, appW);
 
-    PMK('skygge'); if (STUDIO) SHV.R[3] = 0; else shFrame(eye, dt, rdt);
+    PMK('skygge'); if (STUDIO) SHV.R[3] = 0; else { shFrame(eye, dt, rdt); PMK('speil'); speilFrame(eye, V, fov, asp, TM, BMrel, rdt); }
     PMK('sky'); gl.viewport(0, 0, W, Hh); gl.clearColor(env.fog[0], env.fog[1], env.fog[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     const SKP = PROF.skip; if (SKP.all){ profEnd(); return; }   // the profile's empty frame: what the browser and the screen give with nothing drawn
     gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND); gl.depthMask(true);

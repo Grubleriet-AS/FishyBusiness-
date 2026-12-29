@@ -409,7 +409,7 @@
   // when she is there: before 24.12.2026 she had no mooring lines in it until the page was loaded again
   function bollardsAt(f){ const key = faceKey(f); if (!QB[key] && f.unit){ const M = unitModel(UNITS[f.unit].v); if (M && M.A.bollards) QB[key] = unitBoll(f, M); } return QB[key]; }
   function buildHarbourFittings(){
-    const nb = NB(), TYRE = [0.07, 0.07, 0.08, 0.05], CHAIN = [0.55, 0.56, 0.58, 0.6], BOLL = [0.12, 0.13, 0.14, 0.4], WOOD = [0.36, 0.26, 0.18, 0.1], YEL = [0.95, 0.78, 0.1, 0.2];
+    const nb = NB(), TYRE = [0.07, 0.07, 0.08, 0.05], CHAIN = [0.55, 0.56, 0.58, 0.6], BOLL = [0.12, 0.13, 0.14, 0.4], WOOD = [0.36, 0.26, 0.18, 0.1], YEL = [0.62, 0.48, 0.12, 0.08];
     const done = new Set();
     for (const pt of PORTS) for (const kind of ['main', 'bunker']) for (const ty of Object.keys(BEAM)){
       if (!portHere(pt)) continue; const bp = berthPose(pt.id, ty, kind); if (!bp) continue; const f = bp.face, key = faceKey(f); if (done.has(key)) continue; done.add(key);

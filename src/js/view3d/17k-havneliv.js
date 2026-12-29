@@ -35,6 +35,7 @@
     for (const s of sitesNow()) add((s.v || s.k).split(':')[0], s.k + Math.round(s.o[0]), s.o, s.u, s.lev !== undefined ? s.lev - (QTOP - 0.1) : s.lift || 0, 0.18);
     return L.sort((a, b) => a.d - b.d);
   }
+  const hlivFyr = h => hash(hashStr(h.id) + Math.floor(S.t / 1440) * 17) <= 0.7;   // is there a fire in the house today?
   const hlivW = (h, p) => [h.o[0] + h.u[0] * p[0] - h.u[1] * p[2] * 1, h.y + p[1], h.o[1] + h.u[1] * p[0] + h.u[0] * p[2]];   // (unitMat's own turn: x along the quay, z in toward the sea)
   // one gull at t: [x, y, z, heading, roll, a1, a2, folded, in the air]; s its spot in the world, h its own number, wd the wind's way
   function maakePose(s, h, t, wd){
@@ -65,7 +66,7 @@
       fm.ub = FM[8] * FM[12] + FM[9] * FM[13] + FM[10] * FM[14] > 0 ? fm.ubB : fm.ubF; drawTexQuad(fm, HLIV.tex, FM, VP, true, [0, 0.6, 0]); HLIV.nF++; }
     // the smoke, as the village's (17e-life.js): ten puffs to a chimney, rising and drifting with the wind, within 900 m
     let n = 0;
-    if ((env.temp || 0) < 10) for (const h of L){ const PI = PIPE[h.t]; if (!PI || h.d > 900 || n > 1200 || hash(hashStr(h.id) + day * 17) > 0.7) continue;
+    if ((env.temp || 0) < 10) for (const h of L){ const PI = PIPE[h.t]; if (!PI || h.d > 900 || n > 1200 || !hlivFyr(h)) continue;
       const str = clamp((12 - env.temp) / 14, 0.25, 1), lift = 1.4 / (1 + wind * 0.15);
       for (const p of PI){ const w = hlivW(h, p), hh = hash(w[0] + w[2]);
         for (let k = 0; k < 14; k++){ const a = (t / 16 + k / 14 + hh) % 1, s = a * 16; PB[n * 3] = w[0] - eye[0] + wd[0] * wind * s * 0.6 + Math.sin(s * 0.9 + hh * 9) * 0.1 * s; PB[n * 3 + 1] = w[1] - eye[1] + lift * Math.pow(s, 0.8) * 1.6; PB[n * 3 + 2] = w[2] - eye[2] + wd[1] * wind * s * 0.6 + Math.cos(s * 0.8 + hh * 7) * 0.1 * s; PA[n] = Math.min(1, a * 12) * (1 - a) * 0.26 * str; n++; } } }
@@ -73,3 +74,4 @@
       drawPts(n, gl.POINTS, VP, [0, 1, 2].map(i => Math.min(1, env.amb[i] * 1.6 + env.sunCol[i] * 0.5)), 1000, true); gl.depthMask(true); gl.disable(gl.BLEND); }
     HLIV.nR = n; gl.useProgram(PL.p);
   }
+  window.HAVNELIV = {stand(){ return {on:HLIV.on, nG:HLIV.nG, nR:HLIV.nR, nF:HLIV.nF, fly:HLIV.fly, hus:(HLIV.L || []).map(h => [h.t, Math.round(h.d)]), spots:[...HLIV.S].map(([k, v]) => [k, v.length])}; }, piper(){ return (HLIV.L || []).filter(h => PIPE[h.t] && h.d <= 900 && hlivFyr(h)).map(h => h.t); }};   // for the tests (tests/havnelivtest.py)

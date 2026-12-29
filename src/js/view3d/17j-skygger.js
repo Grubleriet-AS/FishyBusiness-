@@ -101,7 +101,7 @@
     const near = (x, z, r) => Math.hypot(x - A[0], z - A[2]) < R * 1.5 + r;
     if (unitModel()) for (const U of UNITA) if (near(U.o[0], U.o[1], 70)){ const M = unitBody(U); const nr = M && M.near && M.near.vb; if (M) shMesh(nr ? M.near : M.far, unitMat(U, eye), P); if (U.l) shMesh(unitWing(U, nr), unitMat(U, eye), P); }
     for (const s of sitesNow()) if (near(s.o[0], s.o[1], 30)){ const M = siteModel(s.v || s.k); if (M) shMesh(M.near && M.near.vb ? M.near : M.far, siteMat(s, eye), P); }
-    for (const c of CH.values()) if (c.mesh && c.bb && c.bb[0] < A[0] + R * 1.5 && c.bb[3] > A[0] - R * 1.5 && c.bb[2] < A[2] + R * 1.5 && c.bb[5] > A[2] - R * 1.5) { shMesh(c.mesh, TM, P); if (c.tr) shMesh(c.tr, TM, P); }
+    for (const c of CH.values()) if (c.mesh && c.bb && c.bb[0] < A[0] + R * 1.5 && c.bb[3] > A[0] - R * 1.5 && c.bb[2] < A[2] + R * 1.5 && c.bb[5] > A[2] - R * 1.5) { shMesh(c.mesh, TM, P); if (c.htr) shMesh(c.htr, TM, P); }
     if (STATN) shMesh(STATN, TM, P); shMesh(STAT, TM, P); for (const s of TST.values()) if (s.mesh) shMesh(s.mesh, TM, P);
   }
   // ---------- what moves: the frame's own draw calls, noted ----------

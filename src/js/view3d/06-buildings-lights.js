@@ -149,7 +149,7 @@
     }
     const TR = MB(); addTrees(TR, key, srcs, snowy, c);   // (a mesh of their own: the houses are drawn with boards on, uKled)
     const o = c.o = [gridKeyX(key) * 1000, gridKeyY(key) * 1000];
-    c.mesh = m.p.length ? m.mesh(o) : null; if (TR.p.length) c.tr = TR.mesh(o);
+    c.mesh = m.p.length ? m.mesh(o) : null; if (TR.p.length) c.htr = TR.mesh(o);
     const RM = MB(); addRoads(RM, key, snowy); if (RM.p.length) c.rd = RM.mesh(o);
     if (detail){ if (D.p.length) c.dm = D.mesh(o); if (GD.p.length) c.gd = GD.mesh(o); if (GLm.p.length) c.gl = GLm.mesh(o); }
     // the box round all of it, for drawBuildings' far pass (tilbakemelding #409)
@@ -234,7 +234,7 @@
   }
   // the nearest church's bells: [x, y, z] (m) within 4 km of the boat, while they ring in Christmas; else null
   function julaKirke(){ if (!julaBells()) return null; let q = null, bd = 4000; for (const c of CH.values()) for (const k of c.kirke || []){ const d = Math.hypot(k[0] - bv.x, k[2] - bv.z); if (d < bd){ bd = d; q = k; } } return q; }
-  function freeChunk(c){ treeFree(c); const del = mm => { if (mm.parts) mm.parts.forEach(del); else { gl.deleteBuffer(mm.pb); gl.deleteBuffer(mm.cb); } }; for (const mm of [c.rd, c.mesh, c.tr, c.dm, c.gd, c.gl]) if (mm) del(mm); if (c.lights) gl.deleteBuffer(c.lights); }
+  function freeChunk(c){ treeFree(c); const del = mm => { if (mm.parts) mm.parts.forEach(del); else { gl.deleteBuffer(mm.pb); gl.deleteBuffer(mm.cb); } }; for (const mm of [c.rd, c.mesh, c.htr, c.dm, c.gd, c.gl]) if (mm) del(mm); if (c.lights) gl.deleteBuffer(c.lights); }
   function updateChunks(maxBuilds){
     if (!NEARM) return;
     const sf = (snowNow == null || snowNow < 80 ? 1 : 0) + 10 * treeSeason() + (julaOn() ? 1000 : 0);   // (the Christmas lights up or down: core/05c-air.js)
@@ -261,7 +261,7 @@
       const dx = Math.max(Math.abs(b[0] - eye[0]), Math.abs(b[3] - eye[0])), dy = Math.max(Math.abs(b[1] - eye[1]), Math.abs(b[4] - eye[1])), dz = Math.max(Math.abs(b[2] - eye[2]), Math.abs(b[5] - eye[2]));
       return Math.hypot(dx, dy, dz) >= R * 0.99; });
     if (PL.u.uKled) gl.uniform1f(PL.u.uKled, 1); for (const c of cs) if (c.mesh) drawLit(c.mesh, TM); if (PL.u.uKled) gl.uniform1f(PL.u.uKled, 0);
-    for (const c of cs) if (c.tr) drawLit(c.tr, TM);
+    for (const c of cs) if (c.htr) drawLit(c.htr, TM);
     gl.enable(gl.POLYGON_OFFSET_FILL);
     gl.polygonOffset(-2, -4); for (const c of cs) if (c.rd) drawLit(c.rd, TM);
     gl.polygonOffset(-1, -2); for (const c of cs) if (c.dm) drawLit(c.dm, TM);

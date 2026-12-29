@@ -95,7 +95,7 @@
     // the simulation's pocket)
     if (SITES && SITEK === key && !SITENAN.some(o => { const q = siteOut(o); return q === q; })) return SITES;
     SITEK = key; SITES = []; SITENAN = [];
-    const sh = shopSite(); if (sh && byggEx('shop')) SITES.push({k:'shop', o:sh.o, u:sh.u, n:[-sh.u[1], sh.u[0]], clear:[[SHOP_APRON[0], SHOP_APRON[2] - 2, SHOP_APRON[1], SHOP_APRON[3]]]});
+    const sh = shopSite(); if (sh && byggEx('shop')) SITES.push({k:'shop', o:sh.o, u:sh.u, hl:sh.hl || 0, n:[-sh.u[1], sh.u[0]], clear:[[SHOP_APRON[0], SHOP_APRON[2] - 2, SHOP_APRON[1], SHOP_APRON[3]]]});
     // the shop by the naust along the coast (07c-naust.js shopNear): its yard levelled at the ground's own height there (not the deck's),
     // and the model lifted to it; the ground's height is read before the site is in SITES (terrRaw goes through siteTerr)
     const sn = typeof shopNear === 'function' ? shopNear() : null;
@@ -110,11 +110,11 @@
     // coast is in, and then the sites are made again)
     const V = VESSELS[S.boat.type] || {}, pit = (a, o) => { const q = siteOut(o); if (q !== q) SITENAN.push(o); return {d:Math.max(3, (V.draft || 1.5) + 1, SITE_DRAFT + 0.5 + tideZC()), w:Math.max((V.beam || 3) + 8, SITE_POCK.w) + (q === q ? q : 0), a}; };
     if (n && byggEx('naust')){ const nn = [-n.u[1], n.u[0]];
-      SITES.push({k:'naust', o:n.o, u:n.u, n:nn, lift:siteLift(SFOOT.naust, n.o, n.u, nn), pit:pit(16, n), clear:[[-14, -1, 14, 16]]}); }
+      SITES.push({k:'naust', o:n.o, u:n.u, n:nn, lift:siteLift(SFOOT.naust, n.o, n.u, nn), pit:pit(12, n), clear:[[-14, -1, 14, 16]]}); }
     // the rorbuer within 4 km of the boat (07d-rorbu.js; tools/harbour/rorbuer.py), each its own house and colour (R.v); the model's 'clear' is where the
     // map's houses go
     if (byggEx('rorbu')) for (const R of RBNEAR.l){ const o = R.site.o, u = R.site.u, n = [-u[1], u[0]], M = siteModel(R.v); if (!M) continue;
-      SITES.push({k:'rorbu', v:R.v, id:R.id, o, u, n, lift:siteLift(M.A.foot, o, u, n), pit:pit(14, R.site), clear:[[-15, -1, 15, 21]]});
+      SITES.push({k:'rorbu', v:R.v, id:R.id, o, u, n, lift:siteLift(M.A.foot, o, u, n), pit:pit(11, R.site), clear:[[-15, -1, 15, 21]]});
       // its bollards (the model's anchors, x along the face and z out to sea) take the mooring lines (drawMooring)
       if (M.A.bollards) QB[faceKey({x:o[0], z:o[1]})] = M.A.bollards.map(q => ({x:o[0] + u[0] * q[0] + n[0] * q[2], z:o[1] + u[1] * q[0] + n[1] * q[2], a:q[0]})); }
     // a site that came after the ground round it was built: those terrain chunks and the near mesh are made again with its ground
@@ -150,11 +150,16 @@
         // the pit's depth, and under the deck (y 0.4-3.4, its piles) a steep bank up to the ground as it is at the back of the deck, so no
         // wall stands over the water and nothing behind the quay is dug; at the deck's ends it comes up again over 3 m)
         if (y >= 3.4 || LAYB < 0.5) continue;   // (the chart's own depths: nothing is dug, the quay is built out to where she floats, siteOut)
-        const P = s.pit, d = Math.hypot(Math.max(0, ax - P.a + Math.min(0, y) * 10 / (P.w + 6)), Math.max(0, -P.w - y)); if (d >= 8) continue;
+        // (past the boat's own length the bank comes up slowly to both sides, over 12 m: a step there fell on single corners of the
+        // ground's mesh and stood as small teeth of sea in the shore, 29.12.2026)
+        const P = s.pit, d = Math.hypot(Math.max(0, ax - P.a + Math.min(0, y) * 10 / (P.w + 6)), Math.max(0, -P.w - y)); if (d >= 12) continue;
         if (y >= -1 && ax > 11) continue;
-        const cap = y <= -1 ? -P.d : -P.d + (y + 1) * (Math.max(h, -P.d) + P.d) / 4.4, k = y >= -1 ? Math.max(sstep(0, 8, d), sstep(8, 11, ax)) : sstep(0, 8, d);
+        const cap = y <= -1 ? -P.d : -P.d + (y + 1) * (Math.max(h, -P.d) + P.d) / 4.4, k = y >= -1 ? Math.max(sstep(0, 12, d), sstep(8, 11, ax)) : Math.max(sstep(0, 12, d), sstep(9, 20, ax) * sstep(-9, -1, y));
         return h <= cap ? h : cap + (h - cap) * k;
       }
+      // (the ground under the quay's own deck and in front of its face stays under the water: the coast's 1.7 m ground stuck out between
+      // the tyres in green slivers, as its mesh's corners do not lie on the face; 29.12.2026)
+      if (s.hl && ax < s.hl - 1 && y < 7 && y > -14 && LAYB >= 0.5){ const cap = -2.5 + 4 * sstep(2, 7, y); return Math.min(h, cap); }
       const A = SHOP_APRON, d = Math.hypot(Math.max(0, A[0] - lx, lx - A[1]), Math.max(0, A[2] - y, y - A[3])); if (d >= 12) continue;
       if (s.lev !== undefined && y < A[2] - 4) continue;   // by the naust: the shore in front of the yard stays as it is
       const top = s.lev !== undefined ? s.lev : QTOP - 0.1; return top + (h - top) * sstep(0, 12, d);

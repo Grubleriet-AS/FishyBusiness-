@@ -1086,6 +1086,7 @@
       gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, on ? SG.tex : sunT0()); gl.uniform1i(u.uSunT, 5); gl.activeTexture(gl.TEXTURE0);
       gl.uniform4f(u.uShR, on ? SG.x0 - EYE[0] : 0, on ? SG.z0 - EYE[2] : 0, on ? 1 / SG.span : 0, on ? 1 : 0); }
     if (u.uShK) shSet(u);   // (the near shadows, 17j-skygger.js)
+    if (u.uSplK) speilSet(u);   // (the mirror in the sea, 17l-speil.js)
   }
   // #sun0 in the address: no clouds' shadows and no land's shadow on what stands on it (the terrain keeps its own)
   const SUNON = !/sun0/.test(location.hash) && !PGFX.off.sun;

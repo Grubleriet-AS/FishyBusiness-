@@ -271,7 +271,7 @@ function naustTarget(pt, r){
 // the shop on the Finnsnes quay: the face's middle, along it, out to sea
 function shopSite(){
   const f = quayFace('finnsnes', 'main'); if (!f) return null;
-  return {o:[f.x, f.z], u:[f.nz, -f.nx]};
+  return {o:[f.x, f.z], u:[f.nz, -f.nx], hl:f.hl};   // (hl: half the face's length, for the ground under its deck, 03-berths-naust.js siteTerr)
 }
 // ---------- the naust as a home (05.10.2026; Jonas chose it from the list, 4): set it to rights step by step ----------
 // Each step is paid once and done by the carpenter while you are in the home harbour; what it gives (small, as the list said):
