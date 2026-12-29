@@ -211,3 +211,52 @@ Sensor 2 fikk i tillegg vite at setting akter og trekk forut med sidedekket imel
 
 **Kyst21 er ferdig etter skalaen: 76/100** (Jonas 10.11.2026: «ferdig ved 75 eller mer»). Det som står igjen, er i backloggen under OB13.
 
+
+## 13. Bygd på nytt etter foto av den ekte båten (steg 308, BN10, 29.12.2026)
+
+Jonas 28.12.2026: «reviderte versjoner av alle båtene i spillet som vi ikke har laget nye modeller av den siste tiden», med «superdetaljerte og realistiske båter basert på ekte bilder og tegninger» og «ganske frie tøyler designmessig så lenge realismen er ivaretatt». Den ene av de to båtene Jonas viste 06.10.2026 («Erkna», kap. 1), er nå funnet fotografert fra alle kanter, på vannet, på slipp og inne i styrhuset. Modellen til nå ble tegnet uten bilder (kap. 8: «ikke bekreftet mot tegning eller bilde. Baugen er nokså butt»).
+
+### 13.1 Kildene
+
+Bildene er sett, ikke lagret i repoet; bare mål og observasjoner står her. Navn på båter, verft og eiere brukes ikke i spillet.
+
+| Kilde | Hva den viser |
+|---|---|
+| https://www.finn.no/433309210 (58 bilder) | **Hovedkilden:** en av de to båtene Jonas viste. 78 fot, 5,0 m bred, klinket stål. Hele båten fra babord og styrbord, ovenfra, baugen forfra, hekken, på slipp med ror og propell, båtdekket, styrhuset inne og ute |
+| https://lokalhistoriewiki.no/wiki/Erkna_(fiskefartøy_1907) | Historien og målene til den samme båten |
+| https://www.finn.no/413338280 (46 bilder; stål, 1978, 31 m) | Samme byggeår som spillets båt: hva stål fra 1978 har av rekker, lukekarmer, kraner og maste |
+| https://www.finn.no/416889994 (60 bilder; stål, 1986, 46 fot) | Et slitt ståldekk på nært hold: maling i lag, rust ved beslag, krana på sokkel, haleren, slanger og blokker |
+
+### 13.2 Lista: den ekte båten mot modellen (skrevet før skriptet)
+
+| # | På den ekte båten | Modellen til nå | Tiltak |
+|---|---|---|---|
+| 1 | **Ett langt, jevnt sveip i ripa:** lavest midt på, høyt opp til en nesten loddrett baug, litt opp akter. Skrogfargen går helt til ripa hele veien | Et høyt hvitt fordekk (bakk) satt oppå skroget forut | Skroget til ripa i ett sveip; fordekket ligger åpent bak skansen |
+| 2 | Skarp baug med rett stevn og lett utfall | Butt og bred | Nye linjer, fint innløp |
+| 3 | **Lang, elegant hekk** som løfter seg fra roret til en smal kant, rund ovenfra | Kort, butt rundgatt | Hekken som en skje, 2 m overheng |
+| 4 | Klinket stål: platene ligger over hverandre i lange bord, med naglerader, skjøter, dobbeltplater og bulker | Glatt med noen streker | Bordganger med kant, naglerader og påsveiste plater |
+| 5 | Hvit stripe under ripa, ripa selv i fargen, **hvit stjerne i baugen og en hvit strek på hver side av navnet** | Hvit stripe | Stripen, stjernen og strekene; der navnet står på fotoet, står merket |
+| 6 | Oksidrød bunn, slitt i vannlinja, med en smal grå kant over, sinkanoder | Svart bunn | Rødt, grå kant, slitt |
+| 7 | To stokkløse ankre som sitter i klyssene, med flikene ut | Ett anker | Klyss på begge sider, ankeret og reserven i dem |
+| 8 | **Teakstyrhus med rund front** som står på konsoller ut over dekkshusets front; stående bord, lakk som er slitt, åtte trekarmede ruter, hvitt bånd over | Flat, skrå front av plank | Bygges |
+| 9 | Bak styrhuset en hvit del med stående plank og to små ruter med trekarm, teakdør på siden | Mangler | Bygges |
+| 10 | **Okergul skorstein** med rødt bånd øverst, ventil og rør på siden, eksosrør opp av den | Rød, hvit og svart | Okergul, båndet i skrogfargen |
+| 11 | Mast med **to skråstilte bein forover** og tverrstag mellom, trinn opp, lyskaster og blokker, bom med talje, ankerlys, tverrtre på toppen | Tynn mast med bein | Bygges, tykk nedentil og smal øverst |
+| 12 | Aktermast på båtdekket med tverrtre, vant og flagglinje, og en hvit davit ved siden av | Kort stolpe | Høy aktermast, daviten |
+| 13 | Rund, hvit kappe over nedgangen forut, med livbøye på siden | Dør i bakkens front | Kappen; livbøyene er spillets |
+| 14 | Grønnmalte dekk og hvit innside av skansen med spanter | Grå flekker | Grønt med lag på lag av maling, slitt til primer og stål der de står |
+| 15 | Runde koøyer med messing- eller stålring i hvitt hus | Noen | Flere, med ring og bolter |
+| 16 | Lampe i kurv under takskjegget, luftehetter (den ene okergul), livflåte i vogge, hvite kasser på båtdekket, grønt tau i kveil, rørrekke med to stag | Delvis | Bygges; flåtene er spillets |
+| 17 | Inne: stort lakkert ratt med åtte eiker og messingring, treplate med lakkert kant, kompass i kardang mellom to grønne stolper, tre girspaker med rød og svarte kuler, runde messinginstrumenter, lanternetavle med skipsriss, autopilot, ekkolodd fra taket, hvite plater og teaklister | Pult og ratt | Bygges |
+| 18 | Slitasje: rust i renner fra naglerader og klyss, avskalling ved vannlinja, grønske, maling i lag, slitt teak | Nesten ny | `skitt.py`, tung hånd (1978, 48 år) |
+
+### 13.3 Der modellen går en annen vei enn den ekte, og hvorfor
+
+- **Målene i spillet står:** 21,0 × 7,2 × 3,4 m, 190 t, bygd i 1978. Den ekte er 23,8 × 5,0 m. Skroget er derfor bredere enn på fotoene, som stålkuttere fra 70-tallet er; sveipet, baugen, hekken og overbygget er etter fotoene.
+- **Bakken er borte.** Beslutningen B3 (dekket 1,97 m over hoveddekket forut) kom av at typen ble beskrevet «med bakk» uten bilde. Den ekte har åpent fordekk bak en høy skanse. Fordekket stiger med sveipet, og nedgangen forut er kappen.
+- **Alle arbeidsplassene står der de sto** (kap. 6): haleren, galgen, karet, bordet, luka, stampene, teinestablene, garnkarene, setterullen, juksaplassene, flåtene. Spillets plasser, testene og `forslag.json` er de samme.
+- **Krana står på en sokkel** på fordekket, i samme høyde som før, så rekkevidden til luka og kaia er den samme.
+- **Sidedekk på hver side av dekkshuset** (0,9 m), der den ekte har huset helt ut i skutesida. Mannskapet går mellom arbeidsdekket og garnkarene akter, og fire juksamaskiner står der.
+- **Bommen står toppet mot masta** (B15) og ikke lagt akterover som på noen av fotoene: spillet tipper teiner og løfter last over luka.
+- **Navnet står på det hvite båndet over rutene og i hekken** (Jonas 11.11.2026, for alle de nye båtene), ikke i baugen og på teaken. Rombemerket på skorsteinen er utelatt: det er et rederimerke.
+- **Skroget er grønt**, som på fotoet Jonas viste, og spilleren maler selv.
