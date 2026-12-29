@@ -649,7 +649,7 @@
   const JIGR = {};   // (the table JIG_Z for the breisjark and the kyst15 went with OB12: both models carry anchors.jigZ)
   function jigRail(t, G){
     if (t in JIGR) return JIGR[t];
-    const m = vesselModel(t), P = m && m.o && m.o.p, out = [];
+    const m = vesselModel(t), P = m && m.o && (glbPart(t, 'walk') || m.o).p, out = [];   // (the crew's plain model where she has one, as deckMap)
     if (P && G && G.deck){ const half = (G.beam || 3) / 2, hz = G.hauler ? G.hauler[2] : 1e9, st = G.stern || 4, bw = G.bow != null ? G.bow : -st, dy = G.deck.y;
       // the rail at z on a side: in a slice across her there, the outermost part of her side, and the top of it, a rail between knee
       // and hip height over the deck (null where there is none)

@@ -11,16 +11,22 @@
 //     npm ci                                                       (once: package.json has meshoptimizer)
 //     node tools/boats/mellom.mjs teinekat [juksebat ...] [--dry]  writes src/data/boat-<name>.b64 (--ut=<folder>: there instead): only
 //                                                                  lodm is changed, every other part's bytes are as they were (qa/glbdiff.py)
+//                                                                  (--n=<triangles>: so many, and not as many as lodm had)
 //     node tools/boats/mellom.mjs --maal teinekat [...]            only measures how far lodm is from lod0 (avvik)
 //
 // The number of triangles is the one lodm had (never more than 40 000 with the moving parts). Run it again after each new export of a
-// boat whose script gives export_boat no mid. A script that builds its own middle version (snekke23.py, havkit.py) does not need it.
+// boat in WALK, and of one whose script gives export_boat no mid. The ten boats in WALK have scripts that build a middle version of 10 000 to
+// 20 000 triangles without the small fittings: seen from 7-24 m it had black panes with no frames, doors with no glass and no rigging (Jonas
+// 28.12.2026, as above). For them it is kept as the part walk, which the crew's deck is reckoned from, and lodm is made here (29.12.2026).
+// The large ships (havkit.py) keep their own.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const NC = {SCALAR:1, VEC2:2, VEC3:3, VEC4:4}, SZ = {5120:1, 5121:1, 5122:2, 5123:2, 5125:4, 5126:4};
+// the boats whose own middle version is kept as walk, and the triangles lodm gets (40 000 less the parts the game sets on her)
+export const WALK = {snekke23:36000, skiff59:35000, snekke26:36000, plast31:36000, havsjark35:36000, hurtig11:36000, hs11:36000, malo36:36000, kyst15:36000, kyst21:39900};
 const RD = {5120:'readInt8', 5121:'readUInt8', 5122:'readInt16LE', 5123:'readUInt16LE', 5125:'readUInt32LE', 5126:'readFloatLE'};
 
 export function readGlb(raw){
@@ -152,31 +158,53 @@ export function avvik(A, B, N = 24000){
   return {farge:farge / N * 100, skygge:skygge / N * 100, borte:borte / N * 100, sunket:lagt ? sunket / lagt * 100 : 0, lagt};
 }
 
-// the file with lodm's five views written over: each other view's bytes are copied as they are
-function writeLodm(G, M, cor){
-  const {J, bin} = G, nd = J.nodes.find(q => q.name === 'lodm'), pr = J.meshes[nd.mesh].primitives[0], src = M.nd, map = new Map(), I = [], L = [];
-  for (const i of cor){ let k = map.get(i); if (k === undefined){ k = L.length; map.set(i, k); L.push(i); } I.push(k); }
-  const n = L.length, pb = Buffer.alloc(n * 8), nb = Buffer.alloc(n * 4), cb = Buffer.alloc(n * 4), qb = Buffer.alloc(n * 4), big = n > 65535, ib = Buffer.alloc(I.length * (big ? 4 : 2));
-  L.forEach((i, k) => { for (let c = 0; c < 3; c++){ pb.writeInt16LE(M.q[i * 3 + c], k * 8 + c * 2); nb.writeInt8(M.nor[i * 3 + c], k * 4 + c); } for (let c = 0; c < 4; c++){ cb[k * 4 + c] = M.col[i * 4 + c]; qb[k * 4 + c] = M.pnt[i * 4 + c]; } });
-  I.forEach((v, k) => big ? ib.writeUInt32LE(v, k * 4) : ib.writeUInt16LE(v, k * 2));
-  nd.translation = src.translation; nd.scale = src.scale;   // (the near model's frame, so its whole numbers hold as they are)
-  const a = pr.attributes, put = new Map([[a.POSITION, pb], [a.NORMAL, nb], [a.COLOR_0, cb], [a._PAINT, qb], [pr.indices, ib]].map(([i, b]) => { const A = J.accessors[i]; A.count = b === ib ? I.length : n; if (b === ib) A.componentType = big ? 5125 : 5123; return [A.bufferView, b]; }));
-  const out = []; let off = 0; J.bufferViews.forEach((V, i) => { const b = put.get(i) || bin.subarray(V.byteOffset || 0, (V.byteOffset || 0) + V.byteLength), pad = (4 - off % 4) % 4; if (pad){ out.push(Buffer.alloc(pad)); off += pad; } V.byteOffset = off; V.byteLength = b.length; out.push(b); off += b.length; });
+// the file with some views written over (put: view -> bytes; null: the view goes)
+function pack(J, bin, put){
+  const out = []; let off = 0, nr = 0; const to = J.bufferViews.map((_, i) => put.get(i) === null ? -1 : nr++);
+  J.bufferViews.forEach((V, i) => { if (to[i] < 0) return; const b = put.get(i) || bin.subarray(V.byteOffset || 0, (V.byteOffset || 0) + V.byteLength), pad = (4 - off % 4) % 4; if (pad){ out.push(Buffer.alloc(pad)); off += pad; } V.byteOffset = off; V.byteLength = b.length; out.push(b); off += b.length; });
+  J.bufferViews = J.bufferViews.filter((_, i) => to[i] >= 0); for (const A of J.accessors) A.bufferView = to[A.bufferView];
   if (off % 4){ out.push(Buffer.alloc(4 - off % 4)); off += 4 - off % 4; } J.buffers[0].byteLength = off;
   let j = Buffer.from(JSON.stringify(J)); if (j.length % 4) j = Buffer.concat([j, Buffer.alloc(4 - j.length % 4, 32)]);
   const h = Buffer.alloc(20), h2 = Buffer.alloc(8); h.writeUInt32LE(0x46546C67, 0); h.writeUInt32LE(2, 4); h.writeUInt32LE(28 + j.length + off, 8); h.writeUInt32LE(j.length, 12); h.writeUInt32LE(0x4E4F534A, 16); h2.writeUInt32LE(off, 0); h2.writeUInt32LE(0x004E4942, 4);
   return Buffer.concat([h, j, h2, ...out]);
 }
 
+// the file with a new middle version (cor: its corners, by their numbers in lod0), kept as nothing but a list (29.12.2026, #1124): every corner
+// is one of the near model's own, so lodm reads lod0's corners and only the triangles are hers. A middle version of 36 000 triangles then
+// takes 0.4 MB of the file, not 1, and lod0's bytes are as they were (the corners put in another order, lodm's first, made the file 15 %
+// larger packed for the net). The game reads only the corners in the list (vessel3d.js glbParse, acc)
+function shareLodm({J, bin}, M, cor){
+  const pr = nm => J.meshes[J.nodes.find(q => q.name === nm).mesh].primitives[0], nd = J.nodes.find(q => q.name === 'lodm'), a = pr('lodm'), b = pr('lod0').attributes, big = M.pos.length / 3 > 65535, ib = Buffer.alloc(cor.length * (big ? 4 : 2)), put = new Map();
+  cor.forEach((x, k) => big ? ib.writeUInt32LE(x, k * 4) : ib.writeUInt16LE(x, k * 2)); nd.translation = M.nd.translation; nd.scale = M.nd.scale;
+  const gone = new Set(Object.keys(b).filter(k => a.attributes[k] !== b[k]).map(k => a.attributes[k])); for (const i of gone) put.set(J.accessors[i].bufferView, null); a.attributes = {...b};
+  const A = J.accessors[a.indices]; A.count = cor.length; A.componentType = big ? 5125 : 5123; put.set(A.bufferView, ib);
+  const to = [], kept = J.accessors.filter((_, i) => { to[i] = gone.has(i) ? -1 : to.filter(x => x >= 0).length; return !gone.has(i); }); J.accessors = kept;
+  for (const m of J.meshes) for (const p of m.primitives){ for (const k in p.attributes) if (k) p.attributes[k] = to[p.attributes[k]]; p.indices = to[p.indices]; }
+  return pack(J, bin, put);
+}
+// the script's own middle version (mid) kept as the part walk before a better one is made: the crew's way over the deck (deckMap) is reckoned
+// from it. It is the boat without the small fittings; on a version with them a batten over the hatch or a hinge took the floor away in its
+// cell, and the hatches of the two coasters were no longer deck (29.12.2026). Only the places and the triangles: no paint, no shade
+function keepWalk(G){
+  const {J, bin} = G; if (J.nodes.some(q => q.name === 'walk')) return G; const nd = J.nodes.find(q => q.name === 'lodm'), M = readPart(G, 'lodm'), at = new Map(), P = [], I = [];
+  for (const i of M.idx){ const k = M.q[i * 3] + ',' + M.q[i * 3 + 1] + ',' + M.q[i * 3 + 2]; let w = at.get(k); if (w === undefined){ at.set(k, w = P.length); P.push(i); } I.push(w); }
+  const pb = Buffer.alloc(P.length * 8), ib = Buffer.alloc(I.length * 2 + I.length % 2 * 2); if (P.length > 65535) throw new Error('walk: too many corners'); P.forEach((i, k) => { for (let c = 0; c < 3; c++) pb.writeInt16LE(M.q[i * 3 + c], k * 8 + c * 2); }); I.forEach((x, k) => ib.writeUInt16LE(x, k * 2));
+  const lim = f => [0, 1, 2].map(e => P.reduce((m, i) => f(m, M.q[i * 3 + e]), M.q[P[0] * 3 + e])), pad = Buffer.alloc((4 - bin.length % 4) % 4), off = bin.length + pad.length, nV = J.bufferViews.length, nA = J.accessors.length, m0 = J.meshes[nd.mesh].primitives[0].material;
+  J.bufferViews.push({buffer:0, byteOffset:off, byteLength:pb.length, byteStride:8, target:34962}, {buffer:0, byteOffset:off + pb.length, byteLength:ib.length, target:34963});
+  J.accessors.push({bufferView:nV, componentType:5122, count:P.length, type:'VEC3', normalized:true, min:lim(Math.min), max:lim(Math.max)}, {bufferView:nV + 1, componentType:5123, count:I.length, type:'SCALAR'});
+  J.meshes.push({name:'walk', primitives:[{attributes:{POSITION:nA}, indices:nA + 1, material:m0}]}); J.nodes.push({name:'walk', mesh:J.meshes.length - 1, translation:nd.translation.slice(), scale:nd.scale.slice()}); J.scenes[0].nodes.push(J.nodes.length - 1);
+  return {J, bin:Buffer.concat([bin, pad, pb, ib])};
+}
+
 const fmt = a => `colour ${a.farge.toFixed(2)} %, shade ${a.skygge.toFixed(2)} %, missing ${a.borte.toFixed(2)} %, sunk ${a.sunket.toFixed(1)} % of ${a.lagt}`;
 async function main(){
-  const arg = process.argv.slice(2), names = arg.filter(a => !a.startsWith('--')), only = arg.includes('--maal'), dry = arg.includes('--dry'), ut = (arg.find(a => a.startsWith('--ut=')) || '').slice(5);
+  const arg = process.argv.slice(2), names = arg.filter(a => !a.startsWith('--')), only = arg.includes('--maal'), dry = arg.includes('--dry'), ut = (arg.find(a => a.startsWith('--ut=')) || '').slice(5), want = +(arg.find(a => a.startsWith('--n=')) || '').slice(4);
   for (const nm of names){
     const f = path.join(ROOT, 'src', 'data', `boat-${nm}.b64`), old = Buffer.from(fs.readFileSync(f, 'utf8'), 'base64'), G = readGlb(old), A = readPart(G, 'lod0'), B = readPart(G, 'lodm');
     if (!A || !B){ console.log(`${nm}: no lod0 or lodm`); continue; }
     console.log(`${nm}: lod0 ${A.idx.length / 3}, lodm ${B.idx.length / 3} triangles: ${fmt(avvik(A, B))}`); if (only) continue;
-    const {idx, err} = await simplify(A, B.idx.length / 3), raw = writeLodm(G, A, idx), C = readPart(readGlb(raw), 'lodm');
-    console.log(`  new: ${C.idx.length / 3} triangles, ${C.pos.length / 3} corners, off by at most ${(err * 100).toFixed(1)} cm: ${fmt(avvik(A, C))}; ${(old.length / 1024).toFixed(0)} -> ${(raw.length / 1024).toFixed(0)} KB`);
+    const n = want || WALK[nm] || B.idx.length / 3, {idx, err} = await simplify(A, n), raw = shareLodm(WALK[nm] ? keepWalk(G) : G, A, idx), C = readPart(readGlb(raw), 'lodm');
+    console.log(`  new: ${C.idx.length / 3} triangles, ${new Set(C.idx).size} corners, off by at most ${(err * 100).toFixed(1)} cm: ${fmt(avvik(A, C))}; ${(old.length / 1024).toFixed(0)} -> ${(raw.length / 1024).toFixed(0)} KB`);
     const to = ut ? path.join(ut, `boat-${nm}.b64`) : f; if (!dry) fs.writeFileSync(to, raw.toString('base64'));
   }
 }

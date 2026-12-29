@@ -858,6 +858,8 @@ Jonas så på bildet av den nye snekka at treluka gikk gjennom vindskjermen. Ing
 
 **Mellomversjonen må ha gulvet.** Spillet leser dekkskartet, plassene og treffene fra `lodm`, ikke fra nærmodellen. Plastsjarkens mellomversjon hadde ingen dørk i styrhuset, og skipperen sto 0,6 m for lavt. Dørk, konsoll, benk, sete, kasse og skott bygges også når `Q == 1`. `vessel3d.test.mjs` sjekker gulvet ved rattet på båtene som sier hvor skipperen står.
 
+**Fra 29.12.2026 er skriptets mellomversjon gulvet, og ikke det andre ser.** Etter eksporten kjøres `node tools/boats/mellom.mjs <navn>` på de ti båtene i `WALK`: den beholder skriptets versjon som delen `walk` (dekkskartet leser den) og lager `lodm` av nærmodellen, med karmer, glass og rigg. Skriptets versjon skal derfor være ren og riktig å gå på, ikke pen: ingen små lister over luka, ingen hengsler. Et bilde av nær og mellom ved siden av hverandre på båtens egen avstand (to til tre lengder) hører med i kritikksløyfen; tallene fra `--maal` sier hvor langt de er fra hverandre.
+
 **Glass er aldri gulv.** En skrå vindskjerm er flat nok (|ny| 0,58) til at dekkskartet tok den for dekk og koblet dekket til taket. Det er rettet i `deckMap` for alle båter.
 
 **Mørk lugar bak skrå vinduer:** panelet som skjuler tomrommet, må være halve hellingen bredere enn ruta oppe og nede, ellers ser en himmelen forbi kanten.

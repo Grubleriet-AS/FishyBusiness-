@@ -14,6 +14,7 @@ def load(path):
     return J, raw, bo
 
 def view_bytes(J, raw, bo, ai):
+    if ai is None: return b'', {'count': 0}, {}                   # (a part that is only a shape has no paint: walk, mellom.mjs)
     A = J['accessors'][ai]; BV = J['bufferViews'][A['bufferView']]
     return raw[bo + BV.get('byteOffset', 0): bo + BV.get('byteOffset', 0) + BV['byteLength']], A, BV
 
@@ -21,7 +22,7 @@ def parts(J, raw, bo):
     out = {}
     for nd in J['nodes']:
         pr = J['meshes'][nd['mesh']]['primitives'][0]; at = pr['attributes']
-        d = {k: view_bytes(J, raw, bo, at[a]) for k, a in (('pos', 'POSITION'), ('nor', 'NORMAL'), ('col', 'COLOR_0'), ('pnt', '_PAINT'))}
+        d = {k: view_bytes(J, raw, bo, at.get(a)) for k, a in (('pos', 'POSITION'), ('nor', 'NORMAL'), ('col', 'COLOR_0'), ('pnt', '_PAINT'))}
         d['idx'] = view_bytes(J, raw, bo, pr['indices']); d['t'] = nd.get('translation', [0, 0, 0]); d['s'] = nd.get('scale', [1, 1, 1])
         out[nd['name']] = d
     return out

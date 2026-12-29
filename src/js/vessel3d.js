@@ -408,14 +408,16 @@ function glbParse(b64){
   const u8 = glbBytes(b64); let dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength); if (dv.getUint32(0, true) !== 0x46546C67) return null;
   const jl = dv.getUint32(12, true), J = JSON.parse(new TextDecoder().decode(u8.subarray(20, 20 + jl))), bo = 20 + jl + 8;
   const NC = {SCALAR:1, VEC2:2, VEC3:3, VEC4:4}, SZ = {5120:1, 5121:1, 5122:2, 5123:2, 5125:4, 5126:4};
-  const acc = i => { const A = J.accessors[i], BV = J.bufferViews[A.bufferView], n = NC[A.type], ct = A.componentType, sz = SZ[ct], st = BV.byteStride || n * sz, off = bo + (BV.byteOffset || 0) + (A.byteOffset || 0), out = new Float32Array(A.count * n);
-    for (let k = 0; k < A.count; k++) for (let c = 0; c < n; c++){ const o = off + k * st + c * sz;
+  // (only: the corners that are wanted, a part's list of them. A middle version is a list into the near model's corners, tools/boats/mellom.mjs)
+  const acc = (i, only) => { const A = J.accessors[i], BV = J.bufferViews[A.bufferView], n = NC[A.type], ct = A.componentType, sz = SZ[ct], st = BV.byteStride || n * sz, off = bo + (BV.byteOffset || 0) + (A.byteOffset || 0), out = new Float32Array(A.count * n), nk = only ? only.length : A.count;
+    for (let m = 0; m < nk; m++){ const k = only ? only[m] : m; for (let c = 0; c < n; c++){ const o = off + k * st + c * sz;
       let v = ct === 5120 ? dv.getInt8(o) : ct === 5121 ? dv.getUint8(o) : ct === 5122 ? dv.getInt16(o, true) : ct === 5123 ? dv.getUint16(o, true) : ct === 5125 ? dv.getUint32(o, true) : dv.getFloat32(o, true);
       if (A.normalized) v = ct === 5120 ? Math.max(v / 127, -1) : ct === 5121 ? v / 255 : ct === 5122 ? Math.max(v / 32767, -1) : ct === 5123 ? v / 65535 : v;
-      out[k * n + c] = v; }
+      out[k * n + c] = v; } }
     return out; };
   const read = nd => {
-    const pr = J.meshes[nd.mesh].primitives[0], P = acc(pr.attributes.POSITION), N = acc(pr.attributes.NORMAL), Cc = acc(pr.attributes.COLOR_0), Q = pr.attributes._PAINT != null ? acc(pr.attributes._PAINT) : null, I = acc(pr.indices);
+    const pr = J.meshes[nd.mesh].primitives[0]; if (pr.attributes.NORMAL == null) return bare(nd, acc(pr.attributes.POSITION), acc(pr.indices));
+    const I = acc(pr.indices), some = I.length < J.accessors[pr.attributes.POSITION].count ? I : null, get = i => acc(i, some), P = get(pr.attributes.POSITION), N = get(pr.attributes.NORMAL), Cc = get(pr.attributes.COLOR_0), Q = pr.attributes._PAINT != null ? get(pr.attributes._PAINT) : null;
     const t = nd.translation || [0, 0, 0], s = nd.scale || [1, 1, 1], nI = I.length, o = {p:new Float32Array(nI * 3), n:new Float32Array(nI * 3), c:new Float32Array(nI * 4), zone:Q ? new Uint8Array(nI) : [], ao:Q ? new Float64Array(nI) : []};
     // (typed arrays, Ø3d 10.11.2026: 4 bytes a number for the positions, normals and colours, which go to the GPU as float32 anyway, a byte
     // for the paint zone, and the shade (ao) kept as a double so a repaint (col × ao) gives the GPU the same float32 as before; about half
@@ -434,6 +436,12 @@ function glbParse(b64){
       for (let k = 0; k < nI; k++){ const i4 = I[k] * 4, k4 = k * 4; for (let c = 0; c < 4; c++){ o.j[k4 + c] = Jn[i4 + c]; o.w[k4 + c] = Math.round(W[i4 + c] * 255); } } }
     return o;
   };
+  // a part that is only a shape (walk, tools/boats/mellom.mjs): its places, and the way each triangle faces
+  const bare = (nd, P, I) => { const t = nd.translation || [0, 0, 0], s = nd.scale || [1, 1, 1], nI = I.length, p = new Float32Array(nI * 3), n = new Float32Array(nI * 3);
+    for (let k = 0; k < nI; k++) for (let c = 0; c < 3; c++) p[k * 3 + c] = P[I[k] * 3 + c] * s[c] + t[c];
+    for (let o = 0; o < nI * 3; o += 9){ const ux = p[o + 3] - p[o], uy = p[o + 4] - p[o + 1], uz = p[o + 5] - p[o + 2], vx = p[o + 6] - p[o], vy = p[o + 7] - p[o + 1], vz = p[o + 8] - p[o + 2], x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx, l = Math.hypot(x, y, z) || 1;
+      for (let q = 0; q < 9; q += 3){ n[o + q] = x / l; n[o + q + 1] = y / l; n[o + q + 2] = z / l; } }
+    return {p, n}; };
   // the skeletons of a file that has them (skins): the bones by name in the first skin's order, each bone's parent (an index, -1 at the
   // root) from the nodes' children, where each joint rests (the nodes' translations added up from the root: the file's nodes hold the
   // man's places, the woman's are in the extras' rest.f), each skin's inverse bind matrices (16 floats a bone, column by column), and
@@ -1682,11 +1690,13 @@ function vesselSVG(type, w, h){
 // barred where anything stands in a person's body (0.25 to 1.7 m over the floor) within the cell. From the deck's work places the
 // floors are joined where a step is at most DM_STEP, so a roof, the gunwale cap and the bleeding tub are not deck, but a hatch is.
 // Walls, bulwarks and the house's sides bar the cells they pass through, and a door is where they do not. Nothing here touches WebGL.
+// (29.12.2026: where a model has the part walk, the boat without her small fittings, it is read off that: vesselModel is what others see
+// of her, and there a batten over the hatch or a hinge a few centimetres high barred its cell; tools/boats/mellom.mjs)
 const DM_C = 0.2, DM_STEP = 0.45, DM_HEAD = 1.85, DM_BODY = [0.25, 1.7], DECKMAP = {};
 function deckMap(type){
   if (type in DECKMAP) return DECKMAP[type];
   const m = vesselModel(type), G = m && m.geo; if (!m || !G){ DECKMAP[type] = null; return null; }
-  const P = Array.from(m.o.p), NN = Array.from(m.o.n), nSolid = P.length / 9, gl = m.glass && m.glass.p ? m.glass.p : [], gn = m.glass && m.glass.n ? m.glass.n : [];
+  const w = glbPart(type, 'walk') || m.o, P = Array.from(w.p), NN = Array.from(w.n), nSolid = P.length / 9, gl = m.glass && m.glass.p ? m.glass.p : [], gn = m.glass && m.glass.n ? m.glass.n : [];
   for (let i = 0; i < gl.length; i++){ P.push(gl[i]); NN.push(gn[i] != null ? gn[i] : 0); }
   let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = 0; i < P.length; i += 3){ if (P[i] < x0) x0 = P[i]; if (P[i] > x1) x1 = P[i]; if (P[i + 2] < z0) z0 = P[i + 2]; if (P[i + 2] > z1) z1 = P[i + 2]; }
   x0 = Math.floor(x0 / DM_C) * DM_C; z0 = Math.floor(z0 / DM_C) * DM_C; const nx = Math.ceil((x1 - x0) / DM_C) + 1, nz = Math.ceil((z1 - z0) / DM_C) + 1, N = nx * nz;
