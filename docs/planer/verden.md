@@ -221,3 +221,4 @@ Bitene er talt etter kystlinje; med sjøen rundt blir det noe flere (Skottland g
 - 29.12.2026: undersøkelsene er gjort og planen er skrevet.
 - 29.12.2026: Jonas svarte på V1–V3 og sa «kjør på fase 1». VK1 er gjort på grenen `claude/friendly-knuth-gswqdb`.
 - 29.12.2026: Jonas sa ja til V4 og til VK2 («Ja, lag PR-en og start fase 2 etterpå»). VK2 er kartlagt og delt i to (`docs/planer/start/341.md`); den bygges når PR #1138 er flettet.
+- 29.12.2026: #1138 er flettet. De britiske dybdene er hentet én gang for hånd som prøve (1 382 målinger, 89 GB ned, 6,4 GB krympet, ingen mangler), men en økt får ikke lage utgivelser på GitHub. Jonas: «lag jobben som egen PR». Jobben er steg 342 (`tools/verden/ukdybde.py`), og den kan hente andre britiske kyster senere.

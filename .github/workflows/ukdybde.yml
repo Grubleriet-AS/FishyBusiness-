@@ -1,0 +1,59 @@
+# The British depth surveys along a coast (step 342, 29.12.2026, docs/planer/verden.md): UKHO gives them to a signed-in account only, so the
+# job signs in, fetches the surveys that touch the coast's tiles, shrinks the large ones to 10 m and keeps all as a release
+# ukdybde-<run number> (tools/verden/ukdybde.py). About 90 GB for Scotland and an hour; the release is about 6 GB.
+# Started by a push to the working branch that changes tools/map/ukdybde.json, or by hand. Never from a pull request or another branch.
+# Needs the repository secrets UKHO_USER and UKHO_PASSWORD (Jonas puts them in; docs/systemer/datarorledninger.md). Only the fetch step
+# sees them, and the log, which is public, never shows the account.
+name: Britiske sjømålinger for en kyst
+on:
+  push:
+    branches: ['ccr-5e1ba2f4-pusvyd']
+    paths: ['tools/map/ukdybde.json']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: ukdybde
+  cancel-in-progress: false
+env:
+  PYTHONUNBUFFERED: '1'
+jobs:
+  dybde:
+    if: github.ref == 'refs/heads/ccr-5e1ba2f4-pusvyd'
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: seen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/ci/seen.py ukdybde tools/map/ukdybde.json
+      - if: steps.seen.outputs.skip != 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: tools/map/requirements.txt
+      - if: steps.seen.outputs.skip != 'true'
+        run: pip install -r tools/map/requirements.txt playwright==1.63.0 && python -m playwright install --with-deps chromium
+      - if: steps.seen.outputs.skip != 'true'
+        name: The script's own checks
+        run: python3 tools/verden/ukdybde.py prove
+      - if: steps.seen.outputs.skip != 'true'
+        name: The surveys
+        env:
+          UKHO_USER: ${{ secrets.UKHO_USER }}
+          UKHO_PASSWORD: ${{ secrets.UKHO_PASSWORD }}
+        run: python3 tools/verden/ukdybde.py hent "$(python3 -c "import json; print(json.load(open('tools/map/ukdybde.json'))['kyst'])")" "$GITHUB_WORKSPACE/ut"
+      - if: steps.seen.outputs.skip != 'true'
+        name: The release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MARK: ${{ steps.seen.outputs.mark }}
+        run: |
+          ls -la ut
+          printf '\n%s\n' "$MARK" >> ut/notat.md
+          TAG=ukdybde-${{ github.run_number }}
+          gh release create "$TAG" ut/ukdybde-*.tar ut/ukdybde.json --latest=false --target "$GITHUB_SHA" --title "Britiske sjømålinger ($TAG)" --notes-file ut/notat.md
