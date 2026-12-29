@@ -40,8 +40,8 @@ PREP = r"""async ([fra, til, type, w, d]) => { let big = null;
 # without keep: as a player's tap finds it, the packs decoded as the search itself waits for them, four seconds at most)
 ROUTE = r"""async (keep) => { BK.from = BK.put(BK.A); let q, again = 0;
   const far = BK.farOff(); if (keep) await (far ? BK.vecEnds() : BK.vecReady([BK.from, BK.Z.p]));
-  for (;;){ const v0 = VEC.ver; q = await BK.route(BK.A, BK.Z, BK.from); if (!keep || !q.r) break; if (far) break; await BK.vecReady([BK.from].concat(q.r.wps)); if (VEC.ver === v0 || ++again >= 3) break; BK.from = BK.put(BK.A); }
-  if (!q.r){ if (keep) BK.R = null; return q; } if (keep) BK.R = q;
+  for (;;){ const v0 = VEC.ver; q = await BK.route(BK.A, BK.Z, BK.from, !keep); if (q.nm || !keep || !q.r) break; if (far) break; await BK.vecReady([BK.from].concat(q.r.wps)); if (VEC.ver === v0 || ++again >= 3) break; BK.from = BK.put(BK.A); }
+  if (!q.r){ if (keep) BK.R = null; return q; } if (keep) BK.R = q;   // (the plotter's own, BK.plott: its times and lengths alone)
   return {nm:+q.r.nm.toFixed(3), ms:q.ms, gap:q.gap, st:q.st, led:q.r.bane && q.r.bane.led || null, again, shape:BK.shape(BK.from, q.r.wps), wps:q.r.wps.map(w => [+w.x.toFixed(4), +w.y.toFixed(4)])}; }"""
 CPU = r"""(n) => { BK.from = BK.put(BK.A); BK.plan(BK.R.r, BK.Z, BK.R.nt, true); return BK.cpu(n); }"""
 SAIL = r"""async (eng) => { BK.from = BK.put(BK.A); const to = BK.plan(BK.R.r, BK.Z, BK.R.nt, true); if (BK.R.pz) to.p = BK.R.pz; if (BK.R.pa) BK.from = BK.R.pa;   // (the new planner's banes begin and end at her berths: the observer's rule for her own berth counts from them)
@@ -72,6 +72,7 @@ async def run(a):
     exec(compile(src, ns['__file__'], 'exec'), ns)
     from _env import GAME, boot
     from playwright.async_api import async_playwright
+    sys.path.insert(0, HERE); from strup import Strup
     obs_js = open(os.path.join(HERE, 'benkobs.js'), encoding='utf-8').read(); bk_js = open(os.path.join(HERE, 'benk.js'), encoding='utf-8').read()
     S = [] if a.alle else load_list('langeturer.json' if a.lange else 'strekninger.json')
     if a.lange: a.uten_fasit = True   # (the reference is worked out on a grid of the whole window)
@@ -102,6 +103,9 @@ async def run(a):
 
         async def ev(js, arg=None, secs=5400 if a.lange else 900): return await asyncio.wait_for(st['pg'].evaluate(js, arg), secs)
         async def slow(on): await st['cdp'].send('Emulation.setCPUThrottlingRate', {'rate': CPU_RATE if on else 1})
+        # (the route: the workers slowed as well, strup.py; the browser's own slowing leaves them at full speed, and the new Autonav searches there)
+        strup = Strup(await br.new_browser_cdp_session())
+        async def slow_all(on): await (strup.on(CPU_RATE) if on else strup.off())
 
         await fresh(); T0 = time.time(); n_trip = 0
         if a.alle:
@@ -129,7 +133,7 @@ async def run(a):
                     else:
                         seen.add(pr['type'])
                         if not a.uten_cpu:
-                            await slow(True); R['rute4'] = await ev(ROUTE, False); await slow(False)
+                            await slow_all(True); R['rute4'] = await ev(ROUTE, False); await slow_all(False)
                             for k in ('wps',): R['rute4'].pop(k, None)
                         R['rute'] = await ev(ROUTE, True)
                         if R['rute'].get('why'): R['ingen_rute'] = R['rute']['why']
@@ -147,7 +151,7 @@ async def run(a):
                             with open(os.path.join(a.bilde, '%s_%s.png' % (s['id'], R['type'])), 'wb') as fb: fb.write(base64.b64decode(url.split(',', 1)[1]))
                 except Exception as e:
                     R['feil'] = str(e)[:300] or type(e).__name__   # (a timeout has no text of its own)
-                    try: await slow(False)
+                    try: await slow_all(False); await slow(False)
                     except Exception: pass
                     try: await fresh()   # (a page that hangs or dies: a new one for the next boat)
                     except Exception as e2: R['feil'] += ' | new page: ' + str(e2)[:100]

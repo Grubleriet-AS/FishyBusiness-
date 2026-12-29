@@ -41,19 +41,20 @@ async def run(a):
     ap = open(os.path.join(ROOT, 'tests', 'allpairs.py'), encoding='utf-8').read(); PAIRS = ap.split('PAIRS = """', 1)[1].split('"""', 1)[0]
     from _env import GAME, boot
     from playwright.async_api import async_playwright
+    from strup import Strup
     G = GAME + ('' if 'no3d' in GAME else ',no3d') + ('' if a.uten_dybde or 'dybde2' in GAME else ',dybde2'); path = os.path.abspath(a.fil)
     had = set()
     if os.path.exists(path): had = {(r['a'], r['b'], r['bat']) for r in map(json.loads, open(path, encoding='utf-8'))}
     boats = a.bat.split(',') if a.bat else BOATS; errs = []
     async with async_playwright() as p:
-        br = await p.chromium.launch()
+        br = await p.chromium.launch(); strup = Strup(await br.new_browser_cdp_session())
 
         async def page():
             pg = await (await br.new_context(viewport={'width': 1280, 'height': 800})).new_page(); pg.on('pageerror', lambda e: errs.append(str(e)[:200])); await boot(pg, G)
             await pg.evaluate(ns['SETUP'], ['kyst21', 0, True])
             for f in ('benkobs.js', 'benk.js'): await pg.evaluate(open(os.path.join(HERE, f), encoding='utf-8').read())
             await pg.evaluate("() => { BK.ny = true; }")
-            if a.strupet: await (await pg.context.new_cdp_session(pg)).send('Emulation.setCPUThrottlingRate', {'rate': 4})
+            if a.strupet: await strup.on(4)   # (the workers too, strup.py)
             return pg
         pg = await page(); P = await pg.evaluate(PAIRS, 3)
         if a.lange: P = P[-4:] + BYER
