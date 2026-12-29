@@ -167,6 +167,7 @@
     const mark = (x, z, r) => { const cx = Math.floor((x - x0) / 25), cz = Math.floor((z - z0) / 25); for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++){ const i = cx + b, j = cz + a; if (i >= 0 && j >= 0 && i < 40 && j < 40) occ[j * 40 + i] = 1; } };
     for (const [B, idx] of srcs) for (const i of idx) mark(B.x[i], B.z[i], Math.max(B.l[i], B.w[i]) > 30 ? 2 : 1);
     for (const r of roadsIn(x0 - 30, z0 - 30, x0 + 1030, z0 + 1030)){ for (let j = 1; j < r.xs.length; j++){ const L = Math.hypot(r.xs[j] - r.xs[j - 1], r.zs[j] - r.zs[j - 1]), n = Math.ceil(L / 12); for (let q = 0; q <= n; q++) mark(r.xs[j - 1] + (r.xs[j] - r.xs[j - 1]) * q / n, r.zs[j - 1] + (r.zs[j] - r.zs[j - 1]) * q / n, 0); } }
+    if (c) hjellIn(c, key, occ);   // (the stockfish racks behind the plants, 17k-havneliv.js: the wood keeps off them)
     if (c && treeChunk(c, key, occ, snowy)) return;   // the trees from the map (G4, 17c-trees.js), where it has them
     // off the old frame (H1b R2: Svalbard, Bear Island, Jan Mayen, Iceland, the Faroes, Shetland, Greenland, Novaya Zemlya, the tundra)
     // the land is treeless, but for the Russian taiga south of 67.5° N
@@ -234,7 +235,7 @@
   }
   // the nearest church's bells: [x, y, z] (m) within 4 km of the boat, while they ring in Christmas; else null
   function julaKirke(){ if (!julaBells()) return null; let q = null, bd = 4000; for (const c of CH.values()) for (const k of c.kirke || []){ const d = Math.hypot(k[0] - bv.x, k[2] - bv.z); if (d < bd){ bd = d; q = k; } } return q; }
-  function freeChunk(c){ treeFree(c); const del = mm => { if (mm.parts) mm.parts.forEach(del); else { gl.deleteBuffer(mm.pb); gl.deleteBuffer(mm.cb); } }; for (const mm of [c.rd, c.mesh, c.htr, c.dm, c.gd, c.gl]) if (mm) del(mm); if (c.lights) gl.deleteBuffer(c.lights); }
+  function freeChunk(c){ treeFree(c); const del = mm => { if (mm.parts) mm.parts.forEach(del); else { gl.deleteBuffer(mm.pb); gl.deleteBuffer(mm.cb); } }; for (const mm of [c.rd, c.mesh, c.htr, c.hj, c.hjf, c.dm, c.gd, c.gl]) if (mm) del(mm); if (c.lights) gl.deleteBuffer(c.lights); }
   function updateChunks(maxBuilds){
     if (!NEARM) return;
     const sf = (snowNow == null || snowNow < 80 ? 1 : 0) + 10 * treeSeason() + (julaOn() ? 1000 : 0);   // (the Christmas lights up or down: core/05c-air.js)

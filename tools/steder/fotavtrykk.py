@@ -463,7 +463,7 @@ def measure(place, env):
     if isinstance(place, Unit):
         g = place.g; zl = 24 if place.y else 14
         bz = None
-        for b0, b1 in ([(-20, 90), (30, 40)] if place.y else [(-5, 24), (16.5, 23)]):
+        for b0, b1 in ([(-20, 90), (30, 40)] if place.y else [(-1.5, 24), (21, 24)] if getattr(place, 'v', 0) else [(-5, 24), (16.5, 23)]):
             p_ = Polygon([place.w(b0 - b1 / 2, 0), place.w(b0 + b1 / 2, 0), place.w(b0 + b1 / 2, zl), place.w(b0 - b1 / 2, zl)]); bz = p_ if bz is None else bz.union(p_)
     else: bz = place.berth_poly()
     def add(kind, pg, obstacle):

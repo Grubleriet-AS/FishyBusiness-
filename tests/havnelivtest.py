@@ -6,7 +6,8 @@ At the shop at Finnsnes, the whole scene (its houses, trees and forest), the vie
   3  the mirror comes after the shadows, and what stands on the quay is seen in the water; without it the same picture has only the sky there
   4  in a fresh breeze and on «Middels» it is not drawn at all
   5  a driver that refuses the sea with the mirror (#speilbad) keeps the sea it had, and it is reported once
-  6  the time a frame takes with and without is printed
+  6  the stockfish racks stand at plants from Lofoten and north and nowhere else, with cod from February to June and empty in the autumn
+  7  the time a frame takes with and without is printed
 
 Prints OK or FEIL per check. KYST_LIVBILDE=1 keeps the pictures."""
 from _env import boot, GAME
@@ -32,7 +33,7 @@ SPEIL_OK = "() => { const q = SPEILET.stand(); return q.st === 'på' && q.draws 
 
 
 def lum(a): return [a[i] * 0.3 + a[i + 1] * 0.59 + a[i + 2] * 0.11 for i in range(0, len(a), 4)]
-def ulik(a, b, y0, y1, by=8): A, B = lum(a), lum(b); R = range(y0 * 160, y1 * 160); return round(sum(1 for i in R if abs(A[i] - B[i]) > by) / len(R), 3)   # the share of the picture's rows y0 to y1 that differ
+def bare(a, c, b, y0, y1, by=8): A, C, B = lum(a), lum(c), lum(b); R = range(y0 * 160, y1 * 160); return round(sum(1 for i in R if abs(A[i] - C[i]) <= by and min(abs(A[i] - B[i]), abs(C[i] - B[i])) > by) / len(R), 3)   # the share of the picture's rows y0 to y1 that are alike in a and c, and not in b
 
 
 async def page(br, flag, errs):
@@ -57,15 +58,24 @@ async def main():
         A = await pic('speil'); t1 = await pg.evaluate(FR, 9)
         await pg.evaluate("SPEILET.stand({want:false})"); await pg.wait_for_timeout(2500); B = await pic('uten'); t0 = await pg.evaluate(FR, 9)
         await pg.evaluate("SPEILET.stand({want:true})"); await pg.wait_for_timeout(2500); C = await pic('igjen')   # (with, without and with again: what the time alone changes in the water is A against C)
-        n = ulik(A, C, 66, 92); d = min(ulik(A, B, 66, 92), ulik(C, B, 66, 92)); check(d > 0.12 + 2 * n, 'kaia og butikken ses i vannet', {'med og uten': d, 'med og med': n})
+        d = bare(A, C, B, 66, 92); check(d > 0.12, 'kaia og butikken ses i vannet', {'likt med speilet, ulikt uten': d})
         print('     tiden for et bilde: %d ms med speilet, %d ms uten (SwiftShader, 640x400)' % (t1, t0))
         await pg.evaluate("SPEILET.stand({want:true}); window.__w = 12"); await pg.wait_for_function("() => SPEILET.stand().k < 0.02"); a = await st(); await pg.wait_for_timeout(2500); b = await st()
         check(b['draws'] == a['draws'] and b['k'] == 0, 'i frisk bris tegnes det ikke', [a['draws'], b['draws']])
         await pg.evaluate("window.__w = 1.5; G3._debug.QUAL.fix = false; G3.quality('mid')"); await pg.wait_for_function("() => SPEILET.stand().lvl === 1"); await pg.wait_for_timeout(1500); a = await st(); await pg.wait_for_timeout(2500); b = await st()
         check(b['draws'] == a['draws'] and b['k'] == 0, 'på Middels tegnes det ikke', [a['draws'], b['draws']])
-        # the cold (the naust, a rorbu and Finnsnes' reception have chimneys within the smoke's reach) and the night
-        await pg.evaluate("window.__a = -6"); await pg.wait_for_timeout(2500); v = await liv(); hus = [q[0] for q in v['hus']]
-        ps = await pg.evaluate("HAVNELIV.piper()"); check((v['nR'] > 0) == bool(ps), 'røyk fra de pipene det fyres i når det er kaldt', {'røyk': v['nR'], 'piper': ps, 'hus': hus})
+        # the cold, at a fish plant with chimneys, on a day there is a fire in the house
+        r = await pg.evaluate("""async () => { const U = UNITA.find(q => q.v === 'b'), n = [-U.u[1], U.u[0]]; await mapNeed({x:U.o[0] / 1000, y:U.o[1] / 1000}, 3); S.boat.pos = {x:(U.o[0] + n[0] * 60) / 1000, y:(U.o[1] + n[1] * 60) / 1000};
+          G3._debug.flkLook([U.o[0], 5, U.o[1]], 60, 0.15, Math.atan2(-n[0], n[1])); const F = () => new Promise(q => requestAnimationFrame(() => requestAnimationFrame(q))); await F(); let i = 0; for (; i < 20 && !HAVNELIV.piper().length; i++){ S.t += 1440; await F(); }
+          await F(); const warm = HAVNELIV.stand().nR; window.__a = -6; await new Promise(q => setTimeout(q, 2500)); return {dager:i, varmt:warm, kaldt:HAVNELIV.stand().nR, piper:HAVNELIV.piper()}; }""")
+        check(r['varmt'] == 0 and r['kaldt'] > 0 and r['piper'], 'røyk fra pipene når det er kaldt, ingen når det er varmt', r)
+        # the racks: where they are, the year's fish, and one behind the plant on Værøy drawn in April
+        r = await pg.evaluate("""async () => { const ids = HAVNELIV.hjeller(), lat = ids.map(i => natLL({x:UNITS[i].o[0] / 1000, y:UNITS[i].o[1] / 1000}).lat), M = (m, d) => HAVNELIV.mengde(Math.floor((Date.UTC(2027, m - 1, d) - Date.UTC(2027, 0, 1)) / 864e5) + 1)[0];
+          const U = UNITS.mN541, n = [-U.u[1], U.u[0]]; await mapNeed({x:U.o[0] / 1000, y:U.o[1] / 1000}, 3); S.boat.pos = {x:(U.o[0] + n[0] * 60) / 1000, y:(U.o[1] + n[1] * 60) / 1000}; G3._debug.flkLook([U.o[0], 5, U.o[1]], 60, 0.3, Math.atan2(-n[0], n[1]));
+          const F = () => new Promise(q => requestAnimationFrame(() => requestAnimationFrame(q))), at = (m, d) => { S.t = Math.round((Date.UTC(2027, m - 1, d, 12) - EPOCH) / 6e4); }; let k = 0; at(4, 12); for (; k < 60 && !HAVNELIV.stand().hjell; k++){ await F(); await new Promise(q => setTimeout(q, 1000)); }
+          await F(); const v = HAVNELIV.stand(), h = v.hjp[0]; return {n:ids.length, sor:Math.min(...lat).toFixed(1), nord:Math.max(...lat).toFixed(1), jan:M(1, 20), apr:M(4, 12), sep:M(9, 15), tegnet:v.hjell, fra:h && Math.round(Math.hypot(h[0] - U.o[0], h[1] - U.o[1]))}; }""")
+        check(20 < r['n'] < 90 and float(r['sor']) > 67.3 and r['jan'] == 0 and r['apr'] == 1 and r['sep'] == 0 and r['tegnet'] >= 1 and 40 < r['fra'] < 235, 'hjeller fra Lofoten og nordover, med torsk om våren og tomme om høsten', r)
+        if os.environ.get('KYST_LIVBILDE'): await pg.wait_for_timeout(5000); await pic('roeyk')
         await pg.evaluate("__T(23); window.__a = 8; S.t += 60 * 24 * 150"); await pg.wait_for_timeout(3000); v = await liv(); check(v['nG'] == 0, 'ingen måker på mønet om natta', v['nG'])
         check(not (er := await pg.evaluate("window.__err.filter(q => !q.startsWith('Heng'))")) and not errs, 'ingen feil fra siden eller fra WebGL', er + errs[:5]); await pg.close()
         e2 = []; bad = await page(br, ',speil1,speilbad', e2); await bad.wait_for_function("() => SPEILET.stand().st === 'av'"); s = await bad.evaluate("SPEILET.stand()"); await bad.wait_for_timeout(3000)
