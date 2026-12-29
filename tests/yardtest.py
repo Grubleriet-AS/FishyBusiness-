@@ -25,7 +25,9 @@ async def main():
         await pg.evaluate("""(async id => { const q = portById(id); await mapNeed(q.p, 2); S.tut = 0; S.t = Math.round((Date.UTC(2027, 5, 12, 11) - EPOCH) / 6e4); S.mult = 0.00001; S.jobs = [];
           const b = S.boat; b.status = 'port'; b.port = id; b.berth = 'main'; b.plan = null; S.plan = null; })""", pick['id'])
         out = {}
-        # the model: the four platforms, the cable, the winch row
+        # the model: the four platforms, the cable, the winch row (the near model comes when the boat is there: view3d/07-harbour-unit.js byggNear)
+        try: await pg.wait_for_function("(() => { const M = G3._debug.unitModel('y'); return !!(M && M.lifts && M.lifts.filter(x => x).length); })()", timeout=60000)
+        except Exception as e: print('the near model never came', str(e)[:80])
         m = await pg.evaluate("""(() => { const M = G3._debug.unitModel('y'); const L = M && M.A.lift; return {has:!!M, lifts:M && M.lifts ? M.lifts.filter(x => x).length : 0, cable:!!(M && M.cable), classes:L ? L.classes.map(c => [c.len, c.wid]) : null, winch:L ? L.winch.length : 0,
           solids:M ? M.A.solids.length : 0, bunker:M ? !!M.A.pump : false, berths:M ? M.A.berths : null, bottom:M ? M.A.face.bottom : null}; })()""")
         print(json.dumps(m))

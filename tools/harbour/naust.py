@@ -25,7 +25,8 @@ import bpy, bmesh
 from mathutils import Vector as V
 from bpyutil import *
 from byggkit import mesh_arrays, write_glb, fjern, flater   # noqa: the surfaces (tools/harbour/flater.py) in the export
-flater('tre', 0.0, 'trim')
+from kaiting import *   # noqa: what stands on a quay, the board-on-board walls and the weather on them
+flater('tre', 0.0, 'trim'); flater('malt', 0.26, 'frame'); flater('grus', 0.0, 'net net_g')
 
 OUT = os.path.join(HERE, 'out')
 QTOP = 2.4                                   # the quay deck above mean sea level, as QTOP in 07-harbours.js
@@ -58,19 +59,21 @@ def colours():
     # tufts in winter (view3d.js siteSnow)
     Z = {'tile1': 2, 'tile2': 2, 'tile3': 2, 'lichen': 2, 'moss_y': 2, 'moss_g': 2, 'rock1': 2, 'rock2': 2, 'lichrock': 2, 'grass': 3, 'grass2': 3, 'heather': 3}
     w = lambda n, rgb, g=0.12: C.__setitem__(n, mat(n, rgb, g, zone=Z.get(n, 0)))
-    w('w1', (0.44, 0.425, 0.395)); w('w2', (0.36, 0.345, 0.32)); w('w3', (0.50, 0.48, 0.445)); w('w4', (0.31, 0.295, 0.27))
-    w('w5', (0.41, 0.365, 0.31)); w('w6', (0.25, 0.24, 0.22)); w('wdark', (0.22, 0.21, 0.195)); w('wwet', (0.17, 0.16, 0.14), 0.3); w('trim', (0.52, 0.51, 0.47))
+    # unpainted wood after fifty years by the sea: silver where the sun reaches, brown and near black where it stays wet (the National
+    # Library's colour slides of old boathouses, and the grey house on posts Jonas showed)
+    w('w1', (0.60, 0.575, 0.53)); w('w2', (0.48, 0.455, 0.415)); w('w3', (0.70, 0.675, 0.625)); w('w4', (0.40, 0.37, 0.33))
+    w('w5', (0.55, 0.47, 0.375)); w('w6', (0.33, 0.30, 0.265)); w('wdark', (0.25, 0.235, 0.215)); w('wwet', (0.17, 0.16, 0.14), 0.3); w('trim', (0.62, 0.60, 0.55))
     w('inside', (0.05, 0.045, 0.04), 0.05); w('sark', (0.17, 0.15, 0.13), 0.05)
-    w('tile1', (0.25, 0.21, 0.185), 0.2); w('tile2', (0.30, 0.25, 0.215), 0.2); w('tile3', (0.21, 0.19, 0.175), 0.2)
-    w('lichen', (0.40, 0.385, 0.34)); w('moss_y', (0.52, 0.48, 0.19), 0.05); w('moss_g', (0.31, 0.35, 0.14), 0.05)
-    w('frame', (0.76, 0.76, 0.72), 0.25); C['glass'] = mat('glass', (0.07, 0.09, 0.10), 0.9)
+    w('tile1', (0.36, 0.215, 0.155), 0.15); w('tile2', (0.43, 0.27, 0.195), 0.15); w('tile3', (0.25, 0.185, 0.155), 0.15)
+    w('lichen', (0.46, 0.44, 0.385)); w('moss_y', (0.36, 0.335, 0.135), 0.05); w('moss_g', (0.22, 0.245, 0.10), 0.05)
+    w('frame', (0.93, 0.92, 0.87), 0.25); C['glass'] = mat('glass', (0.07, 0.09, 0.10), 0.9)
     w('rock1', (0.31, 0.30, 0.28)); w('rock2', (0.25, 0.245, 0.235)); w('rock3', (0.37, 0.355, 0.33)); w('lichrock', (0.45, 0.43, 0.34))
     w('weed', (0.40, 0.33, 0.10), 0.35); w('weed2', (0.25, 0.22, 0.08), 0.35); w('barn', (0.48, 0.47, 0.43)); w('slime', (0.17, 0.19, 0.10), 0.4)
     w('grass', (0.31, 0.39, 0.17), 0.05); w('grass2', (0.40, 0.43, 0.20), 0.05); w('heather', (0.30, 0.25, 0.20), 0.05)
     w('flower', (0.90, 0.90, 0.86), 0.1)
-    w('rope', (0.55, 0.48, 0.35)); w('tyre', (0.05, 0.05, 0.05), 0.2); w('rust', (0.26, 0.15, 0.09), 0.2); w('iron', (0.18, 0.18, 0.19), 0.4)
+    w('rope', (0.55, 0.48, 0.35)); w('rope_b', (0.13, 0.30, 0.42)); w('fish', (0.66, 0.58, 0.42), 0.15); w('net_g', (0.085, 0.12, 0.10), 0.1); w('cork', (0.82, 0.74, 0.55), 0.3); w('steel', (0.30, 0.27, 0.25), 0.3); w('buoy_t', (0.10, 0.14, 0.30), 0.4); w('tyre', (0.05, 0.05, 0.05), 0.2); w('rust', (0.26, 0.15, 0.09), 0.2); w('iron', (0.18, 0.18, 0.19), 0.4)
     w('tar', (0.10, 0.085, 0.075), 0.3); w('strake', (0.50, 0.20, 0.14), 0.2)
-    w('net', (0.26, 0.36, 0.31), 0.1); w('orange', (0.92, 0.38, 0.06), 0.5); w('fwhite', (0.88, 0.88, 0.85), 0.4)
+    w('net', (0.20, 0.33, 0.29), 0.1); w('orange', (0.92, 0.38, 0.06), 0.5); w('fwhite', (0.88, 0.88, 0.85), 0.4)
     w('crate', (0.52, 0.55, 0.57), 0.3); w('crate_b', (0.15, 0.33, 0.55), 0.3); w('ring_w', (0.82, 0.80, 0.74), 0.3); w('ring_r', (0.66, 0.22, 0.16), 0.3)
     w('shade', (0.20, 0.30, 0.24), 0.5); C['lamp'] = mat('lamp', (1.0, 0.86, 0.6), 0.6, emit=0.6)
 
@@ -81,18 +84,22 @@ def colours():
 def tiles(A, P, N, t0, t1f, tw, rows, skip, matf, lift=0.03, amp=0.024):
     """roof tiles in rows: P(t, f) a point on the roof (t along a row, f from the eave to the ridge), N(t, f) its normal; t1f(f) where a
     row ends, tw a tile's width, rows [(f0, f1)] each row's lower edge and its top (under the next row); skip(t, f) leaves a tile out
-    (a broken one, or where the dormer stands), matf(t, f) its material. Each tile is a shallow V with a lip at its lower edge."""
+    (a broken one, or where the dormer stands), matf(t, f) its material. Each tile has the pantile's roll and trough (PANNE) and a lip at its lower edge."""
     for f0, f1 in rows:
         fm = (f0 + f1) / 2; t1 = t1f(fm); n = max(1, int(round((t1 - t0) / tw))); w = (t1 - t0) / n
         for j in range(n):
             ta = t0 + j * w; tm = ta + w / 2; tb = ta + w
             if skip(tm, fm): continue
-            m = matf(tm, fm); B, T, L = [], [], []
-            for t, o in ((ta, amp), (tm, -amp), (tb, amp)):
-                nb = N(t, f0); B.append(A.v(P(t, f0) + nb * (lift + o))); T.append(A.v(P(t, f1) + N(t, f1) * (o * 0.5))); L.append(A.v(P(t, f0) + nb * (o - 0.012)))
+            m = matf(tm, fm); B, T, L = [], [], []; sk = (hash1(j, int(f0 * 997)) - 0.5) * 0.012   # (each lies a little its own way)
+            for q, o in PANNE:
+                t = ta + w * q; nb = N(t, f0); h = lift + o * amp + sk * (q - 0.5) * 2
+                B.append(A.v(P(t, f0) + nb * h)); T.append(A.v(P(t, f1) + N(t, f1) * (o * amp * 0.5))); L.append(A.v(P(t, f0) + nb * (h - 0.034)))
             nn = N(tm, fm)
-            for k in range(2):
+            for k in range(len(PANNE) - 1):
                 A.f([B[k], B[k + 1], T[k + 1], T[k]], m, nn); A.f([L[k], L[k + 1], B[k + 1], B[k]], m, (P(tm, f0) - P(tm, f1)).normalized())
+
+
+PANNE = ((0.0, 0.75), (0.13, 1.15), (0.28, 0.35), (0.5, -0.95), (0.78, -0.7), (1.0, 0.6))   # a tile's section: the roll on its left, the trough
 
 
 # ---------- the ground: the bank of rock and rockweed up to the grass ----------
@@ -180,7 +187,8 @@ def quay(A, fine=True):
     for i, xb in enumerate(BENTS):
         for py in PILE_Y:
             dx, dy = rr.uniform(-0.06, 0.06), rr.uniform(-0.05, 0.05)
-            acyl(A, (xb + dx * 2, py + dy * 2, foot(xb, py, 0.4)), (xb, py, QTOP - 0.55), rr.uniform(0.13, 0.17), tidal, 7, cuts=(-0.9, 0.2, 0.72, 0.88))
+            acyl(A, (xb + dx * 2, py + dy * 2, foot(xb, py, 0.4)), (xb, py, QTOP - 0.55), rr.uniform(0.13, 0.17), tidal, 10, cuts=(-0.9, 0.2, 0.5, 0.72, 0.88, 1.3))
+            tang(A, (xb + dx * 0.5, py + dy * 0.5), 0.15, rr, C['weed'], C['weed2'])
         if i % 2 == 1:
             xx = xb + 0.17; za, zb = -0.6, QTOP - 0.62
             beam(A, (xx, PILE_Y[0], za), (xx, PILE_Y[2], zb), 0.05, 0.18, C['w4'] if True else None, up=(1, 0, 0))
@@ -191,7 +199,7 @@ def quay(A, fine=True):
                 beam(A, (xx + 0.05, PILE_Y[2], za), (xx + 0.05, PILE_Y[0], zb), 0.05, 0.18, C['w4'], up=(1, 0, 0))
         # a fender pile in front of each bent, its top rotted and slanted
         fx = xb + rr.uniform(-0.05, 0.05)
-        acyl(A, (fx, -0.17, foot(fx, -0.2, 0.4)), (fx, -0.17, QTOP + rr.uniform(0.25, 0.5)), 0.14, tidal, 7, cuts=(-0.9, 0.2, 0.72, 0.88))
+        acyl(A, (fx, -0.17, foot(fx, -0.2, 0.4)), (fx, -0.17, QTOP + rr.uniform(0.25, 0.5)), 0.14, tidal, 10, cuts=(-0.9, 0.2, 0.5, 0.72, 0.88, 1.3, 2.2)); tang(A, (fx, -0.17), 0.14, rr, C['weed'], C['weed2'], n=9)
     # wooden bollards through the deck, darker at the top with an iron band
     for bx, by in BOLL:
         acyl(A, (bx, by, QTOP - 0.6), (bx, by, QTOP + 0.75), 0.17, lambda zz: C['w2'] if zz < QTOP + 0.55 else C['wdark'], 10, cuts=(QTOP + 0.55,))
@@ -205,70 +213,38 @@ def quay(A, fine=True):
         acyl(A, (LADDER - 0.25, -0.14, z), (LADDER + 0.25, -0.14, z), 0.022, lambda zz, z_=z: C['slime'] if z_ < 0.9 else C['w3'], 6, cap=False); z += 0.3
     # old tyres for fenders, hung on ropes from the kerb
     for tx in (-1.9, 2.1):
-        atorus(A, (tx, -0.33, QTOP - 0.95), (0, 1, 0), 0.3, 0.11, lambda a: C['tyre'], 14, 6)
-        acyl(A, (tx, 0.1, QTOP + 0.12), (tx, -0.33, QTOP - 0.55), 0.015, lambda zz: C['rope'], 4, cap=False)
+        dekkr(A, (tx, -0.33, QTOP - 0.95), (0, 1, 0), C['tyre'], 0.3, 0.1)
+        for s_ in (-0.07, 0.07): tau(A, [(tx + s_ * 2, 0.24, QTOP + 0.02), (tx + s_ * 1.6, 0.1, QTOP + 0.17), (tx + s_, -0.02, QTOP + 0.12), (tx + s_ * 0.5, -0.32, QTOP - 0.54)], 0.013, C['rope'], 5)
 
 
 def quay_props(A, rr):
-    # a coil of rope by the middle bollard, a net heap with floats against the wall, crates, a barrel
-    for k in range(4): atorus(A, (-3.0, 1.0, QTOP + 0.035 + 0.06 * k), (0, 0, 1), 0.3 - 0.015 * k, 0.03, lambda a: C['rope'], 14, 5)
-    arock(A, (-4.3, 2.75, QTOP + 0.05), 0.75, (1.2, 0.8, 0.42), rr, lambda c_, n_: C['net'], 1)
-    for k in range(5):
-        arock(A, (-4.9 + 0.3 * k, 2.55 + 0.1 * (k % 2), QTOP + 0.3 + 0.04 * (k % 3)), 0.13, (1, 1, 1), rr, lambda c_, n_: C['orange'], 1)
-    for k, (cx, cy, h) in enumerate(((4.7, 2.75, 0), (4.7, 2.75, 1), (5.55, 2.7, 0))):
-        m = C['crate'] if k < 2 else C['crate_b']; z0 = QTOP + 0.31 * h
-        abox(A, cx - 0.4, cx + 0.4, cy - 0.3, cy + 0.3, z0, z0 + 0.3, m)
-    bx, by = -1.25, 2.95
-    acyl(A, (bx, by, QTOP), (bx, by, QTOP + 0.85), 0.29, lambda zz: C['w5'], 12, r1=0.27)
-    for hz in (QTOP + 0.15, QTOP + 0.68): acyl(A, (bx, by, hz), (bx, by, hz + 0.05), 0.3, lambda zz: C['rust'], 12, cap=False)
+    # a coil of rope by the middle bollard, the nets against the wall with their floats, buoys, fish boxes, a herring barrel, folded pots
+    kveil(A, (-3.0, 1.05, QTOP), 0.32, C['rope'], 5, 0.02, rr, 3); kveil(A, (6.2, 0.9, QTOP), 0.24, C['rope_b'], 4, 0.014, rr, 2)
+    garnhaug(A, (-4.35, 2.62, QTOP), 0.95, 0.62, 0.5, rr, C['net'], C['rope_b'], C['cork'], 16, 6)
+    for x, y, q, m in ((-5.45, 2.95, 0.19, C['orange']), (-5.1, 2.72, 0.16, C['orange']), (-3.25, 2.95, 0.15, C['fwhite'])): blaase(A, (x, y, QTOP + q * 0.92), q, m, C['buoy_t'], (rr.uniform(-0.8, 0.8), -0.5, rr.uniform(0.1, 0.6)))
+    for cx, cy, h, a, m in ((4.55, 2.85, 0, 0.05, 'crate'), (4.57, 2.86, 1, 0.02, 'crate'), (4.52, 2.84, 2, 0.12, 'crate_b'), (5.55, 2.72, 0, -0.35, 'crate_b')): kasse(A, (cx, cy, QTOP + 0.172 * h), a, C[m])
+    tonne(A, (-1.25, 2.98, QTOP), C['w5'], C['rust'], 0.78, 0.26)
+    for k in range(3): teine(A, (6.75, 2.35, QTOP + 0.02 + 0.15 * k), 1.5 + 0.06 * k, C['steel'], C['net_g'], C['orange'], True)
+    for x, a in ((2.05, 0.05), (2.2, -0.03)):   # two oars against the wall
+        p, q = V((x, NY0 - 0.5, QTOP)), V((x + a * 3, NY0 - 0.08, QTOP + 2.85)); acyl(A, p, q, 0.024, lambda zz: C['w3'], 7); d = (q - p).normalized(); obox(A, q - d * 0.4, d * 0.4, V((0.07, 0, 0)), V((0, 0.011, 0.002)), C['w3'])
 
 
 # ---------- the naust ----------
-def wall(A, a, b, nrm, zb, top, opens, rr, lean=None, miss=0.03):
-    """vertical boards from a to b facing nrm, from zb to top(s) (s along the wall), round the openings [(s0, s1, z0, z1)]; the bottom
-    of each board is dark with damp; lean(s, z) moves a point (a gable that leans out)"""
-    a = V((a[0], a[1], 0)); b = V((b[0], b[1], 0)); u = b - a; L = u.length; u.normalize(); n = V((nrm[0], nrm[1], 0))
-    tones = (C['w1'], C['w2'], C['w3'], C['w4'], C['w5'], C['w1'], C['w2'], C['w3'], C['w6'])
-    s = 0.0
-    while s < L - 0.02:
-        w = min(L - s, rr.uniform(0.18, 0.235)); g = rr.uniform(0.004, 0.012); s0, s1 = s + g / 2, s + w - g / 2; s += w
-        if rr.random() < miss: continue
-        off = rr.uniform(0.0, 0.012); m = rr.choice(tones); z0 = zb + rr.uniform(-0.06, 0.03); dark = z0 + rr.uniform(0.22, 0.5)
-        pieces = [(s0, s1, z0, None)]
-        for os0, os1, oz0, oz1 in opens:
-            nxt = []
-            for pa, pb, za, zt in pieces:
-                if pb <= os0 or pa >= os1: nxt.append((pa, pb, za, zt)); continue
-                if pa < os0: nxt.append((pa, os0, za, zt))
-                if pb > os1: nxt.append((os1, pb, za, zt))
-                ma, mb = max(pa, os0), min(pb, os1)
-                if oz0 > za + 0.03: nxt.append((ma, mb, za, oz0))
-                nxt.append((ma, mb, oz1, zt))
-            pieces = nxt
-        for pa, pb, za, zt in pieces:
-            ta = top(pa) if zt is None else zt; tb = top(pb) if zt is None else zt
-            if ta - za < 0.02 and tb - za < 0.02: continue
-            P = lambda ss, zz: a + u * ss + n * off + V((0, 0, zz)) + (lean(ss, zz) if lean else V())
-            cuts = [(za, min(dark, ta, tb), C['wdark'])] if za < dark and za <= z0 + 0.001 else []
-            lo = cuts[0][1] if cuts else za
-            if cuts: board(A, [P(pa, za), P(pb, za), P(pb, lo), P(pa, lo)], n, 0.024, C['wdark'], 'v')
-            if max(ta, tb) - lo > 0.02: board(A, [P(pa, lo), P(pb, lo), P(pb, max(lo, tb)), P(pa, max(lo, ta))], n, 0.024, m, 'v')
-
 def window(A, Gl, a, u, n, s, z, w, h, broken):
     """a small four-pane window with its casing, the sill board and the panes (one out if broken)"""
     a = V(a); u = V(u); n = V(n); P = lambda ss, zz, o: a + u * ss + n * o + V((0, 0, zz))
     for (sa, sb, za, zb) in ((s - w / 2 - 0.09, s - w / 2, z - 0.05, z + h + 0.06), (s + w / 2, s + w / 2 + 0.09, z - 0.05, z + h + 0.06), (s - w / 2 - 0.09, s + w / 2 + 0.09, z + h, z + h + 0.1)):
-        board(A, [P(sa, za, 0.04), P(sb, za, 0.04), P(sb, zb, 0.04), P(sa, zb, 0.04)], n, 0.03, C['trim'])
-    board(A, [P(s - w / 2 - 0.14, z - 0.06, 0.09), P(s + w / 2 + 0.14, z - 0.06, 0.09), P(s + w / 2 + 0.14, z, 0.0), P(s - w / 2 - 0.14, z, 0.0)], V((0, 0, 1)) * 0.5 + n * 0.5, 0.04, C['trim'])
+        board(A, [P(sa, za, 0.07), P(sb, za, 0.07), P(sb, zb, 0.07), P(sa, zb, 0.07)], n, 0.03, C['trim'])
+    board(A, [P(s - w / 2 - 0.14, z - 0.06, 0.12), P(s + w / 2 + 0.14, z - 0.06, 0.12), P(s + w / 2 + 0.14, z, 0.0), P(s - w / 2 - 0.14, z, 0.0)], V((0, 0, 1)) * 0.5 + n * 0.5, 0.04, C['trim'])
     f = 0.045
     for (sa, sb, za, zb) in ((s - w / 2, s - w / 2 + f, z, z + h), (s + w / 2 - f, s + w / 2, z, z + h), (s - w / 2, s + w / 2, z, z + f), (s - w / 2, s + w / 2, z + h - f, z + h),
                              (s - 0.018, s + 0.018, z, z + h), (s - w / 2, s + w / 2, z + h / 2 - 0.018, z + h / 2 + 0.018)):
-        board(A, [P(sa, za, 0.025), P(sb, za, 0.025), P(sb, zb, 0.025), P(sa, zb, 0.025)], n, 0.03, C['frame'])
+        board(A, [P(sa, za, 0.05), P(sb, za, 0.05), P(sb, zb, 0.05), P(sa, zb, 0.05)], n, 0.03, C['frame'])
     for i in range(2):
         for j in range(2):
             if broken and i == 0 and j == 0: continue
             sa = s - w / 2 + f + i * (w / 2 - f); sb = sa + w / 2 - f - 0.018; za = z + f + j * (h / 2 - f); zb = za + h / 2 - f - 0.018
-            Gl.poly([P(sa, za, 0.0), P(sb, za, 0.0), P(sb, zb, 0.0), P(sa, zb, 0.0)], C['glass'], n)
+            Gl.poly([P(sa, za, 0.03), P(sb, za, 0.03), P(sb, zb, 0.03), P(sa, zb, 0.03)], C['glass'], n)
 
 def door(A, rr):
     """the loft door under the dormer: two ledged and braced leaves, the right one ajar"""
@@ -324,9 +300,6 @@ def roof(A, fine=True):
     nr = 13; rows = [(r / nr, min(1.0, (r + 1.15) / nr)) for r in range(nr)]
     gone = set((rr.randrange(38), rr.randrange(nr), rr.choice((-1, 1))) for _ in range(14))
     def matf(x, f, side, salt=0.0):
-        mo = 0.5 + 0.5 * math.sin(0.9 * x + 3.1 * f + salt) * math.cos(0.55 * x - 2.3 * f + 1.0 + salt) + (0.22 if f < 0.2 else 0.0) + (0.1 if side > 0 else 0.0) + rr.uniform(-0.12, 0.12)
-        if mo > 0.78: return C['moss_y']
-        if mo > 0.66: return C['moss_g']
         if rr.random() < 0.03: return C['lichen']
         return rr.choice((C['tile1'], C['tile2'], C['tile3'], C['tile1']))
     tw = (XB - XA) / 38
@@ -380,7 +353,7 @@ def dormer(A, rr, fine=True):
         P = lambda y, f, s_=s_: V((XD + s_ * DM * (1 - f), y, DTOP - DM * (1 - f) * DT))
         N = lambda y, f, s_=s_: V((s_ * math.sin(A52), 0, math.cos(A52)))
         tiles(A, P, N, yf, lambda f: ymeet(DM * (1 - f)) + 0.08, 0.33, rows, lambda y, f: rr.random() < 0.03,
-              lambda y, f: C['moss_y'] if rr.random() < 0.18 else C['moss_g'] if rr.random() < 0.15 else rr.choice((C['tile1'], C['tile2'], C['tile3'])))
+              lambda y, f: rr.choice((C['tile1'], C['tile2'], C['tile3'])))
         for j in range(4):
             fa, fb = j / 4, (j + 1) / 4
             Q = [P(yf, fa), P(yf, fb), P(ymeet(DM * (1 - fb)), fb), P(ymeet(DM * (1 - fa)), fa)]
@@ -410,7 +383,7 @@ def dormer(A, rr, fine=True):
     acyl(A, (XD + 0.05, NY0 - 0.9, DTOP - 0.95), (XD + 0.07, NY0 - 0.88, FLOOR + 0.6), 0.016, lambda zz: C['rope'], 4)
     acyl(A, (XD - 0.05, NY0 - 0.94, DTOP - 0.95), (XD - 0.2, NY0 - 0.6, FLOOR + 2.4), 0.016, lambda zz: C['rope'], 4)
 
-def naust(A, Gl, fine=True):
+def naust(A, Gl, fine=True, W=None):
     rr = random.Random(21)
     if not fine:
         abox(A, NX0, NX1, NY0, NY1, FLOOR - 0.35, EAVES, C['w2'])
@@ -445,12 +418,13 @@ def naust(A, Gl, fine=True):
     fo = [(x - NX0 - w / 2 - 0.09, x - NX0 + w / 2 + 0.09, z - 0.05, z + h + 0.1) for x, z, w, h, b in wins['front']] + [(DOOR[0] - NX0 - 0.1, DOOR[1] - NX0 + 0.1, zb - 0.1, DOOR[2] + 0.12)]
     # a gap high in the dormer's gable where boards came off
     fo.append((XD - NX0 - 0.35, XD - NX0 + 0.2, DTOP - 0.95, DTOP + 1.0))
-    wall(A, (NX0, NY0), (NX1, NY0), (0, -1), zb, ftop, fo, rr)
+    T9 = [C[k] for k in ('w1', 'w2', 'w3', 'w5', 'w1', 'w2', 'w1', 'w5', 'w3', 'w2', 'w4', 'w1')]
+    kledning(W, (NX0, NY0), (NX1, NY0), (0, -1), zb, ftop, fo, rr, T9, miss=0.05)
     bo = [(NX1 - x - w / 2 - 0.09, NX1 - x + w / 2 + 0.09, z - 0.05, z + h + 0.1) for x, z, w, h, b in wins['back']]
-    wall(A, (NX1, NY1), (NX0, NY1), (0, 1), zb, lambda s: EAVES, bo, rr)
+    kledning(W, (NX1, NY1), (NX0, NY1), (0, 1), zb, lambda s: EAVES, bo, rr, T9, miss=0.05)
     eo = [(y - NY0 - w / 2 - 0.09, y - NY0 + w / 2 + 0.09, z - 0.05, z + h + 0.1) for y, z, w, h, b in wins['east']]
-    wall(A, (NX1, NY0), (NX1, NY1), (1, 0), zb, lambda s: gtop(NY0 + s), eo, rr)
-    wall(A, (NX0, NY1), (NX0, NY0), (-1, 0), zb, lambda s: gtop(NY1 - s), [], rr, lean=lambda s, z: V((-0.12 * max(0.0, z - FLOOR) / (RIDGE - FLOOR), 0, 0)), miss=0.06)
+    kledning(W, (NX1, NY0), (NX1, NY1), (1, 0), zb, lambda s: gtop(NY0 + s), eo, rr, T9, miss=0.05)
+    kledning(W, (NX0, NY1), (NX0, NY0), (-1, 0), zb, lambda s: gtop(NY1 - s), [], rr, T9, lean=lambda s, z: V((-0.12 * max(0.0, z - FLOOR) / (RIDGE - FLOOR), 0, 0)), miss=0.09)
     # a crooked board hanging in the dormer's gable gap
     p = V((XD - 0.15, NY0 - 0.05, DTOP - 0.95)); board(A, [p, p + V((0.2, 0, 0)), p + V((0.45, -0.02, 0.85)), p + V((0.25, -0.02, 0.85))], (0, -1, 0), 0.024, C['w1'])
     # the windows, the door, the wall plate under the eaves
@@ -465,10 +439,12 @@ def naust(A, Gl, fine=True):
     py, pz = NY0 - 0.32, FLOOR + 2.15
     acyl(A, (-4.9, py, pz + 0.04), (4.7, py, pz - 0.08), 0.045, lambda zz: C['w3'], 7)
     for rx in (-3.6, 3.4): acyl(A, (rx, py, pz), (rx, YE + 0.25, sag(rx) * 0.35 + ZE - 0.15), 0.013, lambda zz: C['rope'], 4)
-    acyl(A, (-4.3, NY0 - 0.06, FLOOR + 2.2), (-4.25, NY0 - 0.14, FLOOR + 0.9), 0.012, lambda zz: C['rope'], 4)
-    for k, (fz, m, sc) in enumerate(((FLOOR + 1.85, C['orange'], (1, 1, 1)), (FLOOR + 1.45, C['fwhite'], (0.8, 0.8, 1.4)), (FLOOR + 1.05, C['orange'], (1, 1, 1)))):
-        arock(A, (-4.27 + 0.02 * k, NY0 - 0.25, fz), 0.16, sc, rr, lambda c_, n_, m=m: m, 1)
-    atorus(A, (5.0, NY0 - 0.12, FLOOR + 1.55), (0, 1, 0), 0.31, 0.065, lambda a: C['ring_r'] if int((a + 0.4) / (math.pi / 2)) % 2 == 0 else C['ring_w'], 20, 6)
+    # the buoys hung on a peg, four pairs of stockfish drying on the pole, a coil on a nail
+    tau(A, [(-4.3, NY0 - 0.06, FLOOR + 2.15), (-4.3, NY0 - 0.14, FLOOR + 1.7), (-4.27, NY0 - 0.2, FLOOR + 0.95)], 0.011, C['rope'], 5)
+    for k, (fz, m, q) in enumerate(((FLOOR + 1.62, C['orange'], 0.17), (FLOOR + 1.22, C['fwhite'], 0.14), (FLOOR + 0.84, C['orange'], 0.16))): blaase(A, (-4.27 + 0.05 * (k - 1), NY0 - 0.24, fz), q, m, C['buoy_t'], (0.15 * (k - 1), 0.25, 1))
+    for x in (2.75, 2.98, 3.24, 4.2, 4.42): torrfisk(A, (x, py, pz - 0.05 - 0.013 * x), C['fish'], rr, 0.55)
+    for k in range(3): atorus(A, (-1.75 + 0.01 * k, NY0 - 0.1 - 0.02 * k, FLOOR + 1.5 - 0.02 * k), (0.1, 1, 0.05 * k), 0.2 + 0.012 * k, 0.012, lambda a: C['rope'], 18, 5)
+    atorus(A, (5.0, NY0 - 0.12, FLOOR + 1.55), (0, 1, 0), 0.31, 0.065, lambda a: C['ring_r'] if ((a + 0.4) / (math.pi / 2)) % 1 < 0.35 else C['ring_w'], 28, 8)
     ax0 = V((2.75, NY0 - 0.7, FLOOR)); ax1 = V((2.85, NY0 - 0.14, FLOOR + 1.35))
     acyl(A, ax0, ax1, 0.035, lambda zz: C['rust'], 6)
     acyl(A, ax1 + V((-0.45, 0, -0.06)), ax1 + V((0.45, 0, 0.06)), 0.03, lambda zz: C['rust'], 6)
@@ -513,12 +489,39 @@ def faering(fine=True):
     return [A.done(40)]
 
 
+# ---------- the weather ----------
+def veggvaer():
+    """the walls: damp at the foot, silver above, dark under the eaves and in the lee of the dormer, streaks under the sills"""
+    op = []
+    for w_, wx, wz, ww, wh, br in WINS:
+        a, b = ((wx - ww / 2, NY0), (wx + ww / 2, NY0)) if w_ == 'front' else ((wx - ww / 2, NY1), (wx + ww / 2, NY1)) if w_ == 'back' else ((NX1, wx - ww / 2), (NX1, wx + ww / 2)); op.append((a, b, wz))
+    def top(p):
+        if abs(p.x - XD) < DW / 2 and p.y < NY0 + 0.1: return EAVES + (DW / 2 - abs(p.x - XD)) * DT + 0.1
+        return EAVES + max(0.0, HW - abs(p.y - YM)) * TP if min(abs(p.x - NX0), abs(p.x - NX1)) < 0.2 else EAVES
+    return vaer(FLOOR - 0.34, top, op, 0.42, 1.14, 0.6, 5)
+def slitasje(p, m, n):
+    """the quay and what stands on it: the deck worn light where people walk, dark and wet along the edge and against the wall"""
+    if m.name in ('frame', 'trim') and abs(p.y - NY0) < 0.25: return (1.5, 1.5, 1.48)   # (thin white wood in the shade of the eaves: the baked shade takes it for part of the hole)
+    if n.z > 0.9 and abs(p.z - QTOP) < 0.05 and m.name[0] == 'w':
+        q = 0.9 + 0.2 * hash1(int(p.x * 4.1 + 100), 3); f = (0.66 + 0.46 * smooth(p.y / 0.9) * (1 - 0.45 * smooth((p.y - 2.3) / 1.0))) * q; return (f, f * 0.99, f * 0.96)
+    if m.name in ('w4', 'w2', 'w3') and p.z < QTOP - 0.3: f = 0.55 + 0.35 * smooth((p.z - 0.8) / 1.2); return (f, f * 1.01, f * 0.93)
+    return None
+def takvaer(p, m, n):
+    """the roof: soot and wet towards the eaves, bleached at the ridge, each tile its own"""
+    if m.name[:4] not in ('tile', 'lich', 'moss'): return None
+    q = hash1(int(p.x * 3.2 + 500), int(p.z * 5.5 + 500), 9); f = (0.80 + 0.28 * smooth((p.z - EAVES) / (RIDGE - EAVES))) * (0.86 + 0.28 * q)
+    # moss where the water stays: patches that grow up from the eaves and round the dormer, more on the back
+    g = 0.5 + 0.28 * math.sin(1.7 * p.x + 1.1 * p.z) * math.cos(0.8 * p.x - 2.1 * p.z + 1.0) + 0.16 * math.sin(4.3 * p.x - 3.7 * p.z) + 0.22 * (q - 0.5) + 0.28 * (1 - smooth((p.z - ZE) / 1.1)) + (0.1 if p.y > YM else 0.0) + 0.16 * (1 - smooth((abs(p.x - XD) - 1.4) / 0.8))
+    k = 0.85 * smooth((g - 0.52) / 0.42) if m.name != 'lichen' else 0.0
+    return (f * (1 - 0.16 * k), f * (1 + 0.36 * k), f * (1 - 0.42 * k))
+
+
 # ---------- all of it ----------
 def build(fine=True):
     A = Acc('naust'); Gl = Acc('naust_glass'); rr = random.Random(1)
-    quay(A, fine); naust(A, Gl, fine); roof(A, fine); dormer(A, rr, fine)
+    W, R = Acc('naust_vegg'), Acc('naust_tak'); quay(A, fine); naust(A, Gl, fine, W); roof(R, fine); dormer(R, rr, fine)
     if fine: log_crib(A, rr); quay_props(A, rr)
-    solids = [A.done()] + faering(fine)
+    solids = [o for o in (A.done(35, slitasje), W.done(35, veggvaer()), R.done(35, takvaer)) if o] + faering(fine)
     g = Gl.done() if fine else None
     if g is None: g = box('noglass', 0, 0.01, 0, 0.01, -50, -49.99, C['glass'])
     return solids, [g]

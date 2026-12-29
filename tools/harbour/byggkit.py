@@ -129,7 +129,7 @@ def write_glb(path, parts, extras):
     open(path, 'wb').write(out); return len(out)
 
 
-BU.mesh_arrays = mesh_arrays; BU.write_glb = write_glb
+BU.mesh_arrays = mesh_arrays; BU.write_glb = write_glb; BU.LODM_TRIS = 10 ** 9   # (no middle version: a near model is only fetched where it is seen)
 
 
 # ---------- what the start needs of the buildings (src/data/bygg.b64) ----------
