@@ -1033,9 +1033,9 @@
     const sh = type => { const s = gl.createShader(type); gl.shaderSource(s, pre(type, type === gl.VERTEX_SHADER ? vs : fs)); gl.compileShader(s); return s; };
     const p = gl.createProgram(), v = sh(gl.VERTEX_SHADER), f = sh(gl.FRAGMENT_SHADER); gl.attachShader(p, v); gl.attachShader(p, f);
     attrs.forEach((a, i) => gl.bindAttribLocation(p, i, a)); gl.linkProgram(p);
-    return {p, v, f, nm};
+    return {p, v, f, nm, src:{vs, fs, attrs, nm}};
   }
-  function progEnd(P){
+  function progEnd(P, again){
     const {p, v, f, nm} = P;
     // (a shader that did not compile is named as before, ' VS' or ' FS'; the link's log only when both did)
     if (!gl.getShaderParameter(v, gl.COMPILE_STATUS)) throw new Error(glWhy(gl.getShaderInfoLog(v), nm + ' VS'));
@@ -1043,7 +1043,7 @@
     if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(glWhy(gl.getProgramInfoLog(p), nm + ' link'));
     const u = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
     for (let i = 0; i < n; i++){ const info = gl.getActiveUniform(p, i); u[info.name.replace(/\[0\]$/, '')] = gl.getUniformLocation(p, info.name); }
-    return {p, u};
+    const E = {p, u}; if (again !== true) shProg(E, P.src); return E;   // (the lit ones get the near shadows in them later: 17j-skygger.js)
   }
   function program(vs, fs, attrs, nm = '?'){ return progEnd(progStart(vs, fs, attrs, nm)); }
   // until the driver says every program in the list is done (KPSC; without it at once): the main thread is free between the looks
@@ -1070,6 +1070,7 @@
     if (u.uSunT){ const on = SUNON && SG.on && SG.tex;
       gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, on ? SG.tex : sunT0()); gl.uniform1i(u.uSunT, 5); gl.activeTexture(gl.TEXTURE0);
       gl.uniform4f(u.uShR, on ? SG.x0 - EYE[0] : 0, on ? SG.z0 - EYE[2] : 0, on ? 1 / SG.span : 0, on ? 1 : 0); }
+    if (u.uShK) shSet(u);   // (the near shadows, 17j-skygger.js)
   }
   // #sun0 in the address: no clouds' shadows and no land's shadow on what stands on it (the terrain keeps its own)
   const SUNON = !/sun0/.test(location.hash) && !PGFX.off.sun;

@@ -955,6 +955,11 @@ for _f in ('src/js/ui/10zb-egneoyne.js', 'src/js/view3d/24-cinema.js', 'src/js/v
 D3 += ['byggflatetest']
 for _f in ('src/js/view3d/07b-byggflater.js', 'src/js/view3d/07-harbour-unit.js', 'src/js/ui/11-boot.js', 'src/data/flater.b64', 'src/data/bygg.b64', 'tools/harbour/flater.py', 'tools/harbour/byggkit.py', 'tests/byggflatetest.py'):
   COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['byggflatetest']))
+# (29.12.2026, steg 322: the shadows; steg 321 and 329: the naust and the pub as pictures round the player)
+D3 += ['skyggetest']
+for _f in ('src/js/view3d/17j-skygger.js', 'src/js/view3d/01-shaders.js', 'src/js/view3d/24-cinema.js', 'tests/skyggetest.py'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['skyggetest']))
+D3 += ['rombilder']
+for _f in ('src/js/ui/09a-rom.js', 'src/js/ui/09b-pub.js', 'src/js/ui/09c-naust3d.js', 'src/js/core/07c-naust.js', 'tests/rombilder.py'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['rombilder']))
 D3 += ['pubchatstille']   # the pub's chat writes only on a change (issue #1085)
 # an answer in the background that changes nothing writes nothing in the phone (PHONE.renderQuiet; issue #1085)
 for _f in ('src/js/ui/phone/06-render.js', 'src/js/ui/phone/14-act.js', 'src/js/ui/10x-lag.js', 'src/js/ui/10k-friends.js', 'tests/stilletegning.py'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['stilletegning']))

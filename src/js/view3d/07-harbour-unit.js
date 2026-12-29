@@ -94,7 +94,7 @@
     if (L.some(q => q[2])){ flateOn(VP, true); for (const [U, M, full, UM0] of L) if (full){ drawB(M.near, UM0); if (U.v === 'y') drawYardLift(U, eye, M, UM0); } flateOff(); }
     nSetup(VP);
     for (const [U, M, full, UM0] of L){
-      if (!full){ drawN(M.far, UM0); continue; } if (U.v === 'y') drawYardCables(U, M, UM0);
+      if (!full){ M.far.st = 1; drawN(M.far, UM0); continue; } if (U.v === 'y') drawYardCables(U, M, UM0);
       const P = U.id !== skip && PLANTS.find(q => q.id === U.id); if (P) drawUnitParts(P, eye, craneIdle(P, 0), fkRest(P), 0, P.chRest);
     }
     gl.disableVertexAttribArray(2); gl.useProgram(PL.p);
@@ -131,15 +131,16 @@
     const M = {t, near:null, far:upA(paint(byggPart(t, 'lod1'))), paint, A};
     SMOD[k] = {key, M}; return M;
   }
+  const siteMat = (s, eye) => chain(M4.T(s.o[0] - eye[0], (s.lev !== undefined ? s.lev - (QTOP - 0.1) : s.lift || 0) - eye[1], s.o[1] - eye[2]), M4.RY(Math.atan2(-s.u[1], s.u[0])));
   function drawSites(eye, VP, near, far){
     const L = [[], []];
     for (const s of sitesNow()){
       const d = Math.hypot(s.o[0] - eye[0], s.o[1] - eye[2]); if (d > Math.min(far, 4000)) continue;
       const M = siteModel(s.k === 'rorbu' ? 'rorbu:' + s.v : s.k); if (!M) continue; const full = near && d / ZF() < 900 * QUAL.lodK[QUAL.lvl] * (+PGFX.dist || 1) && !!byggNear(M);
-      L[full ? 0 : 1].push([full ? M.near : M.far, chain(M4.T(s.o[0] - eye[0], (s.lev !== undefined ? s.lev - (QTOP - 0.1) : s.lift || 0) - eye[1], s.o[1] - eye[2]), M4.RY(Math.atan2(-s.u[1], s.u[0])))]);
+      L[full ? 0 : 1].push([full ? M.near : M.far, siteMat(s, eye)]);
     }
     if (L[0].length){ flateOn(VP, true); for (const [m, M] of L[0]) drawB(m, M); flateOff(); }
-    if (L[1].length){ nSetup(VP); for (const [m, M] of L[1]) drawN(m, M); }
+    if (L[1].length){ nSetup(VP); for (const [m, M] of L[1]){ m.st = 1; drawN(m, M); } }   // (st: stands still, 17j-skygger.js)
     if (L[0].length || L[1].length){ gl.disableVertexAttribArray(2); gl.useProgram(PL.p); }
   }
   // ---------- sponsors' signs (M7, docs/planer/butikker-og-sponsorer.md F2 and 4.4) ----------
