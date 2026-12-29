@@ -58,6 +58,29 @@ export default function (t){
       const v = time(sp, acc, lk) / (sp === 'krabbe' ? tom : tomK); t.ok(Math.abs(v - vil) < 0.01, `${hva}: timen gir ${v.toFixed(2)} (${vil})`); }
   } finally { K.set('density', d0); K.set('luck', l0); S.t = 0; }
 
+  // 5c. the haill that weakens, runs out or comes on while the string stands: what was caught with it counts as it did when it was caught,
+  // and does not turn into a take of what is near when the haill goes (Codex on #1139: a double catch of 650 kg is 325 kg of the sea's, and
+  // the hour after the haill ended it was reckoned as 650). vil: from every hour's catch divided by that hour's luck, kept by the test.
+  // fikk: the hour's catch against the same hour on a string as full that has taken nothing. After two days the crab dies in the pots, and
+  // the string's share without the haill (s.fx) does not see that what was caught first dies most: a looser limit there, where little is caught
+  try { K.set('luck', l0); K.set('hummerOpen', () => true);
+    const FISK = {torsk:0.3, brosme:0.3, steinbit:0.3}, HAILLER = [['takk', 1], ['haill', 1], ['luksus', 1], ['takk', 21], ['luksus', 21]];
+    for (const [sp, den, x] of [['krabbe', {krabbe:0.6}, {}], ['taskekrabbe', {taskekrabbe:0.45}, {}], ['krabbe', {krabbe:0.4, taskekrabbe:0.3, ...FISK}, {}], ['sjokreps', {sjokreps:0.65, taskekrabbe:0.3, ...FISK}, {kr:1}], ['hummer', {hummer:0.53, taskekrabbe:0.3, ...FISK}, {hu:1}]]){
+      K.set('density', q => den[q] || 0); const tar = [...new Set(['krabbe', 'taskekrabbe', sp])], av = [0, 0], hvor = ['', '']; let skift = 0, feilKg = 0, sumKg = 0;
+      for (const [type, h0] of HAILLER) for (const n of [12, 30]){ clean(); S.haill = null; let lk0 = 1, f0 = 1; const uten = {};
+        const s = {id:'q', kind:'teine', pot:'big', n, a:p, b:p, depth:6, tSet:H0 * 60, acc:{}, dead:0, bait:'makrell', cond:1, ...x};
+        for (let h = 1; h <= 110; h++){ const H = H0 + h; S.t = H * 60; if (h === h0) S.haill = {type, t0:S.t, how:'inv'};
+          const lk = K.luck(sp), lever = 1 - K.soakDie(h), tom = JSON.parse(JSON.stringify(s)), was = {}; delete tom.fx; for (const k in tom.acc) tom.acc[k].kg = tom.acc[k].ts = 0;
+          for (const k of tar) was[k] = (s.acc[k] || {kg:0}).kg; K.soakHour(tom, H); K.soakHour(s, H);
+          const tok = k => (s.acc[k] || {kg:0}).kg / lever - was[k], tokTom = k => (tom.acc[k] || {kg:0}).kg / lever, sum = f => tar.reduce((q, k) => q + f(k), 0), full = tokTom(sp);
+          // (the crabs of the same hour come up before the species and count too)
+          const foer = f => tar.slice(0, tar.indexOf(sp)).reduce((q, k) => q + f(k) / lk, 0) / K.KC.near, vil = Math.max(0.1, 1 - sum(k => uten[k] || 0) / K.KC.near - foer(tok)), i = h > 48 ? 1 : 0;
+          if (full > 1e-6){ const fikk = tok(sp) / full * Math.max(0.1, 1 - foer(tokTom)), d = Math.abs(fikk - vil); if (d > av[i]){ av[i] = d; hvor[i] = `${type} fra time ${h0}, ${n} teiner, time ${h}: ${fikk.toFixed(3)} mot ${vil.toFixed(3)}`; }
+            if (lk < lk0) skift = Math.max(skift, Math.abs(fikk - f0)); f0 = fikk; sumKg += tok(sp); feilKg += d / fikk * tok(sp); }
+          lk0 = lk; for (const k of tar) uten[k] = ((uten[k] || 0) + tok(k) / lk) * lever; } }
+      t.ok(sumKg > 100 && av[0] < 0.02 && av[1] < 0.1 && feilKg / sumKg < 0.01 && skift < 0.1, `${sp} (${Object.keys(den).join(', ')}): hailla skifter trinn mens lenka står, og uttaket regnes uten den hailla det ble fanget med (nærfaktoren høyst ${av[0].toFixed(3)} feil de to første døgnene, ${hvor[0]}; ${av[1].toFixed(3)} etter, ${hvor[1]}; ${(feilKg / sumKg * 100).toFixed(2)} % av kiloene; sprang når hailla skifter ${skift.toFixed(3)})`); }
+  } finally { S.haill = null; K.set('density', d0); K.set('luck', l0); K.set('hummerOpen', h0); S.t = 0; }
+
   // 6. the snow crab keeps one value per cell, with no crab from round it but its own regrowth (its calibration rests on it, and no map shows it)
   clean(); K.takeStock(p, 500, 'snokrabbe'); t.ok(Object.keys(S.sstk).length === 1, 'snøkrabben trekkes fra én rute som før');
   { const D = K.STK.K * K.SPECIES.snokrabbe.stkK; t.near(K.stockAt(p, 'snokrabbe', H0), 1 - 500 / D, 1e-9, 'snøkrabben: ruta tåler det den gjorde'); K.stockHour(H0); t.ok(Object.keys(S.sstk).length === 1, 'snøkrabben sprer seg ikke til naboruta'); }
