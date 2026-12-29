@@ -7,7 +7,7 @@
   // on the GPU into a texture array. Until it is there, on WebGL 1, and where a driver refuses the program, the buildings are drawn by the
   // model program (12-skiff.js) from the same buffers, as before. #flate0 in the address turns the surfaces off, #flatebad gives the
   // driver a shader it cannot take (tests/byggflatetest.py), #flate512 and #flate256 choose the size.
-  const FLATE = {on:!/flate0/.test(location.hash), bad:/flatebad/.test(location.hash), P:null, tex:null, k:0, st:'', t0:0, n:0};
+  const FLATE = {on:!/flate0/.test(location.hash), bad:/flatebad/.test(location.hash), keep:/flate1/.test(location.hash), hold:false, drew:false, by:false, T:null, P:null, tex:null, k:0, st:'', t0:0, n:0};
   // the worn colour of each surface and how strong its normal is (the order of LAYERS in flater.py; the first is «no surface»)
   const FLSL = new Float32Array([0,0,0,0, .46,.44,.40,.8, .47,.42,.36,.3, .50,.45,.38,.45, .40,.39,.36,.8, .36,.19,.10,1, .38,.22,.13,1, .42,.31,.22,.9, .62,.63,.58,.9,
     .58,.48,.16,1, .38,.27,.18,.6, .30,.30,.30,.4, .07,.07,.07,.6, .33,.16,.08,.5, .55,.53,.42,1, .22,.24,.08,.9, .5,.5,.48,.8]);
@@ -15,8 +15,8 @@
   const FLCOV = new Float32Array([0, 0, .24, .08, 0, 0, 0, .04, .03, .12, .05, 0, .02, .8, .02, .7, 0]);   // how much of each photograph is worn (flater.py)
   const FLATE_VS = 'attribute vec3 aPos;attribute vec3 aNor;attribute vec4 aCol;attribute vec2 aUV;attribute vec3 aTan;attribute vec4 aFl;uniform mat4 uVP;uniform mat4 uM;uniform vec4 uSl[17];uniform float uCov[17];' +
     'varying vec3 vW;varying vec3 vN;varying vec3 vT;varying vec4 vC;varying vec4 vF;varying vec4 vS;varying vec3 vA;' +
-    'void main(){vec4 w=uM*vec4(aPos,1.0);vW=w.xyz;vN=(uM*vec4(aNor,0.0)).xyz;vT=(uM*vec4(aTan,0.0)).xyz;vC=aCol;float l=floor(aFl.x*255.0+0.5);' +
-    'vF=vec4(aUV,max(l-1.0,0.0),aFl.y);vS=uSl[int(l)];vA=vec3(aFl.z,l<0.5?0.0:1.0-aFl.w,uCov[int(l)]);gl_Position=uVP*w;}';
+    'void main(){vec4 w=uM*vec4(aPos,1.0);vW=w.xyz;vN=(uM*vec4(aNor,0.0)).xyz;vT=(uM*vec4(aTan,0.0)).xyz;vC=aCol;float l=floor(aFl.x*255.0+0.5),r=floor(l/64.0);l-=r*64.0;' +
+    'vF=vec4(aUV,max(l-1.0,0.0),aFl.y);vS=uSl[int(l)];vA=vec3(aFl.z,l<0.5?0.0:1.0-aFl.w,uCov[int(l)]);gl_Position=uVP*w;gl_Position.z-=r*3.6e-7*gl_Position.w;}';   // (r: how many thin layers it has under it, tools/harbour/lagrang.py: a sign's letters, a gate's slats. Three steps of the depth buffer nearer for each, or they flicker past 150 m)
   const flateFS = () => SUNV('precision highp float;precision highp sampler2DArray;uniform sampler2DArray uFl;uniform float uFk;uniform vec3 uSun;uniform vec3 uSunCol;uniform vec3 uAmb;uniform vec3 uGnd;uniform vec3 uFog;uniform float uFogD;uniform float uAlpha;uniform float uEmis;uniform vec2 uWet;uniform vec3 uZen;uniform vec3 uHor;' +
     'varying vec3 vW;varying vec3 vN;varying vec3 vT;varying vec4 vC;varying vec4 vF;varying vec4 vS;varying vec3 vA;' + PLG + AIR +
     'void main(){vec3 n=normalize(vN);vec3 V=normalize(-vW);if(dot(n,V)<0.0)n=-n;vec3 bc=vC.rgb;float gs=vC.a;' +
@@ -46,7 +46,7 @@
     for (const [o, fl] of L){ const {p, n, c} = o, A = o.ao && o.ao.length ? o.ao : null, sn = o.sn;
       for (let i = 0, nv = p.length / 3; i < nv; i += 3){
         const a = i * 3, ax = p[a], ay = p[a + 1], az = p[a + 2], ex = p[a + 3] - ax, ey = p[a + 4] - ay, ez = p[a + 5] - az, fx = p[a + 6] - ax, fy = p[a + 7] - ay, fz = p[a + 8] - az;
-        const lag = fl ? Math.round(fl.c[i * 4] * 255) : 0; let ux = 1, uy = 0, uz = 0, vx = 0, vy = 1, vz = 0, k = 0, of = 0;
+        const lag = fl ? Math.round(fl.c[i * 4] * 255) & 63 : 0; let ux = 1, uy = 0, uz = 0, vx = 0, vy = 1, vz = 0, k = 0, of = 0;
         if (lag){
           let nx = ey * fz - ez * fy, ny = ez * fx - ex * fz, nz = ex * fy - ey * fx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
           if (nx * n[a] + ny * n[a + 1] + nz * n[a + 2] < 0){ nx = -nx; ny = -ny; nz = -nz; }
@@ -60,17 +60,29 @@
           F[f] = x; F[f + 1] = y; F[f + 2] = z; I[q + 12] = i8(n[v3]); I[q + 13] = i8(n[v3 + 1]); I[q + 14] = i8(n[v3 + 2]);
           U[q + 16] = b8(c[v4]); U[q + 17] = b8(c[v4 + 1]); U[q + 18] = b8(c[v4 + 2]); U[q + 19] = b8(c[v4 + 3]);
           F[f + 5] = (x * ux + y * uy + z * uz) * k + of; F[f + 6] = (x * vx + y * vy + z * vz) * k + of * 2.3;
-          I[q + 28] = i8(ux); I[q + 29] = i8(uy); I[q + 30] = i8(uz); U[q + 32] = lag; U[q + 33] = fl ? b8(fl.c[v4 + 2]) : 0; U[q + 34] = A ? b8(A[v]) : 255; U[q + 35] = sn ? b8(sn[v]) : 0; } } }
+          I[q + 28] = i8(ux); I[q + 29] = i8(uy); I[q + 30] = i8(uz); U[q + 32] = fl ? b8(fl.c[v4]) : 0; U[q + 33] = fl ? b8(fl.c[v4 + 2]) : 0; U[q + 34] = A ? b8(A[v]) : 255; U[q + 35] = sn ? b8(sn[v]) : 0; } } }
     FLATE.n += N / 3; return {vb:buf(U), n:N};
   }
   function freeB(m){ if (m && m.vb){ gl.deleteBuffer(m.vb); m.vb = null; m.n = 0; } }
   // the program to draw with now: the surfaces' own when the picture is in, else the model program with the same buffers. on() once before
   // a run of drawB, off() after
-  const flateNow = () => FLATE.on && FLATE.tex && FLATE.P ? FLATE.P : PRGN;
+  const flateNow = () => FLATE.on && FLATE.tex && FLATE.P && !FLATE.hold ? FLATE.P : PRGN;
   function flateOn(VP, near){
-    if (near) flateAsk(); const P = flateNow(); FLATE.cur = P; if (P === PRGN){ nSetup(VP); return; }
+    if (near){ flateAsk(); FLATE.drew = true; } const P = flateNow(); FLATE.cur = P; if (P === PRGN){ nSetup(VP); return; }
     if (FLATE.k < 1) FLATE.k = Math.min(1, (performance.now() - FLATE.t0) / 900);
     gl.useProgram(P.p); nUni(P.u, VP); gl.uniform4fv(P.u.uSl, FLSL); gl.uniform1fv(P.u.uCov, FLCOV); gl.uniform1f(P.u.uFk, FLATE.k); gl.activeTexture(gl.TEXTURE0 + FLU); gl.bindTexture(gl.TEXTURE_2D_ARRAY, FLATE.tex); gl.uniform1i(P.u.uFl, FLU); gl.activeTexture(gl.TEXTURE0);
+  }
+  // once a frame, before the picture: on Lav the device tries the surfaces first (gfxProve, 17j-skygger.js), with a building near; held back the
+  // buildings are drawn by the model program, as before they had any. The shadows' own trial waits for this one and goes on from its last measure,
+  // so the two are never counted as one and the shadows do not come later than they must
+  const flateBusy = () => QUAL.lvl === 0 && FLATE.on && !FLATE.keep && FLATE.by && FLATE.st !== 'av' && !(FLATE.T && (FLATE.T.st === 'ok' || FLATE.T.st === 'av'));
+  function flateFrame(rdt){
+    const drew = FLATE.by = FLATE.drew, was = FLATE.hold, now = performance.now(); if (!FLATE.P || !FLATE.tex || QUAL.lvl > 0 || FLATE.keep) FLATE.hold = false;
+    else { const T = FLATE.T || (FLATE.T = gfxTrial(now + 500)), s0 = T.st; FLATE.hold = gfxProve(T, 3, FLATE.k >= 1, !drew || SHBUSY || SHD.q.length > 0, rdt, now);
+      if (T.st !== s0 && (T.st === 'ok' || T.st === 'av')){ const Q = SHD.T;
+        if (!Q || Q.st === 'før') SHD.T = Object.assign(gfxTrial(now + 1500), {st:'med', base:T.st === 'ok' ? T.with : T.base});
+        else if (Q.st === 'med'){ Q.a = []; Q.t = 0; Q.w = now + 1500; if (T.st === 'ok') Q.base += T.with - T.base; } } }
+    if (was && !FLATE.hold){ FLATE.t0 = now; FLATE.k = 0; } FLATE.drew = false;
   }
   function flateOff(){ for (let i = 2; i < 6; i++) gl.disableVertexAttribArray(i); }
   function drawB(m, M){
@@ -122,6 +134,6 @@
     // in its simple version, and how many units the far pass drew last
     mottak(id){ const U = UNITA.find(q => q.id === id), M = unitBody(U), P = M && M.paint ? M.paint({...byggPart(M.t, 'lod1')}) : null, Z = byggPart(M.t, 'lod1'), m = z => { const s = [0, 0, 0]; let n = 0; for (let i = 0; i < Z.zone.length; i++) if (Z.zone[i] === z && (z !== 2 || Z.n[i * 3 + 1] > 0.5)){ n++; for (let j = 0; j < 3; j++) s[j] += P.c[i * 4 + j]; } return n ? s.map(v => +(v / n).toFixed(3)) : null; };
       return P && {v:U.v, c:U.c, vegg:m(4), tak:m(2), snow:snowNow, near:!!M.near, lifts:M.lifts ? M.lifts.filter(Boolean).length : 0, vogn:!!M.vogn, far:BYGGP.far}; },
-    stand(t){ if (t){ FLATE.bad = t === 'bad'; FLATE.on = t !== 'av'; FLATE.st = ''; FLATE.P = null; } return {st:FLATE.st, why:FLATE.why, px:FLATE.px, k:+FLATE.k.toFixed(2), near:BYGGP.near, tris:FLATE.n, cur:FLATE.cur ? FLATE.cur !== PRGN : null}; },
+    stand(t){ if (t){ FLATE.bad = t === 'bad'; FLATE.on = t !== 'av'; FLATE.st = ''; FLATE.P = null; } return {st:FLATE.st, hold:FLATE.hold, trial:FLATE.T ? {st:FLATE.T.st, base:FLATE.T.base, with:FLATE.T.with} : null, why:FLATE.why, px:FLATE.px, k:+FLATE.k.toFixed(2), near:BYGGP.near, tris:FLATE.n, cur:FLATE.cur ? FLATE.cur !== PRGN : null}; },
     ms(k, n){ const s0 = sitesNow().find(q => q.k === k), M = siteModel(s0 && s0.v || k), P = new Uint8Array(4), VP = NVP; if (!M || !M.near) return null; const run = () => { flateOn(VP, true); const t = performance.now(); for (let i = 0; i < n; i++) drawB(M.near, M4.T(0, -5, -14)); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, P); flateOff(); return (performance.now() - t) / n; };
       run(); return +run().toFixed(2); }};

@@ -40,8 +40,8 @@ async def main():
         await pg.wait_for_function("G3.isActive()")
         await pg.evaluate("S.t = Math.round((Date.UTC(2027, 5, 12, 13) - EPOCH) / 6e4)")   # (a summer afternoon whatever the clock says: at night the wood is black in every picture)
         T = "['harbour','harbour-b','harbour-c','harbour-d','harbour-e','harbour-f','harbour-s','harbour-t','harbour-u','harbour-y','harbour-v','harbour-w','naust','rorbu','rorbu-d','rorbu-g','rorbu-h','shop']"
-        r = await pg.evaluate("({byGG:DATAB.has('glb-bygg') || glbHas('bygg'), ute:%s.filter(t => glbWaits(t)), near:[...byggTypes(S.boat.pos, 1.2)]})" % T)
-        check(r['byGG'] and 'naust' in r['near'] and 'naust' not in r['ute'] and len(r['ute']) >= 5, 'starten har de enkle byggene og bare de nære modellene som står rundt båten', r)
+        r = await pg.evaluate("({byGG:DATAB.has('glb-bygg') || glbHas('bygg'), ute:%s.filter(t => glbWaits(t)), venter:[...MODELS.need].filter(k => !VESSELS[k])})" % T)
+        check(r['byGG'] and not r['venter'] and len(r['ute']) >= 5, 'starten har de enkle byggene, venter ikke på en nær modell, og henter bare dem som er i nærheten', r)
         await pg.wait_for_function("BYGGFLATE.stand().st === 'på' && BYGGFLATE.stand().k === 1")
         st = await pg.evaluate("BYGGFLATE.stand()")
         check(st['near'] >= 1 and st['px'] == 512, 'overflatene er hentet etter at 3D-bildet kom, og naustet er tegnet med dem', st)

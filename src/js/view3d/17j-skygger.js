@@ -129,17 +129,21 @@
         gl.disableVertexAttribArray(3); gl.disableVertexAttribArray(4); } });
     SHD.S[1] = {R}; SHD.mdraws = SHD.draws; SHD.mtris = SHD.tris;
   }
-  // On Lav there is no lower level for the automatic quality to go to, so the device itself says whether it can carry the shadows: the
-  // middle frame of five seconds before they come and of five seconds with them, once (kept 60 days, a no 30). More than 12 % slower, and
-  // slower than 45 frames a second: they go, for this device. true while it measures without them, or when they are off
-  const SHKEY = 'kyst_skygge', shSaved = () => { try { const [v, day, g] = (localStorage.getItem(SHKEY) || '').split('|'); return g === String(GPU || '').slice(0, 60) && Date.now() / 864e5 - +day < (v === 'av' ? 30 : 60) ? v : ''; } catch (e){ return ''; } };
-  function shTrial(rdt, now){
-    const T = SHD.T || (SHD.T = {st:shSaved() || 'før', a:[], t:0, w:now + 2000}); if (T.st === 'av') return true; if (T.st === 'ok') return false;
-    if (T.st === 'med' && SHD.k < 1){ T.w = now + 800; return false; } if (SHD.q.length || SHBUSY || now < T.w || document.hidden || rdt > 1.5) return T.st === 'før';
-    T.a.push(rdt); T.t += rdt; if (T.t < 5 || T.a.length < 12) return T.st === 'før';
+  // On Lav there is no lower level for the automatic quality to go to, so the device itself says whether it can carry a thing in the picture (the
+  // shadows here, the buildings' surfaces in 07b-byggflater.js; and on Høy the mirror, 17l-speil.js): the middle frame of some seconds before it
+  // comes and of as many with it, once each time the game is opened. More than 12 % slower, and slower than 45 frames a second: it goes, for as long
+  // as the game is open. Nothing is kept on the device. T the trial, sec how long, on: the thing is in the picture in full, wait: not a frame to
+  // count. true: leave it out of this frame
+  function gfxProve(T, sec, on, wait, rdt, now){
+    if (T.st === 'av') return true; if (T.st === 'ok') return false;
+    if (T.st === 'med' && !on){ T.w = now + 800; return false; } if (wait || now < (T.w || 0) || document.hidden || rdt > 1.5) return T.st === 'før';
+    T.a.push(rdt); T.t += rdt; if (T.t < sec || T.a.length < 12) return T.st === 'før';
     const m = T.a.sort((a, b) => a - b)[T.a.length >> 1] * 1000; T.a = []; T.t = 0; if (T.st === 'før'){ T.base = m; T.st = 'med'; T.w = now + 1500; return false; }
-    T.with = m; T.st = shVerdict(T.base, m); try { localStorage.setItem(SHKEY, [T.st, Math.floor(Date.now() / 864e5), String(GPU || '').slice(0, 60)].join('|')); } catch (e){} return T.st === 'av';
+    T.with = m; T.st = shVerdict(T.base, m); return T.st === 'av';
   }
+  const gfxTrial = w => ({st:'før', a:[], t:0, w});
+  // (the surfaces first where a building is near: what they took is in the frame the shadows are measured against, flateFrame)
+  const shTrial = (rdt, now) => gfxProve(SHD.T || (SHD.T = gfxTrial(now + 2000)), 5, SHD.k >= 1, SHD.q.length > 0 || SHBUSY || flateBusy(), rdt, now);
   const shVerdict = (before, after) => after > before * 1.12 && after > 1000 / 45 ? 'av' : 'ok';
   // before the frame's first pass: which light, which layers are to be drawn again, and the numbers the shaders get
   function shFrame(eye, dt, rdt){
@@ -172,4 +176,4 @@
     gl.activeTexture(gl.TEXTURE0 + SHU); gl.bindTexture(gl.TEXTURE_2D_ARRAY, SHD.tex); gl.activeTexture(gl.TEXTURE0); if (t0) SHD.ms += (performance.now() - t0 - SHD.ms) * 0.1;
   }
   // for the tests (tests/skyggetest.py): how it stands, and with n the milliseconds of drawing layer 0 and layer 1 n times over
-  window.SKYGGE = {lv:SHLV, stand(set){ if (set) Object.assign(SHD, set); return {st:SHD.st, why:SHD.why, on:SHD.on, mode:SHD.mode, k:+SHD.k.toFixed(2), n:SHD.n, lay:SHD.lay, up:SHD.up, no:SHD.no, q:SHD.q.length, off:!!SHD.off, trial:SHD.T ? {st:SHD.T.st, base:SHD.T.base, with:SHD.T.with} : null, names:SHD.list.map(e => e.src.nm + ':' + e.st), still:[SHD.sdraws, Math.round(SHD.stris || 0)], move:[SHD.mdraws, Math.round(SHD.mtris || 0)], ms:+SHD.ms.toFixed(2), key:SHD.dkey}; }, verdict:shVerdict};
+  window.SKYGGE = {lv:SHLV, prove:gfxProve, stand(set){ if (set) Object.assign(SHD, set); return {st:SHD.st, why:SHD.why, on:SHD.on, mode:SHD.mode, k:+SHD.k.toFixed(2), n:SHD.n, lay:SHD.lay, up:SHD.up, no:SHD.no, q:SHD.q.length, off:!!SHD.off, trial:SHD.T ? {st:SHD.T.st, base:SHD.T.base, with:SHD.T.with} : null, names:SHD.list.map(e => e.src.nm + ':' + e.st), still:[SHD.sdraws, Math.round(SHD.stris || 0)], move:[SHD.mdraws, Math.round(SHD.mtris || 0)], ms:+SHD.ms.toFixed(2), key:SHD.dkey}; }, verdict:shVerdict};

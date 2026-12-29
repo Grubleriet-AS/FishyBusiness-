@@ -47,20 +47,15 @@
   function speilVP(P, Vm, h){
     const C = [-Vm[4], -Vm[5], -Vm[6], -h + 0.05], q = [(Math.sign(C[0]) + P[8]) / P[0], (Math.sign(C[1]) + P[9]) / P[5], -1, (1 + P[10]) / P[14]], s = 2 / (C[0] * q[0] + C[1] * q[1] + C[2] * q[2] + C[3] * q[3]), O = Float32Array.from(P);
     O[2] = C[0] * s; O[6] = C[1] * s; O[10] = C[2] * s + 1; O[14] = C[3] * s; return mul(mul(O, Vm), new Float32Array([1, 0, 0, 0, 0, -1, 0, 0, 0, 0, 1, 0, 0, -2 * h, 0, 1])); }
-  // On the device itself: the middle frame of four seconds without the mirror and of four with it, once (kept 60 days, a no 30), as the shadows' trial
-  const SPEILKEY = 'kyst_speil';
-  function speilTrial(rdt, now){
-    if (!SPEIL.T){ let v = ''; try { const [a, day, g] = (localStorage.getItem(SPEILKEY) || '').split('|'); if (g === String(GPU || '').slice(0, 60) && Date.now() / 864e5 - +day < (a === 'av' ? 30 : 60)) v = a; } catch (e){} SPEIL.T = {st:v || 'før', a:[], t:0, w:now + 1500}; }
-    const T = SPEIL.T; if (T.st === 'av') return true; if (T.st === 'ok') return false; if (T.st === 'med' && SPEIL.k < 0.05){ T.w = now + 800; return false; } if (now < T.w || document.hidden || rdt > 1.5) return T.st === 'før';
-    T.a.push(rdt); T.t += rdt; if (T.t < 4 || T.a.length < 12) return T.st === 'før'; const m = T.a.sort((a, b) => a - b)[T.a.length >> 1] * 1000; T.a = []; T.t = 0; if (T.st === 'før'){ T.base = m; T.st = 'med'; T.w = now + 1000; return false; }
-    T.with = m; T.st = shVerdict(T.base, m); try { localStorage.setItem(SPEILKEY, [T.st, Math.floor(Date.now() / 864e5), String(GPU || '').slice(0, 60)].join('|')); } catch (e){} return T.st === 'av';
-  }
+  // The device's own trial of it (gfxProve, 17j-skygger.js). k: how strong it is in this frame; SPEIL.k is 0 till the trial has said yes to the frame
+  // (reckoned from SPEIL.k the trial waited for ever and could never say no, 29.12.2026)
+  const speilTrial = (rdt, now, k) => gfxProve(SPEIL.T || (SPEIL.T = gfxTrial(now + 1500)), 4, k >= 0.05, false, rdt, now);
   // before the frame's first pass (as the shadows', so no phone has to put half a picture aside for it): the mirror's picture
   function speilFrame(eye, V, fov, asp, TM, BMrel, rdt){
     SPEIL.k = 0; if (!SPEIL.want || !GL2 || QUAL.lvl < 2 || SHOW || PAINTV || PROF.skip.sea) return; const now = performance.now();
     if (!SPEIL.st){ if (SHD.st !== 'på' && SHD.st !== 'av' || SHD.q.length || SHBUSY){ SPEIL.t0 = now; return; } if (now - SPEIL.t0 > 1500) speilStart(); return; }
     if (!SPEIL.on) return; const wind = env.seaWind || env.wind || 0, h = eye[1] - (env.tide || 0), k = (1 - sstep(4, 9, wind)) * sstep(0.35, 0.8, h) * (1 - sstep(500, 1200, h)); if (k < 0.02) return;
-    if (!SPEIL.keep && speilTrial(rdt, now)) return; SPEIL.k = k; if (SPEIL.vp && SPEIL.fr++ % SPEILLV[QUAL.lvl].ev && Math.hypot(eye[0] - SPEIL.eye[0], eye[1] - SPEIL.eye[1], eye[2] - SPEIL.eye[2]) < 3) return; if (!speilTex()){ SPEIL.k = 0; return; }
+    if (!SPEIL.keep && speilTrial(rdt, now, k)) return; SPEIL.k = k; if (SPEIL.vp && SPEIL.fr++ % SPEILLV[QUAL.lvl].ev && Math.hypot(eye[0] - SPEIL.eye[0], eye[1] - SPEIL.eye[1], eye[2] - SPEIL.eye[2]) < 3) return; if (!speilTex()){ SPEIL.k = 0; return; }
     const P = persp(fov, asp, 1, 60000), VP = speilVP(P, V.m, h); SPEIL.vp = mul(P, V.m); SPEIL.eye = eye.slice();
     gl.activeTexture(gl.TEXTURE0 + SPEILU); gl.bindTexture(gl.TEXTURE_2D, null); gl.activeTexture(gl.TEXTURE0);   // (never read while it is drawn into)
     gl.bindFramebuffer(gl.FRAMEBUFFER, SPEIL.fb); gl.viewport(0, 0, SPEIL.w, SPEIL.h); gl.clearColor(0, 0, 0, 0); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -80,4 +75,4 @@
   // the frame's mirror for the sea's program (airSet, 01-shaders.js)
   const SPEILV = new Float32Array(4);
   function speilSet(u){ SPEILV[0] = SPEIL.vp && SPEIL.on ? SPEIL.k : 0; SPEILV[1] = SPEIL.h; SPEILV[2] = 0.7 / Math.max(1, SPEIL.w); SPEILV[3] = 0.7 / Math.max(1, SPEIL.h); gl.uniform4fv(u.uSplK, SPEILV); if (SPEILV[0] > 0){ const e = SPEIL.eye; gl.uniformMatrix4fv(u.uSplM, false, mul(SPEIL.vp, M4.T(EYE[0] - e[0], EYE[1] - e[1], EYE[2] - e[2]))); } }
-  window.SPEILET = {stand(set){ if (set) Object.assign(SPEIL, set); return {st:SPEIL.st, why:SPEIL.why, on:SPEIL.on, k:+SPEIL.k.toFixed(2), w:SPEIL.w, h:SPEIL.h, draws:SPEIL.draws, ms:+SPEIL.ms.toFixed(2), lvl:QUAL.lvl, trial:SPEIL.T ? {st:SPEIL.T.st, base:SPEIL.T.base, with:SPEIL.T.with} : null}; }};   // for the tests (tests/speiltest.py)
+  window.SPEILET = {stand(set){ if (set) Object.assign(SPEIL, set); return {st:SPEIL.st, why:SPEIL.why, on:SPEIL.on, k:+SPEIL.k.toFixed(2), w:SPEIL.w, h:SPEIL.h, draws:SPEIL.draws, ms:+SPEIL.ms.toFixed(2), lvl:QUAL.lvl, trial:SPEIL.T ? {st:SPEIL.T.st, base:SPEIL.T.base, with:SPEIL.T.with} : null}; }};   // for the tests (tests/provetest.py)

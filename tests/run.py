@@ -958,6 +958,9 @@ for _f in ('src/js/view3d/07b-byggflater.js', 'src/js/view3d/07-harbour-unit.js'
 # (29.12.2026, steg 322: the shadows; steg 321 and 329: the naust and the pub as pictures round the player)
 D3 += ['skyggetest']
 for _f in ('src/js/view3d/17j-skygger.js', 'src/js/view3d/01-shaders.js', 'src/js/view3d/24-cinema.js', 'tests/skyggetest.py'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['skyggetest']))
+# (the device's own trial of the surfaces, the shadows and the mirror)
+D3 += ['provetest']
+for _f in ('src/js/view3d/17j-skygger.js', 'src/js/view3d/17l-speil.js', 'src/js/view3d/07b-byggflater.js', 'tests/provetest.py'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['provetest']))
 # (steg 330, 331 and 333: the village's houses, the life in the harbour and the mirror in the sea)
 D3 += ['havnelivtest']; LONG['havnelivtest'] = 900
 for _f in ('src/js/view3d/17k-havneliv.js', 'src/js/view3d/17l-speil.js', 'src/js/view3d/06-buildings-lights.js', 'src/js/view3d/17c-trees.js', 'tests/havnelivtest.py'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['havnelivtest']))
@@ -967,7 +970,7 @@ for _f in ('src/data/harbour-unit-v.b64', 'src/data/harbour-unit-w.b64', 'src/da
 # (steg 327 and 328: the three shops along the coast, Finnsnes' own and the four rorbuer)
 for _f in ('src/data/harbour-unit-s.b64', 'src/data/harbour-unit-t.b64', 'src/data/harbour-unit-u.b64', 'src/data/harbour-shop.b64'): COVER[_f] = ['unittest', 'byggflatetest', 'signtest']
 for _f in ('src/data/harbour-rorbu.b64', 'src/data/harbour-rorbu-d.b64', 'src/data/harbour-rorbu-g.b64', 'src/data/harbour-rorbu-h.b64'): COVER[_f] = ['unittest', 'byggflatetest', 'sitetest']
-for _f in ('butikker', 'rorbuer'): COVER['tools/harbour/%s.py' % _f] = []
+for _f in ('butikker', 'rorbuer', 'lagrang'): COVER['tools/harbour/%s.py' % _f] = []
 D3 += ['rombilder']
 # (four tests of the same two rooms that were in no list: «changed» and the nightly never ran them, and by name they ran without 3D, where the rooms do not open)
 D3 += ['naustgltap', 'pubgltap', 'pubdpr', 'pubheng']; COVER['src/js/ui/09c-naust3d.js'] = COVER.get('src/js/ui/09c-naust3d.js', []) + ['naustgltap']; COVER['src/js/ui/09b-pub.js'] = COVER.get('src/js/ui/09b-pub.js', []) + ['pubgltap', 'pubdpr', 'pubheng']

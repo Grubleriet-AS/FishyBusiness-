@@ -5,7 +5,7 @@
 
 mesh_arrays and write_glb are then this file's, also inside bpyutil's export_boat, and every part of the GLB gets a twin `<name>.fl`:
 the same corners and triangles (the same bytes in the file), with a colour of its own that says how each corner is textured:
-  r  the surface (its number in tools/harbour/flater.py LAYERS, from 1; 0 is none)
+  r  the surface (its number in tools/harbour/flater.py LAYERS, from 1; 0 is none), and in the two top bits how many thin layers are under it (lagrang.py)
   g  which way the grain runs on the face, 0-255 for 0-180 degrees from the face's own up (view3d/07b-byggflater.js flateFrame)
   b  how worn it is there (the paint gone, the rust, the moss)
   a  a number of the piece's own, so two boards side by side are not cut from the same place in the picture
@@ -15,6 +15,7 @@ sys.path[:0] = [os.path.dirname(os.path.abspath(__file__)), os.path.join(os.path
 import numpy as np
 import bpy
 import bpyutil as BU
+import lagrang
 from flater import LAYERS
 
 LAG = {l[0]: i + 1 for i, l in enumerate(LAYERS)}
@@ -119,9 +120,11 @@ def write_glb(path, parts, extras):
     """bpyutil.write_glb, then a twin node `<part>.fl` for every part with a surface: its corners, normals and triangles are the part's
     own accessors, and COLOR_0 is the surface (four bytes a corner more in the file)"""
     _write(path, parts, extras); u = open(path, 'rb').read(); jl = struct.unpack('<I', u[12:16])[0]; J = json.loads(u[20:20 + jl]); B = bytearray(u[28 + jl:])
+    R = lagrang.delt({name: np.array(A['pos'], float)[np.array(A['idx'])].reshape(-1, 3, 3) for name, A, alpha in parts if A['idx']})   # (the thin layers of each, lagrang.py)
     for i, (name, A, alpha) in enumerate(parts):
         F = np.array(A.get('fl') or [(0, 0, 0, 0)], dtype=np.uint8)
-        if not F[:, 0].any(): continue
+        if not F[:, 0].any() and name != 'glass': continue
+        I = np.array(A['idx']); V = np.zeros(len(F), np.uint8); np.maximum.at(V, I, np.repeat(R[name], 3)); F[:, 0] |= V << 6   # (its thin layers)
         J['bufferViews'].append({'buffer': 0, 'byteOffset': len(B), 'byteLength': F.nbytes, 'byteStride': 4, 'target': 34962}); B += F.tobytes()
         J['accessors'].append({'bufferView': len(J['bufferViews']) - 1, 'componentType': 5121, 'count': len(F), 'type': 'VEC4', 'normalized': True})
         pr = json.loads(json.dumps(J['meshes'][J['nodes'][i]['mesh']]['primitives'][0])); pr['attributes'].pop('_PAINT', None); pr['attributes']['COLOR_0'] = len(J['accessors']) - 1

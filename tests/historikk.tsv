@@ -9527,3 +9527,16 @@
 2026-12-29 18:19	claude/jolly-fermi-cysiwe	15c8095+	coast3d	OK	538	3d	alene	
 2026-12-29 18:22	claude/jolly-fermi-cysiwe	15c8095+	havnelivtest	OK	185	3d	alene	
 2026-12-29 18:23	claude/jolly-fermi-cysiwe	15c8095+	yardtest	FEIL	635	3d	alene	FEIL Værøy småbåtverft, kyst21: she stands still up there, no sea rocks her 0.0024
+2026-12-29 18:35	claude/jolly-fermi-cysiwe	b8e0053	yardtest	FEIL	754	3d	alene	FEIL Værøy småbåtverft, skiff: she stands still up there, no sea rocks her 0.0128
+2026-12-29 18:37	claude/jolly-fermi-cysiwe	b8e0053aa	placetest	FEIL	5	lite	alene	FEIL the rorbuer by the harbours stand 1.5-4 km from the plant 2 {'mottak': 161, 'butikk': 65, 'verft': 129, 'rorbu': 517, 'rorbu0': 148}
+2026-12-29 18:44	claude/jolly-fermi-cysiwe	b8e0053aa+	coast3d	FEIL	536	3d	alene	FEIL three rorbuer under a slope: the quay lies within 3.65 m of the mean sea and over the ground, the house stands into the slope at the back [{'k': 'rb80', 'd
+2026-12-29 18:52	claude/jolly-fermi-cysiwe	b8e0053aa+	as1valga	OK	457	3d	alene	
+2026-12-29 19:04	claude/jolly-fermi-cysiwe	b8e0053aa+	yardtest	OK	727	3d	alene	
+2026-12-29 19:12	claude/jolly-fermi-cysiwe	b8e0053aa+	rorbutest	FEIL	24	lite	samtidig	FEIL no rorbu stands within 1.4 km of a plant, shop or yard: the choice of quay to moor at does not come up  {"n": 148, "worst": 1.31}
+2026-12-29 19:12	claude/jolly-fermi-cysiwe	b8e0053aa+	bootles	OK	25	lite	samtidig	
+2026-12-29 19:12	claude/jolly-fermi-cysiwe	b8e0053aa+	byggflatetest	FEIL	44	3d	alene	avsluttet med kode 1
+2026-12-29 19:17	claude/jolly-fermi-cysiwe	b8e0053aa+	skyggetest	OK	270	3d	alene	
+2026-12-29 19:20	claude/jolly-fermi-cysiwe	b8e0053aa+	havnelivtest	OK	185	3d	alene	
+2026-12-29 19:23	claude/jolly-fermi-cysiwe	b8e0053aa+	sitetest	OK	169	3d	alene	
+2026-12-29 19:40	claude/jolly-fermi-cysiwe	b8e0053aa+	rorbutest	OK	18	lite	samtidig	
+2026-12-29 19:40	claude/jolly-fermi-cysiwe	b8e0053aa+	placetest	OK	9	lite	samtidig	

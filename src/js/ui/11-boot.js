@@ -240,14 +240,7 @@ function nearTypes(){
   // (the boats in sight of the start, as the 3D view's fleet takes its type, npcType: a player's, the ocean fleet's and the coast guard's own,
   // the rest by size; those it draws as ships or by their gear have models that are not boat types, never held back)
   try { if (p) for (const n of npcStates(S.t / 60)) if (n.p && dist(n.p, p) < 4) o.add((n.player || n.hav || n.kv) && n.vtype ? n.vtype : typeof npcKit === 'function' && n.L ? npcKit(n.L, n.B) : null); } catch (e){}
-  return [...o].filter(k => k && VESSELS[k]).concat([...byggTypes(p, 1.2)]);
-}
-// the harbour buildings within r km of p, by their near models' names (view3d/07-harbour-unit.js byggNear): those round the start are
-// waited for with the boats', the rest are fetched when one is near (steg 320)
-function byggTypes(p, r){
-  const o = new Set(), at = (t, q) => { if (q && Math.hypot(q[0] / 1000 - p.x, q[1] / 1000 - p.y) < r) o.add(t); };
-  try { if (p){ for (const U of UNITA) at(U.v && U.v !== 'a' ? 'harbour-' + U.v : 'harbour', U.o); const n = naustSite(), a = shopSite(), b = shopNear(); at('naust', n && n.o); at('shop', a && a.o); at('shop', b && b.o); for (const {R} of rorbuNear(p, r)) o.add(R.v.split(':')[0]); } } catch (e){}
-  return o;
+  return [...o].filter(k => k && VESSELS[k]);
 }
 function dataLate(){ const own = ownTypes(); return el => { const m = /^glb-(.+)$/.exec(el.id); return !!(m && VESSELS[m[1]] && !own.has(m[1])); }; }
 const glbBytes0 = k => { const el = document.getElementById('glb-' + k); return el && el.dataset.src ? +el.dataset.b || 1 : 0; };

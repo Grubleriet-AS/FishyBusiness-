@@ -20,13 +20,16 @@
     return UMOD[k] = {t, near:null, far:up('lod1'), house:up('crane_house'), boom1:up('crane_boom1'), boom2:up('crane_boom2'), hook:up('crane_hook'), truck:up('truck'), forks:up('truck_forks'),
       door:up('door'), chute:up('chute'), lifts:null, cable:up('yard_cable'), stropp:up('yard_stropp'), kasse:up('yard_kasse'), vogn:null, A};
   }
+  // How far out the near versions are drawn. They have two to six times the triangles they had before steg 320, so on Lav no longer than they can be
+  // told from the simple ones, and nearer still on a device its own trial has told no (07b-byggflater.js flateFrame)
+  const byggR = () => (QUAL.lvl > 0 ? 900 * QUAL.lodK[QUAL.lvl] : FLATE.T && FLATE.T.st === 'av' ? 250 : 450) * (+PGFX.dist || 1);
   // a model's near version for the GPU, or null while its file is on its way (asked for here) or missing: the simple one is drawn then
   function byggNear(M){
     if (M.near || M.near === false) return M.near; if (glbWaits(M.t)){ glbAsk(M.t); return null; }
     const G = glbHas(M.t) ? glbLoad(M.t) : null, P = G && G.parts; if (!P || !P.lod0){ M.near = false; return null; }
     const L = M.A.lift; if (L && L.classes) M.lifts = L.classes.map(c => P[c.part] ? upB([[P[c.part], P[c.part + '.fl']]]) : null);
     if (P.yard_vogn) M.vogn = upB([[P.yard_vogn, P['yard_vogn.fl']]]);
-    BYGGP.near++; return M.near = upB([[M.paint ? M.paint(P.lod0) : P.lod0, P['lod0.fl']], [P.glass]]);
+    BYGGP.near++; return M.near = upB([[M.paint ? M.paint(P.lod0) : P.lod0, P['lod0.fl']], [P.glass, P['glass.fl']]]);
   }
   // A plant's body as it stands at its place: the look's model in the place's own colours (U.c, an entry in the anchors' farger: [new / built]
   // for the paint zones 4, 5 and 6, or null) and with the snow of the day on its roofs (siteSnow, zone 2). Its moving parts and anchors are
@@ -171,7 +174,7 @@
   // showed round the near one's roofs)
   function drawUnits(eye, VP, near, far, skip, past){
     if (!unitModel()) return; const L = [];
-    for (const U of UNITA){ const d = Math.hypot(U.o[0] - eye[0], U.o[1] - eye[2]); if (d > far || d + 90 < past) continue; const M = unitBody(U); L.push([U, M, near && d / ZF() < 900 * QUAL.lodK[QUAL.lvl] * (+PGFX.dist || 1) && !!byggNear(M), unitMat(U, eye)]); }
+    for (const U of UNITA){ const d = Math.hypot(U.o[0] - eye[0], U.o[1] - eye[2]); if (d > far || d + 90 < past) continue; const M = unitBody(U); L.push([U, M, near && d / ZF() < byggR() && !!byggNear(M), unitMat(U, eye)]); }
     if (past != null) BYGGP.far = L.map(q => q[0].id);
     if (L.some(q => q[2])){ flateOn(VP, true); for (const [U, M, full, UM0] of L) if (full){ drawB(M.near, UM0); const W = unitWing(U, true); if (W) drawB(W, UM0); if (U.v === 'y') drawYardLift(U, eye, M, UM0); else if (U.vs) drawVogn(U, M, UM0); } flateOff(); }
     nSetup(VP);
@@ -217,7 +220,7 @@
     const L = [[], []];
     for (const s of sitesNow()){
       const d = Math.hypot(s.o[0] - eye[0], s.o[1] - eye[2]); if (d > Math.min(far, 4000) || d + 40 < past) continue;
-      const M = siteModel(s.v || s.k); if (!M) continue; const full = near && d / ZF() < 900 * QUAL.lodK[QUAL.lvl] * (+PGFX.dist || 1) && !!byggNear(M);
+      const M = siteModel(s.v || s.k); if (!M) continue; const full = near && d / ZF() < byggR() && !!byggNear(M);
       L[full ? 0 : 1].push([full ? M.near : M.far, siteMat(s, eye)]);
     }
     if (L[0].length){ flateOn(VP, true); for (const [m, M] of L[0]) drawB(m, M); flateOff(); }
