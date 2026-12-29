@@ -2,7 +2,11 @@
 A touch whose pointerup or pointercancel is lost (iOS: a system gesture, the Control Centre pulled down to start a screen recording)
 left its finger in the view's list of pointers (view3d/25-controls.js `ptr`): every new finger was counted as the second, so one finger
 zoomed against the stale point and never turned the camera. Here the lift of one touch is kept from the page, and then one finger must
-turn the camera and two must zoom it, round the boat and on the bridge. Prints OK or FEIL per check."""
+turn the camera and two must zoom it, round the boat and on the bridge. Prints OK or FEIL per check.
+NOT REGISTERED in tests/run.py, so neither the regression nor `run.py changed` runs it: it came with an automatic fix, and those may not
+touch run.py (tools/feilretting/RUTINE.md, point 5; the gate stops it). It belongs in D3 (it draws 3D), and in COVER for
+src/js/view3d/25-controls.js and for itself, beside kamerasnudd. Whoever enters it there takes this paragraph out.
+Until then: python3 tests/kamerafinger.py."""
 import asyncio
 from _env import GAME3D_MIN, boot
 from playwright.async_api import async_playwright
