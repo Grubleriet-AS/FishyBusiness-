@@ -9523,3 +9523,7 @@
 2026-12-29 17:53	claude/jolly-fermi-cysiwe	68ecca9	skyggetest	FEIL	335	3d	alene	FEIL når lyset forsvinner, tones skyggen ut uten feil  ["Cannot read properties of null (reading '1')"]
 2026-12-29 17:56	claude/jolly-fermi-cysiwe	68ecca9	byggflatetest	OK	139	3d	alene	
 2026-12-29 18:00	claude/jolly-fermi-cysiwe	ccf427d	skyggetest	OK	284	3d	alene	
+2026-12-29 18:10	claude/jolly-fermi-cysiwe	15c8095	yardtest	FEIL	591	3d	alene	FEIL Værøy småbåtverft, skiff: she stands still up there, no sea rocks her 0.0126
+2026-12-29 18:19	claude/jolly-fermi-cysiwe	15c8095+	coast3d	OK	538	3d	alene	
+2026-12-29 18:22	claude/jolly-fermi-cysiwe	15c8095+	havnelivtest	OK	185	3d	alene	
+2026-12-29 18:23	claude/jolly-fermi-cysiwe	15c8095+	yardtest	FEIL	635	3d	alene	FEIL Værøy småbåtverft, kyst21: she stands still up there, no sea rocks her 0.0024

@@ -5308,30 +5308,30 @@ the people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turns, w
   - 238 `ridged(x, y)`
   - 239 `rng(seed)`
 
-## `src/js/view3d/01-shaders.js` (1119 linjer)
+## `src/js/view3d/01-shaders.js` (1122 linjer)
 
 ---------- shaders ----------
 
 - **1** shaders
-- **190** the sea by the shore (Fysikk 4, F4, 09.11.2026)
-- **363** the foam map (Fysikk 4, F1): the foam the boat and the sea leave in the water
-- **479** the boat's own foam, when she has way on
-- **497** the eddies a slow hull sheds by her trailing side (the keel sliding, the screw's wash), laid there and left lying as she
-- **502** where a slam and the spray land (F3b): four patches, fixed names
-- **504** the whitecaps, as the sea shader finds them (WCAPS, F3): where the waves break, the compression of the surface over the
-  - 1005 `cloudStep(dt)`
-  - 1012 `skyFrame(u, Hh, tn, bv)`
-  - 1030 `glsl3(src, fs)`
-  - 1043 `progStart(vs, fs, attrs, nm = '?')`
-  - 1053 `progEnd(P, again)`
-  - 1063 `program(vs, fs, attrs, nm = '?')`
-  - 1065 `progWait(list)`
-  - 1071 `programA(vs, fs, attrs, nm)`
-  - 1072 `buf(data, target, usage)`
-  - 1077 `airSet(u, terr)`
-  - 1094 `sunT0()`
-  - 1101 `attr(loc, b, size)`
-  - 1117 `upload(pos, col, idx)`
+- **193** the sea by the shore (Fysikk 4, F4, 09.11.2026)
+- **366** the foam map (Fysikk 4, F1): the foam the boat and the sea leave in the water
+- **482** the boat's own foam, when she has way on
+- **500** the eddies a slow hull sheds by her trailing side (the keel sliding, the screw's wash), laid there and left lying as she
+- **505** where a slam and the spray land (F3b): four patches, fixed names
+- **507** the whitecaps, as the sea shader finds them (WCAPS, F3): where the waves break, the compression of the surface over the
+  - 1008 `cloudStep(dt)`
+  - 1015 `skyFrame(u, Hh, tn, bv)`
+  - 1033 `glsl3(src, fs)`
+  - 1046 `progStart(vs, fs, attrs, nm = '?')`
+  - 1056 `progEnd(P, again)`
+  - 1066 `program(vs, fs, attrs, nm = '?')`
+  - 1068 `progWait(list)`
+  - 1074 `programA(vs, fs, attrs, nm)`
+  - 1075 `buf(data, target, usage)`
+  - 1080 `airSet(u, terr)`
+  - 1097 `sunT0()`
+  - 1104 `attr(loc, b, size)`
+  - 1120 `upload(pos, col, idx)`
 
 ## `src/js/view3d/02-mesh-terrain.js` (132 linjer)
 
@@ -5517,18 +5517,18 @@ the people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turns, w
   - 355 `signUi(ok, M, F, VP, now)`
   - 369 `signTake()`
 
-## `src/js/view3d/07b-byggflater.js` (126 linjer)
+## `src/js/view3d/07b-byggflater.js` (128 linjer)
 
 ---------- the buildings' surfaces (steg 320, docs/planer/bygg-2.md B0) ----------
 
 - **1** the buildings' surfaces (steg 320, docs/planer/bygg-2.md B0)
-  - 41 `upB(L)`
-  - 64 `freeB(m)`
-  - 68 `flateOn(VP, near)`
-  - 73 `flateOff()`
-  - 74 `drawB(m, M)`
-  - 81 `flateAsk()`
-  - 97 `flateTex(bm)`
+  - 43 `upB(L)`
+  - 66 `freeB(m)`
+  - 70 `flateOn(VP, near)`
+  - 75 `flateOff()`
+  - 76 `drawB(m, M)`
+  - 83 `flateAsk()`
+  - 99 `flateTex(bm)`
 
 ## `src/js/view3d/08-plants.js` (923 linjer)
 
@@ -5948,7 +5948,7 @@ the people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turns, w
   - 209 `fendLow(vt, q, sx, sd)`
   - 214 `drawMooring(BMrel, eye, VP, t)`
 
-## `src/js/view3d/16-motion.js` (333 linjer)
+## `src/js/view3d/16-motion.js` (334 linjer)
 
 ---------- boat motion ----------
 
@@ -5965,13 +5965,13 @@ the people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turns, w
   - 130 `dynSoon()`
   - 133 `dynFollow(dt)`
   - 141 `updateBoat(dt, t, frac, rdt)`
-- **249** the hull in the sea: buoyancy per section (Fysikk 4 F2, 07.11.2026; docs/planer/fysikk-4-sjo-og-skrog.md, Jonas' choice 2B)
-  - 265 `hullSea(G, Bs, t, tf, dt)`
-  - 289 `hullMove(dt, b, rdt)`
-  - 309 `slamLog(v)`
-- **318** particles
-  - 322 `spawn(x, y, z, vx, vy, vz, life, g)`
-  - 324 `drawPts(n, mode, VP, col, size, round, off, mx)`
+- **250** the hull in the sea: buoyancy per section (Fysikk 4 F2, 07.11.2026; docs/planer/fysikk-4-sjo-og-skrog.md, Jonas' choice 2B)
+  - 266 `hullSea(G, Bs, t, tf, dt)`
+  - 290 `hullMove(dt, b, rdt)`
+  - 310 `slamLog(v)`
+- **319** particles
+  - 323 `spawn(x, y, z, vx, vy, vz, life, g)`
+  - 325 `drawPts(n, mode, VP, col, size, round, off, mx)`
 
 ## `src/js/view3d/17-draw.js` (433 linjer)
 
@@ -6090,7 +6090,7 @@ the people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turns, w
   - 139 `drawRockFoam(VP, eye, t)`
   - 175 `rocksInfo(ax, az)`
 
-## `src/js/view3d/17j-skygger.js` (175 linjer)
+## `src/js/view3d/17j-skygger.js` (176 linjer)
 
 ---------- the shadows of houses, quays, boats and people (steg 322, docs/planer/bygg-2.md L1) ----------
 
@@ -6114,7 +6114,7 @@ the people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turns, w
   - 136 `shTrial(rdt, now)`
   - 145 `shFrame(eye, dt, rdt)`
 
-## `src/js/view3d/17k-havneliv.js` (117 linjer)
+## `src/js/view3d/17k-havneliv.js` (121 linjer)
 
 ---------- life in the harbour (steg 331, L3 of docs/planer/bygg-2.md) ----------
 
