@@ -1131,6 +1131,7 @@ const PUB3 = (() => {
   }
   function close(){
     if (!on) return; on = false; svBeat(false); if (typeof PKR !== 'undefined' && PKR.isOn()) PKR.leave(); seatEye = null; if (el) el.hidden = true; document.body.classList.remove('in-pub'); panel(null); try { if (window.DSB_ERRTRAP) DSB_ERRTRAP.spor('pub-lukk'); } catch (e){}
+    if (cv) cv.width = cv.height = 1;   // (the picture's memory given back, as G3.show does: at the screen's size and multisampled it lay on top of the sea's for as long as the page lived; frame() sizes it again. klynge:161ab007, tests/romminne.py)
     if (typeof G3 !== 'undefined' && G3.hold) G3.hold(false);
     if (typeof renderActs === 'function') renderActs();
   }
