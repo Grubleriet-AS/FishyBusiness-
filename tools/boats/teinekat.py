@@ -21,7 +21,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy, bmesh
 from bpyutil import *
 import fittings as F
-import potplaces
+import potplaces, nameplaces
 import hullkit as K
 from hullkit import rr, circle, lerp, rbox, sweep, lathe, bend
 
@@ -407,7 +407,7 @@ def anchors():
             'lights': [[G(WHITE[0], 0, WHITE[2]), [1, 0.95, 0.85], 'allround'], [G(LAMP[0] + 0.012, WY + 0.072, LAMP[1]), [1, 0.12, 0.1], 'port'], [G(LAMP[0] + 0.012, -(WY + 0.072), LAMP[1]), [0.1, 1, 0.35], 'stbd'],
                        [G(px - 0.105, POLE[1], cap_z(px) + 1.15), [1, 0.95, 0.85], 'stern'], [G(WX0 - AFT_O - 0.06, 0.0, H.zr - 0.09), [1, 0.95, 0.85], 'work']],
             'doors': [{'at': G(WX0 - 0.03, dy, ZD), 'w': 0.66, 'h': DZ, 'in': G(WX0 + 0.55, dy, Z0), 'to': 'helm', 'hinge': 'stbd'}],
-            'names': names(G), 'work': {'table': G(sum(GUT) / 2, -1.38, ZD), 'tub': G(3.73, -1.27, ZD + 0.03), 's': 0.58, 'own': True, 'top': r(ZG - WLE), 'gut': G(3.13, -0.90, ZD + 0.03) + [1.571], 'solo': True, 'nopack': True},
+            'names': names(G), 'nameHouse': nameplaces.name_house('teinekat'), 'work': {'table': G(sum(GUT) / 2, -1.38, ZD), 'tub': G(3.73, -1.27, ZD + 0.03), 's': 0.58, 'own': True, 'top': r(ZG - WLE), 'gut': G(3.13, -0.90, ZD + 0.03) + [1.571], 'solo': True, 'nopack': True},
             'jigZ': [[sd, r(XM - x)] for sd, x in JIG], 'deck': {'y': r(ZD + 0.03 - WLE), 'z': r(-(3.0 - XM))}, 'gw': r(zs(3.0) - WLE),
             'stern': r(XM - XA), 'bow': r(-(XF + BULGE - XM)), 'side': HB, 'beam': BEAM, 'pl': 3.4, 'rl': 1.2, 'open': False, 'hand': False,
             'pole': G(px - 0.10, POLE[1], cap_z(px) + 1.10), 'hauler': G(HX, -(cap_y(HX) - 0.02), cap_z(HX) + 0.42), 'filler': G(FIL[0], 1.50, deck_z(FIL[0], 1.5) + 0.05), 'kit': dict(kit, **potplaces.kit('teinekat'))}

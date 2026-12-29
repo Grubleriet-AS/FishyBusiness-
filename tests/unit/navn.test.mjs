@@ -36,6 +36,18 @@ export default function (t){
     const p2 = P.find(p => p.paint && p.paint.zone1 < 0.5 && p.paint.zone3 < 0.5);
     if (p2) t.ok(nameInkLight(placeRGB(k, p2, {stripe:pal('sort')})) && !nameInkLight(placeRGB(k, p2, {stripe:pal('hvit')})), `${k}: på bremmen blir skriften hvit når stripefargen er sort og svart når den er hvit`);
   }
+  // (29.12.2026, steg 308) the name on the wheelhouse stands clear in the view the player has of the boat, up to 30 degrees from above: on the
+  // brim's front, not on the wall under it. On teinekat, juksebat, garnsjark, snurrevad11 and snurrevad15 the brim hid the upper half of the letters
+  // and the lower half ran down onto the panes' frames. Seen red on all five before nameplaces.py gave them their places
+  { const { glbLoad } = t.K, X = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], D = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], mix = (A, B, v) => A.map((q, j) => q + (B[j] - q) * v);
+    for (const k of types){ const h = namePlaces(k).find(p => p.kind === 'house'); if (!h) continue;
+      const p = glbLoad(k).parts.lod0.p, n = h.B.length - 1, y0 = h.B[0][1], zm = h.B[n >> 1][2], T = [], hid = {};
+      for (let i = 0; i + 9 <= p.length; i += 9) if (Math.min(p[i + 2], p[i + 5], p[i + 8]) < zm + 2 && Math.max(p[i + 2], p[i + 5], p[i + 8]) > zm - 3 && Math.max(p[i + 1], p[i + 4], p[i + 7]) > y0 - 0.3 && Math.min(p[i + 1], p[i + 4], p[i + 7]) < y0 + 3) T.push(p.slice(i, i + 9));
+      const covered = (o, d) => T.some(q => { const e1 = [q[3] - q[0], q[4] - q[1], q[5] - q[2]], e2 = [q[6] - q[0], q[7] - q[1], q[8] - q[2]], pv = X(d, e2), det = D(e1, pv); if (Math.abs(det) < 1e-9) return false;
+        const tv = [o[0] - q[0], o[1] - q[1], o[2] - q[2]], u = D(tv, pv) / det; if (u < 0 || u > 1) return false; const qv = X(tv, e1), v = D(d, qv) / det; if (v < 0 || u + v > 1) return false; const w = D(e2, qv) / det; return w > 0.006 && w < 1.2; });
+      for (let i = 1; i < 12; i++) for (const f of [0.12, 0.5, 0.88]){ const q = i / 12 * n, a = Math.floor(q), b = Math.min(n, a + 1), w = mix(mix(h.B[a], h.B[b], q - a), mix(h.T[a], h.T[b], q - a), f);
+        for (const g of [0, 10, 20, 30]) if (covered(w, [0, Math.sin(g * Math.PI / 180), -Math.cos(g * Math.PI / 180)])) hid[g] = (hid[g] || 0) + 1; }
+      t.ok(!Object.keys(hid).length, `${k}: navnet på styrhuset er fritt å se rett forfra og inntil 30 grader ovenfra, ikke halvt under bremmen`, 'punkter av 33 som er skjult, etter vinkelen: ' + JSON.stringify(hid)); } }
   t.note('plassene: ' + JSON.stringify(sum));
   // the open boats without a transom for it carry the name small on their quarters
   for (const k of ['skiff', 'trebat']) if (types.includes(k)) t.ok(/^quarter quarter$/.test(sum[k]), `${k}: navnet akter på begge sider`);

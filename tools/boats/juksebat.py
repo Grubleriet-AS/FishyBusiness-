@@ -20,6 +20,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy, bmesh
 from bpyutil import *
 import fittings as F
+import nameplaces
 import hullkit as K
 from hullkit import rr, circle, lerp, rbox, sweep, lathe, bend
 
@@ -326,7 +327,7 @@ def anchors():
             'crewSpots': [G(HX - 0.05, -0.92, zw) + [1.57], G(1.50, -0.72, zw) + [1.57], G(3.30, 0.60, zw) + [3.14]],
             'lights': [[G(*WHITE), [1, 0.95, 0.85], 'allround'], [G(LAMP[0] + 0.012, YA + 0.07, LAMP[1]), [1, 0.12, 0.1], 'port'], [G(LAMP[0] + 0.012, -(YA + 0.07), LAMP[1]), [0.1, 1, 0.35], 'stbd'], [G(px - 0.095, py, zs(0) + 1.158), [1, 0.95, 0.85], 'stern'], [G(WX0 - AFT_O - 0.05, 0.0, H.zr - 0.09), [1, 0.95, 0.85], 'work']],
             'doors': [{'at': G(WX0 - 0.03, WY - sum(DU) / 2, Z0), 'w': r(DU[1] - DU[0]), 'h': DZ, 'in': G(WX0 + 0.55, WY - sum(DU) / 2, Z0), 'to': 'helm', 'hinge': 'stbd'}], 'stairs': [{'from': G(WX0 - 0.62, WY - sum(DU) / 2, zw), 'to': G(WX0 + 0.40, WY - sum(DU) / 2, Z0)}],
-            'names': names(G), 'work': {'table': G(sum(GUT) / 2, -1.22, zw), 'tub': G(TUB[0], TUB[1], zw), 's': 0.9, 'own': True, 'top': r(ZG - WLE), 'gut': G(1.50, -0.72, zw) + [1.571], 'solo': True, 'nopack': True},
+            'names': names(G), 'nameHouse': nameplaces.name_house('juksebat'), 'work': {'table': G(sum(GUT) / 2, -1.22, zw), 'tub': G(TUB[0], TUB[1], zw), 's': 0.9, 'own': True, 'top': r(ZG - WLE), 'gut': G(1.50, -0.72, zw) + [1.571], 'solo': True, 'nopack': True},
             'jigZ': [[sd, r(XM - x)] for sd, x in JIG], 'hatchSize': [r(HOLD[3] - HOLD[2]), r(HOLD[1] - HOLD[0])], 'hatch': G(HC, 0.0, deck_z(HC) + 0.245), 'bunk': G(8.1, 0.4, W + 0.55),
             'deck': {'y': r(zw - WLE), 'z': r(-(HC - XM))}, 'gw': r(zs(HC) - WLE), 'stern': r(XM - XA), 'bow': r(-(XF - XM)), 'side': HB, 'beam': BEAM, 'pl': 3.4, 'rl': 1.4, 'open': False, 'hand': False,
             'pole': G(px - 0.09, py, zs(0) + 1.10), 'hauler': G(HX, -(cap_y(HX) - 0.02), zs(HX) + 0.42), 'filler': G(FIL, 1.18, deck_z(FIL, 1.2) + 0.05), 'kit': kit}

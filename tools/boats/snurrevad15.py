@@ -19,6 +19,7 @@ import bpy, bmesh
 import bpyutil
 from bpyutil import *
 import fittings as F
+import nameplaces
 import hullkit as K
 from hullkit import rr, circle, lerp, rbox, sweep, lathe, bend, ss
 
@@ -632,7 +633,7 @@ def anchors():
                        L_((GTX + 0.10, 1.46, ZGT + 0.17), wc, 'work'), L_((GTX + 0.10, -1.46, ZGT + 0.17), wc, 'work'), L_((XO + 0.14, -0.45, fd(XO, 0.45) - 0.19), wc, 'work'), L_((FX - 0.08, 0.34, ZFM - 0.12), wc, 'work')],
             'doors': [{'at': G(dx, WY + 0.03, Z0), 'w': r(DU[1] - DU[0]), 'h': DZ, 'in': G(dx, 1.30, Z0), 'to': 'helm', 'hinge': 'aft'}, {'at': G(XB - 0.06, dy, ZD + 0.12), 'w': r(BDOOR[1] - BDOOR[0]), 'h': 1.80, 'in': G(XB + 0.4, dy, ZD + 0.12), 'to': 'cabin', 'hinge': 'stbd'}],
             'stairs': [{'from': G(STAIR[0] - 0.28, 2.70, zw), 'to': G(7.86, 2.68, zfd)}, {'from': G(dx, 2.42, fd(dx, 2.4) + 0.007), 'to': G(dx, 1.36, Z0)}],
-            'names': names(G), 'work': {'table': G(gx, -2.62, zw), 'tub': G(TUB[0], TUB[1], zw), 's': 0.85, 'own': True, 'top': r(ZG - WLE), 'gut': G(*GUT, zw) + [1.571], 'bleed': G(*BLEED, zw), 'drop': G(*DROP, zw), 'nopack': True},
+            'names': names(G), 'nameHouse': nameplaces.name_house('snurrevad15'), 'work': {'table': G(gx, -2.62, zw), 'tub': G(TUB[0], TUB[1], zw), 's': 0.85, 'own': True, 'top': r(ZG - WLE), 'gut': G(*GUT, zw) + [1.571], 'bleed': G(*BLEED, zw), 'drop': G(*DROP, zw), 'nopack': True},
             'jigZ': [[sd, r(XM - x)] for sd, x in JIG], 'hatchSize': [r(HOLD[3] - HOLD[2]), r(HOLD[1] - HOLD[0])], 'hatch': G(HC, 0.0, deck_z(HC) + 0.385), 'bunk': G(9.6, 1.6, W + 1.2), 'exhaust': G(FUN[0] - 0.14, sum(FUN[2:]) / 2, W + 6.32),
             'deck': {'y': r(zw - WLE), 'z': r(-(HC - XM))}, 'gw': r(zs(HC) - WLE), 'stern': r(XM - XA), 'bow': r(-(xb - XM)), 'side': HB, 'beam': BEAM, 'pl': 6.0, 'rl': 2.5, 'open': False, 'hand': False,
             'hauler': G(TEND[0] + 0.20, TEND[1] - 0.55, ZD + BIN[4]), 'haulerFoot': G(TEND[0] + 0.20, TEND[1] - 0.55, zw), 'ladder': {'low': r(W - 0.36 - WLE), 'top': r(capz(0) + 0.62 - WLE)},   # (hauler: the bin's rim, where one minds the bag being emptied; she has no hauler on the rail)

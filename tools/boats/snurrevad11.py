@@ -19,6 +19,7 @@ import bpy, bmesh
 import bpyutil
 from bpyutil import *
 import fittings as F
+import nameplaces
 import hullkit as K
 from hullkit import rr, circle, lerp, rbox, sweep, lathe, bend, ss
 
@@ -626,7 +627,7 @@ def anchors():
                        L_((GX + 0.17, 0.10, ZXB - 0.12), wc, 'work'), L_((WX0 - AFT_O - 0.10, 0.0, H.zr - 0.10), wc, 'work'), L_((MX - 0.17, 0.0, ZM + 1.38), wc, 'work')],
             'doors': [{'at': G(WX0 - 0.03, DY, Z0), 'w': r(DU[1] - DU[0]), 'h': DZ, 'in': G(WX0 + 0.45, DY, Z0), 'to': 'helm', 'hinge': 'stbd'}],
             'stairs': [{'from': G(WX0 - 0.70, DY, zw), 'to': G(WX0 + 0.36, DY, Z0)}, {'from': G(XS - 0.52, 1.60, zw), 'to': G(XS + 0.42, 1.60, zst)}, {'from': G(XS - 0.24, -1.60, ZD + 0.20), 'to': G(XS + 0.42, -1.60, zst)}],
-            'names': names(G), 'work': {'table': G(tx, sum(TAB[2:]) / 2, zw), 'tub': G(TUB[0], TUB[1], zw), 's': TS, 'own': True, 'top': r(ZG - WLE), 'gut': G(*GUT, zw) + [1.571], 'bleed': G(*BLEED[:2], zw) + [BLEED[2]], 'drop': G(*DROP, zw), 'nopack': True},
+            'names': names(G), 'nameHouse': nameplaces.name_house('snurrevad11'), 'work': {'table': G(tx, sum(TAB[2:]) / 2, zw), 'tub': G(TUB[0], TUB[1], zw), 's': TS, 'own': True, 'top': r(ZG - WLE), 'gut': G(*GUT, zw) + [1.571], 'bleed': G(*BLEED[:2], zw) + [BLEED[2]], 'drop': G(*DROP, zw), 'nopack': True},
             'jigZ': [[sd, r(XM - x)] for sd, x in JIG], 'hatchSize': [r(HOLD[3] - HOLD[2]), r(HOLD[1] - HOLD[0])], 'hatch': G(HC, 0.0, deck_z(HC) + 0.345), 'bunk': G(8.9, 0.4, W + 0.6), 'exhaust': G(EXH[0] - 0.05, EXH[1], ZM + 1.06),
             'deck': {'y': r(zw - WLE), 'z': r(-(HC - XM))}, 'gw': r(zs(HC) - WLE), 'stern': r(XM - XA), 'bow': r(-(xb - XM)), 'side': HB, 'beam': BEAM, 'pl': 4.2, 'rl': 1.7, 'open': False, 'hand': False,
             'hauler': G(TEND[0] + 0.15, BIN[3] - 0.03, ZD + BIN[4]), 'haulerFoot': G(TEND[0] + 0.15, BIN[3] - 0.03, zw), 'ladder': {'low': r(W - 0.36 - WLE), 'top': r(capz(0) + ALH + 0.34 - WLE)},   # (hauler: the bin's rim, where one minds the bag being emptied; she has no hauler on the rail)

@@ -20,6 +20,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy, bmesh
 from bpyutil import *
 import fittings as F
+import nameplaces
 import hullkit as K
 from hullkit import rr, circle, lerp, rbox, sweep, lathe, bend
 
@@ -351,7 +352,7 @@ def anchors():
             'crewSpots': [G(HX - 0.05, -1.20, zw) + [1.57], G(gm, -0.86, zw) + [1.57], G(4.90, 0.45, zw) + [3.14], G(3.86, 1.10, zw) + [-1.57]],
             'lights': [[G(*WHITE), [1, 0.95, 0.85], 'allround'], [G(LAMP[0] + 0.012, ly, LAMP[1]), [1, 0.12, 0.1], 'port'], [G(LAMP[0] + 0.012, -ly, LAMP[1]), [0.1, 1, 0.35], 'stbd'], [G(px - 0.095, py, capz(0) + 1.158), [1, 0.95, 0.85], 'stern'], [G(WX0 - AFT_O - 0.05, 0.0, H.zr - 0.09), [1, 0.95, 0.85], 'work'], [G(GX - 0.08, 0.0, ZGT - 0.09), [1, 0.95, 0.85], 'work']],
             'doors': [{'at': G(WX0 - 0.03, dy, Z0), 'w': r(DU[1] - DU[0]), 'h': DZ, 'in': G(WX0 + 0.45, dy, Z0), 'to': 'helm', 'hinge': 'stbd'}], 'stairs': [{'from': G(WX0 - 0.68, dy, zw), 'to': G(WX0 + 0.36, dy, Z0)}],
-            'names': names(G), 'work': {'table': G(gm, -1.45, zw), 'tub': G(TUB[0], TUB[1], zw), 's': 0.85, 'own': True, 'top': r(ZG - WLE), 'gut': G(gm, -0.86, zw) + [1.571], 'solo': True, 'nopack': True},
+            'names': names(G), 'nameHouse': nameplaces.name_house('garnsjark'), 'work': {'table': G(gm, -1.45, zw), 'tub': G(TUB[0], TUB[1], zw), 's': 0.85, 'own': True, 'top': r(ZG - WLE), 'gut': G(gm, -0.86, zw) + [1.571], 'solo': True, 'nopack': True},
             'jigZ': [[sd, r(XM - x)] for sd, x in JIG], 'hatchSize': [r(HOLD[3] - HOLD[2]), r(HOLD[1] - HOLD[0])], 'hatch': G(HC, 0.0, deck_z(HC) + 0.325), 'bunk': G(8.1, 0.4, W + 0.3), 'exhaust': G(EXH[0] - 0.05, EXH[1], ZM + 0.90),
             'deck': {'y': r(zw - WLE), 'z': r(-(HC - XM))}, 'gw': r(zs(HC) - WLE), 'stern': r(XM - XA), 'bow': r(-(xb - XM)), 'side': HB, 'beam': BEAM, 'pl': 3.6, 'rl': 1.6, 'open': False, 'hand': False,
             'pole': G(px - 0.09, py, capz(0) + 1.10), 'hauler': G(HX, -(cap_y(HX) - 0.02), zs(HX) + 0.42), 'filler': G(FIL, 1.40, deck_z(FIL, 1.4) + 0.05), 'kit': kit}
