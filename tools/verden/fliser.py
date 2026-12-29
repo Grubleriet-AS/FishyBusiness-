@@ -1,6 +1,7 @@
 # Flisene (50 km, spillets rutenett) en ny kyst trenger, etter samme regel som Norges (tools/map/national.py tiles): sjø innen 20 km fra
 # land, eller land innen 3 km fra sjøen. Landet er Overtures (divisions/division_area, land-flatene, med øyene). Skriver 'fliser' i
-# tools/map/kyster.json.
+# tools/map/kyster.json. Leser alltid Overture, også når kysten har et lager: lageret (tools/map/ovarkiv.py) lages av flisene og har bare
+# det de trenger, og nye fliser krever et nytt lager uansett. Er utgaven i kyster.json slettet, stopper den og sier det.
 #   KYST_KYST=skottland python3 tools/verden/fliser.py
 import sys, os, json, numpy as np
 HER = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HER, '..', 'map'))
@@ -9,13 +10,13 @@ from shapely import from_wkb, box, unary_union
 from shapely.ops import transform
 def main():
     f = os.path.join(HER, '..', 'map', 'kyster.json'); D = json.load(open(f, encoding='utf-8')); C = D['kyster'][ov.COAST]; land, reg = C['region']
-    t = ov.features('divisions/division_area', tuple(C['boks']), ['geometry', 'subtype', 'class', 'country', 'region'])
+    t = ov.features('divisions/division_area', tuple(C['boks']), ['geometry', 'subtype', 'class', 'country', 'region'], arkiv=False)
     G = [from_wkb(g) for g, s, c, k, r in zip(t.column('geometry').to_pylist(), t.column('subtype').to_pylist(), t.column('class').to_pylist(), t.column('country').to_pylist(), t.column('region').to_pylist())
          if c == 'land' and k == land and (s == 'region' and r == reg if reg else s == 'country')]
     nat = lambda x, y, z=None: frame.to_nat(np.asarray(x), np.asarray(y)); L = unary_union([transform(nat, g).buffer(0) for g in G]).simplify(0.05)
     k = L.boundary; Z = unary_union([L.buffer(20).difference(L), L.intersection(k.buffer(3))]); x0, y0, x1, y1 = Z.bounds; T = []
     # (the land border counts as a shore here: the tiles inland along it are taken out by the sea being more than 3 km away)
-    S = [from_wkb(g) for g, s in zip(*[ov.features('base/land', tuple(C['boks']), ['geometry', 'subtype']).column(c).to_pylist() for c in ('geometry', 'subtype')]) if s == 'land']
+    S = [from_wkb(g) for g, s in zip(*[ov.features('base/land', tuple(C['boks']), ['geometry', 'subtype'], arkiv=False).column(c).to_pylist() for c in ('geometry', 'subtype')]) if s == 'land']
     A = unary_union([transform(nat, g).buffer(0) for g in S if g.geom_type in ('Polygon', 'MultiPolygon')]).simplify(0.05)
     for ty in range(int(y0 // 50), int(y1 // 50) + 1):
         for tx in range(int(x0 // 50), int(x1 // 50) + 1):

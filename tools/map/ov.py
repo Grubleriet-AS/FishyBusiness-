@@ -121,10 +121,11 @@ def fetch_rg(key, size, g, cols, keep=True):   # keep=False: not into the cache 
 # wide=True the wide frame's (base/land only), False the coast's; None (the default) the polar one when the box's centre lies off the
 # old frame (x or y below 0 in the national frame: Svalbard, Bjørnøya, Hopen, Jan Mayen), else the coast's, so the coast's tiles and
 # the national stages read what they read before
-# a coast of kyster.json (KYST_KYST) is read from its archive when it has one, else through its own index
-def features(typ, box, cols, workers=8, wide=None):
+# a coast of kyster.json (KYST_KYST) is read from its archive when it has one, else through its own index. arkiv=False: from Overture all
+# the same, only for what decides what the archive holds (tools/verden/fliser.py)
+def features(typ, box, cols, workers=8, wide=None, arkiv=True):
     if COAST != 'norge':
-        if COASTS[COAST].get('arkiv') and not os.environ.get('KYST_OV'): import ovarkiv; return ovarkiv.features(typ, box, cols)
+        if arkiv and COASTS[COAST].get('arkiv') and not os.environ.get('KYST_OV'): import ovarkiv; return ovarkiv.features(typ, box, cols)
         wide = COAST
     if wide is None:
         from pyproj import Transformer

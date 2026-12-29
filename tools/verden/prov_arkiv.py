@@ -2,6 +2,8 @@
 # lageret (tools/map/ovarkiv.py) med Overture stengt, og sammenligner hver del byte for byte.
 #   KYST_KYST=skottland [KYST_ARKIV=<mappa>] python3 tools/verden/prov_arkiv.py -10,24 ...   (uten mappa: utgivelsen i kyster.json)
 #   ... --rodt   tar bort hver tusende bygning og vei fra lageret først: da skal prøven bli rød
+#   python3 tools/verden/prov_arkiv.py --kilder   (uten nett, i stedet for flisene) fliser.py leser landet fra Overture også når kysten har
+#   et lager, for lageret er laget av flisene og har ikke regionene; og et klimapunkt som tas ut av klima.json, blir borte (tools/climate/fetch.py)
 import sys, os, json, hashlib, time, multiprocessing as mp
 HER = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HER, '..', 'map'))
 import numpy as np
@@ -40,7 +42,55 @@ def bygg(a):
     out['water'], n['water'] = water.build(tx, ty, {**L, 'hgt': np.zeros((ny, nx), np.int16)}); out['shore'], n['shore'] = shore.build(tx, ty, L); out['coast1'], n['coast1'] = chart.coast1(tx, ty); out['coast2'], n['coast2'] = chart.coast2(tx, ty); n['land'] = round(float(M.mean()), 3)
     return t, kilde, {k: hashlib.sha256(bytes(b)).hexdigest()[:12] for k, b in out.items()}, n
 
+# --kilder: leserne lageret ikke dekker. Alt den trenger av miljø, stier og pakker settes her inne, så prøven over er som før uten valget
+bad = 0
+def sjekk(ok, hva, v=''):
+    global bad; bad += not ok; print('OK  ' if ok else 'FEIL', hva, v)
+
+def fliser_prove(tmp):
+    import pyarrow as pa, ov, ovarkiv, fliser
+    from shapely import box
+    # et lager som det ekte, uten 'region', og en liten kilde: en firkant på Skottlands plass, og England, som ikke skal med
+    lager = os.path.join(tmp, 'lager'); os.makedirs(lager); os.environ['KYST_ARKIV'] = lager; C = ov.COASTS['skottland']
+    json.dump({'fliser': C['fliser'], 'boks': C['boks'], 'typer': {t: {'n': 1} for t in ovarkiv.COLS}}, open(os.path.join(lager, 'arkiv.json'), 'w'))
+    def rad(b, **k): return {'geometry': box(*b).wkb, 'bbox': dict(zip(('xmin', 'ymin', 'xmax', 'ymax'), map(float, b))), **k}
+    sco, eng = (-4.0, 57.0, -3.0, 58.0), (-3.0, 53.5, -1.0, 54.5); omr = lambda b, r: rad(b, subtype='region', **{'class': 'land'}, country='GB', region=r)
+    KILDE = {'divisions/division_area': [omr(sco, 'GB-SCT'), omr(eng, 'GB-ENG')], 'base/land': [rad(sco, subtype='land'), rad(eng, subtype='land')]}
+    ov.index = lambda wide=False: {t: {t: [1, [[0, 1, 1, *C['boks']]]]} for t in KILDE}
+    ov.fetch_rg = lambda key, size, g, cols, keep=True: pa.Table.from_pylist(KILDE[key]).select(cols)
+    d = os.path.join(tmp, 'repo', 'map'); os.makedirs(d); os.makedirs(os.path.join(tmp, 'repo', 'verden')); f = os.path.join(d, 'kyster.json')
+    org = json.load(open(os.path.join(HER, '..', 'map', 'kyster.json'), encoding='utf-8')); json.dump(org, open(f, 'w', encoding='utf-8')); fliser.HER = os.path.join(tmp, 'repo', 'verden')
+    try: fliser.main(); feil = ''
+    except Exception as e: feil = repr(e)
+    sjekk(not feil, 'fliser.py går for en kyst med lager', feil)
+    ny = json.load(open(f, encoding='utf-8')); T = ny['kyster']['skottland'].pop('fliser'); gml = org['kyster']['skottland'].pop('fliser')
+    sjekk(T != gml and 0 < len(T) < 30, 'flisene kommer av landet i kilden', len(T)); sjekk(ny == org, 'resten av kyster.json er urørt')
+    try: ov.features('divisions/division_area', tuple(C['boks']), ['region']); r = 'leste kilden'
+    except RuntimeError as e: r = str(e)
+    sjekk('the archive has no column' in r, 'de andre leser fortsatt lageret', r[:60])
+
+def klima_prove(tmp):
+    import fetch
+    ekte = open(fetch.GAME, encoding='utf-8').read(); O = json.loads(ekte); P = fetch.CFG['points']; ut = os.path.join(tmp, 'climate.json')
+    hentet = []; fetch.points = lambda pts: hentet.append(list(pts)) or [{'n': n, 'lat': a, 'lon': b, 't': [0]} for n, a, b in pts]
+    def kjor(p): hentet.clear(); fetch.CFG['points'] = p; fetch.main(ut); return open(ut, encoding='utf-8').read()
+    sjekk(kjor(P) == ekte and not hentet, 'uendrede punkter gir nøyaktig samme fil')
+    N = json.loads(kjor(P[:3] + P[4:]))
+    sjekk(N == {**O, 'pts': O['pts'][:3] + O['pts'][4:]} and not hentet, 'et punkt som tas ut, blir borte, og resten står', f'{len(O["pts"])} -> {len(N["pts"])}')
+    N = json.loads(kjor(P[::-1])); sjekk(N == {**O, 'pts': O['pts'][::-1]}, 'rekkefølgen følger klima.json')
+    N = json.loads(kjor(P[1:] + [['Ny', 50.0, 1.0]])); sjekk(N['pts'][:-1] == O['pts'][1:] and N['pts'][-1]['n'] == 'Ny' and hentet == [[('Ny', 50.0, 1.0)]], 'et nytt punkt hentes alene')
+
+def kilder():
+    import tempfile, traceback
+    os.environ['KYST_KYST'] = 'skottland'; os.environ.pop('KYST_OV', None); sys.path[:0] = [HER, os.path.join(HER, '..', 'climate')]
+    for p in (fliser_prove, klima_prove):
+        with tempfile.TemporaryDirectory() as tmp:
+            try: p(tmp)
+            except Exception: traceback.print_exc(); sjekk(False, p.__name__)
+    return 1 if bad else 0
+
 if __name__ == '__main__':
+    if '--kilder' in sys.argv: sys.exit(kilder())
     T = [tuple(map(int, a.split(','))) for a in sys.argv[1:] if a != '--rodt']; t0 = time.time()
     with mp.Pool(4, maxtasksperchild=1) as p: R = p.map(bygg, [(t, k) for t in T for k in ('overture', 'lager')], chunksize=1)
     G = {(t, k): (h, n) for t, k, h, n in R}; bad = 0

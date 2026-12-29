@@ -118,7 +118,7 @@ def main(dst):
     except (OSError, ValueError, KeyError): pass
     new = [tuple(p) for p in CFG['points'] if tuple(p) not in old]; got = {(q['n'], q['lat'], q['lon']): q for q in points(new)} if new else {}
     pts = [old.get(tuple(p)) or got[tuple(p)] for p in CFG['points']]
-    out = {'made': date.today().isoformat(), 'period': [y0, y1], 'sstYears': [s0, s1], 'src': SRC, 'pts': pts} if new else O
+    out = {'made': date.today().isoformat(), 'period': [y0, y1], 'sstYears': [s0, s1], 'src': SRC, 'pts': pts} if new else {**O, 'pts': pts}   # nothing new: the file as it was, without the points taken out of klima.json
     json.dump(out, open(dst, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
     print('wrote', dst, len(pts), 'points,', len(new), 'new')
 
