@@ -290,7 +290,8 @@ let DRAFT_JOB = null;
 const DRAFT_LEGS = new Map();   // (the ways plotted, for the next plot: styrPlot how.had)
 const draftSeeking = () => !!(DRAFT_JOB && DRAFT_JOB.seek && DRAFT_JOB.on());
 async function draftPlotPut(job, pl, whole){
-  if (!pl || !pl.b2 || !await farbRunA(styrClearG(pl, job.boat, draftPlotHour(), !whole))) return false;
+  if (!pl || !pl.b2) return false;
+  if (whole || !await farbRunA(styrClearG(pl, job.boat, draftPlotHour(), true))){ await styrNeed(pl); if (!await farbRunA(styrClearG(pl, job.boat, draftPlotHour()))) return false; }
   const stats = await farbRunA(draftPlotStats(pl));
   if (!job.on() || !styrAtOrigin(pl, job.boat) || stats.legs.length !== pl.wps.length) return false;
   const put = () => { S.draft = pl.wps.map(w => ({...w})); };
@@ -311,13 +312,13 @@ async function draftPlot(goals, review){
     // (a way from an earlier plot may be the one that no longer holds: once more with none of them)
     if (!ok && job.on() && pl && pl.b2 && kept){ DRAFT_LEGS.clear(); pl = await ask(how = {quick:true}); ok = job.on() && await draftPlotPut(job, pl, review); }
     // (nor does the quick one always hold: then the search is waited for)
-    if (!ok && job.on() && pl && pl.b2 && how.more){ pl = await ask(how = {}); ok = job.on() && await draftPlotPut(job, pl, true); }
+    if (!ok && job.on() && pl && pl.b2){ DRAFT_LEGS.clear(); pl = await ask(how = {strict:true}); ok = job.on() && await draftPlotPut(job, pl, true); }
     if (!ok){ if (job.on()) draftPlotError(pl && pl.shallowEnd); return false; }
     const up = pl, legs = JSON.stringify(pl.b2.legs); job.seek = !!how.more;
     job.done = (async () => {
-      const holds = await farbRunA(styrClearG(up, b, draftPlotHour())); if (!job.on() || holds && !how.more) return;
+      await styrNeed(up); const holds = await farbRunA(styrClearG(up, b, draftPlotHour())); if (!job.on() || holds && !how.more) return;
       if (!holds) DRAFT_LEGS.clear();
-      const last = await ask({});
+      const last = await ask({strict:!holds});
       if (last && last.b2 && !RDRAG && job.on() && JSON.stringify(last.b2.legs) !== legs && await draftPlotPut(job, last, true)) save();
       else if (!holds && job.on() && DRAFT_PLOT && DRAFT_PLOT.pl === up){ DRAFT_PLOT = null; draftPlotError(false); }   // (as when «Kast loss» finds it)
     })().catch(e => console.error(e)).finally(() => { job.seek = false; if (DRAFT_JOB === job && !LEIA_BUSY) routeChanged(); });
@@ -335,7 +336,7 @@ async function draftPlotStart(el, pl){
   let clear = false;
   try {
     panelDirty = true; renderPanel(); renderRouteTools();
-    clear = await farbRunA(styrClearG(pl, S.boat, draftPlotHour()));
+    await styrNeed(pl); clear = await farbRunA(styrClearG(pl, S.boat, draftPlotHour()));
   } catch (e){ console.error(e); }
   finally { LEIA_BUSY = false; routeChanged(); }
   if (!canEditDraft() || !DRAFT_PLOT || DRAFT_PLOT.pl !== pl) return;

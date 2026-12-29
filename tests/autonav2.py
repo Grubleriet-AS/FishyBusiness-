@@ -180,7 +180,7 @@ TWO = """async () => {
     await plot(); const d4 = DRAFT_JOB.done, shown = JSON.stringify(S.draft); await doAct({dataset:{act:'start'}, disabled:false}); r.sails = !!S.plan && JSON.stringify(S.plan.wps) === shown; go(); await d4; r.same = !!S.plan && JSON.stringify(S.plan.wps) === shown && !S.draft.length;
     S.plan = null; b.status = 'port'; b.port = T2.pid; b.castUntil = null; S.stats.trips = tr0;
     // 5: the check of the whole of it says no to the one that is up: the other takes its place, and where that does not hold either there is none to cast off on
-    whole = pl => baneOf(pl.b2.legs[0]).B.len < r.first - 1; planBane = async (a, z, ty, o) => lay(a, z, o, o.later ? 400 : 0); await fresh(); await draftPlot([{x:goal.x, y:goal.y, port:null, fish:1}], false); await DRAFT_JOB.done; r.swapped = nm();
+    whole = pl => baneOf(pl.b2.legs[0]).B.len < r.first - 1; const asked = []; planBane = async (a, z, ty, o) => { asked.push(o.strict ? 1 : 0); return lay(a, z, o, o.later ? 400 : 0); }; await fresh(); await draftPlot([{x:goal.x, y:goal.y, port:null, fish:1}], false); await DRAFT_JOB.done; r.swapped = nm(); r.strict = asked.join();
     planBane = async (a, z, ty, o) => lay(a, z, o, 400); whole = () => false; await fresh(); await draftPlot([{x:goal.x, y:goal.y, port:null, fish:1}], false); await DRAFT_JOB.done; r.none = draftPlotCurrent() === null && S.draft.length > 0;
     return r;
   } finally { RDRAG = null; planBane = find; styrClearG = clear; if (go) go(); S.plan = null; S.draft = []; DRAFT_JOB = null; DRAFT_PLOT = null; DRAFT_LEGS.clear(); }
@@ -263,6 +263,7 @@ async def main():
         check(two['off'] and two['touched'] and two['held'], 'a route the player has touched, or has a finger on, is left as it is, and the search is told to stop', [two['off'], two['touched'], two['held']])
         check(two['sails'] and two['same'], 'cast off meanwhile: she sails the route that was up', [two['sails'], two['same']])
         check(two['swapped'] == two['last'] and two['none'], 'one that does not hold when all of it is checked is replaced, or taken away', [two['swapped'], two['none']])
+        check(two['strict'] == '0,1', 'and the one asked for instead is told to take nothing for known', two['strict'])
         await pg.evaluate(PUT)
         drift = await pg.evaluate(DRIFT); print('avdrift', json.dumps(drift))
         check(drift.get('held'), 'catch-up keeps the remaining minutes and waits where fishing finished')

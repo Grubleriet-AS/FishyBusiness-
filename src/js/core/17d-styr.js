@@ -78,6 +78,7 @@ function styrHours(B, speed){ return Math.max(B.time, B.len / Math.max(1, speed 
 // how.quick: the ways that are found at once; how.more is then set where the search for a shorter one is left (hledShorter), and the same plot asked
 // again without quick makes it. how.off(): nobody waits any more. how.had: the ways plotted before, so a stop added to a route costs its own way and
 // not all of them again; the caller checks the plan (styrClearG), so one of them that no longer holds is seen.
+// how.strict: one that was shown did not hold when all of it was checked: what is laid beforehand and known to be open is swept now too, and she goes slower or round where it touches (kortWay)
 async function styrPlot(goals, speed, hour, find, how = {}){
   const b = S.boat, ty = b.type, orig = styrOrigin(b), pl = {idx:0, speed, wps:[]};
   let a = orig.point, from = orig.port && a;
@@ -87,7 +88,7 @@ async function styrPlot(goals, speed, hour, find, how = {}){
     if ((w.port && !to) || S.boat !== b || b.type !== ty) return null;
     const z = to || w, end = wpStop(w) || i === goals.length - 1;
     const key = how.had && JSON.stringify([ty, BOAT.vmax, a.x, a.y, z.x, z.y, from && from.id, to && to.id, end]), old0 = key && how.had.get(key), old = old0 && Math.abs(old0.hour - hour) < STYR.had[1] ? old0 : null;
-    const o = {kn:BOAT.vmax, from, to, end, hour, exact:true, later:!!how.quick, off:how.off}, off = () => how.off && how.off();
+    const o = {kn:BOAT.vmax, from, to, end, hour, exact:true, later:!!how.quick, strict:!!how.strict, off:how.off}, off = () => how.off && how.off();
     if (off()) return null;
     let R = old ? old.R : await styrFind(find || planBane, a, z, ty, o), R1 = R;
     if (R && R.more && !how.quick){ R = await styrFind(() => R1.more(how.off), a, z, ty, o) || R1; if (!off()) R1.more = null; }
@@ -113,7 +114,8 @@ async function styrPlot(goals, speed, hour, find, how = {}){
 // vessels can have moved, and a scheduled departure may have been delayed or loaded on another device.
 // (fresh: right after the plot. An end or a way the search has just swept her hull along, STYR.swept: the water it was swept for by each end, is not swept again
 // where the lowest she meets is within STYR.low m of that: it was a third of the wait for the route. At «Kast loss» all of it is, for the hour it then is)
-function* styrClearG(pl, b, hour, fresh){
+// (due: a departure set for later. Nothing fetches the map then, and what is not in was checked when the way was plotted: her own surroundings and what is in are swept, styrIn)
+function* styrClearG(pl, b, hour, fresh, due){
   const Y = pl.b2;
   if (!Y || !Y.plot || pl.idx !== 0 || !styrAtOrigin(pl, b) || Y.len !== pl.wps.length) return false;
   const orig = styrOrigin(b);
@@ -137,7 +139,7 @@ function* styrClearG(pl, b, hour, fresh){
     const zn = planZones(boat, Hmin, side, own, a[0], a[1], z[0], z[1], ends, !!from, !!to);
     const skip = (h, X, Z) => planSkip(h, X, Z, a, z, own, boat.L, zn, ends);
     const opt = planSweepOpt(boat, side, 0, dynCal(b.type).P, skip); opt.keel -= STYR.eps;
-    if (net) opt.part = [[0, net.s0 + 1]];
+    if (due) opt.part = styrIn(B, net ? net.s0 + 1 : B.len); else if (net) opt.part = [[0, net.s0 + 1]];
     if (!(lv >= swept[0] - STYR.low) && (yield* baneFriG(B, boat, Hmin, opt))) return false;
     if (net && !(yield* styrFarG(B, boat, side, own, g, ends, hour + hrs, swept[1]))) return false;
     hour += hrs + (last.fish || 0);
@@ -145,6 +147,11 @@ function* styrClearG(pl, b, hour, fresh){
   }
   return i === pl.wps.length;
 }
+// the stretches of a bane's first v m that the map is in for, and always the first HLED.swept m, where she lies
+function styrIn(B, v){ const out = []; for (let s = 0; s < v; s += 250){ const e = Math.min(v, s + 250), p = baneAt(B, s), q = baneAt(B, e); if (s >= HLED.swept && !(farbKnown(p.X, p.Z, 300) && farbKnown(q.X, q.Z, 300))) continue; const l = out[out.length - 1]; if (l && l[1] === s) l[1] = e; else out.push([s, e]); } return out; }
+// The map along what styrClearG sweeps, fetched. A way laid over water that is known to be open has not asked for it (kortWay), and a place it is not in for is one she cannot be let over:
+// Vardø to Båtsfjord was shown and then refused, 29.12.2026
+async function styrNeed(pl){ for (const g of pl && pl.b2 ? pl.b2.legs : []){ const h = baneOf(g), B = h && h.B, n = g.net, km = p => ({x:p.X / 1000, y:p.Z / 1000}); if (!B) return; for (const [u, v] of n ? [[0, n.s0 + 1], [n.s1 - 1, B.len]] : [[0, B.len]]) for (let s = Math.max(0, u); s < v; s += 500){ const p = baneAt(B, s), q = baneAt(B, Math.min(B.len, v, s + 500)); if (!(farbKnown(p.X, p.Z, 300) && farbKnown(q.X, q.Z, 300)) && !await farbNeed([km(p), km(q)], 0.25)) return; } } }
 // The far end of a way over the net, days off at the most: where its map is in (it was when the way was plotted, and need not be when a
 // departure set for later comes), swept as hledBane had it searched: at the lowest water of the tide's whole turn round the hour she
 // comes there, and where that touches, of the hour itself. The vessels that lie there now are not asked: they will be gone, or others there,
@@ -158,7 +165,7 @@ function* styrFarG(B, boat, side, own, g, ends, eta, swept){ const z = g.q[g.q.l
 // A scheduled cast-off is part of the synchronous minute step, also during catch-up.
 function styrDue(pl, b){
   try {
-    const check = styrClearG(pl, b, S.t / 60);
+    const check = styrClearG(pl, b, S.t / 60, false, true);
     let r; do { r = check.next(); } while (!r.done);
     if (r.value) return true;
   } catch (e){ console.error(e); }
