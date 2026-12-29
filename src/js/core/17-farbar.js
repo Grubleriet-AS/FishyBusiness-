@@ -26,7 +26,7 @@ const FARB = {C:250, cap:100, airOver:1, keel:0.5, side:2, eps:0.03, step:0.3, s
   molo:{half:8, run:1.4, foot:6},
   // her waterline, the starboard half from the bow aft: fractions of L forward and of B abeam (a rounded bow, a square stern)
   hullF:[[0.5, 0], [0.44, 0.27], [0.33, 0.45], [0.2, 0.5], [-0.5, 0.5]],
-  lay:{stat:null, statN:-1, unit:null, unitN:-1, site:null, siteKey:null}, til:new WeakMap(), nTil:0, mk:new Map(), rk:new Map(), keelP:new Map(),
+  lay:{stat:null, statN:-1, unit:null, unitN:-1, site:null, siteKey:null}, til:new WeakMap(), tq:new Map(), nTil:0, mk:new Map(), rk:new Map(), keelP:new Map(),
   kn:new Map(), knV:'', buf:[], cs:[], pk:new WeakMap(), tp:new Map(), rkm:new Map(), rkV:-1, ovr:new Map(), ovd:new Set(), pz:null, q:0, mole:0, test:null, w:null, n:{pose:0, near:0, ms:0}};
 const FARB_UNK = {d:NaN, what:'ukjent', id:'', x:0, z:0, o:null}, FARB_NONE = [];
 // (the 3D view's own generator for a rock's shape, view3d/00-head.js rng)
@@ -388,13 +388,15 @@ function farbKeel(x, z, boat, H, squat, off){ return farbDepth(x, z, off) + farb
 // ---- what is known ----
 // Whether everything within R of x, z is in: the simulation's and the chart's packs with the coast's index (mapReadyAt), and every
 // vec tile there decoded and sorted into its layer. Kept per cell of 1 km until a pack comes or a layer is built
+function farbTilesIn(x0, z0, x1, z1, R, T){ const f = (v, d) => Math.floor((Math.floor(v / 1000) * 1000 + d) / T), out = []; for (let ty = f(z0, -R); ty <= f(z1, 1000 + R); ty++) for (let tx = f(x0, -R); tx <= f(x1, 1000 + R); tx++) out.push([tx, ty]); return out; }   // (the tiles of T m within R m of the km cells that the box touches)
 function farbKnown(x, z, R){ if (FARB.w) return FARB.w.known ? !!FARB.w.known(x, z, R) : true;
   if (!MAPD.man) return false;
   const v = VEC.ver + '|' + COAST.built + '|' + FARB.nTil + '|' + UNITA.length; if (v !== FARB.knV){ FARB.knV = v; FARB.kn.clear(); }
   const key = Math.floor(x / 1000) * 1048576 + Math.floor(z / 1000), e = FARB.kn.get(key); if (e >= R) return true;
   const T = MAPD.man.tile * 1000, Rk = Math.max(R, 150); let ok = true; try { ok = mapReadyAt({x:x / 1000, y:z / 1000}, (Rk + 1500) / 1000); } catch (e2){ ok = false; }
-  // (a cell's answer holds for the whole cell: the look is 1.5 km wider than what is asked)
-  if (ok) for (let ty = Math.floor((z - Rk - 1500) / T); ty <= Math.floor((z + Rk + 1500) / T) && ok; ty++) for (let tx = Math.floor((x - Rk - 1500) / T); tx <= Math.floor((x + Rk + 1500) / T); tx++){ if (!vecHas(tx, ty)) continue; const t = VEC.tiles.get(tx + ':' + ty); if (!t || !farbTile(t)){ ok = false; break; } }
+  // (a cell's answer holds for the whole cell: the look is Rk m round it. It was 1.5 km round what was asked, which farbNeed had not always fetched: «the map is not loaded
+  // there» for the first trip in Båtsfjord, 1.3 km from the next tile, and a way the second time)
+  if (ok) for (const [tx, ty] of farbTilesIn(x, z, x, z, Rk, T)){ if (!vecHas(tx, ty)) continue; const t = VEC.tiles.get(tx + ':' + ty); if (!t || !farbTile(t)){ ok = false; break; } }
   if (ok) FARB.kn.set(key, Rk); return ok; }
 // the rasters' blocks over a box (m), unpacked off this thread before they are read (01b-mapdata.js mapBlockWarm): the depth's, and
 // the 25 m mask's where a tile has no fine coast
@@ -408,11 +410,15 @@ async function farbNeed(pts, padKm = 1.5, ms = 60000){ if (FARB.w || !MAPD.man |
   const T = MAPD.man.tile, x0 = Math.min(...pts.map(p => p.x)) - padKm, x1 = Math.max(...pts.map(p => p.x)) + padKm, y0 = Math.min(...pts.map(p => p.y)) - padKm, y1 = Math.max(...pts.map(p => p.y)) + padKm, t0 = performance.now();
   const lat = []; for (let y = y0; y < y1 + 3; y += 3) for (let x = x0; x < x1 + 3; x += 3) lat.push({x:Math.min(x, x1), y:Math.min(y, y1)});
   if (FARB.F) FARB.F.at = 'vent:pakker'; try { for (const p of lat) await mapNeed(p, 3); } catch (e){ return false; }
-  const tiles = []; for (let ty = Math.floor(y0 / T); ty <= Math.floor(y1 / T); ty++) for (let tx = Math.floor(x0 / T); tx <= Math.floor(x1 / T); tx++) if (vecHas(tx, ty)){ tiles.push([tx, ty]); vecWant(tx * T, ty * T, (tx + 1) * T - 0.001, (ty + 1) * T - 0.001); }
+  const tiles = []; for (const [tx, ty] of farbTilesIn(x0 * 1000, y0 * 1000, x1 * 1000, y1 * 1000, 150, T * 1000)) if (vecHas(tx, ty)){   // (what farbKnown asks for each km the box is in)
+    tiles.push([tx, ty]); vecWant(tx * T, ty * T, (tx + 1) * T - 0.001, (ty + 1) * T - 0.001); }
   if (FARB.F) FARB.F.at = 'vent:vec'; while (!tiles.every(([tx, ty]) => vecTile(tx, ty))){ if (performance.now() - t0 > ms) return false; await new Promise(r => setTimeout(r, 50)); }
   const Y = FARB.lay, n = UNITA.length;
   if (!Y.stat || Y.statN !== n){ Y.stat = await farbRunA(farbStatG()); Y.statN = n; } if (!Y.unit || Y.unitN !== n){ Y.unit = await farbRunA(farbUnitG()); Y.unitN = n; }
-  for (const [tx, ty] of tiles){ const t = VEC.tiles.get(tx + ':' + ty); if (!t) return false; const o = FARB.til.get(t); if (o && o.n === n) continue; FARB.til.set(t, await farbRunA(farbTileG(t))); FARB.nTil++; farbOver(FARB.til.get(t).M, tx, ty, 'v' + tx + ':' + ty, () => { const tt = VEC.tiles.get(tx + ':' + ty), Y = tt && FARB.til.get(tt); return Y ? Y.M : null; }); }
+  for (const [tx, ty] of tiles){ const t = VEC.tiles.get(tx + ':' + ty); if (!t) return false; const o = FARB.til.get(t); if (o && o.n === n) continue;
+    // (one builds it, and who asks meanwhile waits for that one: the warm-up as the chart opens, and the trip plotted before it is done)
+    let q = FARB.tq.get(t); if (!q || q.n !== n){ q = {n, p:farbRunA(farbTileG(t))}; FARB.tq.set(t, q); } let r = null; try { r = await q.p; } finally { if (r === null) FARB.tq.delete(t); } if (FARB.tq.get(t) !== q) continue; FARB.tq.delete(t);
+    FARB.til.set(t, r); FARB.nTil++; farbOver(FARB.til.get(t).M, tx, ty, 'v' + tx + ':' + ty, () => { const tt = VEC.tiles.get(tx + ':' + ty), Y = tt && FARB.til.get(tt); return Y ? Y.M : null; }); }
   // the harbours' pockets there with their walls, and the rocks' shapes (where the box is under 250 km2: a longer way has them
   // shaped as it is asked, a cell at a time), so what asks afterwards finds them made
   if (FARB.F) FARB.F.at = 'vent:blokker'; await farbBlocks(x0 * 1000, y0 * 1000, x1 * 1000, y1 * 1000);
@@ -625,7 +631,7 @@ function farbSweep(p0, p1, boat, H, opt){ const dx = p1.X - p0.X, dz = p1.Z - p0
 // farbFieldJob gathers what a tile needs as plain numbers on the main thread, in slices; farbFieldBuild works the tile out from them
 // in a worker (it is self-contained, and runs in Node for the unit tests); farbFieldNeed asks for the tiles over a box, and
 // farbFieldAt reads a cell. The vessels lying still are not in it (they come and go): the geometry has them.
-FARB.F = {N:250, cap:60, q:0.25, zs:20, deck:8, lat:40, pad:3.5, max:96, fld:new Map(), use:0, worker:null, id:0, wait:new Map(), at:'', steps:false, n:{built:0, ms:0, job:0, slice:0, step:0, bytes:0, long:[], h:[0, 0, 0, 0, 0, 0, 0, 0, 0]}};   // (h: the slices by their length, whole ms, 8 and over last)
+FARB.F = {N:250, cap:60, q:0.25, zs:20, deck:8, lat:40, pad:3.5, max:96, fld:new Map(), use:0, worker:null, pool:[], pend:new Map(), id:0, wait:new Map(), at:'', steps:false, n:{built:0, ms:0, job:0, slice:0, step:0, bytes:0, long:[], h:[0, 0, 0, 0, 0, 0, 0, 0, 0]}};   // (h: the slices by their length, whole ms, 8 and over last)
 function farbFieldBuild(J){
   const N = J.N, cell = J.cell, cap = J.cap, NN = N * N, S = J.shore, reach = S.reach + 2, t0 = Date.now();
   const D = new Float32Array(NN).fill(cap), SH = new Float32Array(NN).fill(reach), MO = new Uint8Array(NN), U = new Uint8Array(NN).fill(255), Z = new Float32Array(NN);
@@ -824,29 +830,36 @@ function* farbFieldJob(cell, fx, fz){ const F = FARB.F, N = F.N, Tf = N * cell, 
   const sit = []; try { const ss = []; if (S && S.naust) ss.push(S.naust); for (const Rb of siteCandidates(x0, z0, Tf)) ss.push(Rb.site); for (const q of ss){ if (!q || !q.o || !q.u) continue; yield 1; const o = siteOut(q); sit.push(q.o[0] - x0, q.o[1] - z0, q.u[0], q.u[1], o === o ? o : 0); } } catch (e){}
   return {N, cell, cap, q:F.q, zs:F.zs, deck:F.deck, shore:FARB.shore, molo:FARB.molo, zc:farbZC(cx, cz), fw, co, eo:eoA, ec:ecA, pk:Float32Array.from(pkA), th:thA, dep, dr, sit:Float32Array.from(sit), sitP:{a:SITE_POCK.a, w:SITE_POCK.w}}; }
 // the worker (false where one cannot start: then no field is built, and what asks goes to the geometry)
+// (as many of them as the machine has room for beside the page and the search, three at most: a trip's tiles were built one by one, and were half of the wait. Each is given the next
+// tile when it has the fewest waiting: farbFieldAsk)
 function farbFieldWorker(){ const F = FARB.F; if (F.worker !== null) return F.worker;
   try { const src = sjoRead.toString() + '\n' + sjoMix.toString() + '\n' + farbFieldBuild.toString() + '\nonmessage = e => { try { const r = farbFieldBuild(e.data.J); postMessage({id:e.data.id, r}, [r.d, r.z, r.u, r.du, r.m].filter(Boolean).map(a => a.buffer)); } catch (err){ postMessage({id:e.data.id, err:String(err)}); } };';
-    const w = new Worker(URL.createObjectURL(new Blob([src], {type:'text/javascript'})));
-    w.onmessage = e => { const q = F.wait.get(e.data.id); if (!q) return; F.wait.delete(e.data.id); if (e.data.err) q.rej(new Error(e.data.err)); else q.res(e.data.r); };
-    w.onerror = () => { F.worker = false; for (const q of F.wait.values()) q.rej(new Error('the field worker failed')); F.wait.clear(); };
-    F.worker = w; } catch (e){ F.worker = false; }
+    const url = URL.createObjectURL(new Blob([src], {type:'text/javascript'})), n = Math.max(1, Math.min(3, ((typeof navigator !== 'undefined' && navigator.hardwareConcurrency) || 2) - 1));
+    for (let k = 0; k < n; k++){ const w = new Worker(url), P = {w, n:0}; F.pool.push(P);
+      w.onmessage = e => { const q = F.wait.get(e.data.id); if (!q) return; F.wait.delete(e.data.id); P.n--; if (e.data.err) q.rej(new Error(e.data.err)); else q.res(e.data.r); };
+      w.onerror = () => { F.worker = false; for (const q of F.wait.values()) q.rej(new Error('the field worker failed')); F.wait.clear(); }; }
+    F.worker = F.pool[0].w; } catch (e){ F.worker = false; }
   return F.worker; }
+function farbFieldAsk(J){ const F = FARB.F, P = F.pool.reduce((a, b) => b.n < a.n ? b : a); P.n++; return new Promise((res, rej) => { const id = ++F.id; F.wait.set(id, {res, rej}); P.w.postMessage({id, J}, [J.eo.buffer, J.th.buffer, (J.dr || J.dep).v.buffer]); }); }
 // the tile of `cell` m at fx, fz where it is built and still holds; null where not
 function farbFieldTile(cell, fx, fz){ const F = FARB.F, Y = F.fld.get(cell + '|' + fx + '|' + fz); if (!Y || Y.v !== farbFieldVer(cell, fx, fz)) return null; Y.use = ++F.use; return Y; }
-// The tiles of `cell` m over the box (m) built: each gathered in slices on this thread and worked out in the worker. True when every
+// The tiles of `cell` m over the box (m) built: each gathered in slices on this thread and worked out in a worker, several at a time. True when every
 // one is in; a tile the map has no answer for (farbFieldJob null) is kept as {none:true}. opt.here: worked out on this thread (tests)
 async function farbFieldNeed(x0, z0, x1, z1, cell = 2, opt){ const F = FARB.F, Tf = F.N * cell; if (!MAPD.man) return false;
   if (!await farbNeed([{x:x0 / 1000, y:z0 / 1000}, {x:x1 / 1000, y:z1 / 1000}], F.pad)) return false;
-  const here = !!(opt && opt.here), w = here ? null : farbFieldWorker(); if (!here && !w) return false; let all = true;
+  const here = !!(opt && opt.here); if (!here && !farbFieldWorker()) return false; const L = [];
   for (let fz = Math.floor(z0 / Tf); fz <= Math.floor(z1 / Tf); fz++) for (let fx = Math.floor(x0 / Tf); fx <= Math.floor(x1 / Tf); fx++){ const key = cell + '|' + fx + '|' + fz, ver = farbFieldVer(cell, fx, fz), Y = F.fld.get(key); if (Y && Y.v === ver){ Y.use = ++F.use; continue; }
-    F.at = 'vent:blokker'; await farbBlocks(fx * Tf - 100, fz * Tf - 100, (fx + 1) * Tf + 100, (fz + 1) * Tf + 100);
+    // (one that is being built is waited for, not built twice)
+    let q = F.pend.get(key + ver); if (!q || here){ q = farbFieldOne(cell, fx, fz, key, ver, here); if (!here){ F.pend.set(key + ver, q); q.then(() => F.pend.delete(key + ver)); } } if (here) await q; L.push(q); }
+  return (await Promise.all(L)).every(Boolean); }
+async function farbFieldOne(cell, fx, fz, key, ver, here){ const F = FARB.F, Tf = F.N * cell;
+  try { F.at = 'vent:blokker'; await farbBlocks(fx * Tf - 100, fz * Tf - 100, (fx + 1) * Tf + 100, (fz + 1) * Tf + 100);
     const t0 = performance.now(), J = await farbRunA(farbFieldJob(cell, fx, fz)); F.n.job += performance.now() - t0;
-    if (farbFieldVer(cell, fx, fz) !== ver){ all = false; continue; }   // (the map changed under it: asked for again)
-    if (!J){ F.fld.set(key, {none:true, v:ver, use:++F.use, cell, fx, fz}); continue; }
-    F.at = 'vent:worker'; let r; try { r = here ? farbFieldBuild(J) : await new Promise((res, rej) => { const id = ++F.id; F.wait.set(id, {res, rej}); w.postMessage({id, J}, [J.eo.buffer, J.th.buffer, (J.dr || J.dep).v.buffer]); }); } catch (e){ all = false; continue; }
+    if (farbFieldVer(cell, fx, fz) !== ver) return false;   // (the map changed under it: asked for again)
+    if (!J){ F.fld.set(key, {none:true, v:ver, use:++F.use, cell, fx, fz}); return true; }
+    F.at = 'vent:worker'; const r = here ? farbFieldBuild(J) : await farbFieldAsk(J);
     F.fld.set(key, {d:r.d, z:r.z, u:r.u, du:r.du, m:r.m || null, v:ver, use:++F.use, cell, fx, fz, x0:fx * Tf, z0:fz * Tf}); F.n.built++; F.n.ms += r.ms; F.n.bytes = r.d.byteLength + r.z.byteLength + r.u.byteLength + (r.du ? r.du.byteLength : 0);
-    if (F.fld.size > F.max){ let old = null, ou = Infinity; for (const [k2, y] of F.fld) if (y.use < ou){ ou = y.use; old = k2; } F.fld.delete(old); } }
-  return all; }
+    if (F.fld.size > F.max){ let old = null, ou = Infinity; for (const [k2, y] of F.fld) if (y.use < ou){ ou = y.use; old = k2; } F.fld.delete(old); } return true; } catch (e){ return false; } }
 // one cell read: {d (m to the nearest thing nobody can pass, from the cell's middle), z (m of water at chart datum, the least round
 // the cell; NaN not known), u (m, the lowest deck's underside near; Infinity none)}; null where the tile is not built or has no answer
 function farbFieldAt(x, z, cell = 2){ const F = FARB.F, Tf = F.N * cell, Y = farbFieldTile(cell, Math.floor(x / Tf), Math.floor(z / Tf)); if (!Y || Y.none) return null;

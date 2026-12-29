@@ -1,6 +1,7 @@
 // The coast as a grid of 100 m for the baking of the fairway net (led.py), out of the game's own packs (tools/map/out/game/: the layers
 // `depth` of 50 m and `mask` of 25 m, as src/js/core/01b-mapdata.js reads them): out/kart.bin (a byte a cell) and out/kart.json
-// ({x0, y0, c, w, h}). A cell: 0 no water in it (or no pack), 1 some water, 2 all of it water, 3 all of it water of 6 m or more.
+// ({x0, y0, c, w, h}). A cell: 0 no water in it (or no pack), 1 some water, 2 all of it water, 3 all of it water of 6 m or more, 4 of 12 m or more
+// (havn.py aapent: open water for every boat).
 // It says which lines are worth measuring and how long the shortest way by sea is; what goes into the net is measured on the planner's map.
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { inflateRawSync } from 'node:zlib';
@@ -18,6 +19,6 @@ for (const p of P){ const b = readFileSync(join(GAME, p.file)), n = b.readUInt32
     for (let j = 0; j < 100; j++) for (let i = 0; i < 100; i++){ let lo = 1e9, hi = -1e9, land = 0;
       for (let v = 0; v < 2; v++) for (let u = 0; u < 2; u++){ const q = d[(j * 2 + v) * 200 + i * 2 + u]; if (q < lo) lo = q; if (q > hi) hi = q; }
       if (m) for (let v = 0; v < 4; v++) for (let u = 0; u < 4; u++) land += m[2][(j * 4 + v) * 400 + i * 4 + u] === 1 ? 1 : 0;
-      A[(j0 + j) * w + i0 + i] = land === 16 || hi <= 0 ? 0 : land || lo <= 0 ? 1 : lo >= 12 ? 3 : 2; } } }
+      A[(j0 + j) * w + i0 + i] = land === 16 || hi <= 0 ? 0 : land || lo <= 0 ? 1 : lo >= 24 ? 4 : lo >= 12 ? 3 : 2; } } }
 mkdirSync(join(HERE, 'out'), {recursive:true}); writeFileSync(join(HERE, 'out', 'kart.bin'), A); writeFileSync(join(HERE, 'out', 'kart.json'), JSON.stringify({x0, y0, c:C, w, h}));
-const n = [0, 0, 0, 0]; for (const v of A) n[v]++; console.log(w + ' x ' + h, n.map(v => (v / A.length * 100).toFixed(2) + ' %').join(', '));
+const n = [0, 0, 0, 0, 0]; for (const v of A) n[v]++; console.log(w + ' x ' + h, n.map(v => (v / A.length * 100).toFixed(2) + ' %').join(', '));
