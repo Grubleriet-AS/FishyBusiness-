@@ -947,3 +947,21 @@ Tell punktene per del før noe kuttes. Kuttet tas der ingen ser det (baksiden, d
 **Plassene på dekket er en egen oppgave, ikke noe som følger med.** Bordet spillet setter ut, er 1,6 m langt på båter fra 10 m (`benkOf`), 1,15 på de mindre. Prøv plassene i `docs/planer/dekk/forslag.json` med `node tests/unit/run.mjs dekkplan` (tre sekunder) før eksporten (fire minutter), og les linja «ting som står i hverandre»: den sier fra om det reglene ikke feiler på.
 
 **En test kan være grønn uten å prøve noe.** `trangtsteg` så aldri en linestamp. Den ble oppdaget fordi den nye båten hadde færre krakker, ikke fordi noe var galt med henne. Når en test blir rød av noe som ikke skal ha med saken å gjøre, les hva den faktisk måler.
+
+## 32. Den nye hurtigsjarken på nytt: tegningen og fotoene hver for seg, og det spillet finner selv (29.12.2026)
+
+**Tegningen bestemmer hvor, fotoene bestemmer hvordan.** Jonas' tegning ga linjene og plassene, og fotoene av klassen ga flatene: det svarte rutebåndet, den tykke bremmen, buen i sida, de doble spylespaltene. Skriv i grunnlaget der de to er uenige, og hvem som vinner (11.3).
+
+**Hele enhetssuiten før de lange kjøringene.** Den tar fem minutter og fant tre feil som verken `check()`, klippkontrollen eller nærbildene viste: navnet på hekken manglet, linestampen ved haleren hadde ingen plass, og den som gir tegn, sto i en rute. Kjør den på den første eksporten, ikke på den siste.
+
+**Spillet leter selv etter plasser, og svarer stille når det ikke finnes noen.** Linestampen ved haleren trenger en hel fot (0,2 m rundt) 0,95 m fra døra og 0,6 m fra hver som arbeider; stabelen med de tomme trenger en gang som ikke stenges av den. Finner den ingen, står de tomme oppå de fulle uten feilmelding. Se på `CREW3D.lineTubs().spots`: `haul` og `nest` skal ha hver sin plass. Bak en luke trengs fire ruter à 0,2 m fram til hekkveggen.
+
+**Den som gir tegn, står på siden mot kaia, minst 1,5 m fra karet.** Med kista og dekkshuset på den siden er det ofte bare styrhuset igjen. Da må det være gulv ved et rett sidevindu, for armen går 0,4 m til siden og treffer en skrå hjørnerute. Møblene i styrhuset hører med i mellomutgaven (`lodm`), ellers står folk i sofaen.
+
+**Skjermene må ligge utenpå glasset.** Spillet tegner kart og VHF i firkantene fra `anchors.scr`. Ligger de bak modellens eget glass, er skjermen svart, og bare førersynet i spillet viser det. Mål avstanden i `check()`.
+
+**Et hjørne som er rundt utvendig, krysser seg selv innvendig.** Når veggen legges tykkelsen innenfor et hjørne med mindre radius enn tykkelsen, går linja i en sløyfe, og dekket innenfor blir dobbelt. Gjør innsida firkantet der (`inn` i `hs11.py`).
+
+**Regn ut fra den verdien du lagrer under.** `H.rows` og `capline` lagret svaret under `round(x, 5)`, men regnet det ut fra `x`. `check()` spør om skroget en hårsbredd fra midten, svaret ble liggende som midtens eget, og innsida av hekken fikk et hull på en meter i alle tre utgavene. Nærbildene viste det ikke, for de bygger uten å kjøre `check()` først; bare bildene fra spillet gjorde det. Rund av `x` selv (`x = k = round(x, 5)`), la siste linje i `check()` måle det byggingen kommer til å finne, og se på den eksporterte fila, ikke bare på byggingen.
+
+**Mal henne i to farger og se på hekken og stevnen.** Spillet regner linjene i malingen fra sone 1. Skrogfarge over fenderlista (buen, stripene) regnes med som skrog og løfter skillet; gi `anchors.fendY` når modellen har det. Bildet av den malte båten rett aktenfra er det eneste som viste feilen, og den gjaldt alle båtene.

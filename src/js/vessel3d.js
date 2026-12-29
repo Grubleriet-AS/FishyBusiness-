@@ -557,7 +557,6 @@ const LADDERS = {
   teinekat:[{c:[[0, 0.52, 3.62], [0, 0.52, 3.86], [0, -0.42, 3.86]], a:[1, 0, 0], w:0.4, r:[-0.35, -0.07, 0.21]}],
   juksebat:[{c:[[-1.04, 0.03, 4.87], [-1.04, -0.42, 4.87]], a:[1, 0, 0], w:0.28, r:[-0.36, -0.14], ext:1}],
   garnsjark:[{c:[[-0.42, 0.03, 5.5], [-0.42, -0.42, 5.5]], a:[1, 0, 0], w:0.28, r:[-0.36, -0.14], ext:1}],
-  sjarkny:[{c:[[1.7, -0.3, 5.545], [1.7, -0.62, 5.545]], a:[1, 0, 0], w:0.3, r:[-0.55], ext:1}],
   kyst15:[{c:[[1.55, -0.45, 7.555], [1.55, -0.52, 7.555]], a:[1, 0, 0], w:0.4, r:[-0.45], ext:1},
     {c:[[1.55, 3.21, 7.555], [1.55, 3.75, 7.555], [1.55, 3.75, 7.47], [1.55, 3.37, 7.47]], a:[1, 0, 0], w:0.4, r:[]}]};
 for (const k in LADDERS){ (KITADD[k] = KITADD[k] || {}).ladder = LADDERS[k]; }
@@ -569,7 +568,6 @@ for (const k in LADDERS){ (KITADD[k] = KITADD[k] || {}).ladder = LADDERS[k]; }
 const SETTERS = {
   skiff:[0.62, 0.84, 2.40, 0, 0],            // (the transom to starboard of the outboard, out over the pod)
   snekke:[0.01, 1.04, 3.95, 0, 0],           // (between the pulpit rail to port and the flagstaff to starboard: the net chute just fits)
-  sjarkny:[-0.75, 2.36, 5.50, 0, 1],
   // (steg 272: on the catamaran's after bulwark, over the juksebåt's transom rail, on the roller in the garnsjark's transom)
   teinekat:[0, 1.03, 3.21, 0, 1], juksebat:[0, 1.2, 4.775, 0, 1], garnsjark:[0, 1.33, 5.38, 0, 1],
   // (the 15 m boat carries the place herself, kyst15.py kit.setter: the sill of the setting port in her stern, OB12 11.11.2026; and
@@ -746,16 +744,26 @@ function topsides(type){
   }
   for (let i = 0; i <= N; i++) if (!isFinite(top[i])){ let j = 1; while (j <= N && !(i - j >= 0 && isFinite(top[i - j])) && !(i + j <= N && isFinite(top[i + j]))) j++;
     const k = i - j >= 0 && isFinite(top[i - j]) ? i - j : i + j; if (k >= 0 && k <= N && isFinite(top[k])){ top[i] = top[k]; bot[i] = bot[k]; } }
+  // a model whose hull paint goes on over the fender says where the hull ends, geo.fendY [[z, y] ...] (29.12.2026: the new fast sjark's sweep
+  // forward and her stripes aft lifted the second colour's line under them)
+  const g = geoOf(type) || {}, mid = top[N >> 1] - bot[N >> 1];
+  if (g.fendY) for (let i = 0; i <= N; i++){ const F = g.fendY, z = st(i); let j = 0; while (j < F.length - 2 && z > F[j + 1][0]) j++; const u = Math.max(0, Math.min(1, (z - F[j][0]) / (F[j + 1][0] - F[j][0]))); top[i] = Math.min(top[i], F[j][1] * (1 - u) + F[j + 1][1] * u); }
+  // (the last stations hold a sliver of a leaning transom: the edges go on over it as they lay)
+  for (let i = N - 1; i <= N; i++) if (top[i] < top[i - 1] - 0.12 * mid) top[i] = top[i - 1];
+  // the topsides' lower edge as the lines take it, lo: on past the stem and the transom as it lay, and not up along them (29.12.2026: the
+  // second colour stopped short of the stem and the waterline's stripe climbed it, and both went up in a wedge on the quarter, on every boat)
+  const lo = bot.slice(); for (const [e, d] of [[0, 1], [N, -1]]){ let i = e; const up = q => Math.max(0, Math.min(0.06 * mid, top[q] - top[q + d])); while (i !== N >> 1 && bot[i] - bot[i + d] > up(i) + 0.02 * mid) i += d;
+    while (i !== e){ i -= d; lo[i] = lo[i + d] + up(i); } }
   // an open boat's sheer carried on over the platforms abaft her transom (28.12.2026: the second colour's line fell with them and left a
   // wedge on the aluminium boat's quarter); every other hull's is her top as it is (a break in a decked boat's bulwark moves the line)
-  const sh = top.slice(); if ((geoOf(type) || {}).hand) for (let i = Math.ceil(N * 0.6); i <= N; i++) if (sh[i] < sh[i - 1] - 0.12 * (top[N >> 1] - bot[N >> 1])) sh[i] = sh[i - 1];
-  return TOPS[type] = {z0, z1, N, top, bot, sh};
+  const sh = top.slice(); if (g.hand) for (let i = Math.ceil(N * 0.6); i <= N; i++) if (sh[i] < sh[i - 1] - 0.12 * (top[N >> 1] - bot[N >> 1])) sh[i] = sh[i - 1];
+  return TOPS[type] = {z0, z1, N, top, bot, sh, lo};
 }
 // the lines of the designs as heights along the hull: under the sheer a stripe (about 8 % of the freeboard, 4 to 40 cm, a little down
 // from the top), the second colour below 42 % of the topsides, the waterline stripe at the bottom of them (about 7 %, 4 to 30 cm)
 function designLines(TS, liv){
   const at = (arr, z) => { const f = Math.max(0, Math.min(1, (z - TS.z0) / ((TS.z1 - TS.z0) || 1))) * TS.N, i = Math.min(TS.N - 1, Math.floor(f)), u = f - i; return arr[i] * (1 - u) + arr[i + 1] * u; };
-  const top = z => at(TS.top, z), bot = z => at(TS.bot, z), fb = z => Math.max(0.05, top(z) - bot(z)), cl = (v, a, b) => Math.max(a, Math.min(b, v));
+  const top = z => at(TS.top, z), bot = z => at(TS.lo, z), fb = z => Math.max(0.05, top(z) - bot(z)), cl = (v, a, b) => Math.max(a, Math.min(b, v));
   const L = {};
   if (liv.ripe){ L.r1 = z => top(z) - Math.max(0.03, 0.05 * fb(z)); L.r2 = z => L.r1(z) - cl(0.08 * fb(z), 0.04, 0.4); }
   if (liv.totone) L.t = z => bot(z) + 0.42 * Math.max(0.05, at(TS.sh, z) - bot(z));
@@ -1343,7 +1351,7 @@ function transom(type, P, V){
   if (T.length < 4) return null;
   // up the middle from the waterline: the transom's top and bottom
   let yt = null, yb = null, z0 = null;
-  for (let y = 0.1; y < 0.5 * V.len; y += 0.02){ const h = rayZ(T, 0, y, 1); if (h && (z0 === null || Math.abs(h.z - z0) < 0.6)){ if (yb === null) yb = y; yt = y; z0 = h.z; } else if (yb !== null) break; }
+  for (let y = 0.1; y < 0.5 * V.len; y += 0.02){ const h = rayZ(T, 0, y, 1); if (h && (z0 === null || Math.abs(h.z - z0) < 0.6)){ if (yb === null) yb = y; yt = y; z0 = h.z; } else if (yb !== null){ if (yt - yb >= 0.2) break; yb = yt = z0 = null; } }   // (a narrow band of the hull's paint between the stripes at the waterline is not the transom: on past it)
   if (yb === null || yt - yb < 0.2) return null; yb = Math.max(yb, 0.12 + 0.012 * V.len);
   const fit = (cap, two) => {
     const nh = cap / CAPK, ph = Math.max(0.55 * nh, portMin / CAPK), gap = 0.12 * nh, H = nh + (two ? gap + ph : 0), mg = Math.max(0.04, 0.2 * cap); let first = null;
