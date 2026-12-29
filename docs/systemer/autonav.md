@@ -737,3 +737,40 @@ Alt er målt på planleggerens eget kart (`farb…` i `17-farbar.js`) med havned
 **Tidevannet:** nettet er målt ved det laveste vannet, så en etappe er åpen til enhver tid. Innseilingen til målet regnes for det laveste vannet i hele tidevannsrunden rundt ankomsten, siden timen ikke er kjent.
 
 **Testene:** `tests/unit/hovedled.test.mjs` (for bred, for dyp og for høy båt går en annen vei; svingen; filformatet; selve nettet fra Oslofjorden til Kirkenes under ett sekund), `tests/unit/bane.test.mjs` (`opt.part`), `tools/autonav/par.py` (parene fra `tests/allpairs.py` for fire båter), `tools/autonav/benk.py --lange` (de 41 lange turene i `langeturer.json`).
+
+## 4.12æ Ventetiden: ferdige veier ut av havnene og den korte turen (Autonav 2.0 F2, steg 142, 29.12.2026)
+
+Bare bak `#autonav2` (låsen i 4.12z gjelder). Planleggeren brukte nesten all tida på det samme hver gang: å finne veien fra kaia og ut til leden, og fra leden inn til neste kai. Det gjøres nå én gang for alle, når nettet lages. Når spilleren ber om en tur, settes veien sammen av det som er ferdig, og bare det som kan ha endret seg siden, kontrolleres.
+
+**Tre slags turer (`hledFast`, `hledReady` i `17e-hovedled.js`):**
+
+1. **Lang tur:** ferdig vei ut, leden, ferdig vei inn. I hver ende av en tur over 40 km letes det etter en kortere vei (`HLED.snar`): over sjøkartets ruter til et sted på ledens egen vei, 16 km inn, eller 24 der det ikke er noen i de 16. Den ferdige veien går til det nærmeste stedet på leden, og det kan ligge feil vei; uten dette ble rundt en firedel av turene på 30–120 km 2–5 % lengre enn før.
+2. **Kort tur (`kortWay`, `17f-kortvei.js`), under 60 km i luftlinje (`KORT.r`):** fra et sted på den ene ferdige veien til et sted på den andre, over sjøkartets ruter på 50 eller 100 m, og langs ledens etapper der de er åpne for båten (`kortNet`: et sund smalere enn rutene er stengt på kartet, men leden gjennom det er prøvd med skroget). Er ledens vei høyst 1 % lengre, tas den.
+3. **Ingen av dem:** planleggeren søker selv som før. Det gjelder der en båt ligger i den ferdige veien og det ikke er plass forbi, og der et sted ikke har noen ferdig vei for båten.
+
+**Det som er ferdig (`src/data/hovedled.b64`, laget av `tools/leia/havn.py`):**
+
+| Hva | Hvordan |
+|---|---|
+| Veiene fra hver kaiplass til leden, med kaimanøveren trekk for trekk | `havn.py lag`: planleggerens eget søk og kontroll, ved sjøkartets null, for den største båten i hver klasse stedet tar; de mindre går de samme. Bøyene i havna er med som hindringer. Båtene som ligger der, er ikke med, siden de kommer og går |
+| Åpent vann | ruter på 400 m der alt vann er 12 m eller dypere og ingenting fast står (`N.sea`) |
+| Det kartrutene ikke viser | ruter på 100 m der kartets dybder sier at hun har rom, men noe står der, eller havnas egne dybder er mindre (`havn.py skjult`, `N.hid`, `hledClear`) |
+
+Den lages på nytt når nettet lages på nytt (veiene peker på etappene), og når et sted, en kai eller dybdene ved den er endret. En vei som ikke holder lenger, finner spillet selv, og da søkes det som før.
+
+**Det som kontrolleres når turen lages:** skroget sveipes de 700 m nærmest hver kai (`HLED.swept`), der båter kan ligge i dag, overalt der en båt ligger stille ved veien, og alt av en kort vei som ikke er åpent vann (`planShore`).
+
+**En båt ligger i den ferdige veien (`planAside`):** veien flyttes rundt den, høyst fire ganger, i stedet for at hele veien søkes på nytt.
+
+**Kontrollen er raskere, med samme svar:**
+
+- `farbStrip` sveiper hele stripa mellom to stillinger på én gang.
+- `farbApart` hopper over det som ligger foran, bak eller på siden av båten i hennes egen retning, før avstanden regnes. Prøvd mot den gamle på 28 000 stillinger ved 14 steder: ingen forskjell.
+- Vannet under henne (`farbWet`) og svaret for hver stilling (`PLAN.hvPose`) huskes gjennom hele planen. Manøversøket spør om de samme stillingene mange ganger.
+- Er hun stengt inne ved kaia, huskes det også (`PLAN.hvShut`), med hvor langt fra kaia hun kommer og hvor mye vann det var. Da letes det én gang og ikke seks.
+
+**Fortøyningen (`planMoor`):** båtene som ligger i en havn, plasseres første gang noen spør om dem. Første tur fra et nytt sted stanset siden i over fire sekunder. Nå tas én havn om gangen, med en pause mellom hver, og det gjøres klart mens spilleren er i menyene (`planWarm`).
+
+**Vannet:** de ferdige veiene er lagt ved sjøkartets null, som er lavere enn spillets tidevann noen gang går. Svingene i leden (steg 144) er prøvd ved det laveste vannet i de 15 døgnene etter at nettet ble laget. Målt 29.12.2026 på 54 steder langs hele kysten: det laveste i året er inntil 0,33 m under det. Planleggeren holder 0,47 m under kjølen i tillegg til det båten setter seg i farten, så svingene er trygge.
+
+**Testene:** `tests/unit/ferdigvei.test.mjs`, `kortvei.test.mjs` og `stripe.test.mjs`. Ventetiden måles med `par.py --strupet` og `benk.py --bare-cpu`, alene på maskinen.
