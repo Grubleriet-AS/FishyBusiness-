@@ -346,10 +346,12 @@ async function hledShorter(R, a, b, ty, opt){ if (opt && opt.snar) return R; con
   const all = [far, find, over].filter(Boolean), more = all.length ? async off => { let Q = R; for (const f of all){ if (off && off()) break; const S = await f(off); if (S.bane.len < Q.bane.len) Q = S; } return Q; } : null; if (!more) return R; if (opt && opt.later){ R.more = more; return R; } return more(opt && opt.off); }
 // the planner's own search, off => the shorter of the two, where it may have something: null where not
 async function hledFind(R, a, b, ty, opt){ const km = Math.hypot(b.x - a.x, b.y - a.y), H = HLED.long, G = KORT.may, len = R.bane.len, much = m => m < len * G[0] && m < len - G[1]; if (km > HLED.direct || !much(km * 1000)) return null;
-  const may = km * 1000 <= KORT.fine && len <= G[3] ? await kortMay(a, b, Math.max(0.5, Math.ceil((planBoat(ty, a.x * 1000, a.y * 1000).T + FARB.keel) * 2) / 2)) : 0; if (may > 0 && !much(may)) return null;
+  // (long: a way of more than G[3] is searched for only where the shortest there could be is far less than she has, KORT.wide, and then for as long as the planner's search goes: 27.5 nautical miles round Vega with the
+  // sjark for places 5.8 apart, and 18.4 through the skerries, 29.12.2026. Three of a thousand trips are such)
+  const long = len > G[3], may = km * 1000 <= KORT.fine && (!long || len > km * 1000 * KORT.wide[0]) ? await kortMay(a, b, Math.max(0.5, Math.ceil((planBoat(ty, a.x * 1000, a.y * 1000).T + FARB.keel) * 2) / 2)) : 0; if (may > 0 && !(long ? may < len * KORT.wide[1] : much(may))) return null;
   if (!(may > 0)){ if (R.led && (R.led.short || R.led.least > 0 && len <= R.led.least * H[2] + H[1]) || len <= km * 1000 * H[0] + H[1]) return null; const h = await kortSea(a, b); if (h < Infinity ? len <= h * H[2] + H[1] : len <= km * 1000 * H[3] + H[1] * 10) return null; }
   // (opt.later: the way she has is given at once, and the search, which takes the most of the wait, is asked for afterwards by R.more(off): the plotter shows the one meanwhile)
-  return async off => { const R2 = await planBane(a, b, ty, Object.assign({}, opt, {later:false, off, net:false, brief:true, under:len, least:may, ask:Math.min(KORT.ask[2], KORT.ask[0] + KORT.ask[1] * len)})); return R2.bane && R2.bane.len < len && !(R2.bane.time > R.bane.time) ? R2 : R; }; }
+  return async off => { const R2 = await planBane(a, b, ty, Object.assign({}, opt, {later:false, off, net:false, brief:!(long && may > 0), under:len, least:may, ask:long && may > 0 ? PLAN.maxExp : Math.min(KORT.ask[2], KORT.ask[0] + KORT.ask[1] * len)})); return R2.bane && R2.bane.len < len && !(R2.bane.time > R.bane.time) ? R2 : R; }; }
 // The way from a to b over the net: what planBane gives, and bane.net {s0, s1 (m along: the net's own part, not swept again), v (the net's
 // name)}, led {ms (the search in the net), nm, legs, exp}. late: the planner's own search has been tried. null where the net has none and the whole way can be searched; else {why ...}
 async function hledBane(a, b, type, opt, late){ const t0 = performance.now(), N = await hledGet(), km = Math.hypot(b.x - a.x, b.y - a.y), ty = type || S.boat.type, none = r => km <= HLED.direct ? null : Object.assign({why:planWhy(r), cause:r.cause || r.why, at:r.at || null, ms:Math.round(performance.now() - t0)}, r.more || {});
@@ -371,7 +373,8 @@ async function hledBane(a, b, type, opt, late){ const t0 = performance.now(), N 
     // (no way between the places near the two ends: those farther out as well, once. The net is shut to the 21 m vessel at Svelvik, by the chart's zero, and the fjord inside is a net of its own; the planner takes her through on the water there is)
     if (!W && close < Infinity && !wide){ wide = true; close = Infinity; for (const e of [E.a, E.b]) e.S = hledNear(N, open, e.co, e.F, e.x, e.z, e.end, e.ban); t--; continue; }
     if (!W){ if (!fail && (await reach(E.a) || await reach(E.b))) continue; return none(fail || {why:'ingen vei', cause:'led', at:[ax, az]}); }
-    if (opt && opt.than && W.len > opt.than) return null;   // (hledShorter: no shorter than the way she has)
+    if (opt && opt.than && W.len > opt.than) return null;   // (hledShorter: no shorter than the way she has; nor where the way to the net or in from it came out longer than the chart said, more)
+    const more = (...E) => opt && opt.than && W.len + E.reduce((s, [R, d]) => s + (R.bane ? Math.max(0, R.bane.len - d) : 0), 0) > opt.than;
     // (no nearer the other way: a clear detour against the straight line, where the planner can search the whole way itself)
     let pts = hledPts(N, q, open, W); const out = (e, P, s) => e.still ? {k:0, x:P[0][0], z:P[0][1], d:s.c0} : hledOut(P, e.F, s.c0), ia = out(E.a, pts, W.s), ib = out(E.b, pts.map(p => [p[0], p[1]]).reverse(), W.g), kb = pts.length - 2 - ib.k;
     if (ia.k < kb || ia.k === kb && Math.hypot(ia.x - pts[kb + 1][0], ia.z - pts[kb + 1][1]) > Math.hypot(ib.x - pts[kb + 1][0], ib.z - pts[kb + 1][1]) + 3 * HLED.join) pts = [[ia.x, ia.z, 0, 0]].concat(pts.slice(ia.k + 1, kb + 1), [[ib.x, ib.z, 0, pts[kb + 1][3]]]);
@@ -386,7 +389,7 @@ async function hledBane(a, b, type, opt, late){ const t0 = performance.now(), N 
     const brief = (e, p) => t < HLED.tries - 1 && !e.far.some(f => f[0] === p[0] && f[1] === p[1]) ? {brief:true} : {}, long = (e, R, d, p, s) => !R.bane && R.far && t < HLED.tries - 1 && (hledClose(e, HLED.near) || hledFar(e, d * 1.5 + HLED.far, d, p, s));
     // out to the net
     if (!Ra || Ra.px !== A[0] || Ra.pz !== A[1]){ Ra = await planBane(a, pt(A), type, Object.assign({}, opt, {to:null, end:false, near:true}, brief(E.a, A))); Ra.px = A[0]; Ra.pz = A[1]; }
-    if (long(E.a, Ra, ia.d, A, W.s)){ Ra = null; continue; }
+    if (long(E.a, Ra, ia.d, A, W.s)){ Ra = null; continue; } if (more([Ra, ia.d])) return null;
     if (Ra.bane && t < HLED.tries - 1 && hledFar(E.a, Ra.bane.len, ia.d, A, W.s)) continue;
     if (!Ra.bane){ fail = {why:'ingen vei', cause:Ra.cause, at:Ra.at, more:Ra}; if (!await shutAt(E.a, A, W.s)) return none(fail); Ra = null; continue; }
     // in from it. The hour she comes there is not known to the hour, so the lowest water of the tide's whole turn round it is asked, and
@@ -395,7 +398,7 @@ async function hledBane(a, b, type, opt, late){ const t0 = performance.now(), N 
       Rb = await planBane(pt(Z), b, type, Object.assign({}, o, {hour:eta - 3, hrs:12.5}));
       if (Rb.bane ? Rb.bane.len > ib.d * 1.5 + 2000 : Rb.cause === 'grunt' && !Rb.far){ const R = await planBane(pt(Z), b, type, Object.assign({}, o, {hour:eta - 0.5, hrs:1.5})); if (R.bane && !(Rb.bane && Rb.bane.len <= R.bane.len * 1.1) || !Rb.bane) Rb = R; }
       Rb.px = Z[0]; Rb.pz = Z[1]; }
-    if (long(E.b, Rb, ib.d, Z, W.g)){ Rb = null; continue; }
+    if (long(E.b, Rb, ib.d, Z, W.g)){ Rb = null; continue; } if (more([Ra, ia.d], [Rb, ib.d])) return null;
     if (Rb.bane && t < HLED.tries - 1 && hledFar(E.b, Rb.bane.len, ib.d, Z, W.g)) continue;
     if (!Rb.bane){ fail = {why:'ingen vei', cause:Rb.cause, at:Rb.at, more:Rb}; if (!await shutAt(E.b, Z, W.g)) return none(fail); Rb = null; continue; }
     const B = await hledJoin(Ra, pts, Rb, Object.assign({}, bb, {end:!(opt && opt.end === false)}), {boat, side, sq, P}, hledVer());
