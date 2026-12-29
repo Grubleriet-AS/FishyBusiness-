@@ -476,7 +476,7 @@ function planHavnNear(kept, H, L){ let best = null, bd = Math.max(2, 0.1 * L); f
 // those within AIS range of where she was when it was made. A plan made in the same minute from another place (another of her boats,
 // and the bench, which puts the clock back for every trip) then had the vessels round the place before: Senjahopen out, steg 142,
 // planned past nothing and sailed at 5 knots through two ships lying 262 m from the quay
-function planFresh(){ try { FIX.boats = null; } catch (e){} PLAN.hvMemo = new Map(); PLAN.hvOk = new Map(); PLAN.hvBig = 0; }   // (and the harbour manoeuvres found for the plan before: the vessels may lie otherwise)
+function planFresh(){ try { FIX.boats = null; } catch (e){} PLAN.hvMemo = new Map(); PLAN.hvOk = new Map(); PLAN.hvPose = new Map(); PLAN.hvBig = 0; }   // (and the harbour manoeuvres found for the plan before: the vessels may lie otherwise)
 // Shared by the search and the last check of the actual plotted geometry at departure.
 function planLowWater(H0, hrs, ax, az){
   let Hmin = H0, lv = Infinity; for (let h = 0; h <= hrs + 1e-9; h += 1 / 6){ const v = farbTide(H0 + h, ax, az); if (v < lv){ lv = v; Hmin = H0 + h; } }
@@ -616,8 +616,10 @@ async function planBane(a, b, type, opt){ if (hledWant(a, b, opt)){ const R = aw
     // it, that end is as before: the way as it came)
     { const P = rev ? r.path.slice().reverse() : r.path, cum = [0]; for (let i = 1; i < P.length; i++) cum.push(cum[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); const tot = cum[P.length - 1];
       const along = d => { let i = 1; while (i < P.length - 1 && cum[i] < d) i++; const l = cum[i] - cum[i - 1], u = l > 0 ? Math.max(0, Math.min(1, (d - cum[i - 1]) / l)) : 0; return {x:P[i - 1][0] + (P[i][0] - P[i - 1][0]) * u, z:P[i - 1][1] + (P[i][1] - P[i - 1][1]) * u, psi:Math.atan2(P[i][0] - P[i - 1][0], -(P[i][1] - P[i - 1][1])), i}; };
-      const freeH = (e0, z0, ban) => { const zs = {side:side + PLAN.havn.strict, a:{r:z0.r, n0:z0.n0s}, b:null}, rB = Math.max(1, 0.12 * boat.L);
-        return (x, z, psi) => { for (const q of ban) if (Math.hypot(x - q[0], z - q[1]) < rB) return false; try { return !farbPose(x, z, psi, boat, Hmin, {m:side + 2 * PLAN.havn.strict, keel:planKeel(), squat:0, boats:true, skip:(h, X, Z) => planSkip(h, X, Z, e0, e0, own, boat.L, zs)}); } catch (e){ return false; } }; };
+      const freeH = (e0, z0, ban) => { const zs = {side:side + PLAN.havn.strict, a:{r:z0.r, n0:z0.n0s}, b:null}, rB = Math.max(1, 0.12 * boat.L), K = PLAN.hvPose || (PLAN.hvPose = new Map()), k0 = [ty, e0[0], e0[1], z0.r, z0.n0s, Hmin, side].join(); let seen = K.get(k0); if (!seen) K.set(k0, seen = {at:new Map(), wet:new Map()});
+        return (x, z, psi) => { for (const q of ban) if (Math.hypot(x - q[0], z - q[1]) < rB) return false; const k = Math.round((x - e0[0]) * 50) + ',' + Math.round((z - e0[1]) * 50) + ',' + Math.round(psi * 200); let ok = seen.at.get(k); if (ok !== undefined) return ok;
+          try { ok = !farbPose(x, z, psi, boat, Hmin, {m:side + 2 * PLAN.havn.strict, keel:planKeel(), squat:0, boats:true, wet:seen.wet, skip:(h, X, Z) => planSkip(h, X, Z, e0, e0, own, boat.L, zs)}); } catch (e){ ok = false; } seen.at.set(k, ok); return ok; }; };
+      // (what was asked of a place is kept through the plan too, for the searches with something new shut: PLAN.hvPose)
       // (a manoeuvre found is kept through the plan, PLAN.hvMemo: the second search and each new try come to the same berth and
       // mostly the same place on the way, and searching it again each time took a plan from 6 s to 57)
       const havn = async (k, bp, H, fr, oo) => { const M = PLAN.hvMemo || (PLAN.hvMemo = new Map()), ban = hv.ban[k].map(q => Math.round(q[0] * 2) + ',' + Math.round(q[1] * 2)).join(';'), key = k + ty + '|' + [bp.x, bp.z, H.x, H.z].map(v => Math.round(v / 2)).join(',') + '|' + Math.round(H.psi * 8) + '|' + ban; if (M.has(key)){ const R0 = M.get(key); if (!R0) hv.why.push(k + ':' + (M.get(key + '?') || '')); return R0; } PLAN.hvWhy = ''; let R = await farbRunA(planHavnG(bp, H, boat.L, boat.B, fr, oo));

@@ -114,6 +114,20 @@ function farbMoloR(o, y){ const M = FARB.molo; return Math.max(0, o.base + M.run
 // metres from a point, and from her outline, to a breakwater's line or outline itself
 function farbCoreDp(o, x, z){ if (o.k !== 'l') return farbD(o, x, z); const Q = o.P; let m = Q.length === 1 ? Math.hypot(x - Q[0][0], z - Q[0][1]) : Infinity; for (let i = 1; i < Q.length; i++){ const d = farbSegD(x, z, Q[i - 1][0], Q[i - 1][1], Q[i][0], Q[i][1]); if (d < m) m = d; } return m; }
 function farbCoreD(P, o){ if (o.k !== 'l') return farbRingD(P, o.P); const Q = o.P; let m = Q.length === 1 ? farbPtPoly(P, Q[0][0], Q[0][1]) : Infinity; for (let i = 1; i < Q.length && m > 0; i++){ const d = farbSegPoly(P, Q[i - 1][0], Q[i - 1][1], Q[i][0], Q[i][1]); if (d < m) m = d; } return m; }
+// Whether the points Q (or two, a line), each with r m round it, lie wholly ahead of her, astern or to one side, farther from her middle X, Z than hl along her and hb across (s, c: her heading's
+// sine and cosine): then nothing of what is drawn between them is nearer her outline than the margin in hl and hb, and the distance itself is not worked out. What lies by a berth is mostly so, and a
+// manoeuvre asks for thousands of places there (steg 142, 29.12.2026)
+function farbApart(Q, r, X, Z, s, c, hl, hb){ let a = true, b = true, d = true, e = true; hl += r; hb += r; for (let i = 0; i < Q.length; i++){ const x = Q[i][0] - X, z = Q[i][1] - Z, u = x * s - z * c, v = x * c + z * s; if (u <= hl) a = false; if (u >= -hl) b = false; if (v <= hb) d = false; if (v >= -hb) e = false; if (!a && !b && !d && !e) return false; } return Q.length > 0; }
+function farbApartL(ax, az, bx, bz, X, Z, s, c, hl, hb){ ax -= X; az -= Z; bx -= X; bz -= Z; const u = ax * s - az * c, w = bx * s - bz * c; if (u > hl && w > hl || u < -hl && w < -hl) return true; const v = ax * c + az * s, y = bx * c + bz * s; return v > hb && y > hb || v < -hb && y < -hb; }
+// the same for a thing (a mole with the farthest its stones reach)
+function farbApartO(o, X, Z, s, c, hl, hb){
+  switch (o.k){
+    case 'c': return farbApartL(o.x, o.z, o.x, o.z, X, Z, s, c, hl + o.r, hb + o.r);
+    case 's': return farbApartL(o.ax, o.az, o.bx, o.bz, X, Z, s, c, hl + o.r, hb + o.r);
+    case 'b': return farbApart(o.Q || (o.Q = farbBoxPts(o)), 0, X, Z, s, c, hl, hb);
+    case 'l': case 'p': return farbApart(o.P, o.molo ? farbMoloR(o, Infinity) : o.k === 'l' ? o.r : 0, X, Z, s, c, hl, hb);
+    case 'u': { const G = o.G || (o.G = farbUnitRings(o.U)); return farbApart(G[0], 0, X, Z, s, c, hl, hb) && (!G[1] || farbApart(G[1], 0, X, Z, s, c, hl, hb)); }
+  } return false; }
 // a thing's box (m), kept on it
 function farbBB(o){ if (o.bb) return o.bb; let x0, z0, x1, z1;
   if (o.k === 'c' || o.k === 'e' || o.k === 'b' || o.k === 'u'){ const e = o.k === 'c' ? o.r : o.k === 'e' ? Math.max(o.a, o.b) : o.k === 'b' ? Math.hypot(o.l, o.w) : (o.U.y ? 200 : 120), cx = o.k === 'u' ? o.U.o[0] : o.x, cz = o.k === 'u' ? o.U.o[1] : o.z; x0 = cx - e; x1 = cx + e; z0 = cz - e; z1 = cz + e; }
@@ -508,10 +522,11 @@ function farbWallTouch(P, X, Z, W, m, bb){ for (const w of W){ if (Math.max(w[0]
 // The watch also runs during catch-up. Check only traffic on an already swept curve, building
 // the waterline lazily when a hull or mooring circle can actually reach the boat.
 function farbBoatTouch(X, Z, psi, boat, m, out, P){
-  const reach = Math.hypot(boat.L, boat.B) / 2 + m;
+  const reach = Math.hypot(boat.L, boat.B) / 2 + m, s = Math.sin(psi), c = Math.cos(psi), hl = boat.L / 2 + m + 1e-6, hb = boat.B / 2 + m + 1e-6;
   for (const o of farbBoats(X, Z)){
     const limit = reach + (o.t === 0 ? o.r : o.l + o.w);
     if (Math.abs(o.x - X) > limit || Math.abs(o.z - Z) > limit) continue;
+    if (o.t === 0 ? farbApartL(o.x, o.z, o.x, o.z, X, Z, s, c, hl + o.r, hb + o.r) : farbApart(o.Q || (o.Q = farbBoxPts(o)), 0, X, Z, s, c, hl, hb)) continue;
     if (!P) P = farbHull(X, Z, psi, boat);
     const d = o.t === 0 ? Math.max(0, farbPtPoly(P, o.x, o.z) - o.r) : farbRingD(P, o.Q || (o.Q = farbBoxPts(o)));
     if (d <= m){
@@ -523,16 +538,19 @@ function farbBoatTouch(X, Z, psi, boat, m, out, P){
 }
 // (a touch of the land, a quay or a thing carries d: how far from her outline it is, 0 where it is under her. The planner's rule
 // for her own berth asks it, 17c-plan.js planSkip: by her quay she may be nearer than the margin, but not in it)
+// Whether there is need m of water (at the chart's zero) at all four corners of the metre x, z lies in, the corners' depths kept in M: a search that lays her down a thousand times in the same basin asks the
+// map once for each metre of it. false: ask at the point itself
+function farbWet(M, x, z, off, need){ const i = Math.floor(x), j = Math.floor(z); for (let q = 0; q < 4; q++){ const u = i + (q & 1), v = j + (q >> 1), k = u * 4194304 + v; let d = M.get(k); if (d === undefined) M.set(k, d = farbDepth(u, v, off)); if (!(d >= need)) return false; } return true; }
 function farbPose(X, Z, psi, boat, H, opt){ FARB.n.pose++; const m = opt && opt.m || 0, sk = opt && opt.skip, out = h => (sk && sk(h, X, Z) ? null : h);
   if (opt && opt.trafficOnly) return FARB.w ? null : farbBoatTouch(X, Z, psi, boat, m, out);
-  const P = farbHull(X, Z, psi, boat), R = Math.hypot(boat.L, boat.B) / 2 + m + 4;
+  const P = farbHull(X, Z, psi, boat), R = Math.hypot(boat.L, boat.B) / 2 + m + 4, s = Math.sin(psi), c = Math.cos(psi), hl = boat.L / 2 + m + 1e-6, hb = boat.B / 2 + m + 1e-6;
   if (!farbKnown(X, Z, R)) return {what:'ukjent', id:'', x:X, z:Z};
   let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
   for (const [x, z] of P){ const l = farbLand(x, z); if (l !== l) return {what:'ukjent', id:'', x, z}; if (l) { const h_ = out({what:l === 2 ? 'kai' : 'land', id:Math.round(x / 50) + ',' + Math.round(z / 50), x, z, d:0}); if (h_) return h_; } if (x < x0) x0 = x; if (x > x1) x1 = x; if (z < z0) z0 = z; if (z > z1) z1 = z; }
   x0 -= m; z0 -= m; x1 += m; z1 += m;
   // the coast's line between her corners and within the margin (a crossing in a harbour unit's basin does not count: the basin is water)
   const cs = FARB.cs, nc = farbCoastSegs(x0, z0, x1, z1); if (nc < 0) return {what:'ukjent', id:'', x:X, z:Z}; let pkN;   // (pkN: whether a harbour's pocket is by her, asked once and only where a line is near)
-  for (let k = 0; k < nc; k += 5){ const ax = cs[k], az = cs[k + 1], bx = cs[k + 2], bz = cs[k + 3]; if (Math.max(ax, bx) < x0 || Math.min(ax, bx) > x1 || Math.max(az, bz) < z0 || Math.min(az, bz) > z1) continue;
+  for (let k = 0; k < nc; k += 5){ const ax = cs[k], az = cs[k + 1], bx = cs[k + 2], bz = cs[k + 3]; if (Math.max(ax, bx) < x0 || Math.min(ax, bx) > x1 || Math.max(az, bz) < z0 || Math.min(az, bz) > z1 || farbApartL(ax, az, bx, bz, X, Z, s, c, hl, hb)) continue;
     const dC = farbSegPoly(P, ax, az, bx, bz); if (dC > m) continue;
     // where: each place it crosses her outline, or (within the margin, or wholly under her) its point nearest her middle
     let hx = 0, hz = 0, hit = false, crossed = false;
@@ -554,18 +572,18 @@ function farbPose(X, Z, psi, boat, H, opt){ FARB.n.pose++; const m = opt && opt.
   if (FARB.w && !FARB.w.segs) for (const [x, z] of P){ const c = farbCoast(x, z, m + 1); if (c !== c) return {what:'ukjent', id:'', x, z}; if (m > 0 && c <= m) { const h_ = out({what:'land', id:Math.round(x / 50) + ',' + Math.round(z / 50), x, z, d:Math.max(0, c)}); if (h_) return h_; } }
   // the things
   const air = boat.air + FARB.airOver, n = farbGather(X, Z, R), buf = FARB.buf;
-  for (let i = 0; i < n; i++){ const o = buf[i]; if (o.k === 's' && !(farbUnder(o) < air)) continue; const b = o.bb || farbBB(o); if (b[0] > x1 || b[2] < x0 || b[1] > z1 || b[3] < z0) continue;
+  for (let i = 0; i < n; i++){ const o = buf[i]; if (o.k === 's' && !(farbUnder(o) < air)) continue; const b = o.bb || farbBB(o); if (b[0] > x1 || b[2] < x0 || b[1] > z1 || b[3] < z0 || farbApartO(o, X, Z, s, c, hl, hb)) continue;
     const dT = o.molo ? farbCoreD(P, o) - farbMoloR(o, boat.T + (opt && opt.squat || 0) + (opt && opt.keel || 0) + FARB.eps - farbTide(H, X, Z) + farbZC(X, Z)) : farbPolyD(P, o);
     if (dT <= m && !farbGone(o, n)) { const h_ = out({what:o.what, id:o.id, x:o.x != null ? o.x : (b[0] + b[2]) / 2, z:o.z != null ? o.z : (b[1] + b[3]) / 2, d:Math.max(0, dT)}); if (h_) return h_; } }
   if (opt && opt.boats && !FARB.w) try { const hit = farbBoatTouch(X, Z, psi, boat, m, out, P); if (hit) return hit; } catch (e){}
   // the water under her: with the foreshore where the coast is near enough for it to reach in under her, and then her outline closely
-  const s = Math.sin(psi), c = Math.cos(psi), sq = opt && opt.squat || 0, kl = opt && opt.keel || 0, reach = Math.hypot(boat.L, boat.B) / 2 + FARB.shore.reach + 2, cd = farbCoast(X, Z, reach, true);
+  const sq = opt && opt.squat || 0, kl = opt && opt.keel || 0, reach = Math.hypot(boat.L, boat.B) / 2 + FARB.shore.reach + 2, cd = farbCoast(X, Z, reach, true);
   if (cd !== cd) return {what:'ukjent', id:'', x:X, z:Z}; const off = cd >= reach;
   // (the tide at her middle: it is the same along a hull, and the tide's place is looked up by the km. The game's own answer within
   // a km is that of the point it was last asked there, so two askers can be some mm apart: FARB.eps, 3 cm of water, covers that.
   // The check against the bench's observer found it: 2 poses of 27 360, each 2 cm past the edge of the foreshore)
   const lvl = farbTide(H, X, Z) - boat.T - sq;
-  for (const [f, g] of farbKeelPts(boat, !off)){ const x = X + f * s + g * c, z = Z - f * c + g * s, k = farbDepth(x, z, off) + lvl; if (k !== k) return {what:'ukjent', id:'', x, z}; if (k < kl + FARB.eps) { const h_ = out({what:'grunn', id:Math.round(x / 50) + ',' + Math.round(z / 50), x, z, keel:k}); if (h_) return h_; } }
+  for (const [f, g] of farbKeelPts(boat, !off)){ const x = X + f * s + g * c, z = Z - f * c + g * s; if (opt && opt.wet && farbWet(opt.wet, x, z, off, kl + FARB.eps - lvl)) continue; const k = farbDepth(x, z, off) + lvl; if (k !== k) return {what:'ukjent', id:'', x, z}; if (k < kl + FARB.eps) { const h_ = out({what:'grunn', id:Math.round(x / 50) + ',' + Math.round(z / 50), x, z, keel:k}); if (h_) return h_; } }
   return null; }
 // ---- the strip her hull goes over, looked at once ----
 // Along a quay or down a sound her hull was laid down every 0.3 m, and the same water, coast and things asked about each time: most of the wait for a short trip once its way was found (steg 142,
