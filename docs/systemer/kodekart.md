@@ -3190,7 +3190,7 @@ FARBARHETSKARTET: ONE TRUTH ABOUT WHAT A BOAT CAN SAIL OVER AND UNDER (Autonav 2
   - 838 `farbFieldNeed(x0, z0, x1, z1, cell = 2, opt)`
   - 852 `farbFieldAt(x, z, cell = 2)`
 
-## `src/js/core/17b-bane.js` (169 linjer)
+## `src/js/core/17b-bane.js` (170 linjer)
 
 BANEN: THE WAY AS A TRAJECTORY SHE CAN SAIL (Autonav 2.0 F2, steg 142, 24.11.2026)
 
@@ -3203,49 +3203,50 @@ BANEN: THE WAY AS A TRAJECTORY SHE CAN SAIL (Autonav 2.0 F2, steg 142, 24.11.202
   - 61 `baneV(B, s)`
   - 62 `baneS(B, t)`
   - 66 `banePts(B)`
-  - 84 `baneFri(B, boat, H, opt)`
-  - 92 `baneLeg(pl)`
-  - 96 `baneDrop(pl, g)`
-  - 98 `baneAdrift(pl, g, x, z)`
-  - 99 `baneOf(g)`
-  - 111 `baneCap(pl, B, s, t = S.t)`
-  - 124 `baneSail(pl, b, left0, W, T = 60)`
-  - 150 `banePass(pl, b, g, Y, s)`
-  - 161 `baneTick(pl, b, d, dt, o)`
+  - 85 `baneFri(B, boat, H, opt)`
+  - 93 `baneLeg(pl)`
+  - 97 `baneDrop(pl, g)`
+  - 99 `baneAdrift(pl, g, x, z)`
+  - 100 `baneOf(g)`
+  - 112 `baneCap(pl, B, s, t = S.t)`
+  - 125 `baneSail(pl, b, left0, W, T = 60)`
+  - 151 `banePass(pl, b, g, Y, s)`
+  - 162 `baneTick(pl, b, d, dt, o)`
 
-## `src/js/core/17c-plan.js` (683 linjer)
+## `src/js/core/17c-plan.js` (713 linjer)
 
 PLANLEGGEREN: THE WAY FOUND ON THE FIELD, AND CHECKED ON THE MAP (Autonav 2.0 F2, steg 142, 24.11.2026)
 
 - **1** PLANLEGGEREN: THE WAY FOUND ON THE FIELD, AND CHECKED ON THE MAP (Autonav 2.0 F2, steg 142, 24.11.2026)
   - 31 `planMake()`
-  - 313 `planWorker()`
-  - 321 `planWhy(r)`
-  - 327 `planCoarseM(ax, az, bx, bz, grow)`
-  - 340 `planNeeds(boat, sq, lv, side, F, c2)`
-  - 349 `planSquat(sqV, v)`
-  - 361 `planShallowEnd(B, x, z, boat, H, hit, opt)`
-  - 371 `planGiveUp(hit, n, max)`
-  - 372 `planBlockOf(hit, boat, side, c2, tries, seen)`
-  - 393 `planSkip(h, X, Z, a, b, own, L, zn, ends)`
-  - 413 `planOmvei(len, h0)`
-  - 420 `planBoat(type, x, z)`
-  - 425 `planFresh()`
-  - 427 `planLowWater(H0, hrs, ax, az)`
-  - 431 `planZones(boat, Hmin, side, own, ax, az, bx, bz, opt, dep, arr)`
-  - 439 `planSweepOpt(boat, side, sq, P, skip)`
-  - 442 `planHavnReach(total, ends, join)`
-  - 449 `planBane(a, b, type, opt)`
-  - 612 `planEnd(pid, type, kind)`
-- **613** the harbour search with her heading (G2, steg 142, 27.11.2026)
-  - 662 `planHavn(bp, goal, L, B, free, o)`
-  - 665 `planHavnRev(P)`
-  - 669 `planInto(pl, R, i0, i1)`
-  - 679 `planEdition(host, ch)`
-  - 680 `planChannel()`
-  - 682 `planOn()`
+  - 314 `planWorker()`
+  - 322 `planWhy(r)`
+  - 328 `planCoarseM(ax, az, bx, bz, grow)`
+  - 341 `planNeeds(boat, sq, lv, side, F, c2)`
+  - 350 `planSquat(sqV, v)`
+  - 362 `planShallowEnd(B, x, z, boat, H, hit, opt)`
+  - 372 `planGiveUp(hit, n, max)`
+  - 375 `planBlockOf(hit, boat, side, c2, tries, seen)`
+  - 397 `planSkip(h, X, Z, a, b, own, L, zn, ends)`
+  - 417 `planOmvei(len, h0)`
+  - 424 `planBoat(type, x, z)`
+  - 426 `planHavnNear(kept, H, L)`
+  - 431 `planFresh()`
+  - 433 `planLowWater(H0, hrs, ax, az)`
+  - 437 `planZones(boat, Hmin, side, own, ax, az, bx, bz, opt, dep, arr)`
+  - 445 `planSweepOpt(boat, side, sq, P, skip)`
+  - 448 `planHavnReach(total, ends, join)`
+  - 458 `planBane(a, b, type, opt)`
+  - 642 `planEnd(pid, type, kind)`
+- **643** the harbour search with her heading (G2, steg 142, 27.11.2026)
+  - 692 `planHavn(bp, goal, L, B, free, o)`
+  - 695 `planHavnRev(P)`
+  - 699 `planInto(pl, R, i0, i1)`
+  - 709 `planEdition(host, ch)`
+  - 710 `planChannel()`
+  - 712 `planOn()`
 
-## `src/js/core/17d-styr.js` (342 linjer)
+## `src/js/core/17d-styr.js` (356 linjer)
 
 STYRINGEN: SHE IS CARRIED ALONG THE BANE WHILE THE GAME IS LOOKED AT (Autonav 2.0 F3, steg 143, 27.11.2026)
 
@@ -3260,20 +3261,50 @@ STYRINGEN: SHE IS CARRIED ALONG THE BANE WHILE THE GAME IS LOOKED AT (Autonav 2.
   - 72 `styrAtOrigin(pl, b)`
   - 77 `styrHours(B, speed)`
   - 78 `styrPlot(goals, speed, hour, find)`
-  - 132 `styrDue(pl, b)`
-  - 145 `styrShallowStop(pl, b, w)`
-  - 156 `styrPlan(pl, find)`
-  - 171 `styrLeg(pl, g, find)`
-  - 204 `styrRoom(boat)`
-  - 205 `styrTraffic(pl, g, B, boat, start, end)`
-  - 223 `styrMinute(pl, g, B, b, start, end)`
-- **244** giving way on the bane (22.12.2026)
-  - 260 `styrLeaves(K, n, t)`
-  - 269 `styrPass(B, s, f, vc, n, gs)`
-  - 281 `styrMem(pl)`
-  - 283 `styrGive(pl, g, B, b, s, t = S.t)`
-  - 314 `styrFogV(pl, p, t)`
-  - 326 `styrWatch(pl, b, d)`
+  - 146 `styrDue(pl, b)`
+  - 159 `styrShallowStop(pl, b, w)`
+  - 170 `styrPlan(pl, find)`
+  - 185 `styrLeg(pl, g, find)`
+  - 218 `styrRoom(boat)`
+  - 219 `styrTraffic(pl, g, B, boat, start, end)`
+  - 237 `styrMinute(pl, g, B, b, start, end)`
+- **258** giving way on the bane (22.12.2026)
+  - 274 `styrLeaves(K, n, t)`
+  - 283 `styrPass(B, s, f, vc, n, gs)`
+  - 295 `styrMem(pl)`
+  - 297 `styrGive(pl, g, B, b, s, t = S.t)`
+  - 328 `styrFogV(pl, p, t)`
+  - 340 `styrWatch(pl, b, d)`
+
+## `src/js/core/17e-hovedled.js` (281 linjer)
+
+HOVEDLEDEN: THE LONG WAYS OVER A BAKED NET OF FAIRWAYS (Autonav 2.0 F4, steg 144, 27.12.2026)
+
+- **1** HOVEDLEDEN: THE LONG WAYS OVER A BAKED NET OF FAIRWAYS (Autonav 2.0 F4, steg 144, 27.12.2026)
+- **21** the file
+  - 26 `hledRead(b)`
+  - 35 `hledNet(N)`
+  - 41 `hledVer()`
+  - 42 `hledGet()`
+- **48** what a boat can use
+  - 54 `hledNeeds(D, boat, sq, side, R, slow, vAt)`
+  - 58 `hledV(P, vmax, room)`
+  - 74 `hledTurn(q, f, w, l)`
+  - 82 `hledTurns(N, q, boat, sq, vAt)`
+  - 88 `hledTurnAt(N, q, open, i, j, f, l)`
+- **93** the way through the net
+  - 95 `hledHeap()`
+  - 136 `hledPts(N, q, open, P)`
+  - 149 `hledFar(e, len, d, p, s)`
+  - 155 `hledClose(e, m)`
+- **157** on to the net and off it
+  - 175 `hledNear(N, open, co, F, X, Z, end, ban)`
+  - 186 `hledOut(pts, F, c0)`
+  - 194 `hledMay(a, b, opt)`
+  - 195 `hledWant(a, b, opt)`
+  - 198 `hledBane(a, b, type, opt, late)`
+  - 263 `hledAlong(B, p, after)`
+  - 267 `hledJoin(Ra, pts, Rb, o, h, v)`
 
 ## `src/js/core/18-fakta.js` (248 linjer)
 
@@ -4449,7 +4480,7 @@ SOUND (the user's wish 03.10.2026)
   - 20 `wakeDrop()`
   - 21 `wakeSet(on)`
 
-## `src/js/ui/10f-cloud.js` (2361 linjer)
+## `src/js/ui/10f-cloud.js` (2382 linjer)
 
 THE CLOUD (04.10.2026; docs/lansering.md E and F)
 
@@ -4553,65 +4584,65 @@ THE CLOUD (04.10.2026; docs/lansering.md E and F)
   - 1171 `cloudTake(cs, copy, decoded)`
   - 1195 `acctCheck(lo, sync)`
   - 1218 `cloudSync(cs)`
-  - 1304 `cloudBehindClock()`
-  - 1313 `cloudBehind(failed, e)`
-  - 1326 `cloudSaveSoon(closing, manual)`
-- **1407** a save when something has happened (25.12.2026; K1 in docs/planer/database-last.md, V1 A Jonas 06.12.2026)
-  - 1416 `cloudTick()`
-  - 1427 `cloudMark(o)`
-  - 1441 `cloudSoon(ms)`
-- **1442** one device at a time (13.10.2026, supabase/migrations/20261013120000_active.sql)
-  - 1452 `cloudFp()`
-  - 1453 `cloudClaim(wait)`
-  - 1479 `cloudBeat(now)`
-  - 1495 `cloudWake()`
-  - 1502 `sendHandoff(h)`
-  - 1518 `cloudPassed(h)`
-  - 1546 `cloudHeldShow(h, result, changed)`
-  - 1584 `transferRevision(rev)`
-  - 1597 `transferChoice(title, detail, allow, compare)`
-  - 1606 `transferHead(rev)`
-  - 1612 `transferSummary(o, at)`
-  - 1620 `transferPick(local, account, cs)`
-  - 1634 `transferBackup(raw, damaged = false, signedOut = false)`
-  - 1673 `transferResolve(cs, decoded, raw)`
-  - 1711 `cloudReceive(live, now)`
-  - 1810 `cloudPlayHere()`
-  - 1824 `cloudCheckHead()`
-  - 1833 `cloudConflict(cl, moved)`
-  - 1893 `cloudLogout(anyway)`
-  - 1915 `cloudWipe()`
-  - 1925 `cloudOutAsk()`
-  - 1938 `cloudHist()`
-  - 1946 `cloudRestore(id)`
-- **1974** what is measured: the game's own functions, wrapped once they are all defined
-  - 1975 `cloudHooks()`
-- **2006** the account card in Settings
-  - 2007 `cloudCard()`
-  - 2032 `histRows()`
-  - 2050 `cloudAccountDel()`
-  - 2061 `cloudMediaDel()`
-  - 2067 `cloudAct(a, d)`
-- **2105** registering, for a guest: in the game's own words, never a wall before the third landing
-  - 2121 `guestHave()`
-  - 2127 `guestAsk(why)`
-  - 2152 `guestAskOld(why)`
-  - 2171 `guestOldStart()`
-  - 2180 `nameWhy(v)`
-  - 2197 `namesKept()`
-  - 2198 `namesKeep(o)`
-  - 2200 `namesApply()`
-  - 2208 `nameTake(n, quiet)`
-  - 2218 `nameCheck()`
-  - 2239 `nameSuggest()`
-  - 2248 `nameAsk(why, reason)`
-  - 2277 `guestOpenAsk()`
-  - 2287 `boatNameAsk(nm, ok, bad)`
-  - 2300 `nameNudge(force)`
-  - 2318 `guestNudge(step)`
-  - 2330 `guestLogin(src)`
-  - 2336 `guestRegister(signIn)`
-  - 2355 `guestGift()`
+  - 1309 `cloudBehindClock()`
+  - 1318 `cloudBehind(failed, e)`
+  - 1331 `cloudSaveSoon(closing, manual)`
+- **1412** a save when something has happened (25.12.2026; K1 in docs/planer/database-last.md, V1 A Jonas 06.12.2026)
+  - 1421 `cloudTick()`
+  - 1432 `cloudMark(o)`
+  - 1446 `cloudSoon(ms)`
+- **1447** one device at a time (13.10.2026, supabase/migrations/20261013120000_active.sql)
+  - 1457 `cloudFp()`
+  - 1458 `cloudClaim(wait)`
+  - 1484 `cloudBeat(now)`
+  - 1500 `cloudWake()`
+  - 1507 `sendHandoff(h)`
+  - 1523 `cloudPassed(h)`
+  - 1551 `cloudHeldShow(h, result, changed)`
+  - 1589 `transferRevision(rev)`
+  - 1602 `transferChoice(title, detail, allow, compare)`
+  - 1611 `transferHead(rev)`
+  - 1617 `transferSummary(o, at)`
+  - 1625 `transferPick(local, account, cs)`
+  - 1639 `transferBackup(raw, damaged = false, signedOut = false)`
+  - 1678 `transferResolve(cs, decoded, raw)`
+  - 1716 `cloudReceive(live, now)`
+  - 1815 `cloudPlayHere()`
+  - 1829 `cloudCheckHead()`
+  - 1838 `cloudConflict(cl, moved)`
+  - 1914 `cloudLogout(anyway)`
+  - 1936 `cloudWipe()`
+  - 1946 `cloudOutAsk()`
+  - 1959 `cloudHist()`
+  - 1967 `cloudRestore(id)`
+- **1995** what is measured: the game's own functions, wrapped once they are all defined
+  - 1996 `cloudHooks()`
+- **2027** the account card in Settings
+  - 2028 `cloudCard()`
+  - 2053 `histRows()`
+  - 2071 `cloudAccountDel()`
+  - 2082 `cloudMediaDel()`
+  - 2088 `cloudAct(a, d)`
+- **2126** registering, for a guest: in the game's own words, never a wall before the third landing
+  - 2142 `guestHave()`
+  - 2148 `guestAsk(why)`
+  - 2173 `guestAskOld(why)`
+  - 2192 `guestOldStart()`
+  - 2201 `nameWhy(v)`
+  - 2218 `namesKept()`
+  - 2219 `namesKeep(o)`
+  - 2221 `namesApply()`
+  - 2229 `nameTake(n, quiet)`
+  - 2239 `nameCheck()`
+  - 2260 `nameSuggest()`
+  - 2269 `nameAsk(why, reason)`
+  - 2298 `guestOpenAsk()`
+  - 2308 `boatNameAsk(nm, ok, bad)`
+  - 2321 `nameNudge(force)`
+  - 2339 `guestNudge(step)`
+  - 2351 `guestLogin(src)`
+  - 2357 `guestRegister(signIn)`
+  - 2376 `guestGift()`
 
 ## `src/js/ui/10g-push.js` (219 linjer)
 
@@ -4920,7 +4951,7 @@ The profile and the founders' badge (Jonas 16.11.2026, before the launch: «prof
   - 104 `fixBackNow()`
   - 109 `fixClaim()`
 
-## `src/js/ui/11-boot.js` (701 linjer)
+## `src/js/ui/11-boot.js` (702 linjer)
 
 ---------- boot ----------
 
@@ -4948,36 +4979,36 @@ The profile and the founders' badge (Jonas 16.11.2026, before the launch: «prof
   - 186 `boot3dSend()`
   - 187 `modelsReady()`
   - 191 `modelsCount(k)`
-  - 192 `dataEls()`
-  - 193 `dataEarly()`
-  - 205 `dataGet(el, opt)`
-  - 220 `bootData()`
-  - 237 `nearTypes()`
-  - 244 `dataLate()`
-  - 252 `glbWaits(type)`
-  - 253 `glbAsk(type)`
-  - 255 `glbWant(type)`
-  - 267 `ldCover(on)`
-  - 272 `ownWait()`
-  - 282 `showroomWait(type)`
-  - 288 `modelGet(el, near)`
-  - 298 `modelIn(t)`
-  - 302 `bootDataLate()`
-  - 314 `modelsLabel()`
-  - 323 `catchWatch()`
-  - 324 `catchHold(then)`
-  - 325 `catchShow()`
-  - 334 `catchText(ms, pct, en)`
-  - 339 `catchTick()`
-  - 361 `ldBarAt()`
-  - 369 `ldBar()`
-  - 388 `ldEn()`
-  - 402 `ldTip(ld, now)`
-  - 419 `bootMapLoad()`
-  - 450 `chart0Load()`
-  - 451 `bootGame()`
-  - 670 `hbLinkOpen()`
-  - 683 `bootFail(e)`
+  - 193 `dataEls()`
+  - 194 `dataEarly()`
+  - 206 `dataGet(el, opt)`
+  - 221 `bootData()`
+  - 238 `nearTypes()`
+  - 245 `dataLate()`
+  - 253 `glbWaits(type)`
+  - 254 `glbAsk(type)`
+  - 256 `glbWant(type)`
+  - 268 `ldCover(on)`
+  - 273 `ownWait()`
+  - 283 `showroomWait(type)`
+  - 289 `modelGet(el, near)`
+  - 299 `modelIn(t)`
+  - 303 `bootDataLate()`
+  - 315 `modelsLabel()`
+  - 324 `catchWatch()`
+  - 325 `catchHold(then)`
+  - 326 `catchShow()`
+  - 335 `catchText(ms, pct, en)`
+  - 340 `catchTick()`
+  - 362 `ldBarAt()`
+  - 370 `ldBar()`
+  - 389 `ldEn()`
+  - 403 `ldTip(ld, now)`
+  - 420 `bootMapLoad()`
+  - 451 `chart0Load()`
+  - 452 `bootGame()`
+  - 671 `hbLinkOpen()`
+  - 684 `bootFail(e)`
 
 ## `src/js/ui/11b-watchdog.js` (151 linjer)
 
@@ -5029,7 +5060,7 @@ the people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turns, w
   - 335 `figSplit(j, w, maxB, nBones)`
   - 353 `figGL(nb)`
 
-## `src/js/vessel3d.js` (2078 linjer)
+## `src/js/vessel3d.js` (2085 linjer)
 
 - **2** VESSEL MODELS
   - 7 `VB()`
@@ -5099,85 +5130,85 @@ the people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turns, w
   - 724 `livParse(s, type)`
 - **730** paint designs (Malerverkstedet): a stripe under the sheer (ripe), a second colour on the lower topsides (totone), a stripe at the
   - 734 `topsides(type)`
-  - 765 `designLines(TS, liv)`
-  - 774 `glbDesign(type, part, liv)`
-  - 808 `designFits(type, k)`
-  - 815 `kitLiv(liv)`
-- **817** flags (Malerverkstedet, 07.10.2026): the ensign at the stern as a picture, so any nation and shape can fly. Each flag is drawn here
-- **907** the company logo (Malerverkstedet, 07.10.2026): made here from a sign, initials and two colours, or the player's own picture
-  - 918 `logoCanvas(cv, L, img)`
-  - 934 `logoStrips(type)`
-  - 962 `stripBare(type, st)`
-  - 977 `logoStr(L)`
-  - 978 `logoParse(s)`
-  - 982 `flagCanvas(cv, code, shape, logo)`
-  - 994 `flagOf(L)`
-- **997** the boat's name on her hull (Jonas 07.10.2026: «Pass på at båtnavnet vises godt på skroget på alle båtene»): a strip on each side
-  - 1006 `hullTris(type)`
-  - 1023 `sideStrip(type, frac, hMax, aspect, drop, band)`
-  - 1068 `nameStrips(type)`
-  - 1104 `stripProud(type, st)`
-  - 1127 `stripPaint(type, st)`
-  - 1165 `markStrips(type)`
-  - 1178 `stripSearch(type, lh, first0, fr, PAINT, avoid)`
-  - 1203 `callStrips(type)`
-  - 1211 `callRGB(type, liv)`
-  - 1214 `anchorLen(bw)`
-  - 1221 `anchorFluke(L)`
-  - 1223 `anchorSeat(P, bw)`
-  - 1238 `markRGB(type, liv)`
-  - 1247 `hullRGB(type, liv)`
-- **1257** where the name is painted (Jonas 04.11.2026: «Det som er mest vanlig er at navnet på båten skrives i blokkbokstaver på kanten av
-  - 1269 `stripOut(B, T)`
-  - 1272 `facingTris(P, dir, keep)`
-  - 1287 `rayZ(T, x, y, dir, za, zb)`
-  - 1298 `crossStrip(T, xa, xb, y0, y1, z0, zw, dir, off)`
-  - 1309 `clearStrip(T, B, Tp, z0, zw, dir)`
-  - 1316 `crossPaint(T, xa, xb, y0, y1, dir, za, zb)`
-  - 1327 `halfWidth(T, y, z0, zw, dir, wmax)`
-  - 1338 `houseFront(type, P, Gl, V)`
-  - 1381 `transom(type, P, V)`
-  - 1417 `namePlaces(type)`
-  - 1443 `placeRGB(type, p, liv)`
-  - 1452 `nameInkLight(rgb)`
-- **1456** the name's lettering (TP2, steg 109; Jonas 12.11.2026, V4 B: «Tre skrifter og farge»): three letterings real boats carry, block
-  - 1465 `contrastOf(a, b)`
-  - 1468 `nameStyle(L)`
-  - 1470 `livName(s)`
-  - 1471 `livHome(s)`
-  - 1473 `nameInk(under, c)`
-  - 1477 `npcKit(L, B)`
-  - 1483 `npcModelKey(type, lod, liv)`
-  - 1486 `npcModel(type, lod, liv)`
-  - 1490 `npcModelDrop(k)`
-- **1491** the people: one skinned figure per look, from src/data/folk2.b64 (Folk 2, steg 124 and 125; the page's glb-worker)
-- **1497** the kits
-  - 1515 `vestKit(K)`
-  - 1527 `figSkelOf(sex)`
-  - 1533 `figPart(name, kit, sex)`
-  - 1549 `figParts(kit, opt)`
-  - 1562 `figMesh(kit, opt)`
-  - 1576 `figProfOf(sex, torso, vest)`
-  - 1581 `figHeadOf(sex)`
-  - 1590 `figBake(B, x, y, z, seated, hands, kit)`
-  - 1599 `figDraws(M, maxB)`
-  - 1608 `figPal(M, bones)`
-  - 1612 `figWeld(M)`
-  - 1622 `vesselSVG(type, w, h)`
-- **1660** the deck map: where people can walk on each type (the crew plan, docs/mannskap-plan.md)
-  - 1667 `deckMap(type)`
-  - 1829 `tillerSit(K, grip)`
-  - 1831 `potSpots(type, h = 5, max = 12)`
-  - 1881 `potRail(type, at)`
-  - 1893 `deckPass(M, k, q)`
-  - 1898 `passLine(M, A, B)`
-  - 1900 `linkPass(M, k, q)`
-  - 1904 `deckComp(M)`
-  - 1914 `deckPath(M, a, b, busy)`
-- **1946** the lanterns after Sjøveisreglene (FOR-1975-12-01-5, rules 22–30, read on Lovdata 17.10.2026; docs/batplan.md del 11)
-  - 1959 `lanterns(G, V, st)`
-  - 2002 `deckPoints(type)`
-  - 2077 `vesselFresh(type)`
+  - 770 `designLines(TS, liv)`
+  - 779 `glbDesign(type, part, liv)`
+  - 813 `designFits(type, k)`
+  - 820 `kitLiv(liv)`
+- **822** flags (Malerverkstedet, 07.10.2026): the ensign at the stern as a picture, so any nation and shape can fly. Each flag is drawn here
+- **912** the company logo (Malerverkstedet, 07.10.2026): made here from a sign, initials and two colours, or the player's own picture
+  - 923 `logoCanvas(cv, L, img)`
+  - 939 `logoStrips(type)`
+  - 967 `stripBare(type, st)`
+  - 982 `logoStr(L)`
+  - 983 `logoParse(s)`
+  - 987 `flagCanvas(cv, code, shape, logo)`
+  - 999 `flagOf(L)`
+- **1002** the boat's name on her hull (Jonas 07.10.2026: «Pass på at båtnavnet vises godt på skroget på alle båtene»): a strip on each side
+  - 1011 `hullTris(type)`
+  - 1028 `sideStrip(type, frac, hMax, aspect, drop, band)`
+  - 1073 `nameStrips(type)`
+  - 1109 `stripProud(type, st)`
+  - 1132 `stripPaint(type, st)`
+  - 1170 `markStrips(type)`
+  - 1183 `stripSearch(type, lh, first0, fr, PAINT, avoid)`
+  - 1208 `callStrips(type)`
+  - 1216 `callRGB(type, liv)`
+  - 1219 `anchorLen(bw)`
+  - 1226 `anchorFluke(L)`
+  - 1228 `anchorSeat(P, bw)`
+  - 1243 `markRGB(type, liv)`
+  - 1252 `hullRGB(type, liv)`
+- **1262** where the name is painted (Jonas 04.11.2026: «Det som er mest vanlig er at navnet på båten skrives i blokkbokstaver på kanten av
+  - 1274 `stripOut(B, T)`
+  - 1277 `facingTris(P, dir, keep)`
+  - 1292 `rayZ(T, x, y, dir, za, zb)`
+  - 1303 `crossStrip(T, xa, xb, y0, y1, z0, zw, dir, off)`
+  - 1314 `clearStrip(T, B, Tp, z0, zw, dir)`
+  - 1321 `crossPaint(T, xa, xb, y0, y1, dir, za, zb)`
+  - 1332 `halfWidth(T, y, z0, zw, dir, wmax)`
+  - 1343 `houseFront(type, P, Gl, V)`
+  - 1386 `transom(type, P, V)`
+  - 1422 `namePlaces(type)`
+  - 1448 `placeRGB(type, p, liv)`
+  - 1457 `nameInkLight(rgb)`
+- **1461** the name's lettering (TP2, steg 109; Jonas 12.11.2026, V4 B: «Tre skrifter og farge»): three letterings real boats carry, block
+  - 1470 `contrastOf(a, b)`
+  - 1473 `nameStyle(L)`
+  - 1475 `livName(s)`
+  - 1476 `livHome(s)`
+  - 1478 `nameInk(under, c)`
+  - 1482 `npcKit(L, B)`
+  - 1488 `npcModelKey(type, lod, liv)`
+  - 1491 `npcModel(type, lod, liv)`
+  - 1495 `npcModelDrop(k)`
+- **1496** the people: one skinned figure per look, from src/data/folk2.b64 (Folk 2, steg 124 and 125; the page's glb-worker)
+- **1502** the kits
+  - 1520 `vestKit(K)`
+  - 1532 `figSkelOf(sex)`
+  - 1538 `figPart(name, kit, sex)`
+  - 1554 `figParts(kit, opt)`
+  - 1567 `figMesh(kit, opt)`
+  - 1581 `figProfOf(sex, torso, vest)`
+  - 1586 `figHeadOf(sex)`
+  - 1595 `figBake(B, x, y, z, seated, hands, kit)`
+  - 1604 `figDraws(M, maxB)`
+  - 1613 `figPal(M, bones)`
+  - 1617 `figWeld(M)`
+  - 1627 `vesselSVG(type, w, h)`
+- **1665** the deck map: where people can walk on each type (the crew plan, docs/mannskap-plan.md)
+  - 1672 `deckMap(type)`
+  - 1834 `tillerSit(K, grip)`
+  - 1836 `potSpots(type, h = 5, max = 12)`
+  - 1886 `potRail(type, at)`
+  - 1898 `deckPass(M, k, q)`
+  - 1903 `passLine(M, A, B)`
+  - 1905 `linkPass(M, k, q)`
+  - 1909 `deckComp(M)`
+  - 1919 `deckPath(M, a, b, busy)`
+- **1951** the lanterns after Sjøveisreglene (FOR-1975-12-01-5, rules 22–30, read on Lovdata 17.10.2026; docs/batplan.md del 11)
+  - 1964 `lanterns(G, V, st)`
+  - 2007 `deckPoints(type)`
+  - 2084 `vesselFresh(type)`
 
 ## `src/js/deckcrew.js` (2223 linjer)
 

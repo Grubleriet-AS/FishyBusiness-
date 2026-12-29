@@ -998,3 +998,20 @@ Spillbildet viste en brun kile på den hvite sida. Nå måles alt inne i huset o
 **En stor, jevn flate har ingen midte der merket står.** Merket ble skrevet hvitt på hvitt fordi spillet lette etter flater med midten sin i feltet. Se på merket i spillet på begge sider, også når flata er jevn.
 
 **Visningsverktøyet lyver nær kameraet.** `proev.py` hopper over flater som går bak kameraet, så det bak dem synes. Spør hva strålen treffer (`pek`) før du retter noe som bare vises der.
+
+## 35. Kystbåten på 21 m på nytt: båten på fotoet, ikke typen (29.12.2026)
+
+**Se om modellen har noe den ekte ikke har.** Den gamle modellen hadde en bakk forut. Båten Jonas viste, har ingen: ripa går i ett sveip fra hekken til stevnen. Lista mot fotoene spør nå begge veier: hva mangler modellen, og hva har den som ikke finnes på noe foto.
+
+**Et dekk med spring er ikke vannrett noe sted.** Fotplater, pullerter, knær og sokler som er tegnet vannrett, ligger halvt under dekket. Regn dekkets helling der foten står (`dz/dx`), og legg plata i den.
+
+**En rund hekk er smalere enn målene sier.** Bingen og pullertene akter holdt bredden på dekket, men hjørnene gikk ut gjennom plata, fordi hekken smalner i høyden også. Mål hjørnene, ikke midten av siden.
+
+**Det som ligger oppå plata, må vite om det som er skåret ut av den.** Nagler, skjøter, dobbeltplater og renner ble lagt etter tabeller som ikke kjente lensportene. Én funksjon (`doub_z`, `doub_u`, hullene) svarer på hva som er i et punkt på skroget, og alt som legges på, spør den.
+
+**Se ut gjennom vinduene, ikke bare på dem.** Fra rattet lyste karmen hvitt mellom to trerammer. Utenfra syntes det ikke. Et bilde fra skipperens øye hører til i hver runde.
+
+**Se på lanternene med loven i hånda.** Topplanterna så riktig ut på alle bildene og lyste likevel hele horisonten rundt.
+
+**Et navnefelt som settes av spillet, må ses fra der spilleren ser det.** På fem båter fant spillets eget søk veggen under bremmen, og bremmen skjulte øvre halvdel av navnet. `nameplaces.py find` måler bremmens forside med stråler, og `navn.test.mjs` ser på navnet forfra og 30 grader ovenfra.
+

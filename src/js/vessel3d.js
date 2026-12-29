@@ -735,14 +735,19 @@ function topsides(type){
   if (type in TOPS) return TOPS[type];
   const T = hullTris(type); if (T.length < 8) return TOPS[type] = null;
   let z0 = Infinity, z1 = -Infinity; for (const t of T) for (const k of [2, 5, 8]){ if (t[k] < z0) z0 = t[k]; if (t[k] > z1) z1 = t[k]; }
-  const N = 96, top = new Array(N + 1).fill(-Infinity), bot = new Array(N + 1).fill(Infinity), st = i => z0 + (z1 - z0) * i / N;
+  const N = 96, top = new Array(N + 1).fill(-Infinity), bot = new Array(N + 1).fill(Infinity), st = i => z0 + (z1 - z0) * i / N, cut = Array.from({length:N + 1}, () => []);
   for (const t of T){
     const za = Math.min(t[2], t[5], t[8]), zb = Math.max(t[2], t[5], t[8]);
     for (let i = Math.max(0, Math.ceil((za - z0) / (z1 - z0) * N)); i <= N && st(i) <= zb; i++){ const z = st(i);
       for (const [a, b] of [[0, 3], [3, 6], [6, 0]]){ const zA = t[a + 2], zB = t[b + 2]; if ((zA - z) * (zB - z) > 0) continue;
         const ys = zA === zB ? [t[a + 1], t[b + 1]] : [t[a + 1] + (t[b + 1] - t[a + 1]) * (z - zA) / (zB - zA)];
-        for (const y of ys){ if (y > top[i]) top[i] = y; if (y < bot[i]) bot[i] = y; } } }
+        cut[i].push([Math.min(...ys), Math.max(...ys)]); } }
   }
+  // a piece in the hull's paint that stands clear over the side (1.5 m of nothing under it) and over the sheer before and abaft it is no part of
+  // the side: the band round a funnel, abreast of which the second colour ran up over the bulwark (kyst21, 29.12.2026). An opening in the side
+  // is as high on the big ships, and there the sheer goes on over it
+  const low = cut.map((C, i) => { let h = -Infinity, c = false; for (const [a, b] of C.sort((p, q) => p[0] - q[0])){ if (a < bot[i]) bot[i] = a; if (b > top[i]) top[i] = b; if (a > h + 1.5 && isFinite(h)) c = true; if (!c && b > h) h = b; } return h; });
+  for (let i = 1; i < N; i++) if (top[i] > low[i]){ let j = i; while (j < N && top[j] > low[j]) j++; if (Math.min(...top.slice(i, j)) > Math.max(top[i - 1], top[j]) + 1) for (let k = i; k < j; k++) top[k] = low[k]; i = j; }
   for (let i = 0; i <= N; i++) if (!isFinite(top[i])){ let j = 1; while (j <= N && !(i - j >= 0 && isFinite(top[i - j])) && !(i + j <= N && isFinite(top[i + j]))) j++;
     const k = i - j >= 0 && isFinite(top[i - j]) ? i - j : i + j; if (k >= 0 && k <= N && isFinite(top[k])){ top[i] = top[k]; bot[i] = bot[k]; } }
   // a model whose hull paint goes on over the fender says where the hull ends, geo.fendY [[z, y] ...] (29.12.2026: the new fast sjark's sweep
@@ -2016,7 +2021,9 @@ function deckPoints(type){
   // by the links), so the nearest cell over the wheel was the roof and the skipper steered from up there (the sjark and the havsjark,
   // tilbakemelding #77 and #80); the door is then the nearest cell no higher than the wheel. A bridge the map has no floor for stays as it was
   const nearLow = (x, y, z, r) => { let best = -1, bd = r * r; for (let k = 0; k < M.nx * M.nz; k++){ if (!M.ok(k)) continue; const p = M.at(k), q = (p[0] - x) ** 2 + (p[2] - z) ** 2; if (p[1] <= y + 0.6 && q < bd){ bd = q; best = k; } } return best; };
-  if (G.skipperAt){ const [sx, sy, sz] = G.skipperAt, c = nearLow(sx, sy, sz, 0.5); if (c >= 0) pt.ror = {k:c, h:0}; else { const dc = nearLow(sx, sy, sz, 40); if (dc >= 0) pt.door = {k:dc, h:0}; } }
+  // (and not a cell under the wheel: the kyst21's wheelhouse stands out over the deck forward of the deckhouse, and the deck under it, 2.2 m
+  // down, was taken for the place at the wheel, 29.12.2026)
+  if (G.skipperAt){ const [sx, sy, sz] = G.skipperAt, c = nearLow(sx, sy, sz, 0.5); if (c >= 0 && Math.abs(M.at(c)[1] - sy) < 0.6) pt.ror = {k:c, h:0}; else { const dc = nearLow(sx, sy, sz, 40); if (dc >= 0) pt.door = {k:dc, h:0}; } }
   // a model from the Blender round names its real doors (anchors.doors: [{at, w, h, in, to}], the sill in the game's frame): the crew go in and out there
   // (on the door's own floor where it has one within reach: the snow crab boat's door stands under the edge of her shelter deck, and the
   // nearest cell was the deck over it, 24.12.2026)
