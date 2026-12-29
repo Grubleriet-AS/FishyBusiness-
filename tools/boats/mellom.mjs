@@ -39,7 +39,7 @@ export function readGlb(raw){
 // so says extras.hi; vessel3d.js glbParse, qa/glbdiff.py, qa/bakside.mjs and nameplaces.py read it. null where a step is too long for it
 export function loose(d){ const o = new Int32Array(d.length); for (let k = 0, hi = 0; k < d.length; k++){ const x = o[k] = hi - d[k]; if (x >= hi) hi = x + 1; } return o; }
 export function told(I){ const o = new Int16Array(I.length); for (let k = 0, hi = 0; k < I.length; k++){ const d = hi - I[k]; if (d > 32767 || d < -32768) return null; o[k] = d; if (I[k] >= hi) hi = I[k] + 1; } return o; }
-function tight(raw){
+export function tight(raw){
   const G = readGlb(raw), {J, bin} = G, put = new Map();
   for (const i of new Set(J.meshes.flatMap(m => m.primitives.map(p => p.indices)))){ const A = J.accessors[i], V = J.bufferViews[A.bufferView]; if ((A.extras && A.extras.hi) || A.byteOffset || A.count < 300) continue;
     const w = SZ[A.componentType], I = Array.from({length:A.count}, (_, k) => bin[RD[A.componentType]]((V.byteOffset || 0) + k * w)), d = told(I); if (!d) continue;
@@ -186,11 +186,11 @@ function pack(J, bin, put){
 // is one of the near model's own, so lodm reads lod0's corners and only the triangles are hers. A middle version of 36 000 triangles then
 // takes 0.4 MB of the file, not 1, and lod0's bytes are as they were (the corners put in another order, lodm's first, made the file 15 %
 // larger packed for the net). The game reads only the corners in the list (vessel3d.js glbParse, acc)
-function shareLodm({J, bin}, M, cor){
+export function shareLodm({J, bin}, M, cor){
   const pr = nm => J.meshes[J.nodes.find(q => q.name === nm).mesh].primitives[0], nd = J.nodes.find(q => q.name === 'lodm'), a = pr('lodm'), b = pr('lod0').attributes, big = M.pos.length / 3 > 65535, ib = Buffer.alloc(cor.length * (big ? 4 : 2)), put = new Map();
   cor.forEach((x, k) => big ? ib.writeUInt32LE(x, k * 4) : ib.writeUInt16LE(x, k * 2)); nd.translation = M.nd.translation; nd.scale = M.nd.scale;
   const gone = new Set(Object.keys(b).filter(k => a.attributes[k] !== b[k]).map(k => a.attributes[k])); for (const i of gone) put.set(J.accessors[i].bufferView, null); a.attributes = {...b};
-  const A = J.accessors[a.indices]; A.count = cor.length; A.componentType = big ? 5125 : 5123; put.set(A.bufferView, ib);
+  const A = J.accessors[a.indices]; A.count = cor.length; A.componentType = big ? 5125 : 5123; delete A.extras; put.set(A.bufferView, ib);   // (a plain list: tight tells it as steps again)
   const to = [], kept = J.accessors.filter((_, i) => { to[i] = gone.has(i) ? -1 : to.filter(x => x >= 0).length; return !gone.has(i); }); J.accessors = kept;
   for (const m of J.meshes) for (const p of m.primitives){ for (const k in p.attributes) if (k) p.attributes[k] = to[p.attributes[k]]; p.indices = to[p.indices]; }
   return pack(J, bin, put);
@@ -218,6 +218,7 @@ async function main(){
     if (tett){ const t = tight(old); console.log(`${nm}: ${(old.length / 1024).toFixed(0)} -> ${(t.length / 1024).toFixed(0)} KB`); if (!dry) fs.writeFileSync(f, t.toString('base64')); continue; }
     console.log(`${nm}: lod0 ${A.idx.length / 3}, lodm ${B.idx.length / 3} triangles: ${fmt(avvik(A, B))}`); if (only) continue;
     const n = want || WALK[nm] || B.idx.length / 3, {idx, err} = await simplify(A, n), raw = tight(shareLodm(WALK[nm] ? keepWalk(G) : G, A, idx)), C = readPart(readGlb(raw), 'lodm');
+    if (C.idx.length !== idx.length || C.idx.some((x, k) => x !== idx[k])) throw new Error(`${nm}: the middle version does not read back as it was made; nothing written`);
     console.log(`  new: ${C.idx.length / 3} triangles, ${new Set(C.idx).size} corners, off by at most ${(err * 100).toFixed(1)} cm: ${fmt(avvik(A, C))}; ${(old.length / 1024).toFixed(0)} -> ${(raw.length / 1024).toFixed(0)} KB`);
     const to = ut ? path.join(ut, `boat-${nm}.b64`) : f; if (!dry) fs.writeFileSync(to, raw.toString('base64'));
   }

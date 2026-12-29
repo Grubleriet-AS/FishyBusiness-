@@ -25,14 +25,14 @@ def corners(J, raw, bo, ai):
         hi, o = 0, []
         for d in v: x = hi - d; o.append(x); hi = max(hi, x + 1)
         v = o
-    return struct.pack('<%dI' % len(v), *v)
+    return struct.pack('<%dI' % len(v), *v), {'componentType': 5125, 'count': len(v)}, {}   # (snudd.py and glass.py read it by these)
 
 def parts(J, raw, bo):
     out = {}
     for nd in J['nodes']:
         pr = J['meshes'][nd['mesh']]['primitives'][0]; at = pr['attributes']
         d = {k: view_bytes(J, raw, bo, at.get(a)) for k, a in (('pos', 'POSITION'), ('nor', 'NORMAL'), ('col', 'COLOR_0'), ('pnt', '_PAINT'))}
-        d['idx'] = (corners(J, raw, bo, pr['indices']), {}, {}); d['t'] = nd.get('translation', [0, 0, 0]); d['s'] = nd.get('scale', [1, 1, 1])
+        d['idx'] = corners(J, raw, bo, pr['indices']); d['t'] = nd.get('translation', [0, 0, 0]); d['s'] = nd.get('scale', [1, 1, 1])
         out[nd['name']] = d
     return out
 
