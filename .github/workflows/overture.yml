@@ -1,0 +1,55 @@
+# Our own archive of the map a coast is built from (VK1, 29.12.2026, docs/planer/verden.md). Overture keeps only its two newest releases,
+# and Norway's was deleted that way, so each new coast's extract (tools/map/ovarkiv.py: every feature the pipeline reads for the coast's
+# tiles in tools/map/kyster.json) is kept as a release overture-<run number>. Before the release some tiles are built both from Overture
+# and from the archive with Overture closed, and must be the same to the byte (tools/verden/prov_arkiv.py).
+# Started by a push that changes tools/map/overture.json (on any branch), or by hand once this file is on main. No model, no keys.
+name: Kartuttrekket for en kyst
+on:
+  push:
+    paths: ['tools/map/overture.json']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: overture
+  cancel-in-progress: false
+env:
+  PYTHONUNBUFFERED: '1'
+jobs:
+  arkiv:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - id: seen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/ci/seen.py overture tools/map/overture.json
+      - if: steps.seen.outputs.skip != 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: tools/map/requirements.txt
+      - if: steps.seen.outputs.skip != 'true'
+        run: pip install -r tools/map/requirements.txt
+      - if: steps.seen.outputs.skip != 'true'
+        name: The archive
+        run: |
+          export KYST_KYST=$(python3 -c "import json; print(json.load(open('tools/map/overture.json'))['kyst'])")
+          echo "KYST_KYST=$KYST_KYST" >> "$GITHUB_ENV"
+          python3 tools/map/ovarkiv.py lag "$KYST_KYST" "$GITHUB_WORKSPACE/arkiv" | tee arkiv.txt
+      - if: steps.seen.outputs.skip != 'true'
+        name: The same tiles from Overture and from the archive
+        run: KYST_ARKIV="$GITHUB_WORKSPACE/arkiv" python3 tools/verden/prov_arkiv.py $(python3 -c "import json; print(' '.join(f'{a},{b}' for a, b in json.load(open('tools/map/overture.json'))['prove']))") | tee prove.txt
+        shell: bash
+      - if: steps.seen.outputs.skip != 'true'
+        name: The release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tar cf overture.tar -C arkiv .
+          ls -la overture.tar
+          TAG=overture-${{ github.run_number }}
+          gh release create "$TAG" overture.tar arkiv/arkiv.json --latest=false --target "${{ github.sha }}" --title "Kartuttrekket $KYST_KYST ($TAG)" \
+            --notes "Det spillets kart leser fra Overture Maps for kysten «$KYST_KYST», utgave $(python3 -c "import json; print(json.load(open('arkiv/arkiv.json'))['overture'])") (tools/map/ovarkiv.py). © OpenStreetMap contributors (ODbL 1.0), Overture Maps Foundation; kildene og lisensene per tema: https://docs.overturemaps.org/attribution/. $(tail -1 arkiv.txt). ${{ steps.seen.outputs.mark }}"
