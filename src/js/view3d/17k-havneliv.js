@@ -95,9 +95,9 @@
           if (!on){ litSetup(VP); on = true; if (!HLIV.leg){ const m = MB(); for (const s of [-0.035, 0.035]){ m.box(s, -0.13, 0.03, 0.012, 0.13, 0.012, [0.72, 0.52, 0.4], 0); m.box(s, -0.13, 0.005, 0.045, 0.012, 0.06, [0.72, 0.52, 0.4], 0); } HLIV.leg = m.mesh(); } }
           const blk = hash(id + i * 5.7) < 0.25, sc = blk ? 1.15 : 1, Mb = mul(model(dx, dy + (q[8] ? 0.13 : 0.13) * sc, dz, -q[3], q[8] ? 0 : 0.12, q[4]), M4.S(sc));
           flkBird(blk ? WILDM.gullB : WILDM.gullG, WILDM.G, Mb, q[5], q[6], q[7]); if (!q[8]) drawLit(HLIV.leg, Mb); else HLIV.fly++; HLIV.nG++; } } }
-    // the racks and the year's fish on them (the first of it hangs before the rest: the mesh drawn as far as it has come)
+    // the racks and the year's fish on them, as far off as a pole is a fifth of a pixel wide (they glittered beyond that) (the first of it hangs before the rest: the mesh drawn as far as it has come)
     HJELL.n = 0; { const [m, dry] = hjellMengde(hjellDag(H)); litSetup(VP); const TM = model(-eye[0], -eye[1], -eye[2], 0, 0, 0);
-      for (const c of CH.values()) if (c.hj && Math.hypot(c.hjp[0] - eye[0], c.hjp[1] - eye[2]) < (QUAL.lvl > 0 ? 1500 : 700)){ drawLit(c.hj, TM); HJELL.n++; const f = c.hjf, n0 = f.n; if (m > 0.01 && !f.parts){ f.n = Math.floor(n0 / 6 * m) * 6; gl.uniform4fv(PL.u.uOver, [0.36, 0.27, 0.16, 0.45 * dry]); drawLit(f, TM); gl.uniform4fv(PL.u.uOver, [0, 0, 0, 0]); f.n = n0; } } }
+      for (const c of CH.values()) if (c.hj && Math.hypot(c.hjp[0] - eye[0], c.hjp[1] - eye[2]) < (QUAL.lvl > 0 ? 900 : 350)){ drawLit(c.hj, TM); HJELL.n++; const f = c.hjf, n0 = f.n; if (m > 0.01 && !f.parts){ f.n = Math.floor(n0 / 6 * m) * 6; gl.uniform4fv(PL.u.uOver, [0.36, 0.27, 0.16, 0.45 * dry]); drawLit(f, TM); gl.uniform4fv(PL.u.uOver, [0, 0, 0, 0]); f.n = n0; } } }
     // the flags: Norway's, 2.3 x 1.7 m, the cloth the sponsors' flag has (signFlag), turned downwind; within 900 m
     for (const h of L){ const p = FLAGGST[h.t]; if (!p || h.d > 900 || !flagUp(H, {x:h.o[0] / 1000, y:h.o[1] / 1000})) continue;
       if (!HLIV.tex){ const cv = document.createElement('canvas'); cv.width = 256; cv.height = 188; flagCanvas(cv, 'NO', 'rekt', null); HLIV.tex = mkTex(); upTex(HLIV.tex, cv); }

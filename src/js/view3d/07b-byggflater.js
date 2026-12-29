@@ -24,8 +24,10 @@
     // fifth over 0.8; what the photograph shows as worn, but the part is not, is evened out. Far off, where a pixel is many places in the
     // tile, the share itself is the answer. The normal is the photograph's, in the face's own axes
     'vec4 t=texture2D(uFl,vF.xyz);vec2 fw=fwidth(vF.xy);float k=uFk*vA.y,far=clamp(max(fw.x,fw.y)*20.0-0.15,0.0,1.0),m=mix(smoothstep(1.0-vF.w,1.08-vF.w,t.g),vF.w,far),dm=smoothstep(0.97-vA.z,1.03-vA.z,t.g)*step(0.001,vA.z)*(1.0-m);' +
-    'float L=mix(1.0,t.r*1.992,k*(1.0-dm)*(1.0-0.65*step(0.75,vA.z)*(1.0-smoothstep(0.05,0.25,vF.w))));m*=k;vec3 T=normalize(vT+vec3(1e-5)),B=cross(n,T);vec2 q=(t.ba*2.0-1.0)*(vS.w*k*(1.0-dm));' +
-    'bc=mix(bc*L,vS.rgb*L*(0.35+0.65*vA.x),m);gs*=1.0-0.65*m;gs*=clamp(1.0-0.8*(1.0-L),0.35,1.0);n=normalize(n+T*q.x+B*q.y);' +
+    'float mc=0.92+0.42*sin(vF.x*1.37+vF.y*0.31)*sin(vF.x*0.53-vF.y*0.77+1.7),L=mix(1.0,t.r*1.992,mc*k*(1.0-dm)*(1.0-0.65*step(0.75,vA.z)*(1.0-smoothstep(0.05,0.25,vF.w))));m*=k;vec3 T=normalize(vT+vec3(1e-5)),B=cross(n,T);vec2 q=(t.ba*2.0-1.0)*(vS.w*k*(1.0-dm));' +
+    // (mc: the marks stronger here and weaker there, by two waves that never fall in step with the tile, so its copies along a wall cannot be counted; and far off,
+    // where the photograph's bumps are averaged out, less shine: it would be a mirror there, and glitter as the boat rocks. 29.12.2026)
+    'bc=mix(bc*L,vS.rgb*L*(0.35+0.65*vA.x),m);gs*=(1.0-0.65*m)*(1.0-0.45*far*k);gs*=clamp(1.0-0.8*(1.0-L),0.35,1.0);n=normalize(n+T*q.x+B*q.y);' +
     // from here as the model program (12-skiff.js LITN_FS, without the hull's wear and life)
     'float dif=max(dot(n,uSun),0.0);vec3 amb=mix(uGnd,uAmb,n.y*0.5+0.5);amb=mix(amb,vec3(dot(amb,vec3(0.3,0.59,0.11))),0.45)*(1.0+0.3*(1.0-abs(n.y))*(1.0-dif));' +   // (the shade less blue than the sky: an eye by the wall is used to it, and grey wood is to look grey)
     'bc*=1.0-0.22*uWet.x*(1.0-gs);gs=mix(gs,max(gs,0.5+0.35*smoothstep(0.5,0.9,n.y)),uWet.x);' +

@@ -9510,3 +9510,12 @@
 2026-12-29 17:25	claude/jolly-fermi-cysiwe	e72703f+	skyggetest	FEIL	271	3d	alene	FEIL og bildet er som uten skyggene  {"mørkere": 0.022, "lysere": 0.011}
 2026-12-29 17:29	claude/jolly-fermi-cysiwe	e72703f+	havnelivtest	OK	213	3d	alene	
 2026-12-29 17:30	claude/jolly-fermi-cysiwe	e72703f+	pubchatstille	OK	72	3d	alene	
+2026-12-29 17:31	claude/jolly-fermi-cysiwe	34ec1a8	naustgltap	OK	65	3d	alene	
+2026-12-29 17:34	claude/jolly-fermi-cysiwe	34ec1a8	pubheng	OK	195	3d	alene	
+2026-12-29 17:35	claude/jolly-fermi-cysiwe	34ec1a8	pubdpr	OK	48	3d	alene	
+2026-12-29 17:36	claude/jolly-fermi-cysiwe	34ec1a8+	pubgltap	OK	64	3d	alene	
+2026-12-29 17:37	claude/jolly-fermi-cysiwe	34ec1a8+	naust3dtest	OK	68	3d	alene	
+2026-12-29 17:40	claude/jolly-fermi-cysiwe	34ec1a8+	rombilder	OK	197	3d	alene	
+2026-12-29 17:42	claude/jolly-fermi-cysiwe	34ec1a8+	pubtest	OK	85	3d	alene	
+2026-12-29 17:44	claude/jolly-fermi-cysiwe	34ec1a8+	pubfolk	OK	137	3d	alene	
+2026-12-29 17:46	claude/jolly-fermi-cysiwe	34ec1a8+	pubfolk2	OK	103	3d	alene	
