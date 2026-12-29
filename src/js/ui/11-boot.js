@@ -189,7 +189,8 @@ function modelsReady(){ boot3dAsk(); bootDataLate(); const t = performance.now()
   modelsLabel(); return (MODELS.near ? Promise.resolve() : new Promise(r => MODELS.wait.push(r))).then(() => Promise.all(want)).then(() => { B3D.models = performance.now() - t; }); }
 // a type wanted round the start counted into the loading bar once, when it is still in the later queue (the near queue's are counted)
 function modelsCount(k){ if (MODELS.counted.has(k)) return; const el = [...MODELS.later, ...MODELS.ask].find(e => e.id === 'glb-' + k); if (!el) return; MODELS.counted.add(k); MODELS.total += +el.dataset.b || 1; }
-function dataEls(){ return [...document.querySelectorAll('script[type="application/octet-stream"][data-src]')]; }
+// (data-ask: fetched when its reader asks for it, never at the start: the net of fairways, core/17e-hovedled.js)
+function dataEls(){ return [...document.querySelectorAll('script[type="application/octet-stream"][data-src]:not([data-ask])')]; }
 function dataEarly(){
   const ty = new Set(['trebat']);
   try { const s = load(); for (const v of s && s.fleet && s.fleet.length ? s.fleet : s ? [s] : []) if (v.boat && v.boat.type) ty.add(v.boat.type); } catch (e){}

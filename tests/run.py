@@ -533,6 +533,7 @@ COVER['src/js/core/17-farbar.js'] = ['boottest', 'trip2']; COVER['tests/unit/far
 # Autonav 2.0 F2 (steg 142, 24.11.2026): banen and the planner (17b-bane.js, 17c-plan.js). Called only by the bench and behind the flag
 # (planOn), so what they can break in the game is the page itself (one script) and a trip (sail asks whether the plan has a bane)
 COVER['src/js/core/17b-bane.js'] = ['boottest', 'trip2']; COVER['src/js/core/17d-styr.js'] = ['boottest', 'trip2', 'autonav2']; COVER['tests/autonav2.py'] = ['autonav2']; COVER['tests/unit/styr.test.mjs'] = []; COVER['src/js/core/17c-plan.js'] = ['boottest', 'trip2']; COVER['tests/unit/bane.test.mjs'] = []; COVER['tests/unit/plan.test.mjs'] = []; COVER['tests/unit/autonavlaas.test.mjs'] = []
+COVER['src/js/core/17e-hovedled.js'] = ['boottest', 'trip2', 'autonav2']; COVER['src/data/hovedled.b64'] = ['boottest', 'autonav2']; COVER['tests/unit/hovedled.test.mjs'] = []   # the net of fairways for the long ways (steg 144); its search is tested in Node
 for _f in ('tools/autonav/farsjekk.py', 'tools/autonav/farsjekk.js'): COVER[_f] = []
 # Steg 142, punkt 2 (26.11.2026): needs dist-vec/ and is run by hand (why there is no bane)
 COVER['tools/autonav/hvorfor.py'] = []

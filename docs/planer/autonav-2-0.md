@@ -1,6 +1,6 @@
 # Autonav 2.0: ny ruteplanlegger og ny styring fra bunnen av
 
-Status: **F0 ferdig, F1 er neste** (23.11.2026, Jonas' økt, grenen `ccr-399c74e8-91vrad`). Valgene er tatt (Jonas 23.11.2026, alle sju som anbefalt), fasene står i køen som steg 140–147, og benken har gitt grunnlinja for dagens Autonav («Grunnlinja» og «Det benken fant» under). Startmeldingen for F1: `docs/planer/start/141.md`.
+Status: **F0, F1, F3 og F4 (steg 144, hovedleden, PR #1107) ferdige, F5 (steg 145, trafikken) er neste** (29.12.2026). F2 (steg 142) står som `pågår` i køen: stedene uten bane er lukket av steg 289, og det som er igjen, er planleggingstiden (målt i «Parene målt»: median 5–8 s, det verste paret over seks minutter). Den nye Autonav er bak `#autonav2` til hele planen er ferdig (Jonas' valg 13). Valgene er tatt (Jonas 23.11.2026, alle sju som anbefalt), fasene står i køen som steg 140–147, og grunnlinja for dagens Autonav står i «Grunnlinja» og «Det benken fant» under.
 
 ## Hva Jonas ba om
 
@@ -689,7 +689,7 @@ Hver fase er én økt (F2 og F3 kan trenge to). Gammel Autonav står urørt og e
 | **F1 (steg 141) Farbarhetskartet, ferdig 23.11.2026** | Én geometri, avstandsfelt i worker, dybderegelen, skjær med størrelse, `VESSELS.air`, bruhøyder | ny `core/17-farbar.js`, `02-species-gear.js` (felt), `tools/map/` ved behov | Enhetstester mot rå geometri; observatøren og kartet er enige på benkens strekninger; lista over det 3D tegner annerledes er tom eller avgjort |
 | **F2 (steg 142) Planleggeren nær og i havn** | G1, G2, banen, bakgrunnsturen | ny `core/17b-bane.js`, `17c-plan.js` (worker) | 0 treff på benkens korte strekninger som bakgrunnstur, alle båter; lengde og CPU innen porten |
 | **F3 (steg 143) Styringen** | Banefølgeren, vakta, kaimanøveren, sanntid = bakgrunn | ny `core/17d-styr.js`, ett kall i `16b-dyn.js` | 0 treff i sanntid for alle båter i vind 3, 9 og 14 m/s; sporfeilen målt per båt og lagt inn i korridoren |
-| **F4 (steg 144) Hovedleden** | G0, leinettet baket på nytt, lange ruter | `tools/leia/`, `src/data/leinett.json`, `17c-plan.js` | Alle mottakspar og alle steder har rute; Oslo–Kirkenes under 1 s strupet |
+| **F4 (steg 144) Hovedleden** | G0, et eget nett av farleder for alle båttypene (`hovedled.b64`; `leinett.json` er urørt), lange ruter | `tools/leia/led.py`, `src/data/hovedled.b64`, `17e-hovedled.js`, `17c-plan.js` | Alle mottakspar og alle steder har rute; Oslo–Kirkenes under 1 s strupet |
 | **F5 (steg 145) Trafikken og resten** | Fartøy som ligger stille, vikeplikt i korridoren, søvn, retur, driftsplan, redningsskøyta, «Hopp» | `05e-sjovei.js`, `05-vessels.js`, `06-*` (kall), `06j-hopp.js` er `hoy`: PR til Jonas | Benken med trafikk: 0 treff; alle 17 kall til `leiaRoute` går på den nye |
 | **F6 (steg 146) Bytte og slipp** | Full jakt, regresjon, testutgaven, gradvis slipp, fangsten merker motoren | `16e-anvtreff.js` (ett felt), flagget | Porten holder; Jonas har sett den på nettbrettet |
 | **F7 (steg 147) Rydding** | Gammel kode ut (`11-route.js` med flere) | | Etter to uker uten treff hos spillerne |
@@ -1410,3 +1410,146 @@ Ved et varig opptatt mål venter båten til det blir ledig eller spilleren endre
 Fire lokale prøver ble utelatt. `kapplopshot` ble avbrutt etter rundt 40 minutter i stående format. `flatehjelp`, `autoprovetest` og `kamerasnudd` ble ikke startet. Testene ble valgt på grunn av en endring i `08-actions.js`. De prøver kappløpet, hjelpeknapper, førstegangsoppstart og kameraretning. Ingen av dem prøver det endrede tilfellet der avspilling av fravær venter på et nytt Autonav-søk. Den situasjonen er prøvd i `autonav2`. Ingen varig endring i testutvalget.
 
 **Falskt grønt i `trip2`.** Blant de 31 grønne er én som ikke viser det vi trenger. I en lokal kopi av testen målte vi båtens tilstand og posisjon hvert 30. millisekund. Rute 4 utløste «Ruta går over grunt vann» på WP1–WP2 og WP6–WP7 (2,9 m og skjær). Båten ble i Finnsnes med null målt bevegelse. En kontroll der avgangsklikket ble blokkert ga også grønt. `tests/run.py` krever bare sluttstatus i havn for denne turen. Bruk ikke dette resultatet som bevis på avgang, fiske eller retur. Ta vare på varselet om manuell rute og prøv selve turen på en trygg rute.
+
+## Hovedleden (F4, steg 144, 27.12.2026)
+
+Jonas 27.12.2026: «Start steg 144». Hvordan det virker, står i `docs/systemer/autonav.md` 4.12å. Her står målingene og det som ble avgjort.
+
+### Målt først: planleggeren uten nett
+
+Samme maskin, uten struping, havnedybdene på, `tools/autonav/par.py`.
+
+| Hva | Resultat |
+|---|---|
+| Risør–Bugøynes med skiff, sjark og kystbåt på 21 m | siden går tom for minne og krasjer etter 66–69 s |
+| Flekkerøy–Honningsvåg med skiff og sjark | det samme, etter 79 og 89 s |
+| 239 av parene (de første i hver kvart): 57 hoppet over (grense ved kaia, eller samme båt som en annen i lista) | 179 har vei, **3 uten vei**: Sommarøy–Husøy med skiff, sjark og 21-metersbåten («søket ble for stort», 64–76 s) |
+| Tiden for et par | median 9,5 s for skiffen, 6,8 s for sjarken, 7,6 s for 21-metersbåten, 11,3 s for den største; lengst 166 s |
+
+De to radene øverst er de lange parene `tests/allpairs.py` har fra før, mellom fiskemottak. Etterpå måles også byenes egne kaier (`BYER` i `par.py`): Oslo verft, Kristiansand, Hammerfest, Bergen verft og Alta. Kirkenes har ingen kai i spillet; nærmest er Bugøynes, og Vadsø for de største.
+
+### Tre valg i byggingen
+
+1. **Egen fil og ikke et nytt felt i `leinett.json`.** Den fila hentes av alle ved oppstart og leses av dagens Autonav. Den nye hentes bare når den nye Autonav spør om en lang vei.
+2. **Nettet får egne veier for de store båtene.** Med Kystverkets leder alene hang nettet sammen fra Oslofjorden til Kirkenes bare for skiff og sjark. For 21-metersbåten var det tre deler, for tråleren på 75 m fire: ledene går for nær land, over grunner eller under bruer hun ikke kan ta. Der søker planleggeren selv en vei rundt, én gang for alle, når nettet lages.
+3. **Målt, ikke oppgitt.** Kystverket oppgir dybde på mange leder, men båten i spillet går på spillets kart. Bredden og dybden er derfor målt på det samme kartet planleggeren bruker.
+
+### Nettet som ble laget
+
+53 773 steder og 62 094 etapper, 55 469 km farled og egne veier. 583 av etappene går under en bru; den laveste er 3 m over høyeste flo, med høydene spillet har i dag (de ekte er steg 141b).
+
+| Båt | Egne veier funnet der leden ikke gikk an | Etapper åpne for henne |
+|---|---|---|
+| Skiff | 195 av 195 | 62 094 |
+| Sjark | 669 av 669 | 60 459 |
+| Kystbåt 21 m | 2 222 av 2 228 | 53 912 |
+| Ringnot 38 m | 1 423 av 1 442 | 52 817 |
+| Autoliner | 708 av 735 | 51 428 |
+| Snøkrabbebåt | 294 av 323 | 39 059 |
+| Bunntråler | 941 av 983 | 37 660 |
+| Pelagisk tråler, 75 m | 427 av 473 | 31 022 |
+
+(6 og så 4 m fri til sidene; det samme strekket kan være spurt i begge rundene. Antallet åpne etapper sier ikke hvor mange havner hun når: de trange stykkene er delt fint, og det er de som er stengt for de store.)
+
+Prøvd 28.12.2026: alle de 20 båttypene har vei over nettet mellom ytre Oslofjord og Kirkenes, begge veier. Skiffen går 1 366 nautiske mil og den pelagiske tråleren 1 410, og søket tar 23–168 ms uten struping.
+
+### Omveiene i nettet og kaiene langt unna (28.12.2026)
+
+Målingen av parene fant to hull som ikke syntes på de lange rutene:
+
+- **Kaier langt fra leden.** Fra Dønna er det 19 km over vann til den nærmeste farleden, og Vega–Dønna med 21-metersbåten tok over ti minutter. 47 kaier hadde over 5 km til nettet. De har fått egne veier inn.
+- **Omveier i selve nettet.** Farledene går langs kysten og inn til byene, ikke alltid fra et sted til det neste. Veien over nettet er nå sammenlignet med korteste sjøvei på et rutenett av kysten mellom 1 306 steder. På 455 strekk var den over 20 % og 2,5 km lengre, 11 km i snitt. Alle har fått egen vei, 6 974 km i alt.
+
+| Strekk (skiff over nettet, km) | Før | Etter | Sjøveien |
+|---|---|---|---|
+| Utenfor Mandal | 15,9 | 12,4 | 12,5 |
+| Titran–Mausund, vest for Frøya | 159,1 | 31,1 | 31,1 |
+| Vega–Dønna, på vestsida | 70,5 | 58,4 | 54,8 |
+| Utenfor Sørøya | 165,2 | 42,7 | 42,7 |
+
+De fire står i `tests/unit/hovedled.test.mjs`, også for 21-metersbåten. Vega–Dønna med henne tar nå 38 s.
+
+### Svingene de store ikke fikk (28.12.2026)
+
+Første utgave av nettet lot en båt svinge bare der bredden på begge etappene holdt. Bredden er avstanden på den trangeste siden, og sier ikke hvilken side det er. For båter på 40–75 m stengte det tusenvis av svinger de klarer fint, og de gikk lange omveier uten at noe så feil ut. Tre ting ble gjort:
+
+1. Regelen selv regner den største av inner- og yttersiden, ikke summen av dem.
+2. Steder under 15 m fra hverandre er slått sammen til ett (3 139 steder), der ingen båt mister en etappe på det.
+3. Hver sving bredden fortsatt stenger, er prøvd med hele skroget. Av 20 847 slike (svinger ganger båter) er 20 429 fri, og de står i fila. De 418 andre er stengt.
+
+Hele nettet er så sveipt med skroget til ni båter. Det endelige nettet (med veiene mellom kaiene under): 378 546 svinger og etapper, åtte treff, alle stengt i fila, og så 378 525 uten treff. Av 30 200 svinger bredden stenger i det, er 29 580 fri.
+
+Samme vei fra området ved Bodø til området nord for Senja, i nautiske mil (21-metersbåten går 152,4):
+
+| Båt | Før | Etter |
+|---|---|---|
+| Autoliner | 170,0 | 152,4 |
+| Snøkrabbebåt | 212,8 | 152,7 |
+| Bunntråler | 206,0 | 152,4 |
+| Pelagisk tråler, 75 m | 212,8 | 152,7 |
+
+### Parene målt, og veiene de viste manglet (28.12.2026)
+
+`tools/autonav/par.py` spør de 2 229 parene fra `tests/allpairs.py` med fire båter, 8 916 spørsmål, uten struping og med havnedybdene på. Første måling, med nettet slik det var da:
+
+| Hva | Antall |
+|---|---|
+| Rute | 5 571 |
+| Grense ved et av stedene (`innseiling.json`) | 1 989 |
+| Den største båten er den samme som en annen i lista | 967 |
+| Ingen båt i spillet passer begge stedene | 367 |
+| **Uten vei** | **22** |
+
+18 av de 22 er Halden verft (4.12å i systemdokumentet, og steg 290). De fire andre var kystbåten på 21 m Vega–Brønnøysund verft, begge veier (ikke ferdig på ti minutter), autolineren Kopervik verft–Bokn verft og ringnotbåten Lebesby verft–Tana. Målingen viste også 66 ruter som var over 4 % lengre enn en kjent vei mellom de samme stedene, den verste 9,8 nautiske mil. Årsaken var den samme for alle: nettet manglet en vei der. 82 par har nå fått sin egen (`kaipar`, 362 strekk, 1 434 km), og nettet er bygget og sveipt på nytt.
+
+Etter det er hele målingen kjørt på nytt med nettet dagen etter (80 par hadde da egen vei), og så en stikkprøve på det ferdige nettet og den ferdige koden:
+
+| Hva | Hele målingen, 28.12.2026 | Stikkprøven, 29.12.2026 |
+|---|---|---|
+| Spørsmål | 8 916 | 704 (176 par) |
+| Rute | 5 575 | 537, av dem 424 over nettet |
+| **Uten vei** | **2** | **0** |
+| Tid ustrupet: median / 90 % / lengst | 5–8 s / 32–52 s / 364 s | 8 s / 41 s / 229 s |
+
+Stikkprøven er alle parene som var uten vei eller for lange i den hele målingen (16), og 160 tilfeldige av de 655 som går over nettet. Hele målingen er ikke kjørt på nytt på den siste utgaven (den tar et halvt døgn på en maskin).
+
+- **De to uten vei** er løst: autolineren Kopervik verft–Bokn verft (14,2 nautiske mil) og ringnotbåten Lebesby verft–Tana (108,2). Søket ga opp fra den ene enden; nå prøves det til sist fra målet og ut, og med en kaimanøver til. De tar lang tid: 123 s for Kopervik–Bokn alene på maskinen.
+- **Ingen rute er mistet.** 63 av de 537 er klart kortere enn dagen før, den mest med 12,4 nautiske mil (60,2 til 47,8), og én er 0,3 lengre.
+- **Det som fortsatt er lengre enn en kjent vei:** noen få par på korte, trange strekk ligger 5–20 % over en kortere vei en annen båt eller den andre retningen har. Den verste er ringnotbåten på 38 m på 22,3 mot 18,7 nautiske mil. Alle er trygge veier.
+- **Ventetiden** er planleggerens egne søk i havnene, ikke nettet. Den er punkt 6 i steg 142.
+
+### Vekten
+
+| Fil | Før | Etter |
+|---|---|---|
+| `leinett.json` (dagens Autonav, i siden) | 102 105 byte | 102 105 byte |
+| Siden (`index.html`, upakket) | 10,84 MB | 10,87 MB |
+| `hovedled` (egen fil) | – | 1,51 MB, 0,68 MB pakket |
+
+Den nye fila hentes ikke ved oppstart, bare når den nye Autonav spør om en lang vei. En spiller uten `#autonav2` laster den aldri.
+
+### De fire lange veiene etterpå
+
+`par.py --lange --strupet` 29.12.2026, det ferdige nettet: prosessoren bremset fire ganger, to sider om gangen. Tolv par (de fire fra `tests/allpairs.py` og byenes egne kaier), 39 ruter, **0 uten vei**. De ni andre er hoppet over: kaia er for grunn for båten (`innseiling.json`), eller den største båten er den samme som en annen i lista.
+
+| Vei | Skiff | Sjark | 21 m | Den største begge stedene tar |
+|---|---|---|---|---|
+| Oslo verft–Kirkenes (Bugøynes; for den største Vadsø) | 1 421 nm, 11,0 s | 1 422 nm, 6,2 s | 1 427 nm, 11,6 s | autoliner 1 430 nm, 16,3 s |
+| Kristiansand–Hammerfest (verft til verft for den største) | 1 052 nm, 17,6 s | 1 052 nm, 7,3 s | 1 059 nm, 5,5 s | autoliner 1 068 nm, 17,9 s |
+| Bergen verft–Svolvær | 593 nm, 15,5 s | 594 nm, 5,2 s | 600 nm, 11,4 s | 21 m er den største |
+| Bodø–Alta (verft til mottak for den største) | 313 nm, 14,1 s | 314 nm, 6,5 s | 314 nm, 7,3 s | autoliner 287 nm, 70,1 s |
+
+Tiden er hele planleggingen med begge havnene. **Selve søket i nettet: 30–413 ms, median 194.** Resten er planleggerens egne søk ut av og inn til kaia, som en vanlig kort tur. Det ene på 70 s er manøveren ved den ene kaia, ikke den lange veien. Maskinen var tregere denne kvelden enn dagen før (samme bygg gikk 1,6 ganger så langsomt), så tidene her kan ikke holdes mot eldre tabeller.
+
+Søket selv var først helt på grensen: 1,05–1,13 s fra Oslo til Kirkenes med skiffen. Kysten bøyer av, så luftlinja sier lite om hvor langt det er igjen, og søket så på nesten hele nettet. Nå vet hvert sted hvor langt det er til de to endene av kysten over nettet (`hledEndsG`, regnet én gang per økt), og søket går etter det. 168 veier langs hele kysten med tre båter er like på etappen før og etter; på 400–800 nautiske mil ses det på en sjuendedel av etappene, på 150–400 på en sekstendedel.
+
+### De 41 lange turene seilt (28.12.2026)
+
+`benk.py --lange --autonav ny` på det ferdige nettet, 9 817 nautiske mil med ni båttyper (skiff til den pelagiske tråleren på 75 m), fra 30 til 1 427 nautiske mil, hver tur med begge motorene (båten du styrer selv, og båten som går mens spillet er lukket):
+
+| Motor | Turer | Kom fram | Treff på land, bunn, kai eller bru |
+|---|---|---|---|
+| Båtmodellen | 41 | 41 | 0 |
+| Bakgrunnsturen | 41 | 41 | 0 |
+
+Sju berøringer med båtmodellen var andre båter i fart. De telles for seg og er steg 145 (trafikken). Turene er seilt før søket i nettet ble raskere; de 39 lange rutene med de fire båtene er like på lengde og etapper med begge utgavene av søket.

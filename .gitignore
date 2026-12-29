@@ -29,6 +29,7 @@ trailer/out/
 trailer/audio/suno/
 dist-kanal/
 tools/fart/out/
+tools/leia/out/
 
 # local tooling (.mcp/gemini-server.mjs)
 node_modules/

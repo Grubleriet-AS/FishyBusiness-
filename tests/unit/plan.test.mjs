@@ -358,6 +358,9 @@ export default function (t){
     t.ok(K.planOmvei(len(r2.path), r2.h0) === false && K.planOmvei(1000, 960) === false && K.planOmvei(200, 150) === false && K.planOmvei(2000, 1600) === true, 'en bane nær det minste er ingen omvei, og en kort tur prøves ikke på nytt for noen meter');
     // (the second search has a cap of its own: past it, it gives up and says so, and the first way stands)
     const r3 = solve(W2, {a:[100, 100], b:[400, 100], soft:8, cap:40}); t.ok(!r3.path && r3.why === 'for langt', 'det andre søket gir opp ved taket sitt', [r3.why, r3.path && len(r3.path)]);
+    // (a way is known already, the net's: the search is over when all that is left to look at is longer than that (J.most), and a shorter one is found as before)
+    { const J = {a:[100, 100], b:[400, 100]}, far = solve(W2, J), less = solve(W2, {...J, most:450}), room = solve(W2, {...J, most:2000}); t.ok(!less.path && less.why === 'for langt' && less.exp < far.exp * 0.6, 'en vei er kjent: søket slutter når alt som er igjen, er lengre', [less.why, less.exp, far.exp, less.path && len(less.path), far.path && len(far.path)]);
+      t.ok(room.path && len(room.path) === len(far.path) && room.exp === far.exp, 'og finner den kortere som før'); }
     // (the second search on a sound whose big cells have the foreshore's water in them (the least within 6 m) and whose fine cells
     // have water enough down the middle: the big cells on the first way are made fine there too, though they are not shut when the
     // water only costs. They were left big, the sound cost 24 times its length, and the way round won: Stamsund with kyst21)
