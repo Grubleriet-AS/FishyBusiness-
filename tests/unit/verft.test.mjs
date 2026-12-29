@@ -29,4 +29,8 @@ export default function (t){
     S.boat.pos = {...p.p}; S.boat.port = p.id; t.ok(!K.placesNear(p.p, 'verft', 1000).some(x => x.pt.stor === false && x.pt !== p), 'og hun får bare verft som tar henne, foreslått'); }
   const py = [...readFileSync(new URL('../../tools/steder/fotavtrykk.py', import.meta.url), 'utf8').match(/^VERFT_OPP = \{(.*)\}/m)[1].matchAll(/'([\w-]+)'/g)].map(m => m[1]);
   t.ok(py.sort().join() === [...K.YARD_UP].sort().join(), 'fotavtrykk.py kjenner de samme fem som er store tross kort kai');
+  // the bench's long trips (tools/autonav/langeturer.json), each with its own boat: a place that does not take her is a trip nobody sails
+  { const L = JSON.parse(readFileSync(new URL('../../tools/autonav/langeturer.json', import.meta.url), 'utf8')), T = Array.isArray(L) ? L : Object.values(L).find(Array.isArray), nei = [];
+    for (const s of T) for (const e of [s.fra, s.til]) if (e.port){ const p = PORTS.find(q => q.id === e.port); if (!p || K.placeWhy(p, s.bat)) nei.push(s.id + ' ' + s.bat + ' ' + (p ? p.name : e.port)); }
+    t.ok(T.length >= 41 && !nei.length, 'langturene i autonav-prøven går bare mellom steder som tar båten' + (nei.length ? ': ' + nei.join(', ') : '')); }
 }
