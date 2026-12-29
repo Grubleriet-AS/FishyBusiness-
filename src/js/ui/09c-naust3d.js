@@ -1,6 +1,6 @@
 // ---------- Father's naust in 3D: the trophy wall with the biggest fish of each species (Jonas 09.10.2026) ----------
 // «Drømmefisken skal droppes helt. Nå kjører vi kun på største fisk man har fisket, en slags trofevegg med personlige rekorder.» The room
-// is a model from Blender (tools/harbour/naustinne.py) with the light baked into its colours, seen from the floor in first person like
+// is a model from Blender (tools/harbour/naustinne.py; its pictures: naustrom.py) with the light baked into its colours, seen from the floor in first person like
 // the pub (ui/09b-pub.js, whose model reader, shader and camera this copies): its own small WebGL canvas over the game, the world's 3D
 // view holding its frames meanwhile (G3.hold). The fish on the wall are the game's own models (glbLoad('fish') in vessel3d.js), one for
 // each species' record (core/09b-records.js), as big as the fish was in proportion; a species not caught yet is a dark place on the
