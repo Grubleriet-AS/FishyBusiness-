@@ -563,7 +563,10 @@ function plan2Trip(o, D, i0){
     if (!L){ need.push({a:prev, ap:prevPort, b:p, bp:port || null}); prev = p; prevPort = port || null; return 0; } if (!prevPort && wps.length) wps.push({x:prev.x, y:prev.y, port:null, fish:0, leia:true}); for (const q of L.w) wps.push({x:q[0], y:q[1], port:null, fish:0, leia:true}); prev = p; prevPort = port || null; return L.h; };
   // to a place: on its fixed point by the kept leg, then the hop to its spot; the point of the act is returned
   const goQ = q => { const a = v5 ? spot(q) : null; if (!a){ h += leg(q); return q; } if (atQ && atQ.id === q.id) return a; h += leg(q); wps.push({x:q.x, y:q.y, port:null, fish:0, leia:true}); h += kmTrue(q, a) / (vv5 * NM); prev = {x:a.x, y:a.y}; prevPort = null; atQ = q; return a; };
-  const P = id => o.places.find(q => q.id === id), jn = new Set(D.steps.slice(i0).filter(s => s.k === 'juks' && s.pid).map(s => s.pid)).size; let jc = 0;
+  // (gear of no place of the plan, planDay's loose: it is where it stands, and named here, so the visit finds just that string (gearCycle).
+  // Gone since the day was laid, hauled by hand or lost: no visit)
+  const P = id => { const q = o.places.find(x => x.id === id); if (q || !id) return q; const z = mySets().find(x => (x.fid || x.id) === id); if (!z) return null; z.fid = id; return {id, x:z.a.x, y:z.a.y}; };
+  const jn = new Set(D.steps.slice(i0).filter(s => s.k === 'juks' && s.pid).map(s => s.pid)).size; let jc = 0;
   // (the snow crab vessel, H3c: the strings of a field lie a kilometre or so apart round its point, so she goes among them in straight
   // hops, to the field by its kept leg and away from it by its point again; fieldAt is the field she is among the strings of)
   const sno = !!D.sno, vv = Math.max(1, BOAT.vcruise || 7); let fieldAt = null;
@@ -589,11 +592,11 @@ function plan2Trip(o, D, i0){
     // and the haul that fell is not searched again on the ocean vessels)
     if (s.k === 'sett'){ const q = P(s.pid), pv = D.steps[i - 1]; if ((!v5 || auto) && pv && pv.k === 'trekk' && pv.pid === s.pid && (kind !== 'line' || s.again)) continue;   // nets, pots and the autoline are set again by the haul
       const a = goQ(q); pts.push(a); wps.push({x:a.x, y:a.y, port:null, fish:0, act:{op:'cycle', kind, n:s.n, fid:s.pid, final:true, only:'set', spec:kind === 'line' ? {lk:s.lk || q.lk || 'hyse'} : null, hdg:q.hdg != null ? q.hdg : null}}); h += s.h; }
-    else if (s.k === 'trekk'){ const q = P(s.pid), a = goQ(q); pts.push(a);
+    else if (s.k === 'trekk'){ const q = P(s.pid); if (!q) continue; const a = goQ(q); pts.push(a);
       if (s.wait > 1 / 60){ wps.push({x:a.x, y:a.y, port:null, fish:Math.max(0.1, Math.round(s.wait * 10) / 10)}); if (!p2Jig(o)) noJig = true; h += s.wait; }   // she is there before the soak is up: jigs (or waits) by the gear until then
       wps.push({x:a.x, y:a.y, port:null, fish:0, act:{op:'cycle', kind, n:s.n, fid:s.pid, final:(v5 && !auto) || !(s.reset && (kind !== 'line' || s.lk === 'auto')), only:'haul', due:s.due != null ? s.due : s.t}}); h += s.h; }
     else if (s.k === 'juks'){ const q = s.pid ? P(s.pid) : null; if (q){ const a = goQ(q); pts.push(a); } const w = {x:prev.x, y:prev.y, port:null, fish:Math.max(0.1, Math.round(s.h * 10) / 10)}; if (jn > 1 && q){ w.jc = ++jc; w.jn = jn; } wps.push(w); h += s.h; }
-    else if (s.k === 'vent'){ const q = P(s.pid), a = goQ(q); pts.push(a); wps.push({x:a.x, y:a.y, port:null, fish:Math.max(0.1, Math.round((s.until - s.t) * 10) / 10)}); noJig = true; h += s.until - s.t; }
+    else if (s.k === 'vent'){ const q = P(s.pid); if (!q) continue; const a = goQ(q); pts.push(a); wps.push({x:a.x, y:a.y, port:null, fish:Math.max(0.1, Math.round((s.until - s.t) * 10) / 10)}); noJig = true; h += s.until - s.t; }
     // (Driftsplan 3, DP3-2: the search, a trip of its own that ends in the ring when the pattern is sailed; plan3SokEnd reads it there)
     else if (s.k === 'sok'){ const K = o.sok, A0 = o.places[0], tk = K && K.track[s.tier] ? s.tier : 'basic', tr0 = K && K.track[tk], E = plan3SokEnd0(o, tk); if (!A0 || !tr0) continue;
       h += leg(A0); pts.push(A0); wps.push({x:A0.x, y:A0.y, port:null, fish:0, leia:true}); sokAt = wps.length; let p0 = A0;
