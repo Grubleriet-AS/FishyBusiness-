@@ -5,6 +5,7 @@
   3  #romav keeps the older room
   4  the lowest 3D level gets the smaller pictures
   5  the room is shut and opened again without asking for the pictures a second time from the network
+  7  the pub's depth comes late: the older room is shown after two seconds, and the pictures when it is there
   6  shut, it has given its pictures' memory back (counted from the calls to WebGL: under 8 MB left of 33 and more), and opened again they are there
 
 Prints OK or FEIL per check. KYST_ROMBILDE=1 keeps the pictures."""
@@ -67,6 +68,14 @@ async def main():
             await pg.evaluate("NAUST3D.openSpot('ovn')"); t = await pg.evaluate("document.querySelector('#naust3 .pb-panel').innerText")
             await pg.evaluate(PUB); await pg.wait_for_function("PUB3.isOpen()"); await pg.wait_for_timeout(6000); r2 = await pg.evaluate("PUB3.rom"); l2 = await pg.evaluate(LIGHT, '#pub3 canvas')
             check(len(pg.asked) > 0 and not r['inne'] and l > 8 and len(t) > 10 and (not r2 or not r2['inne']) and l2 > 8, nm + ': de enkle rommene vises og virker', {'naust': l, 'pub': l2, 'spurt': len(pg.asked)}); errs += pg.errs; await pg.context.close()
+        # the pub's depth, a file of its own, is slow: the older room after two seconds, not the dark, and the pictures when it comes
+        let = asyncio.Event()
+        async def slow(route):
+            if 'dybde' in route.request.url: await let.wait()
+            await route.continue_()
+        pg = await page(br, '', slow); await pg.evaluate(HOME); await pg.evaluate(PUB); await pg.wait_for_function("PUB3.isOpen() && PUB3.rom && PUB3.rom.inne"); await pg.wait_for_timeout(4000); r = await pg.evaluate("PUB3.rom"); l = await pg.evaluate(LIGHT, '#pub3 canvas')
+        let.set(); await pg.wait_for_function("PUB3.rom.vist === 'bar' && PUB3.rom.a === 1"); l2 = await pg.evaluate(LIGHT, '#pub3 canvas')
+        check(r['vist'] == 'modell' and not r['dybde'] and l > 8 and l2 > 8, 'dybden i puben er treg: det enkle rommet vises så lenge, og bildene når den kommer', {'vist': r['vist'], 'lys': [l, l2]}); errs += pg.errs; await pg.context.close()
         pg = await page(br, ',romav'); await pg.evaluate(HOME); await pg.wait_for_timeout(2500); await pg.evaluate(PUB); await pg.wait_for_timeout(2500)
         check(not pg.asked and await pg.evaluate("!NAUST3D.rom && !PUB3.rom"), '#romav: de enkle rommene, og ingen bilder hentes'); errs += pg.errs; await pg.context.close()
         print('sidefeil', errs); await br.close()

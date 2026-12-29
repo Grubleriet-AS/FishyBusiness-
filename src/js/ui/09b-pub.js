@@ -262,13 +262,13 @@ const PUB3 = (() => {
   const pubRom = sted => { const N = {sted, ild:'pub-ild-' + sted}; for (const k of ['f', 'l', 'r', 'b', 'u', 'd']) N[k] = 'pub-' + k + '-' + sted; return N; };
   const stedet = () => seatEye ? 'k' + PKC.me : 'bar';
   function romKlar(){
-    P.rom = null; P.gml = false; if (SV.lvl > 0 || /romav/.test(location.hash) || !ROM.finnes('pub-f-bar') || !ROM.finnes('pub-dybde')) return;
+    P.rom = null; P.gml = false; P.t0 = performance.now(); if (SV.lvl > 0 || /romav/.test(location.hash) || !ROM.finnes('pub-f-bar') || !ROM.finnes('pub-dybde')) return;
     try {
       const M = P, lite = low(); M.pd = prog(VD, FD, ['aP']); M.ph = prog(VH, FH, ['aP']); const W = P.A.wheel.r;
       M.hb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, M.hb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-W, -W, 0, W, -W, 0, -W, W, 0, W, W, 0]), gl.STATIC_DRAW);
       M.rom = ROM.ny(gl, prog, lite ? 1024 : 0, lite ? 1 : 2); M.rom.vil(pubRom('bar'));
       ROM.raa('pub-dybde').then(b => { if (P !== M || !gl || gl.isContextLost()) return; const n = new DataView(b).getUint32(0, true), m = new DataView(b).getUint32(4, true);
-        M.dv = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, M.dv); gl.bufferData(gl.ARRAY_BUFFER, new Int16Array(b, 8, n * 3), gl.STATIC_DRAW); M.di = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, M.di); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(b, 8 + n * 6, m * 3), gl.STATIC_DRAW); M.dn = m * 3; }).catch(e => { M.rom = null; console.warn('puben: dybden kom ikke, den enkle modellen vises', e); });
+        M.dv = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, M.dv); gl.bufferData(gl.ARRAY_BUFFER, new Int16Array(b, 8, n * 3), gl.STATIC_DRAW); M.di = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, M.di); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(b, 8 + n * 6, m * 3), gl.STATIC_DRAW); M.dn = m * 3; }).catch(e => { if (M.rom) M.rom.slipp(); M.rom = null; console.warn('puben: dybden kom ikke, den enkle modellen vises', e); });
       M.rom.bilde('pub-hjul').then(t => { M.ht = t; }).catch(e => console.warn('puben: hjulets bilde kom ikke', e));
     } catch (e){ P.rom = null; console.warn('puben: rommet av bilder virket ikke', e); }
   }
@@ -320,9 +320,10 @@ const PUB3 = (() => {
     gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND); gl.depthMask(true);
     const R = P.parts.room, W = P.parts.wheel, Gp = P.parts.glass, rom = P.dn ? P.rom : null, sted = stedet();
     // the room of pictures when its faces from this place are in: the model under it only while it fades in over it (P.gml); DIM: how far
-    // the rest is faded up from the dark
+    // the rest is faded up from the dark. The depth is a file of its own: without it the dark lasts two seconds from the door at most, as for the
+    // faces (P.t0), and then the model stands there till it comes (a slow line left the pub black for as long as the file took, 29.12.2026)
     if (P.rom) P.rom.vil(pubRom(sted));
-    const vent = !!P.rom && (P.rom.venter(sted) || (P.rom.klar(sted) && !rom)), bilde = !!rom && rom.klar(sted), modell = !vent && !(bilde && (rom.a >= 1 || !P.gml)); DIM = 1;
+    const vent = !!P.rom && (rom ? rom.venter(sted) : (P.rom.venter(sted) || P.rom.klar(sted)) && performance.now() - P.t0 < 2000), bilde = !!rom && rom.klar(sted), modell = !vent && !(bilde && (rom.a >= 1 || !P.gml)); DIM = 1;
     if (modell){
       P.gml = true; const p = P.pr; gl.useProgram(p.p); gl.uniformMatrix4fv(p.u.uVP, false, VP); gl.uniform1f(p.u.uT, t); gl.uniform1f(p.u.uFl, flick);
       for (let i = 0; i < 3; i++) gl.enableVertexAttribArray(i);
@@ -1126,7 +1127,7 @@ const PUB3 = (() => {
     cam.yaw -= 0.18; cam.fov = 1;
     if (typeof G3 !== 'undefined' && G3.hold) G3.hold(true);
     S.pubVisit = (S.pubVisit || 0) + 1; if (S.boat.port && typeof achState === 'function') achState().pub[S.boat.port] = 1; renderTop(); PUBSOC.enter();
-    fkSync(); tLast = 0; if (!raf) raf = requestAnimationFrame(frame);
+    fkSync(); P.t0 = performance.now(); tLast = 0; if (!raf) raf = requestAnimationFrame(frame);
     if (typeof HJQ !== 'undefined') HJQ.feste(el.querySelector('.pb-top [data-q=out]'), 'pub');   // («?», OV8)
   }
   function close(){
