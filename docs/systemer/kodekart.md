@@ -4317,26 +4317,26 @@ actions
 
 - **1** fishing by hand: jig, strike on the bite, reel without snapping the line
 
-## `src/js/ui/09b-pub.js` (1074 linjer)
+## `src/js/ui/09b-pub.js` (1096 linjer)
 
 ---------- the pub in 3D: a stool at the bar, seen in first person (Jonas 08.10.2026) ----------
 
 - **1** the pub in 3D: a stool at the bar, seen in first person (Jonas 08.10.2026)
-- **21** the model: the GLB as it is (positions as 16-bit, colours as bytes), straight into the GPU
-- **235** matrices (column-major)
-- **247** a frame
-- **304** the other players in the pub (Puben 2 P2, 02.12.2026; Jonas: «se hverandre i puben med navn over figuren», V4 A: the
-- **324** what the game paints on the room's walls (Puben 2 P5, steg 195): «Kveldens skrøne» and the live quiz
-- **437** the card table (Puben 2 P3, steg 194): she sits in its third chair (SEATS[1]) and the cards lie on the table
-- **541** the people in the room (Puben 2 P1, steg 193; Jonas 02.12.2026: «Folkene der inne må ha samme nye modellene som i #folk2»)
-- **791** what can be tapped
-- **823** the panels
-- **894** the bartender: the evening's talk in the place's dialect, and a round for the crew
-- **919** the old hand at the bar with the echo sounder's news (tilbakemelding #58; Jonas 09.10.2026: «i puben 1 gang per spilldøgn»)
-- **977** the notice board: Kystposten, the week's best, the trips
-- **988** the round table: the hands looking for a berth (the crew exchange)
-- **995** the top bar
-- **1023** open and close
+- **41** the model: the GLB as it is (positions as 16-bit, colours as bytes), straight into the GPU
+- **255** matrices (column-major)
+- **267** a frame
+- **324** the other players in the pub (Puben 2 P2, 02.12.2026; Jonas: «se hverandre i puben med navn over figuren», V4 A: the
+- **344** what the game paints on the room's walls (Puben 2 P5, steg 195): «Kveldens skrøne» and the live quiz
+- **457** the card table (Puben 2 P3, steg 194): she sits in its third chair (SEATS[1]) and the cards lie on the table
+- **561** the people in the room (Puben 2 P1, steg 193; Jonas 02.12.2026: «Folkene der inne må ha samme nye modellene som i #folk2»)
+- **810** what can be tapped
+- **842** the panels
+- **913** the bartender: the evening's talk in the place's dialect, and a round for the crew
+- **938** the old hand at the bar with the echo sounder's news (tilbakemelding #58; Jonas 09.10.2026: «i puben 1 gang per spilldøgn»)
+- **996** the notice board: Kystposten, the week's best, the trips
+- **1007** the round table: the hands looking for a berth (the crew exchange)
+- **1014** the top bar
+- **1042** open and close
 
 ## `src/js/ui/09c-naust3d.js` (309 linjer)
 
@@ -5176,7 +5176,7 @@ the people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turns, w
   - 1961 `deckPoints(type)`
   - 2036 `vesselFresh(type)`
 
-## `src/js/deckcrew.js` (2210 linjer)
+## `src/js/deckcrew.js` (2223 linjer)
 
 - **2** CREW3D: the people aboard as agents who walk the deck (docs/mannskap-plan.md, del 1; Jonas 17.10.2026: no teleporting)
   - 14 `crewSim(src)`
@@ -5197,43 +5197,43 @@ the people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turns, w
 - **998** the agents follow the people aboard
 - **1142** the body on its way, clear of everything: the shoulders and the chest and back as upright lines; one that would go through a wall
 - **1157** nobody walks through anybody (FB8, 25.12.2026): he who walks sees the one in his way a metre ahead and goes round him, off his own
-- **1238** no way over the deck between two parts of it (fore and aft of the house on the big boats): through the house, out of sight for
-- **1248** the sea legs' room where someone stands (FB4; seaLegs' room, rail and stepOk). Someone upright in the world on a deck that
-  - 1411 `sternKit(vt)`
-  - 1413 `moorSpots(G, sd)`
-  - 1421 `npcCrewCtx(n, G)`
-- **1427** the sea legs (FB4, steg 120, 13.11.2026; docs/planer/folk-2.md; Jonas: «at mannskapet oppfører seg som ekte mennesker»): someone
-  - 1460 `seaState()`
-  - 1464 `seaKnee(dref, dnow)`
-- **1465** the feet walking (FB3, steg 121, 16.11.2026; docs/planer/folk-2.md FB3; Jonas 16.11.2026: «Start FB3 i en ny økt»): a foot on
-  - 1502 `footState()`
-  - 1505 `footSpots(s)`
-  - 1507 `footLen(v, reach)`
-  - 1522 `footStep(s, inp)`
-  - 1529 `footStep1(s, inp)`
-- **1585** the limbs (FB2, steg 123, 13.11.2026; docs/planer/folk-2.md; Jonas: «Kjør på med FB2 i en ny økt»): the upper arm, the forearm,
-  - 1922 `limbLen(c)`
-  - 1934 `ik2(Rt, Tg, L1, L2, pole, o)`
-  - 1945 `torsoPt(q, b, tw)`
-  - 1947 `torsoInv(q, b, tw)`
-  - 1954 `reachBody(sh, tg, reach, b0, o)`
-  - 1970 `armIk(s, tg, sd, L, o)`
-  - 2015 `armHand(s, hd, sd, L, o)`
-  - 2021 `legDrop(hips, feet, L, most)`
-- **2024** from one pose to the next, the eyes on the work, the breath and the weight (FB8, first part, 25.12.2026; Jonas: «Se på
-  - 2066 `livChan(n)`
-  - 2069 `livState(seed)`
-  - 2072 `livTame(c, w)`
-  - 2076 `livEase(c, x, dt, w, kn)`
-  - 2093 `livTurn(c, M, dt, w)`
-  - 2106 `livPlace(m, x, z, now)`
-  - 2113 `livElbow(q, E, S, W, dt, w)`
-  - 2120 `livBack(m, to, dt, on)`
-  - 2123 `livSpring(s, to, dt, w, z)`
-  - 2129 `livWeight(T, seed)`
-  - 2132 `livBreath(T, seed)`
-  - 2134 `livGlance(T, seed, work)`
-  - 2156 `seaLegs(s, inp)`
+- **1244** no way over the deck between two parts of it (fore and aft of the house on the big boats): through the house, out of sight for
+- **1254** the sea legs' room where someone stands (FB4; seaLegs' room, rail and stepOk). Someone upright in the world on a deck that
+  - 1421 `sternKit(vt)`
+  - 1423 `moorSpots(G, sd)`
+  - 1431 `npcCrewCtx(n, G)`
+- **1437** the sea legs (FB4, steg 120, 13.11.2026; docs/planer/folk-2.md; Jonas: «at mannskapet oppfører seg som ekte mennesker»): someone
+  - 1470 `seaState()`
+  - 1474 `seaKnee(dref, dnow)`
+- **1475** the feet walking (FB3, steg 121, 16.11.2026; docs/planer/folk-2.md FB3; Jonas 16.11.2026: «Start FB3 i en ny økt»): a foot on
+  - 1512 `footState()`
+  - 1515 `footSpots(s)`
+  - 1517 `footLen(v, reach)`
+  - 1532 `footStep(s, inp)`
+  - 1539 `footStep1(s, inp)`
+- **1595** the limbs (FB2, steg 123, 13.11.2026; docs/planer/folk-2.md; Jonas: «Kjør på med FB2 i en ny økt»): the upper arm, the forearm,
+  - 1932 `limbLen(c)`
+  - 1944 `ik2(Rt, Tg, L1, L2, pole, o)`
+  - 1955 `torsoPt(q, b, tw)`
+  - 1957 `torsoInv(q, b, tw)`
+  - 1964 `reachBody(sh, tg, reach, b0, o)`
+  - 1980 `armIk(s, tg, sd, L, o)`
+  - 2025 `armHand(s, hd, sd, L, o)`
+  - 2031 `legDrop(hips, feet, L, most)`
+- **2034** from one pose to the next, the eyes on the work, the breath and the weight (FB8, first part, 25.12.2026; Jonas: «Se på
+  - 2076 `livChan(n)`
+  - 2079 `livState(seed)`
+  - 2082 `livTame(c, w)`
+  - 2086 `livEase(c, x, dt, w, kn)`
+  - 2103 `livTurn(c, M, dt, w)`
+  - 2116 `livPlace(m, x, z, now)`
+  - 2123 `livElbow(q, E, S, W, dt, w)`
+  - 2130 `livBack(m, to, dt, on)`
+  - 2133 `livSpring(s, to, dt, w, z)`
+  - 2139 `livWeight(T, seed)`
+  - 2142 `livBreath(T, seed)`
+  - 2144 `livGlance(T, seed, work)`
+  - 2166 `seaLegs(s, inp)`
 
 ## `src/js/view3d/00-head.js` (241 linjer)
 
