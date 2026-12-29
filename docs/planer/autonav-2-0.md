@@ -1509,20 +1509,33 @@ Samme vei fra området ved Bodø til området nord for Senja, i nautiske mil (21
 | Fil | Før | Etter |
 |---|---|---|
 | `leinett.json` (dagens Autonav, i siden) | 102 105 byte | 102 105 byte |
-| Siden (`index.html`, upakket) | 10,84 MB | 10,86 MB |
+| Siden (`index.html`, upakket) | 10,84 MB | 10,87 MB |
 | `hovedled` (egen fil) | – | 1,51 MB, 0,68 MB pakket |
 
 Den nye fila hentes ikke ved oppstart, bare når den nye Autonav spør om en lang vei. En spiller uten `#autonav2` laster den aldri.
 
 ### De fire lange veiene etterpå
 
-`par.py --lange --strupet` 28.12.2026: prosessoren bremset fire ganger, to sider om gangen. Tolv par (de fire fra `tests/allpairs.py` og byenes egne kaier), 39 ruter, **0 uten vei**. De ni andre er hoppet over: kaia er for grunn for båten (`innseiling.json`), eller den største båten er den samme som en annen i lista.
+`par.py --lange --strupet` 29.12.2026, det ferdige nettet: prosessoren bremset fire ganger, to sider om gangen. Tolv par (de fire fra `tests/allpairs.py` og byenes egne kaier), 39 ruter, **0 uten vei**. De ni andre er hoppet over: kaia er for grunn for båten (`innseiling.json`), eller den største båten er den samme som en annen i lista.
 
 | Vei | Skiff | Sjark | 21 m | Den største begge stedene tar |
 |---|---|---|---|---|
-| Oslo verft–Kirkenes (Bugøynes; for den største Vadsø) | 1 428 nm, 8,6 s | 1 428 nm, 4,3 s | 1 435 nm, 6,9 s | autoliner 1 451 nm, 12,4 s |
-| Kristiansand–Hammerfest (verft til verft for den største) | 1 058 nm, 8,2 s | 1 059 nm, 5,2 s | 1 066 nm, 4,0 s | autoliner 1 089 nm, 11,5 s |
-| Bergen verft–Svolvær | 597 nm, 11,6 s | 599 nm, 4,9 s | 606 nm, 7,4 s | 21 m er den største |
-| Bodø–Alta (verft til mottak for den største) | 313 nm, 5,6 s | 314 nm, 3,8 s | 314 nm, 5,5 s | autoliner 303 nm, 48,6 s |
+| Oslo verft–Kirkenes (Bugøynes; for den største Vadsø) | 1 421 nm, 11,0 s | 1 422 nm, 6,2 s | 1 427 nm, 11,6 s | autoliner 1 430 nm, 16,3 s |
+| Kristiansand–Hammerfest (verft til verft for den største) | 1 052 nm, 17,6 s | 1 052 nm, 7,3 s | 1 059 nm, 5,5 s | autoliner 1 068 nm, 17,9 s |
+| Bergen verft–Svolvær | 593 nm, 15,5 s | 594 nm, 5,2 s | 600 nm, 11,4 s | 21 m er den største |
+| Bodø–Alta (verft til mottak for den største) | 313 nm, 14,1 s | 314 nm, 6,5 s | 314 nm, 7,3 s | autoliner 287 nm, 70,1 s |
 
-Tiden er hele planleggingen med begge havnene. **Selve søket i nettet: 20–244 ms.** Resten er planleggerens egne søk ut av og inn til kaia, som en vanlig kort tur. Det ene på 48,6 s er manøveren ved den ene kaia (10 607 stillinger prøvd, tre omganger), ikke den lange veien.
+Tiden er hele planleggingen med begge havnene. **Selve søket i nettet: 30–413 ms, median 194.** Resten er planleggerens egne søk ut av og inn til kaia, som en vanlig kort tur. Det ene på 70 s er manøveren ved den ene kaia, ikke den lange veien. Maskinen var tregere denne kvelden enn dagen før (samme bygg gikk 1,6 ganger så langsomt), så tidene her kan ikke holdes mot eldre tabeller.
+
+Søket selv var først helt på grensen: 1,05–1,13 s fra Oslo til Kirkenes med skiffen. Kysten bøyer av, så luftlinja sier lite om hvor langt det er igjen, og søket så på nesten hele nettet. Nå vet hvert sted hvor langt det er til de to endene av kysten over nettet (`hledEndsG`, regnet én gang per økt), og søket går etter det. 168 veier langs hele kysten med tre båter er like på etappen før og etter; på 400–800 nautiske mil ses det på en sjuendedel av etappene, på 150–400 på en sekstendedel.
+
+### De 41 lange turene seilt (28.12.2026)
+
+`benk.py --lange --autonav ny` på det ferdige nettet, 9 817 nautiske mil med ni båttyper (skiff til den pelagiske tråleren på 75 m), fra 30 til 1 427 nautiske mil, hver tur med begge motorene (båten du styrer selv, og båten som går mens spillet er lukket):
+
+| Motor | Turer | Kom fram | Treff på land, bunn, kai eller bru |
+|---|---|---|---|
+| Båtmodellen | 41 | 41 | 0 |
+| Bakgrunnsturen | 41 | 41 | 0 |
+
+Sju berøringer med båtmodellen var andre båter i fart. De telles for seg og er steg 145 (trafikken). Turene er seilt før søket i nettet ble raskere; de 39 lange rutene med de fire båtene er like på lengde og etapper med begge utgavene av søket.
