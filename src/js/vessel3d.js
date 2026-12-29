@@ -553,7 +553,6 @@ const LADDERS = {
   skiff:[{c:[[-0.74, -0.24, 3.03], [-0.74, -0.42, 3.03]], a:[1, 0, 0], w:0.24, r:[-0.36], ext:1},
     {c:[[-0.74, 0.32, 2.45], [-0.74, 1.05, 2.45], [-0.74, 1.05, 2.3], [-0.74, 0.79, 2.3]], a:[1, 0, 0], w:0.24, r:[]}],
   breisjark:[{c:[[1.26, 1.66, 5.45], [1.26, 1.66, 5.7], [1.26, 1.22, 5.628], [1.26, -0.42, 5.55]], a:[1, 0, 0], w:0.4, r:[-0.35, -0.07, 0.21, 0.49, 0.77, 1.05]}],
-  hurtigsjark:[{c:[[1.0, -0.25, 5.545], [1.0, -0.57, 5.545]], a:[1, 0, 0], w:0.3, r:[-0.5], ext:1}],   // (OB9: 5 cm up with the empty boat's waterline, hurtig11.py WLE)
   // (steg 272: the catamaran's between the two motors, over the platform's edge; under the juksebåt's and the garnsjark's own folded ones)
   teinekat:[{c:[[0, 0.52, 3.62], [0, 0.52, 3.86], [0, -0.42, 3.86]], a:[1, 0, 0], w:0.4, r:[-0.35, -0.07, 0.21]}],
   juksebat:[{c:[[-1.04, 0.03, 4.87], [-1.04, -0.42, 4.87]], a:[1, 0, 0], w:0.28, r:[-0.36, -0.14], ext:1}],
@@ -570,14 +569,13 @@ for (const k in LADDERS){ (KITADD[k] = KITADD[k] || {}).ladder = LADDERS[k]; }
 const SETTERS = {
   skiff:[0.62, 0.84, 2.40, 0, 0],            // (the transom to starboard of the outboard, out over the pod)
   snekke:[0.01, 1.04, 3.95, 0, 0],           // (between the pulpit rail to port and the flagstaff to starboard: the net chute just fits)
-  hurtigsjark:[-0.75, 1.93, 5.50, 0, 1],
   sjarkny:[-0.75, 2.36, 5.50, 0, 1],
   // (steg 272: on the catamaran's after bulwark, over the juksebåt's transom rail, on the roller in the garnsjark's transom)
   teinekat:[0, 1.03, 3.21, 0, 1], juksebat:[0, 1.2, 4.775, 0, 1], garnsjark:[0, 1.33, 5.38, 0, 1],
   // (the 15 m boat carries the place herself, kyst15.py kit.setter: the sill of the setting port in her stern, OB12 11.11.2026; and
   // the 21 m one, kyst21.py kit.setter: the roller in her round stern's bulwark, OB13 11.11.2026; and the wooden boat, snekke23.py
-  // setter_place(): double-ended, over the starboard quarter, 28.12.2026; and the plastic sjark and the havsjark, plast31.py and havsjark35.py
-  // kit_places(): the middle of the round stern, 28.12.2026)
+  // setter_place(): double-ended, over the starboard quarter, 28.12.2026; the plastic sjark and the havsjark, plast31.py and havsjark35.py
+  // kit_places(): the middle of the round stern, 28.12.2026; and the used speed sjark, hurtig11.py: over the roller of her port quarter)
   breisjark:[0.05, 1.62, 5.58, 0, 1]};       // (the low middle of her stern bulwark, OB11 valg 32, between the high corners)
 for (const k in SETTERS){ (KITADD[k] = KITADD[k] || {}).setter = SETTERS[k]; }
 // a model for a type: the hull with its fittings (near: lod 1, a detailed model's own near version at 2), the glass, the depth cap for open hulls, and where things are

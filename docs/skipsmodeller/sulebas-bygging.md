@@ -935,3 +935,15 @@ Tell punktene per del før noe kuttes. Kuttet tas der ingen ser det (baksiden, d
 - 30.10.2026: første versjon, skrevet etter at båten lå i spillet (Jonas: «Skriv et detaljert dokument over hele byggingen»).
 - 31.10.2026: kap. 12, det revisjonen av skiffen lærte (sjekk at spillet viser modellen, det arvede, festene, arbeidsflyten, klasjsjekk av skrogets egne flater, fargegrenser med spring, bredden i vessel3d, felles beslag også for det spillet beveger, K6, miljøet).
 - 31.10.2026: kap. 11, det revisjonen av trebåten lærte (kontroll mot dataene uten bilder, klasjsjekk langs normalen, spillets krav til modellen, testene og miljøet).
+
+## 31. Hurtigsjarken på nytt: kamera løst fra foto, fjernmodellen og plassene på dekket (29.12.2026)
+
+**Et foto uten målestokk blir en tegning når kameraet er løst.** Med tre kjente ting (lengden 10,99 m, vannlinja og fem-seks punkter som synes i to bilder) finner `scipy.optimize.least_squares` kameraets plass, retning og brennvidde. Da leses høyder og lengder rett av bildet med noen få centimeters feil. To bilder fra ulik side retter hverandre. Bredden er det dårligste målet; ta den fra annonsens tall.
+
+**Vann følger formen.** En renne nedover en side med støpte trinn stopper på kanten av trinnet og begynner på nytt under den, forskjøvet. Går den tvers over, ser hele sida ut som et klistremerke. `floor` i `skitt.Skitt.run` og `fringe` er høyden der rennen skal stoppe; de nye under trinnet legges med en egen `fringe`.
+
+**Se på alle tre utgavene fra alle kanter.** Fjernmodellen hadde mistet hjørnene i hekken, fordi stasjonene nær speilet var tynnet ut, og merkeplata lå inne i skroget på mellomavstand. Ingen av delene synes i nærbildene. Behold stasjonene der formen snur (`g if XR < x < 10.7`), og legg plater 1,5 cm ut i mellomutgaven.
+
+**Plassene på dekket er en egen oppgave, ikke noe som følger med.** Bordet spillet setter ut, er 1,6 m langt på båter fra 10 m (`benkOf`), 1,15 på de mindre. Prøv plassene i `docs/planer/dekk/forslag.json` med `node tests/unit/run.mjs dekkplan` (tre sekunder) før eksporten (fire minutter), og les linja «ting som står i hverandre»: den sier fra om det reglene ikke feiler på.
+
+**En test kan være grønn uten å prøve noe.** `trangtsteg` så aldri en linestamp. Den ble oppdaget fordi den nye båten hadde færre krakker, ikke fordi noe var galt med henne. Når en test blir rød av noe som ikke skal ha med saken å gjøre, les hva den faktisk måler.

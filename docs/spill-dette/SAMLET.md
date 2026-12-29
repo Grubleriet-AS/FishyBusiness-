@@ -1,6 +1,6 @@
 # Spill dette, samlet
 
-Skrevet av `python3 tools/plan/venter.py --liste`; rediger ikke for hånd. 198 steg venter på at Jonas ser på dem: 30 fra før 2026-11-12 og 168 nye. Sortert etter hvor i spillet det prøves.
+Skrevet av `python3 tools/plan/venter.py --liste`; rediger ikke for hånd. 199 steg venter på at Jonas ser på dem: 30 fra før 2026-11-12 og 169 nye. Sortert etter hvor i spillet det prøves.
 
 ## Til havs (havbåtene)
 
@@ -90,6 +90,7 @@ Skrevet av `python3 tools/plan/venter.py --liste`; rediger ikke for hånd. 198 s
 - _Kjølvann og glattvann uten rute (10.12.2026)_ (`drift-kjolvann.md`, ny): **Bildetakten på telefonen** når hun ligger stille nær land: ringene og linja regnes for sjøen innen 16 m av henne. Merkes et fall mot før, si fra.
 - _Egenandelen ved båtkjøp (18.12.2026, test.detstorebla.no)_ (`egenandel.md`, ny): **Verftet, med minst tre sluttsedler og penger på konto og sparekonto:** velg en båt du har råd til med lån, trykk kjøpsknappen. I «Før du kjøper» skal «Hvor mye betaler du selv?» ha en glidebryter som står helt til høyre (alt du kan).
 - _BN5: havsjarken på 35 fot bygd på nytt (29.12.2026)_ (`havsjarken-291226.md`, ny): **Førsteperson (bare i Admin-appen):** gå rundt på dekket og se om noe er i veien.
+- _BN6: hurtigsjarken på 10,99 m bygd på nytt (29.12.2026)_ (`hurtigsjarken-291226.md`, ny): **Førsteperson (bare i Admin-appen):** gå rundt på dekket og se om noe er i veien.
 - _#461 Kjølvannet: det bare du kan se og måle_ (`kjolvann-461.md`, ny): Åpne testadressen med `#fps` i adressen, på telefonen eller nettbrettet du bruker.
 - _Nødbremsen teller en telefon i omstartssløyfe som én. Det du gjør (Jonas)_ (`nodbrems-telling.md`, ny): Til punkt 2 er gjort, teller nødbremsen som før. En telefon i omstartssløyfe rett etter et slipp kan altså trekke det slippet igjen.
 - _PWA1: Bruk spillet som app (15.12.2026)_ (`pwa1.md`, ny): **Android-telefon eller nettbrett, i Chrome (ikke appen), testadressen:** åpne telefonen i spillet. Kortet «Bruk spillet som app · Installer appen · få 5 000 kr ›» står blant «Nå». Trykk det: Chrome skal spørre om å installere.
@@ -158,6 +159,7 @@ Skrevet av `python3 tools/plan/venter.py --liste`; rediger ikke for hånd. 198 s
 - _Kjølvann og glattvann uten rute (10.12.2026)_ (`drift-kjolvann.md`, ny): **Ved kaia:** så vidt en hvit kant langs vannlinja, som varierer langs skroget og skvulper litt, og svake ringer i det stille vannet. Ikke flekker eller et nett.
 - _Egenandelen ved båtkjøp (18.12.2026, test.detstorebla.no)_ (`egenandel.md`, ny): **Trykk «Bekreft kjøp» med glidebryteren til venstre:** lånet i Bank skal være det boksen viste, og pengene du holdt igjen, skal stå på kontoen eller sparekontoen.
 - _BN5: havsjarken på 35 fot bygd på nytt (29.12.2026)_ (`havsjarken-291226.md`, ny): **Verftet, «Mal båten», med havsjarken:** prøv skrog, stripe, styrhus og dekk hver for seg, og to farger på skroget. Merket og navnet på takkanten skal være lette å lese i alle fargene.
+- _BN6: hurtigsjarken på 10,99 m bygd på nytt (29.12.2026)_ (`hurtigsjarken-291226.md`, ny): **Verftet, «Mal båten», med hurtigsjarken:** prøv skrog, tak, styrhus og dekk hver for seg. Merket, kallesignalet og navnet på takkanten skal være lette å lese i alle fargene.
 - _Kaiene ut av de lukkede bassengene, og bakken ved mottak, butikker og verft (13.11.2026)_ (`kaier-131126.md`, ny): **Har du hjem ved et av mottakene** (for eksempel Fosnavåg): fars naust skal ligge der båten kommer ut, eller bli funnet på nytt ved den nye kaia.
 - _Kaiene ut av de lukkede bassengene, og bakken ved mottak, butikker og verft (13.11.2026)_ (`kaier-131126.md`, ny): **Engenes verft og et par mottak:** zoom ut og se rett ovenfra. Langs bak- og kortsidene skal bakken gå rett inn til kaikanten, uten blå hakk eller sagtagger.
 - _Kaiene ut av de lukkede bassengene, og bakken ved mottak, butikker og verft (13.11.2026)_ (`kaier-131126.md`, ny): Si fra om noen kai ser ut til å stå på et rart sted, eller om bakken bak den ser gravd ut.
@@ -310,6 +312,9 @@ Skrevet av `python3 tools/plan/venter.py --liste`; rediger ikke for hånd. 198 s
 - _BN5: havsjarken på 35 fot bygd på nytt (29.12.2026)_ (`havsjarken-291226.md`, ny): **Havsjarken til sjøs, i dagslys, sett rundt fra alle sider:** ligner hun de ekte havsjarkene du kjenner? Se på den hvite overdelen som lener seg innover, den runde hekken, masta med lossebommen, redskapstårnet og eksosrøret, og om noe flimrer når du zoomer.
 - _BN5: havsjarken på 35 fot bygd på nytt (29.12.2026)_ (`havsjarken-291226.md`, ny): **Ved rattet (førersyn):** er sikten god nok gjennom de runde vinduene, og er kartplotteren og VHF-en gode å bruke?
 - _BN5: havsjarken på 35 fot bygd på nytt (29.12.2026)_ (`havsjarken-291226.md`, ny): **Line, garn og juksa om bord, underveis og på feltet:** ingenting skal stå inne i tårnet, bommen, rekka eller folkene.
+- _BN6: hurtigsjarken på 10,99 m bygd på nytt (29.12.2026)_ (`hurtigsjarken-291226.md`, ny): **Hurtigsjarken til sjøs, i dagslys, sett rundt fra alle sider:** ligner hun de ekte hurtigsjarkene du kjenner? Se på huset som går helt ut til babord side, taket med vingen over haleren, redskapstårnet med mesanen, aluminiumskarmen rundt hekken og lenseslissene, og om noe flimrer når du zoomer.
+- _BN6: hurtigsjarken på 10,99 m bygd på nytt (29.12.2026)_ (`hurtigsjarken-291226.md`, ny): **Ved rattet (førersyn):** er sikten god nok forover og akter mot haleren, og er kartplotteren og VHF-en gode å bruke?
+- _BN6: hurtigsjarken på 10,99 m bygd på nytt (29.12.2026)_ (`hurtigsjarken-291226.md`, ny): **Line, garn, teiner og juksa om bord, underveis og på feltet:** ingenting skal stå inne i tårnet, bommen, kassen på rekka eller folkene, og karet, bordet og luka skal ligge greit til for den som sløyer.
 - _Kaiene ut av de lukkede bassengene, og bakken ved mottak, butikker og verft (13.11.2026)_ (`kaier-131126.md`, ny): **Ålesund:** reis til mottaket i Ålesund (det står nå 800 m lenger øst). Legg til og kast loss med Autonav. Båten skal komme ut uten å gå over land, og i 3D skal den ikke seile gjennom noen fylling. Gjelder også Fosnavåg, Laukvik, Vengsøy og butikkene i Vanse og Søndeled.
 - _#461 Kjølvannet: det bare du kan se og måle_ (`kjolvann-461.md`, ny): Sjarken for full fart rett fram i 20 s, så en hard sving i 20 s. Les medianen av ms per bilde.
 - _#461 Kjølvannet: det bare du kan se og måle_ (`kjolvann-461.md`, ny): Det samme på slippet før (detstorebla.no, samme båt og vær). Er den nye mer enn rundt 1 ms verre, sier du fra: de nye skyggerdelene (kamgløden, flekkene, den turkise midten) kan slås av per grafikknivå.
