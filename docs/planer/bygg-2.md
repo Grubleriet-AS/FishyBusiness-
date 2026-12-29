@@ -1,6 +1,6 @@
 # Bygg 2: byggene spilleren bruker, på nytt (plan 29.12.2026)
 
-Status: **Jonas har svart på valgene 29.12.2026 (nederst), og byggingen er i gang.** Stegene står i køen som 320–333. Hva som er ferdig, står under «Status per steg».
+Status: **Jonas har svart på valgene 29.12.2026 (nederst), og alt er bygd samme dag, unntatt steg 332, som venter på PR #1124.** Hva som ble gjort og målt, står i `docs/planer/start/320.md`–`333.md`.
 
 ## Hva Jonas ba om
 
@@ -176,29 +176,29 @@ Ordnet etter hvor mye jeg tror spillerne merker det:
 
 | Steg | Hva | Status |
 |---|---|---|
-| 320 | B0 Overflatene og byggesettet | pågår |
-| 321 | B1 Naustet ute og inne | |
-| 322 | L1 Skygger | |
-| 323 | B2 Riktig mottak på riktig sted | |
-| 324 | B3 Små og middels mottak | |
-| 325 | B4 De 17 store mottakene | |
-| 326 | B5 Småbåtverft og storbåtverft | |
-| 327 | B6 Utstyrsbutikkene | |
-| 328 | B7 Rorbuene | |
-| 329 | B8 Puben | |
-| 330 | L2 Husene i bygda og bakken | |
-| 331 | L3 Liv i havna | |
+| 320 | B0 Overflatene og byggesettet | bygd 29.12.2026 |
+| 321 | B1 Naustet ute og inne | bygd 29.12.2026 |
+| 322 | L1 Skygger | bygd 29.12.2026 |
+| 323 | B2 Riktig mottak på riktig sted | bygd 29.12.2026 |
+| 324 | B3 Små og middels mottak | bygd 29.12.2026 (dokumentet er `start/323.md`) |
+| 325 | B4 De store mottakene | bygd 29.12.2026 (13 steder, ikke 17: de som etter kairegelen tar imot tråleren eller ringnotbåten) |
+| 326 | B5 Småbåtverft og storbåtverft | bygd 29.12.2026 |
+| 327 | B6 Utstyrsbutikkene | bygd 29.12.2026 |
+| 328 | B7 Rorbuene | bygd 29.12.2026, og 36 av 517 flyttet bort fra stup eller fjærer uten plass |
+| 329 | B8 Puben | bygd 29.12.2026 |
+| 330 | L2 Husene i bygda og bakken | bygd 29.12.2026 |
+| 331 | L3 Liv i havna | bygd 29.12.2026 |
 | 332 | L4 Overflatene på båtene | venter på PR #1124 |
-| 333 | L5 Speil i sjøen | |
+| 333 | L5 Speil i sjøen | bygd 29.12.2026 |
 
-## Usikkert
+## Det som var usikkert, og hva svaret ble
 
-- Bildetid, nedlastingsstørrelse og hvor lang tid lyset inne tar å regne ut, er **ikke målt**. Anslaget er 1–2 MB per rom og rundt 1 MB per bygg. B0 og B1 måler det, og tallene avgjør hvor fine modellene kan være.
-- Ikke prøvd på iPhone. Svaret der må komme fra feillista fra spillerne.
-- Skarpheten inne på et stort nettbrett er den største tekniske tvilen. Piloten prøver to størrelser.
-- Om de 17 store mottakene har plass til lengre kai på kartet, er ikke sjekket ett for ett.
+- **Nedlastingen** ble mindre enn anslått: bildene av rommene er 2,6 MB for puben og 4,1 MB for naustet i alle tilstandene (en spiller henter bare sin egen), byggene 0,7–5,2 MB hver, og alt hentes først ved stedet. Det starten henter, er innenfor budsjettet (`start/320.md`).
+- **Lyset inne** tok rundt to timer å regne ut for hvert rom. En liten rettelse tar et par minutter (`pubrom.py flekk`).
+- **Kaia ved de store mottakene:** 13 steder har fått 76,8 m kai, og `benk.py` kjørte 108 turer ut og inn der uten berøring (`start/325.md`).
+- **Bildetiden på en ekte telefon er ikke målt.** Skyggene og speilet prøver seg selv på enheten og slår seg av når de koster for mye.
+- **Ikke prøvd på iPhone.** Svaret der kommer fra feillista fra spillerne (`tools/feedback/agent.py tech`).
 - Med de ekte dybdene slått på har 75-meteren ingen mottak igjen (`dybde-naer-land.md`). Det løses ikke her.
-- Bildene så langt er mest fra Lofoten og Vestlandet. Verft, moderne mottak, butikker, pub, Sørlandet og Finnmark mangler. Bildearkivene (Wikimedia Commons, Openverse) stengte for flere søk i dag.
 
 ## Det planen ikke gjør
 
