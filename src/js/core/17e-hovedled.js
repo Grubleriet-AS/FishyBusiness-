@@ -399,17 +399,19 @@ async function hledBane(a, b, type, opt, late){ const t0 = performance.now(), N 
     // (where the planner can search the whole way itself, and the net's is clearly longer than the way by the chart's cells: the shorter of the two)
     // (late: that search has been as far as exp places and was not there, so it is made from the other end, as far: a way in through a narrow place is found
     // from the one side and not from the other. All of it takes a minute, so only where the net's way is much longer)
-    const round = HLED.round[late ? 1 : 0];
+    // (opt.later: the net's is given at once and this is R.more. In to Grimstad with the 21 m vessel it was 11 of 13 seconds, for one nautical mile of 24, 29.12.2026)
+    const round = HLED.round[late ? 1 : 0]; let less = null;
     if (km <= HLED.direct && B.bane.len > km * 1000 * round + 1000){ const co = await chart(ax, az, 0, bx, bz), f = co ? (await farbRunA(hledFieldG(co, ax, az, 1000))).at(bx, bz, 1000) * 0.96 : 0, blind = f === Infinity, h = blind ? km * 1000 : f;
       // (blind: the chart's cells see no way between the two at all, a sound narrower than they are. The straight line is then all there is to hold it against,
       // and only the search with a limit is made: in to the yard in Tvedestrand the net went 30 nautical miles of 23, and nothing was asked)
-      if (!(B.bane.len <= h * round + 1000)) for (const o of [{brief:true, turn:!!late}, {}]){ const R = await planBane(a, b, type, Object.assign({}, opt, {net:false, under:B.bane.len}, o)); if (R.bane && R.bane.len < B.bane.len) return R; if (R.bane || blind || !(late && B.bane.len > h * HLED.round[2] + 1000)) break; } }
+      if (!(B.bane.len <= h * round + 1000)) less = async off => { for (const o of [{brief:true, turn:!!late}, {}]){ const R = await planBane(a, b, type, Object.assign({}, opt, {net:false, under:B.bane.len, later:false, off}, o)); if (R.bane && R.bane.len < B.bane.len) return R; if (R.bane || blind || off && off() || !(late && B.bane.len > h * HLED.round[2] + 1000)) break; } return null; };
+      if (less && !(opt && opt.later)){ const R = await less(opt && opt.off); if (R) return R; } }
     // (the chart, the route panel and the start of the game read the simulation's map along the whole of a plan, legClearMemo, draftHazards,
     // bootMapLoad, and a block that is not in stops them: the packs along the net's part are fetched as today's Autonav fetches its own)
     try { await lnetLoad(B.bane.Q.map(p => ({x:p[0] / 1000, y:p[1] / 1000}))); } catch (e){ console.warn('hovedled', e); return none({why:'ingen vei', cause:'ukjent', at:A}); }
     const led = {ms:+ms.toFixed(1), nm:+((B.bane.net.s1 - B.bane.net.s0) / 1852).toFixed(1), legs:W.legs.length, exp:W.exp, tries:t}; B.bane.led = led; PLAN.n.plans++;
-    return {bane:B.bane, pts:banePts(B.bane), nm:B.bane.len / 1852, ms:Math.round(performance.now() - t0), tiles:Ra.tiles + Rb.tiles, tries:Ra.tries + Rb.tries, exp:Ra.exp + Rb.exp, Hmin:Ra.Hmin, swept:[Ra.Hmin, Rb.Hmin], need:Ra.need, shut:Ra.shut.concat(Rb.shut), h0:0, led,
-      havn:{dep:Ra.havn.dep, arr:Rb.havn.arr, n:Ra.havn.n + Rb.havn.n, drop:Ra.havn.drop.concat(Rb.havn.drop), why:Ra.havn.why.concat(Rb.havn.why), ban:Ra.havn.ban + Rb.havn.ban, n0:null}, ends:{a:{x:a.x, y:a.y}, b:{x:b.x, y:b.y}}}; }
+    const net = {bane:B.bane, pts:banePts(B.bane), nm:B.bane.len / 1852, ms:Math.round(performance.now() - t0), tiles:Ra.tiles + Rb.tiles, tries:Ra.tries + Rb.tries, exp:Ra.exp + Rb.exp, Hmin:Ra.Hmin, swept:[Ra.Hmin, Rb.Hmin], need:Ra.need, shut:Ra.shut.concat(Rb.shut), h0:0, led,
+      havn:{dep:Ra.havn.dep, arr:Rb.havn.arr, n:Ra.havn.n + Rb.havn.n, drop:Ra.havn.drop.concat(Rb.havn.drop), why:Ra.havn.why.concat(Rb.havn.why), ban:Ra.havn.ban + Rb.havn.ban, n0:null}, ends:{a:{x:a.x, y:a.y}, b:{x:b.x, y:b.y}}}; if (less) net.more = async off => await less(off) || net; return net; }
   return none(fail || {why:'for langt', cause:'led', at:[ax, az]}); }
 // How far along the bane B a place p it turns at or passes is, m: the end of the piece that leads to it, or, with after, the start of the
 // one that leads on, past the arc round it
