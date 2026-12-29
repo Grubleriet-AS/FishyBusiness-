@@ -648,6 +648,7 @@ Jonas valgte dem fra lista (nr. 5 og 7).
 ## 5.53 Tuting og faste hilsener på sjøen (Jonas 09.10.2026)
 
 - **Tut:** knappen kommer blant båtens knapper (ligger stille og under seiling) når en annen spillers båt er innenfor 1 nm (`HAIL.dockItem`, `ui/10n-hail.js`).
+  - Serveren måler mellom båtenes siste rapporter, som er opptil et minutt gamle når releet er åpent. Knappen kommer derfor først når båten er innenfor også i rapportene (`heard`). Er hun innenfor bare der spillet viser henne (`HAIL.stale`), rapporterer og henter spillet på nytt hvert 10. sekund (`worldStart`, `ui/10h-world.js`; discord:69, 29.12.2026).
   - Hornet høres her (`SND.horn`), og hos den andre med styrke etter avstanden.
   - Du kan tute på samme båt én gang i minuttet.
   - Tutingen teller i merket «Tutet på andre båter» (1–200).
@@ -661,7 +662,7 @@ Jonas valgte dem fra lista (nr. 5 og 7).
   - Serveren måler avstanden selv mellom posisjoner som er rapportert de siste to minuttene.
   - Høyst 60 i timen. Gjester kan ikke sende.
   - Raden slettes etter ett døgn.
-- **Testene:** `hailtest` (med en falsk database) og hilsenene i `sqltest`.
+- **Testene:** `hailtest` (med en falsk database), `hailnear` (knappen mot serverens avstand) og hilsenene i `sqltest`.
 
 ## 5.55 Slep mellom spillere (Jonas 09.10.2026: belønning «Kanskje 25000?»)
 

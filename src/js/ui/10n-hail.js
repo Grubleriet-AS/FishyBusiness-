@@ -13,7 +13,13 @@ const HAIL = (() => {
   const HORN_KM = NM, LINE_KM = 5 * NM;
   const H = {busy:false, off:false, sent:{}};
   const players = () => peerStates();
-  const near = km => { let best = null, bd = km; for (const n of players()){ const d = dist(n.p, S.boat.pos); if (d <= bd){ bd = d; best = n; } } return best; };
+  // the server measures the horn's mile between the boats' last reports, not where the game shows them now: with the relay open those are
+  // up to a minute old, so «Tut» stood there while the server still said «far» (discord:69). heard: she is within the horn in the reports
+  // too (1.1 and two minutes as hail_send). stale: a boat is within 1 nm here but not in the reports, so ui/10h-world.js reports anew
+  const heard = n => { const q = PEERS.find(e => 'p' + e.id === n.id); return !!q && Date.now() - q.at < 120000 && dist(q, WORLDP.at || S.boat.pos) <= HORN_KM * 1.1; };
+  const inHorn = () => players().filter(n => dist(n.p, S.boat.pos) <= HORN_KM).sort((a, b) => dist(a.p, S.boat.pos) - dist(b.p, S.boat.pos));
+  const nearHorn = () => inHorn().find(heard) || null;
+  const stale = () => !!(S && S.boat && cloudOn() && !H.off && inHorn().some(n => !heard(n)));
   const waitOn = (id, k) => H.sent[id + '|' + (k < 0 ? 'h' : 'l')] && Date.now() - H.sent[id + '|' + (k < 0 ? 'h' : 'l')] < 60000;
   function send(n, k){
     if (!cloudOn() || !n) return; const id = String(n.id).slice(1); if (waitOn(id, k)){ toast(L('Vent litt før du hilser på samme båt igjen.', 'Wait a little before hailing the same boat again.')); return; }
@@ -21,7 +27,8 @@ const HAIL = (() => {
     if (k < 0 && typeof SND !== 'undefined' && SND.horn) SND.horn(1);
     cloudRpc('hail_send', {target:id, k}).then(r => {
       if (r === 'ok'){ if (k < 0){ if (typeof achAdd === 'function') achAdd('horn'); } toast(k < 0 ? L('Du tutet til «' + n.name + '».', 'You sounded the horn at «' + n.name + '».') : L('Sendt til «' + n.name + '»: «' + L(...LINES[k]) + '»', 'Sent to «' + n.name + '»: «' + L(...LINES[k]) + '»')); }
-      else toast(r === 'far' ? L('Båten er for langt unna.', 'The boat is too far away.') : r === 'wait' ? L('Vent litt før du hilser igjen.', 'Wait a little before hailing again.') : L('Hilsenen kom ikke fram.', 'The hail did not get through.'));
+      else { if (r === 'far') delete H.sent[id + '|' + (k < 0 ? 'h' : 'l')];   // (nothing was sent: the next try need not wait)
+        toast(r === 'far' ? L('Båten er for langt unna.', 'The boat is too far away.') : r === 'wait' ? L('Vent litt før du hilser igjen.', 'Wait a little before hailing again.') : L('Hilsenen kom ikke fram.', 'The hail did not get through.')); }
     }).catch(() => toast(L('Fikk ikke kontakt. Prøv igjen.', 'No connection. Try again.')));
   }
   // what came in: a horn from where she lies, a line over her boat in 3D, and a message
@@ -56,12 +63,12 @@ const HAIL = (() => {
   function dockItem(I){
     if (typeof sjvWarn === 'function' && sjvWarn()) return I('tut', 'horn', 'Horn', 'Horn', {menu:'horn'});
     if (!cloudOn() || H.off) return null;
-    const n = near(HORN_KM); if (!n) return null;
+    const n = nearHorn(); if (!n) return null;
     return I('tut', 'horn', 'Tut', 'Horn', {run:() => send(n, -1)});
   }
   // the fan (ui/10c-dock.js menuItems 'horn'): «Tut» to a player within 1 nm first, then the signals
   function menuItems(I){
-    const n = cloudOn() && !H.off ? near(HORN_KM) : null;
+    const n = cloudOn() && !H.off ? nearHorn() : null;
     return (n ? [I('tutp', 'horn', 'Tut til «' + n.name + '»', 'Horn at «' + n.name + '»', {run:() => send(n, -1)})] : []).concat(SIGS.map(([p, no, en]) => I('sig' + p, 'horn', no, en, {run:() => signal(p)})));
   }
   // the AIS card of a player's boat within 5 nm: the six lines
@@ -78,5 +85,5 @@ const HAIL = (() => {
   // Ø11.3: a collision with another player's boat (core/05e-sjovei.js sjvBlow): her boat takes no damage, she gets a message. The game
   // asks for you whether they need help (sjøloven § 164), as the preset line «Trenger du hjelp?» (the server takes lines 0-5 only)
   hooks.onClash = (n, r) => { if (n && n.player && r && r.peer) send(n, 4); };
-  return {send, fetch, dockItem, menuItems, signal, card, LINES, SIGS, _H:H};
+  return {send, fetch, stale, dockItem, menuItems, signal, card, LINES, SIGS, _H:H};
 })();

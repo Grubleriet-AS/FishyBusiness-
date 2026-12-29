@@ -46,7 +46,7 @@ async function worldTick(timed){
     // she is from it (supabase/migrations/20261103120000_route.sql; a database without it, 404, gets the rest as before)
     if (!WORLDP.noRt) a.rt = b.status === 'sailing' && S.plan && a.v > 0.2 ? peerRouteStr(lp, S.plan.wps, L && L.idx != null ? L.idx : S.plan.idx) : '';
     WORLDP.sig = worldSig();
-    for (;;){ try { await cloudRpc('pos_put', a); WORLDP.put = Date.now(); break; } catch (e){ if (!/ 404$/.test(e.message)) throw e;
+    for (;;){ try { await cloudRpc('pos_put', a); WORLDP.put = Date.now(); WORLDP.at = {x:a.x, y:a.y}; break; } catch (e){ if (!/ 404$/.test(e.message)) throw e;
       if ('rt' in a){ WORLDP.noRt = true; delete a.rt; } else if ('lk' in a){ WORLDP.noLk = true; delete a.lk; delete a.ck; } else if ('fs' in a){ WORLDP.noFs = true; delete a.fs; } else if ('liv' in a){ WORLDP.noLiv = true; delete a.liv; } else throw e; } }
     // every active player, whatever the distance (pos_world, supabase/migrations/20261008120000_pos_world.sql); the boats within WORLD_R
     // come with their paint. A database without it (404) gives the boats near by, as before.
@@ -501,7 +501,7 @@ function worldStart(){
   if (!CLOUD.on) return;
   WSH.rec = true; setTimeout(worldShare, 20000); setInterval(worldShare, 600000);
   setTimeout(worldTick, 3000); setInterval(() => worldTick(true), 15000);
-  setInterval(() => { if (WORLDP.put && !WORLDP.busy && Date.now() - WORLDP.put > 3000 && worldSig() !== WORLDP.sig) worldTick(); }, 1000);
+  setInterval(() => { if (WORLDP.put && !WORLDP.busy && Date.now() - WORLDP.put > 3000 && (worldSig() !== WORLDP.sig || (Date.now() - WORLDP.put > 10000 && HAIL.stale()))) worldTick(); }, 1000);   // (HAIL.stale: a player's boat within the horn here, not in the reports)
   setInterval(() => { try { evCloseTick(); } catch (e){ console.warn('evClose', e); } }, 20000);
   setTimeout(lopSync, 25000); setInterval(lopSync, 30000);   // the race's attempts to the cloud (KL3)
   if (typeof pressStart === 'function') pressStart();   // Kystposten's stories to and from the cloud (ui/05g-press.js)
