@@ -11,12 +11,19 @@
         o.quad(v[0], v[1], v[5], v[4], k); o.quad(v[1], v[2], v[6], v[5], k); o.quad(v[2], v[3], v[7], v[6], k); o.quad(v[3], v[0], v[4], v[7], k);
         o.quad(v[4], v[5], v[6], v[7], kTop || k); o.quad(v[3], v[2], v[1], v[0], k);
       },
-      house(cx, cy, cz, w, l, hg, ry, wall, roof, pitch, cap){
-        o.box(cx, cy, cz, w, hg, l, wall, ry);
+      // (mur: how much of the foot is the foundation, a little out of the wall; the wall is darker at its foot and up under the eaves, steg 330)
+      house(cx, cy, cz, w, l, hg, ry, wall, roof, pitch, cap, mur){
+        if (mur){ o.vegg(cx, cy, cz, w + 0.12, l + 0.12, 0, mur, ry, [0.4, 0.4, 0.38], [0.56, 0.56, 0.53]); o.vegg(cx, cy, cz, w, l, mur, hg - 0.9, ry, wall.map(v => v * 0.8), wall); o.vegg(cx, cy, cz, w, l, hg - 0.9, hg, ry, wall, wall.map(v => v * 0.74)); } else o.box(cx, cy, cz, w, hg, l, wall, ry);
         const cr = Math.cos(ry), sr = Math.sin(ry), Q = (x, y, z) => [cx + x * cr + z * sr, cy + y, cz - x * sr + z * cr];
         const hx = w / 2 + 0.4, hz = l / 2 + 0.4, top = hg + Math.min(w * (pitch || 0.38), cap || 99);
         const a = Q(-hx, hg, -hz), b = Q(hx, hg, -hz), d = Q(hx, hg, hz), e = Q(-hx, hg, hz), r1 = Q(0, top, -hz), r2 = Q(0, top, hz);
         o.quad(a, r1, r2, e, roof); o.quad(r1, b, d, r2, roof); o.tri(a, b, r1, wall); o.tri(e, r2, d, wall);
+      },
+      // the four walls of a box from y0 to y1 over its foot, going from one colour to another; no lid and no floor
+      vegg(cx, cy, cz, sx, sz, y0, y1, ry, k0, k1){
+        const cr = Math.cos(ry), sr = Math.sin(ry), hx = sx / 2, hz = sz / 2, Q = (x, y, z) => [cx + x * cr + z * sr, cy + y, cz - x * sr + z * cr], R = [[-hx, -hz], [hx, -hz], [hx, hz], [-hx, hz]];
+        for (let i = 0; i < 4; i++){ const a = R[i], b = R[(i + 1) % 4], A = Q(a[0], y0, a[1]), B = Q(b[0], y0, b[1]), D = Q(b[0], y1, b[1]), E = Q(a[0], y1, a[1]);
+          p.push(...A, ...B, ...D, ...A, ...D, ...E); c.push(...k0, ...k0, ...k1, ...k0, ...k1, ...k1); }
       },
       // flat rectangle on a wall: centre (x, yc, z), along (ux, uz)
       panel(x, yc, z, ux, uz, w, h, k){

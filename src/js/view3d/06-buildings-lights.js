@@ -101,10 +101,15 @@
       if ((ty === 1 || ty === 4) && hash(i * 13 + 5) < 0.4) SMK.push(x + ca * l * 0.22, base + rise + hg + pitch * w * 0.5 + 0.7, z + sa * l * 0.22);
       if (snowy) roof = mix3(roof, SNOW, 0.85);
       const H = hg + rise;
-      if (gable) m.house(x, base, z, w, l, H, ry, wall, roof, pitch, cap); else m.box(x, base, z, w, H, l, wall, ry, roof);
+      if (gable) m.house(x, base, z, w, l, H, ry, wall, roof, pitch, cap, detail && ty !== 13 && hg > 2.4 ? rise + 0.45 : 0); else m.box(x, base, z, w, H, l, wall, ry, roof);
       if (ty === 11){ const e = l / 2 - Math.min(3, l / 4); m.box(x + ca * e, base, z + sa * e, Math.min(4, w * 0.5), H + 6, Math.min(4, w * 0.5), wall, ry); m.spire(x + ca * e, base + H + 6, z + sa * e, Math.min(2.2, w * 0.28), 9, roof); }
       if (ty === 11) (c.kirke = c.kirke || []).push([x, base + H + 8, z]);   // (its bells: julaKirke)
       if (jul) (c.tak = c.tak || []).push(x, base + H + (gable ? Math.min(w * pitch, cap) : 0), z, ca, sa, l, w, gable && ty !== 11 && ty !== 13 && w > 3.5 && l > 4 ? 1 : 0);   // (the roofs, for the nisse to hide on: julaTak, 22-docks-air.js)
+      // white corner boards and barge boards on the painted houses (steg 330)
+      if (detail && gable && QUAL.lvl > 0 && (ty === 1 || ty === 0 || ty === 4 || ty === 5 || ty === 6) && w > 3){ const K = ty === 4 || (wall[0] > 0.85 && hsh * 7 % 1 < 0.35) ? mix3(wall, [0.12, 0.1, 0.09], 0.55) : FRAME, y0 = rise + 0.45, hn = H - y0, rh = Math.min(w * pitch, cap), sx = -sa, sz = ca;
+        for (const e of [1, -1]){ const gx = x + ca * e * (l / 2 + 0.04), gz = z + sa * e * (l / 2 + 0.04), px = x + ca * e * (l / 2 + 0.44), pz = z + sa * e * (l / 2 + 0.44);
+          for (const s of [1, -1]){ D.panel(gx + sx * s * (w / 2 - 0.07), base + y0 + hn / 2, gz + sz * s * (w / 2 - 0.07), sx, sz, 0.16, hn, K); D.panel(x + ca * e * (l / 2 - 0.07) + sx * s * (w / 2 + 0.04), base + y0 + hn / 2, z + sa * e * (l / 2 - 0.07) + sz * s * (w / 2 + 0.04), ca, sa, 0.16, hn, K);
+            const a = [px + sx * s * (w / 2 + 0.4), base + H, pz + sz * s * (w / 2 + 0.4)], b = [px, base + H + rh, pz]; D.quad([a[0], a[1] - 0.2, a[2]], [b[0], b[1] - 0.2, b[2]], [b[0], b[1] + 0.03, b[2]], [a[0], a[1] + 0.03, a[2]], K); } } }
       const lit = light && hash(i * 13 + 5) < light;
       if (!detail){ if (lit) L.push(x, base + Math.min(H, 9) * 0.55, z); continue; }
       // ---- details: chimney, windows, doors (only close to the boat)
@@ -142,14 +147,14 @@
         if (ty === 6) wins(l, w / 2, bx, bz, ca, sa, [floor + 1.6], 0.8, 0.7, 4, -1);
       }
     }
-    addTrees(m, key, srcs, snowy, c);
+    const TR = MB(); addTrees(TR, key, srcs, snowy, c);   // (a mesh of their own: the houses are drawn with boards on, uKled)
     const o = c.o = [gridKeyX(key) * 1000, gridKeyY(key) * 1000];
-    c.mesh = m.p.length ? m.mesh(o) : null;
+    c.mesh = m.p.length ? m.mesh(o) : null; if (TR.p.length) c.tr = TR.mesh(o);
     const RM = MB(); addRoads(RM, key, snowy); if (RM.p.length) c.rd = RM.mesh(o);
     if (detail){ if (D.p.length) c.dm = D.mesh(o); if (GD.p.length) c.gd = GD.mesh(o); if (GLm.p.length) c.gl = GLm.mesh(o); }
     // the box round all of it, for drawBuildings' far pass (tilbakemelding #409)
     const bb = c.bb = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9];
-    for (const P of [m.p, RM.p, D && D.p, GD && GD.p, GLm && GLm.p]) if (P) for (let i = 0; i < P.length; i += 3){ const x = P[i], y = P[i + 1], z = P[i + 2];
+    for (const P of [m.p, TR.p, RM.p, D && D.p, GD && GD.p, GLm && GLm.p]) if (P) for (let i = 0; i < P.length; i += 3){ const x = P[i], y = P[i + 1], z = P[i + 2];
       if (x < bb[0]) bb[0] = x; if (x > bb[3]) bb[3] = x; if (y < bb[1]) bb[1] = y; if (y > bb[4]) bb[4] = y; if (z < bb[2]) bb[2] = z; if (z > bb[5]) bb[5] = z; }
     if (L.length){ c.lights = buf(relTo(L, o)); c.nl = L.length / 3; }
     if (SMK.length) c.smk = SMK;
@@ -229,7 +234,7 @@
   }
   // the nearest church's bells: [x, y, z] (m) within 4 km of the boat, while they ring in Christmas; else null
   function julaKirke(){ if (!julaBells()) return null; let q = null, bd = 4000; for (const c of CH.values()) for (const k of c.kirke || []){ const d = Math.hypot(k[0] - bv.x, k[2] - bv.z); if (d < bd){ bd = d; q = k; } } return q; }
-  function freeChunk(c){ treeFree(c); const del = mm => { if (mm.parts) mm.parts.forEach(del); else { gl.deleteBuffer(mm.pb); gl.deleteBuffer(mm.cb); } }; for (const mm of [c.rd, c.mesh, c.dm, c.gd, c.gl]) if (mm) del(mm); if (c.lights) gl.deleteBuffer(c.lights); }
+  function freeChunk(c){ treeFree(c); const del = mm => { if (mm.parts) mm.parts.forEach(del); else { gl.deleteBuffer(mm.pb); gl.deleteBuffer(mm.cb); } }; for (const mm of [c.rd, c.mesh, c.tr, c.dm, c.gd, c.gl]) if (mm) del(mm); if (c.lights) gl.deleteBuffer(c.lights); }
   function updateChunks(maxBuilds){
     if (!NEARM) return;
     const sf = (snowNow == null || snowNow < 80 ? 1 : 0) + 10 * treeSeason() + (julaOn() ? 1000 : 0);   // (the Christmas lights up or down: core/05c-air.js)
@@ -255,7 +260,8 @@
     const all = [...CH.values()], cs = !eye ? all : all.filter(c => { const b = c.bb; if (!b) return true;
       const dx = Math.max(Math.abs(b[0] - eye[0]), Math.abs(b[3] - eye[0])), dy = Math.max(Math.abs(b[1] - eye[1]), Math.abs(b[4] - eye[1])), dz = Math.max(Math.abs(b[2] - eye[2]), Math.abs(b[5] - eye[2]));
       return Math.hypot(dx, dy, dz) >= R * 0.99; });
-    for (const c of cs) if (c.mesh) drawLit(c.mesh, TM);
+    if (PL.u.uKled) gl.uniform1f(PL.u.uKled, 1); for (const c of cs) if (c.mesh) drawLit(c.mesh, TM); if (PL.u.uKled) gl.uniform1f(PL.u.uKled, 0);
+    for (const c of cs) if (c.tr) drawLit(c.tr, TM);
     gl.enable(gl.POLYGON_OFFSET_FILL);
     gl.polygonOffset(-2, -4); for (const c of cs) if (c.rd) drawLit(c.rd, TM);
     gl.polygonOffset(-1, -2); for (const c of cs) if (c.dm) drawLit(c.dm, TM);

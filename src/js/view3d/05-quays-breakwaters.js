@@ -186,7 +186,7 @@
     if (q.closed || q.made){
       // G10: the wall in bands, green slime under mean sea level, the dark wet stripe of the tide over it, the concrete (a quay's
       // stone fill a little warmer) up to the deck
-      const wall = q.made ? [0.52, 0.53, 0.5] : [0.5, 0.49, 0.46], top = q.made ? [0.6, 0.6, 0.58] : [0.6, 0.58, 0.54], y0 = q.made ? -3 : -2.4;
+      const wall = q.made ? [0.52, 0.53, 0.5] : [0.5, 0.49, 0.46], top = q.made ? [0.41, 0.405, 0.385] : [0.41, 0.4, 0.37], y0 = q.made ? -3 : -2.4;
       m.box(q.x, y0, q.z, q.w, 0.2 - y0, q.l, WALL_SLIME, q.ang); m.box(q.x, 0.2, q.z, q.w, 1.0, q.l, mix3(wall, WALL_WET, 0.6), q.ang); m.box(q.x, 1.2, q.z, q.w, QTOP - 1.2, q.l, wall, q.ang, top);
       // the fittings along each side that has the sea off it
       const hl = q.l / 2, hw = q.w / 2;
@@ -227,7 +227,7 @@
   function quayFit(m, x, z, ax, az, nx, nz, L){
     const ang = Math.atan2(ax, az), at = (s, o) => [x + ax * s + nx * o, z + az * s + nz * o], mid = at(L / 2, 0.12);
     m.box(mid[0], QTOP - 1.45, mid[1], 0.22, 0.3, L, [0.24, 0.18, 0.12], ang); m.box(mid[0], QTOP - 0.65, mid[1], 0.22, 0.28, L, [0.26, 0.2, 0.13], ang);
-    const e = at(L / 2, -0.18); m.box(e[0], QTOP, e[1], 0.36, 0.03, L, [0.86, 0.7, 0.12], ang);
+    const e = at(L / 2, -0.18); m.box(e[0], QTOP, e[1], 0.36, 0.03, L, [0.6, 0.47, 0.13], ang);
     for (let s = 3; s < L - 1; s += 6){ const p = at(s, 0.36); m.box(p[0], QTOP - 1.75, p[1], 0.28, 0.85, 0.85, [0.07, 0.07, 0.08], ang); }
     for (let s = 2.5; s < L - 1; s += 12){ const p = at(s, -0.75); m.box(p[0], QTOP, p[1], 0.36, 0.5, 0.36, [0.14, 0.15, 0.16], ang); m.box(p[0], QTOP + 0.5, p[1], 0.5, 0.08, 0.5, [0.14, 0.15, 0.16], ang); }
     if (L > 10) for (let s = Math.min(17, L / 2); s < L - 2; s += 35){ const G = [0.6, 0.62, 0.64];
@@ -241,7 +241,7 @@
   // Hammerfest was drawn at the quay's own height, in saw teeth through its deck); the runs are cut in 2 m pieces there
   function slabInto(m, pts, tag, cut){
     const n = pts.length; let z0 = 1e18, z1 = -1e18; for (const [, z] of pts){ z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
-    const top = [0.6, 0.58, 0.54], side = [0.5, 0.49, 0.46], runs = (z, f) => { const xs = []; for (let k = 0; k < n - 1; k++){ const az = pts[k][1], bz = pts[k + 1][1]; if ((az > z) !== (bz > z)) xs.push(pts[k][0] + (z - az) * (pts[k + 1][0] - pts[k][0]) / (bz - az)); } xs.sort((a, b) => a - b);
+    const top = [0.41, 0.4, 0.37], side = [0.5, 0.49, 0.46], runs = (z, f) => { const xs = []; for (let k = 0; k < n - 1; k++){ const az = pts[k][1], bz = pts[k + 1][1]; if ((az > z) !== (bz > z)) xs.push(pts[k][0] + (z - az) * (pts[k + 1][0] - pts[k][0]) / (bz - az)); } xs.sort((a, b) => a - b);
       for (let q = 0; q + 1 < xs.length; q += 2){ const a = xs[q], b = xs[q + 1]; if (!cut){ f(a, b); continue; }
         const k = Math.max(1, Math.ceil((b - a) / 2)), d = (b - a) / k; let s0 = null;
         for (let i = 0; i <= k; i++){ const off = i === k || cut(a + (i + 0.5) * d, z); if (off){ if (s0 !== null){ f(a + s0 * d, a + i * d); s0 = null; } } else if (s0 === null) s0 = i; } } };
