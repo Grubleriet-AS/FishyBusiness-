@@ -20,6 +20,18 @@ export default function (t){
   { const ring = K.P(70.0, 16.2), own = PORTS.filter(q => !q.rorbu && !K.portServices(q).verft).sort((x, y) => kmTrue(x.p, ring) - kmTrue(y.p, ring))[6];
     const type = Object.keys(K.VESSELS).find(k => !K.VESSELS[k].berths && K.VESSELS[k].cls !== 'hav'); b.type = type; applyVessel();
     const {o} = make(ring, own.id); t.eq(o.home, own.id, type + ', uten køyer: egen havn litt lenger unna velges, der mannskapet hviler'); b.type = 'kyst21'; applyVessel(); }
+  // a plan that has a home keeps it when its ring is moved out on the shelf or its gear is changed, and takes one of the nearest only when that
+  // home is gone (the control of PR #1149): a boat with no bunks rests her crew at the rorbu, and not at the quay nearest the ring
+  { const ring = K.P(70.0, 16.2), type = Object.keys(K.VESSELS).find(k => !K.VESSELS[k].berths && K.VESSELS[k].cls !== 'hav');
+    const far = PORTS.filter(q => !q.rorbu && !K.portServices(q).verft).sort((x, y) => kmTrue(x.p, ring) - kmTrue(y.p, ring))[12];
+    const rb = {id:'rbtest', name:'Prøverorbua', rorbu:true, p:{x:far.p.x + 0.5, y:far.p.y}, xy:[far.p.x + 0.5, far.p.y]}; PORTS.push(rb);
+    const again = (ty, rig, home) => { b.type = ty; applyVessel(); const {o} = make(ring, naust); o.rig = rig; o.home = home; const why = plan3Derive(o, [{x:ring.x, y:ring.y, s:0.1}]); return why || o.home; };
+    S.pgear.lines.hyse.n = 8;
+    for (const [ty, rig] of [['kyst21', 'garn'], ['kyst21', 'line'], ['kyst21', 'juksa'], [type, 'line'], [type, 'juksa']]){
+      t.eq(again(ty, rig, far.id), far.id, ty + ' med ' + rig + ': planen beholder hjemmet den hadde når ringen ligger på sokkelen');
+      t.eq(again(ty, rig, rb.id), rb.id, ty + ' med ' + rig + ': og rorbua den hadde, der mannskapet hviler'); }
+    PORTS.splice(PORTS.indexOf(rb), 1);
+    const g = again('kyst21', 'garn', 'rbtest'); t.ok(g !== 'rbtest' && !!portById(g), 'er hjemmet borte, finner planen et nytt (' + g + ')'); b.type = 'kyst21'; applyVessel(); }
   // by the coast: a harbour within the search, as before
   { const p = portById(naust), ring = {x:p.p.x + 3, y:p.p.y}, {o} = make(ring, naust); t.ok(kmTrue(portById(o.home).p, ring) < DRP3.homeR, 'en ring ved kysten får et hjem innenfor søket (' + o.home + ')'); }
   S.ops = null;
