@@ -161,13 +161,20 @@ const PLAN2UI = (() => {
     return '<div class="ph-card"><h4>' + L('Planen valgte', 'The plan chose') + '</h4>' + kv(L('Hjem', 'Home'), nm(o.home)) + kv(L('Levering', 'Landing'), (o.M ? nm(o.M) : L('nærmeste mottak', 'the nearest plant')) + ', ' + lv) + kv(L('Rytme', 'Rhythm'), rhw) +
       kv(L('Vær', 'Weather'), o.wx.wind >= P3_NOWIND ? L('sjø inntil ', 'sea up to ') + fmt(o.wx.hs, 1) + ' m' : L('inntil ', 'up to ') + o.wx.wind + ' m/s ' + L('og ', 'and ') + fmt(o.wx.hs, 1) + ' m') + kv(L('Fører båten', 'Sails her'), sk) + (crewOrders() ? kv(L('Mannskapet', 'The crew'), crewOrders()) : '') + kv(L('Søket', 'The search'), L(T3[0].charAt(0).toUpperCase() + T3[0].slice(1), T3[1].charAt(0).toUpperCase() + T3[1].slice(1)) + ', ' + (R.who ? L(R.who + ' leser bildet', R.who + ' reads the picture') : L('du leser bildet', 'you read the picture'))) + gutRow() + snoRow() + '</div>';
   }
+  // the plan as Start would run it now: one made round the clock that those aboard cannot keep any more goes on day trips (plan3Rhythm).
+  // Before, its check asked for the four it was made with, and Start stood locked for good (tilbakemelding #1881). A copy, so the page
+  // changes nothing; o itself when nothing is wrong or the plan runs. (Up to round the clock only when the plan is made: handbook, dogndrift)
+  function asNow(o){
+    if (o.on || o.v !== DRV3 || o.rhythm !== 'watch' || !o.places.length || !o.home || !o.land || plan2Building(o) || plan3Rhythm(o) === 'watch') return o;
+    return Object.assign({}, o, {rhythm:'day', land:Object.assign({}, o.land, {when:'trip'})});   // (the landing as plan3Derive sets it)
+  }
   // the check before Start: a ring and a gear; once made, Driftsplan 2's own check (the crew, the quota, the rules)
   function check3(o){
     const e = [], go = []; if (!o.ring){ e.push(L('Velg et sted: trykk i kartplotteren der båten skal fiske.', 'Choose a place: tap the chart plotter where the boat is to fish.')); go.push('sted'); }
     if (!gearOf(o)){ e.push(L('Velg et redskap som er om bord.', 'Choose a gear that is aboard.')); go.push('gear'); }
     if (e.length) return {ok:false, errors:e, go, warnings:[]};
     // (Driftsplan 2's check: what it says about the places is the ring's business now, the plan put them there; the way to mend it is to move the ring)
-    if (o.places.length && o.home){ const C = plan2Check(o), go = C.go || [], mv = L(' Flytt ringen, så finner planen nye plasser.', ' Move the ring, and the plan finds new places.');
+    if (o.places.length && o.home){ const C = plan2Check(asNow(o)), go = C.go || [], mv = L(' Flytt ringen, så finner planen nye plasser.', ' Move the ring, and the plan finds new places.');
       return {ok:C.ok, errors:C.errors.map((e, i) => go[i] === 'places' ? e + mv : e), go:go.map(g => g === 'places' ? 'sted' : g), warnings:C.warnings || []}; }
     return {ok:true, errors:[], go:[], warnings:[]};
   }
@@ -245,8 +252,8 @@ const PLAN2UI = (() => {
     const C = check3(o), h = ['<div class="ph-c dr-page">'];
     h.push('<div class="ph-card dr-rows"><h4>' + L('Driftsplan · «', 'Operations plan · «') + S.boatName + '»</h4>' + row('sted', L('Sted', 'Place'), ringVal(o), () => stedBody(o), !o.ring) + row('gear', L('Redskap', 'Gear'), gearVal(o), () => gearBody(o), !gearOf(o)) + '</div>');
     h.push(top(o, C, true));
-    h.push(chosen(o));
-    if (o.places.length && o.home) h.push(dayCard(o));
+    const n = asNow(o); h.push(chosen(n));
+    if (o.places.length && o.home) h.push(dayCard(n));
     h.push(stats(o));
     h.push(logCard(o));
     h.push('<div class="ph-card">' + B('p2-reset', L('Slett driftsplanen', 'Delete the plan'), '', 'dr-del') + '</div></div>');
@@ -254,6 +261,8 @@ const PLAN2UI = (() => {
   }
   function start(o){
     const C = check3(o); if (!C.ok){ HJQ.toastHvorfor(C.errors[0], 'drift'); return; }
+    // (day trips when the four are no longer aboard; the places, the plant and the legs are the same in both, so a made plan stays made and keeps its gear)
+    const n = asNow(o); if (n !== o){ const made = plan2Made(o); o.rhythm = n.rhythm; o.land = n.land; if (made) o.made.key = plan2Key(o); }
     const go = () => { plan2Start(o); toast(L('Driftsplanen er på.', 'The plan is on.')); };
     // (an ocean vessel's plan made before DP3-4, on the test edition only: its fields of four lenker and no lay for the snow crab's pattern;
     // made again at the next Start when none of its gear is in the sea, else it goes on with the fields it has)
