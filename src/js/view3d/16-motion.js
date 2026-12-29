@@ -226,10 +226,10 @@
     // planing hulls bank into a turn, displacement hulls heel a little outwards
     const bank = (BOAT.planing ? -0.18 : 0.06) * clamp(bv.yr, -1.2, 1.2) * sstep(4, 18, v);
     let tp = Math.atan(sl - slN) + trim + (force ? 0 : bv.st.trim || 0), tr = Math.atan(st - stN) + bank + (bv.heel || 0) + (bv.list || 0), ty = hm - hmN + 0.06 + lift;
-    if (lifted){ ty = hm * (1 - lf.dry) + (env.tide || 0) * lf.dry + 0.06 + lf.off; tp = tp * (1 - lf.dry) + (lf.pitch || 0); tr *= 1 - lf.dry; if (bv.osc && lf.d) bv.y += lf.d; if (bv.fy !== undefined && lf.d) bv.fy += lf.d; }
+    if (lifted){ ty = (hm - hmN) * (1 - lf.dry) + (env.tide || 0) * lf.dry + 0.06 + lf.off; tp = tp * (1 - lf.dry) + (lf.pitch || 0); tr *= 1 - lf.dry; if (bv.osc && lf.d) bv.y += lf.d; if (bv.fy !== undefined && lf.d) bv.fy += lf.d; }
     if (!bv.osc || tf < 0.02 || bv.fy === undefined){ bv.fy = ty; bv.fp = tp; bv.fr = tr; }
     else { const k = 1 - Math.exp(-dt / tf); bv.fy += (ty - bv.fy) * k; bv.fp += (tp - bv.fp) * k; bv.fr += (tr - bv.fr) * k; ty = bv.fy; tp = bv.fp; tr = bv.fr; }
-    ty += hmN; tp += Math.atan(slN); tr += Math.atan(stN);   // (the near field's own, unsmoothed: Fysikk 2, the real encounter)
+    { const w = lifted ? 1 - lf.dry : 1; ty += hmN * w; tp += Math.atan(slN) * w; tr += Math.atan(stN) * w; }   // (the near field's own, unsmoothed: Fysikk 2, the real encounter; not on her out of the water, where it rocked her on the slip, 29.12.2026)
     if (!bv.osc){ bv.osc = true; bv.vy = bv.vp = bv.vr = 0; bv.y = ty; bv.pitch = tp; bv.roll = tr; HSEA.ok = false; }
     // (the roll is damped little lying still, more with way on: the hull's lift damps it, Ikeda; 0.06 of critical at rest to 0.15 at a
     // Froude number of 0.3, so a boat lying beam-on to the sea rolls, tilbakemelding #66)

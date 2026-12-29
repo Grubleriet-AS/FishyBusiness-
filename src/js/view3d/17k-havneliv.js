@@ -103,14 +103,18 @@
       if (!HLIV.tex){ const cv = document.createElement('canvas'); cv.width = 256; cv.height = 188; flagCanvas(cv, 'NO', 'rekt', null); HLIV.tex = mkTex(); upTex(HLIV.tex, cv); }
       const w = hlivW(h, p), FM = mul(model(w[0] - eye[0], w[1] - 0.08 - eye[1], w[2] - eye[2], Math.PI / 2 - Math.atan2(wd[0], -wd[1]), 0, 0), new Float32Array([1.28, 0, 0, 0, 0, 1.42, 0, 0, 0, 0, 1.28, 0, 0, 0, 0, 1])), fm = signFlag(performance.now() / 1000);
       fm.ub = FM[8] * FM[12] + FM[9] * FM[13] + FM[10] * FM[14] > 0 ? fm.ubB : fm.ubF; drawTexQuad(fm, HLIV.tex, FM, VP, true, [0, 0.6, 0]); HLIV.nF++; }
-    // the smoke, as the village's (17e-life.js): ten puffs to a chimney, rising and drifting with the wind, within 900 m
+    // the smoke: one soft plume from a chimney, not a string of dots (29.12.2026): the puffs so close that they lie over each other, 0.9 m
+    // across at the chimney and 4 m where they thin out, some 30 m downwind; drawn in three sizes (a point has one size a draw), within 900 m
     let n = 0;
-    if ((env.temp || 0) < 10) for (const h of L){ const PI = PIPE[h.t]; if (!PI || h.d > 900 || n > 1200 || !hlivFyr(h)) continue;
-      const str = clamp((12 - env.temp) / 14, 0.25, 1), lift = 1.4 / (1 + wind * 0.15);
-      for (const p of PI){ const w = hlivW(h, p), hh = hash(w[0] + w[2]);
-        for (let k = 0; k < 14; k++){ const a = (t / 16 + k / 14 + hh) % 1, s = a * 16; PB[n * 3] = w[0] - eye[0] + wd[0] * wind * s * 0.6 + Math.sin(s * 0.9 + hh * 9) * 0.1 * s; PB[n * 3 + 1] = w[1] - eye[1] + lift * Math.pow(s, 0.8) * 1.6; PB[n * 3 + 2] = w[2] - eye[2] + wd[1] * wind * s * 0.6 + Math.cos(s * 0.8 + hh * 7) * 0.1 * s; PA[n] = Math.min(1, a * 12) * (1 - a) * 0.26 * str; n++; } } }
-    if (n){ gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
-      drawPts(n, gl.POINTS, VP, [0, 1, 2].map(i => Math.min(1, env.amb[i] * 1.6 + env.sunCol[i] * 0.5)), 1000, true); gl.depthMask(true); gl.disable(gl.BLEND); }
+    if ((env.temp || 0) < 10){
+      const str = clamp((12 - env.temp) / 14, 0.35, 1), lift = 1.4 / (1 + wind * 0.15), T = clamp(30 / (wind * 0.6 + 1), 5, 16), K = QUAL.lvl > 0 ? 36 : 20, px = (canvas.height || 1200) / 2 * Math.hypot(VP[1], VP[5], VP[9]) / ZF(), col = [0, 1, 2].map(i => Math.min(1, env.amb[i] * 1.6 + env.sunCol[i] * 0.5));
+      for (const [a0, a1, D] of [[0, 0.16, 1.2], [0.16, 0.45, 2.4], [0.45, 1, 4.2]]){ let m = 0;
+        for (const h of L){ const PI = PIPE[h.t]; if (!PI || h.d > 900 || m > 1200 || !hlivFyr(h)) continue;
+          for (const p of PI){ const w = hlivW(h, p), hh = hash(w[0] + w[2]);
+            for (let k = 0; k < K; k++){ const a = (t / T + k / K + hh) % 1; if (a < a0 || a >= a1) continue; const s = a * T, r = 0.12 * s, q = hash(hh * 91 + k * 3.7) * 6.28;   // (each puff its own way out of the plume's middle, the same for its whole life)
+              PB[m * 3] = w[0] - eye[0] + wd[0] * wind * s * 0.6 + Math.sin(q) * r + Math.sin(s * 0.9 + hh * 9) * 0.08 * s; PB[m * 3 + 1] = w[1] - eye[1] + lift * Math.pow(s, 0.8) * 1.6 + Math.cos(q * 1.7) * r * 0.6; PB[m * 3 + 2] = w[2] - eye[2] + wd[1] * wind * s * 0.6 + Math.cos(q) * r + Math.cos(s * 0.8 + hh * 7) * 0.08 * s;
+              PA[m] = Math.min(1, a * 14) * Math.pow(1 - a, 1.4) * (K < 30 ? 0.42 : 0.3) * str; m++; } } }
+        if (!m) continue; gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); drawPts(m, gl.POINTS, VP, col, D * 1.5 * px, 2, null, 220); gl.depthMask(true); gl.disable(gl.BLEND); n += m; } }
     HLIV.nR = n; gl.useProgram(PL.p);
   }
   window.HAVNELIV = {stand(){ return {on:HLIV.on, nG:HLIV.nG, nR:HLIV.nR, nF:HLIV.nF, fly:HLIV.fly, hjell:HJELL.n, hjp:[...CH.values()].filter(c => c.hj).map(c => c.hjp), hus:(HLIV.L || []).map(h => [h.t, Math.round(h.d)]), spots:[...HLIV.S].map(([k, v]) => [k, v.length])}; }, hjeller:() => hjellVed().map(q => q[2]), mengde:hjellMengde, piper(){ return (HLIV.L || []).filter(h => PIPE[h.t] && h.d <= 900 && hlivFyr(h)).map(h => h.t); }};   // for the tests (tests/havnelivtest.py)
