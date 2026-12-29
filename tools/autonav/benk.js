@@ -225,14 +225,14 @@
       for (let ty = Math.floor((p.y - 4) / T); ty <= Math.floor((p.y + 4) / T); ty++) for (let tx = Math.floor((p.x - 4) / T); tx <= Math.floor((p.x + 4) / T); tx++) if (vecHas(tx, ty) && !vecTile(tx, ty)){ vecWant(tx * T, ty * T, (tx + 1) * T - 0.001, (ty + 1) * T - 0.001); ok = false; }
       if (ok) BK.vecAt = key; return ok; },
     // the route as a tap in the chart plotter finds it (draftWay), timed: the time it took and the longest the page's own thread was
-    // held between two turns of the event loop while it was worked out
+    // held between two turns of the event loop while it was worked out (looked at every 4 ms: a message sent to itself without a stop, as it was till 29.12.2026, took 10 to 40 % of the time it was to measure)
     async route(A, Z, from){ const b = S.boat, atN = b.status === 'port' && berthKind(b) === 'naust'; let nt = null;
       if (Z.kind === 'naust'){ nt = naustTarget(berthPose(Z.id, b.type, 'naust') || Z.p, 0.5); if (!nt) return {why:'the naust is not a place to go for her (naustTarget)'}; }
       if (BK.ny) return BK.route2(Z, from, nt);
-      const ch = new MessageChannel(); let last = performance.now(), gap = 0, on = true; ch.port1.onmessage = () => { const t = performance.now(); if (t - last > gap) gap = t - last; last = t; if (on) ch.port2.postMessage(0); }; ch.port2.postMessage(0);
+      let last = performance.now(), gap = 0, on = true; const beat = () => { const t = performance.now(); if (t - last > gap) gap = t - last; last = t; if (on) setTimeout(beat, 4); }; setTimeout(beat, 4);
       const t0 = performance.now(); let r;
       try { r = await draftWay(from, Z.p, A.kind === 'll' || atN ? null : A.id, Z.kind === 'll' ? null : Z.id, atN, A.kind === 'll' ? null : A.id, nt); } catch (e){ r = {why:['error: ' + String(e && e.message).slice(0, 120)]}; }
-      const ms = performance.now() - t0; on = false; const t = performance.now(); if (t - last > gap) gap = t - last; ch.port1.close();
+      const ms = performance.now() - t0; on = false; const t = performance.now(); if (t - last > gap) gap = t - last;
       if (!r || !r.wps || !r.wps.length) return {why:String(r && r.why ? r.why[0] : 'none').slice(0, 120), ms:Math.round(ms), gap:+gap.toFixed(1)};
       const st = r.st || {}; return {r, nt, ms:Math.round(ms), gap:+gap.toFixed(1), st:{ms:st.ms, maxSlice:st.maxSlice, slices:st.slices, expanded:st.expanded, by:st.by, loadMs:st.loadMs, soft:st.soft}}; },
     // Autonav 2.0 (--autonav ny): the bane the planner finds (17c-plan.js planBane), timed the same way
@@ -242,7 +242,7 @@
       // (and the net and the map round her are fetched while the player looks at the chart, planWarm: how long that took is wm, not a part of the wait. The map first: the vessels by a quay
       // that is not in are worked out when it comes)
       const w0 = performance.now(); if (typeof mapNeed === 'function') await mapNeed(S.boat.pos, MAPD.simR); if (typeof planWarm === 'function'){ HLED.warm = ''; await planWarm(); } const wm = Math.round(performance.now() - w0); try { npcStates(S.t / 60); await BK.vecReady([S.boat.pos], AIS_KM); npcStates(S.t / 60); FIX.boats = null; fixBoats(S.boat.pos.x * 1000, S.boat.pos.y * 1000); } catch (e){}
-      const ch = new MessageChannel(); let last = performance.now(), gap = 0, on = true; ch.port1.onmessage = () => { const t = performance.now(); if (t - last > gap) gap = t - last; last = t; if (on) ch.port2.postMessage(0); }; ch.port2.postMessage(0);
+      let last = performance.now(), gap = 0, on = true; const beat = () => { const t = performance.now(); if (t - last > gap) gap = t - last; last = t; if (on) setTimeout(beat, 4); }; setTimeout(beat, 4);
       const t0 = performance.now(), sl0 = FARB.F.n.slice; FARB.F.n.slice = 0; let R;
       // (the ends at her berths, planEnd, with the harbour search with her heading at each, planBane's opt.from and opt.to; BK.berthEnds false: the harbours' points, as before 27.11.2026)
       // Match styrPlot for both kinds of berth. A naust needs the approach heading too.
@@ -250,7 +250,7 @@
       const ba = berth(BK.A), bz = berth(Z);
       const pa = ba ? {x:ba.x, y:ba.y} : from, pz = bz ? {x:bz.x, y:bz.y} : nt ? {x:nt.x, y:nt.y} : Z.p;
       try { R = await planBane(pa, pz, null, {kn:BOAT.vmax, from:ba, to:bz, exact:true}); } catch (e){ R = {why:['error: ' + String(e && e.message).slice(0, 120)]}; }
-      const ms = performance.now() - t0; on = false; const t = performance.now(); if (t - last > gap) gap = t - last; ch.port1.close(); const slice = FARB.F.n.slice; FARB.F.n.slice = Math.max(sl0, slice);
+      const ms = performance.now() - t0; on = false; const t = performance.now(); if (t - last > gap) gap = t - last; const slice = FARB.F.n.slice; FARB.F.n.slice = Math.max(sl0, slice);
       if (!R.bane) return {why:String(R.why ? R.why[0] : 'none').slice(0, 160), cause:R.cause, at:R.at, ms:Math.round(ms), wm, gap:+gap.toFixed(1), tries:R.tries, tiles:R.tiles};
       return {r:{wps:R.pts.map(q => ({x:q.x, y:q.y})), nm:R.nm, bane:R}, nt, pa:R.ends ? R.ends.a : pa, pz:R.ends ? R.ends.b : pz, ms:Math.round(ms), gap:+gap.toFixed(1), st:{ms:R.ms, wm, maxSlice:+slice.toFixed(1), expanded:R.exp, tiles:R.tiles, tries:R.tries, time:Math.round(R.bane.time), h0:Math.round(R.h0 || 0), soft:R.soft ? 1 : 0, alt:R.alt, havn:R.havn && [R.havn.dep ? 1 : 0, R.havn.arr ? 1 : 0, R.havn.n, R.havn.drop, R.havn.why || [], R.havn.ban || 0], cusp:R.bane.cusp.length}}; },
     plan(r, Z, nt, full){ const n = r.wps.length, last = nt ? {x:nt.x, y:nt.y, port:Z.id, berth:'naust', fish:0} : Z.id ? {x:Z.p.x, y:Z.p.y, port:Z.id, fish:0} : {x:Z.p.x, y:Z.p.y, port:null, fish:0, leia:true};

@@ -505,7 +505,7 @@ function planHavnReach(total, ends, join){
 // exp, Hmin} or {why (words), cause, at ([X, Z] m), ms}. opt: {kn (the speed she is sent at), end (false: she does not stop at b),
 // side (the margin to the side, m), hour and hrs (when she sails and for how long the tide is asked, game hours), near (the way is
 // one of a longer one's ends), net:false (never over the net of fairways, 17e-hovedled.js), brief (no more places looked at than
-// a way the net has as well is worth, HLED.exp), under (m: how long the way is that she has already; longer ones are not looked for),
+// a way the net has as well is worth, HLED.exp, or ask), under (m: how long the way is that she has already; longer ones are not looked for),
 // turn (searched from the other end than it would be: from the first it grew too large), way (the way as it is laid beforehand,
 // [[X, Z, the corner's radius, the speed] ...] from a to b: nothing is searched, the manoeuvre is made and her hull swept along the HLED.swept m nearest the
 // berth; {why:'way'} where that does not hold, 17e-hovedled.js hledReady), man (and its manoeuvres, {d, a}, out of the first berth and into the last,
@@ -523,7 +523,7 @@ async function planBane(a, b, type, opt){ if (!(opt && (opt.near || opt.soft || 
   const J = Object.assign({c2, N:F.N, q:F.q, a:[ax, az], b:[bx, bz], turnR:bb.R, slow:Math.max(1.5, Math.min(4, bb.vmax / BANE.vSlow)),
     pref:Math.min(F.cap - 1, Math.max(25, boat.B * 3)), k:PLAN.k, w:PLAN.w8, endR:own + c2 * 2, fineR:PLAN.fineR, maxExp:PLAN.maxExp}, planNeeds(boat, sq, lv, side, F, c2));
   // (a way that is long to sail though the places lie near, round a peninsula, grew past the search: where the net can be asked it is stopped sooner, and the net takes it, below)
-  const led = hledMay(a, b, opt); if (led || opt && opt.brief) J.maxExp = Math.min(J.maxExp, HLED.exp);
+  const led = hledMay(a, b, opt); if (led || opt && opt.brief) J.maxExp = Math.min(J.maxExp, HLED.exp, opt && opt.ask || Infinity);
   if (opt && opt.soft) J.soft = PLAN.softK; if (opt && opt.room) J.room = opt.room; if (opt && opt.under) J.most = opt.under * HLED.most;
   // (and the distance on the fine cells without the half cell the field's rounding is given: a mouth of 15 m is open to a hull that needs 11.2 with her margins, and shut where 13.5 is asked. The check has the last word)
   // (the water to her sides is still asked, a cell nearer than the first search asks it: the ring rb2 cells out and the cell and a half
@@ -627,6 +627,8 @@ async function planBane(a, b, type, opt){ if (!(opt && (opt.near || opt.soft || 
       // (a manoeuvre found is kept through the plan, PLAN.hvMemo: the second search and each new try come to the same berth and
       // mostly the same place on the way, and searching it again each time took a plan from 6 s to 57)
       const havn = async (k, bp, H, fr, oo) => { const M = PLAN.hvMemo || (PLAN.hvMemo = new Map()), ban = hv.ban[k].map(q => Math.round(q[0] * 2) + ',' + Math.round(q[1] * 2)).join(';'), key = k + ty + '|' + [bp.x, bp.z, H.x, H.z].map(v => Math.round(v / 2)).join(',') + '|' + Math.round(H.psi * 8) + '|' + ban; if (M.has(key)){ const R0 = M.get(key); if (!R0) hv.why.push(k + ':' + (M.get(key + '?') || '')); return R0; }
+        // (found for another part of the trip a moment ago, with no more water than now: the way out of the berth is tried first, planWarm, and is the same in the whole. Kept when a plan is begun, for it is swept with the rest whatever lies there now)
+        const K1 = PLAN.hvKept && PLAN.hvKept.get(key + side); if (K1 && K1[1] <= lv + 0.01){ M.set(key, K1[0]); return K1[0]; }
         // (every place she can come to from that berth was looked at, for another way of the same plan, and this one meets her farther off than any of them: PLAN.hvShut)
         if (Math.hypot(H.x - bp.x, H.z - bp.z) > held(k, bp.x, bp.z, bp)){ M.set(key, null); M.set(key + '?', 'stengt'); hv.why.push(k + ':stengt'); return null; } PLAN.hvWhy = ''; PLAN.hvIn = 0; let R = await farbRunA(planHavnG(bp, H, boat.L, boat.B, fr, oo)); if (!R && PLAN.hvIn && !hv.ban[k].length) (PLAN.hvShut || (PLAN.hvShut = new Map())).set(heldK(k, bp.x, bp.z, bp.hd), [PLAN.hvIn, lv]);
         // (the way was searched again for a place shut far out, and comes in some metres beside where it did: the manoeuvre found for it then will do, planHavnNear. It is swept
@@ -638,7 +640,7 @@ async function planBane(a, b, type, opt){ if (!(opt && (opt.near || opt.soft || 
         // (and last with ahead and astern weighing the same. From the yard in Lebesby the 38 m purse seiner, who must be swung round, came to the cap at 12 000 places, and so finds it in 1 571)
         const HV = PLAN.havn; for (const [w, f, even] of exact ? [[HV.w2, 2], [HV.w3, 2], [HV.w2, 6], [HV.w3, 2, true]] : [[HV.w2, 2]]){ if (R || !/^taket/.test(PLAN.hvWhy) || f > 2 && (PLAN.hvBig = (PLAN.hvBig || 0) + 1) > HV.big) break;
           PLAN.hvWhy = ''; R = await farbRunA(planHavnG(bp, H, boat.L, boat.B, fr, Object.assign({}, even ? {kAhead:1, kAstern:1} : oo || {}, {w, maxN:f * HV.maxN}))); if (R) hv.w2++; }
-        M.set(key, R); if (R) kept.set(own2, (kept.get(own2) || []).concat([{H:{x:H.x, z:H.z, psi:H.psi}, R}])); if (!R){ M.set(key + '?', PLAN.hvWhy); hv.why.push(k + ':' + PLAN.hvWhy); } return R; };
+        M.set(key, R); if (R){ if (!PLAN.hvKept || PLAN.hvKept.size > 200) PLAN.hvKept = new Map(); PLAN.hvKept.set(key + side, [R, lv]); } if (R) kept.set(own2, (kept.get(own2) || []).concat([{H:{x:H.x, z:H.z, psi:H.psi}, R}])); if (!R){ M.set(key + '?', PLAN.hvWhy); hv.why.push(k + ':' + PLAN.hvWhy); } return R; };
       head = null; tail = null; let d0 = 0, d1 = tot; const laid = (bp, m) => Object.assign(planHavnPts(bp, boat.L, boat.B, m.mv), {n:0}), kept = (dd, R) => ({k:Math.round((dd - target) / (boat.L / 2)), mv:R.mv});
       // (where on the way the manoeuvre meets it: Dh along, or up to two lengths farther where the search's own rule, which asks
       // a little more room than the way was found with, has her shut there: a mouth of the margin's own width, mNT92 with the

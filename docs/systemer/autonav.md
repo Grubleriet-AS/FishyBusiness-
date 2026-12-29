@@ -745,7 +745,7 @@ Bare bak `#autonav2` (låsen i 4.12z gjelder). Planleggeren brukte nesten all ti
 **Tre slags turer (`hledFast`, `hledReady` i `17e-hovedled.js`):**
 
 1. **Lang tur:** ferdig vei ut, leden, ferdig vei inn. I hver ende av en tur over 40 km letes det etter en kortere vei (`HLED.snar`): over sjøkartets ruter til et sted på ledens egen vei, 16 km inn, eller 24 der det ikke er noen i de 16. Den ferdige veien går til det nærmeste stedet på leden, og det kan ligge feil vei; uten dette ble rundt en firedel av turene på 30–120 km 2–5 % lengre enn før.
-2. **Kort tur (`kortWay`, `17f-kortvei.js`), under 60 km i luftlinje (`KORT.r`):** fra et sted på den ene ferdige veien til et sted på den andre, over sjøkartets ruter på 50 eller 100 m, og langs ledens etapper der de er åpne for båten (`kortNet`: et sund smalere enn rutene er stengt på kartet, men leden gjennom det er prøvd med skroget). Er ledens vei høyst 1 % lengre, tas den.
+2. **Kort tur (`kortWay`, `17f-kortvei.js`), under 60 km i luftlinje (`KORT.r`):** fra et sted på den ene ferdige veien til et sted på den andre, over sjøkartets ruter på 50 eller 100 m, og langs ledens etapper der de er åpne for båten (`kortNet`: et sund smalere enn rutene er stengt på kartet, men leden gjennom det er prøvd med skroget). Er ledens vei høyst 1 % lengre, tas den. Ligger punktet i en rute kartet har som stengt, går hun rett til nærmeste åpne rute, og tar hun borti noe på det stykket, prøves en annen rute (`hop`, `bar`). **Er den kort nok?** (`hledShorter`, `kortMay`): hva som er det korteste det kunne vært, måles over kystmasken på 25 m (50 m fra 12 km luftlinje) der kartet har vann nok i ruta eller ved siden av, på noen millisekunder. Kan det spares mer enn 3,5 % og 75 m, spørres planleggerens eget søk også, med et tak på hvor mye det ser på (`KORT.ask`), og den veien som både er kortest og ikke tar lengre tid, er hennes. Norddyrøy er 2,7 km over kartrutene og 2,15 km slik, Oksvoll til Vallersund 14,8 og 12,8. Over 30 km luftlinje eller 40 km vei måles det ikke.
 3. **Ingen av dem:** planleggeren søker selv som før. Det gjelder der en båt ligger i den ferdige veien og det ikke er plass forbi, og der et sted ikke har noen ferdig vei for båten.
 
 **Det som er ferdig (`src/data/hovedled.b64`, laget av `tools/leia/havn.py`):**
@@ -753,10 +753,12 @@ Bare bak `#autonav2` (låsen i 4.12z gjelder). Planleggeren brukte nesten all ti
 | Hva | Hvordan |
 |---|---|
 | Veiene fra hver kaiplass til leden, med kaimanøveren trekk for trekk | `havn.py lag`: planleggerens eget søk og kontroll, ved sjøkartets null, for den største båten i hver klasse stedet tar; de mindre går de samme. Bøyene i havna er med som hindringer. Båtene som ligger der, er ikke med, siden de kommer og går |
-| Åpent vann | ruter på 400 m der alt vann er 12 m eller dypere og ingenting fast står (`N.sea`) |
+| Åpent vann | ruter på 400 m der alt vann er 12 m eller dypere og ingenting fast står (`N.sea`). Kartflisene slutter 40–65 km fra land; utenfor dem er det havbunnen spillet har der, på ruter av 1 km (`havn.py hav`), over hele rammen |
 | Det kartrutene ikke viser | ruter på 100 m der kartets dybder sier at hun har rom, men noe står der, eller havnas egne dybder er mindre (`havn.py skjult`, `N.hid`, `hledClear`) |
 
 Den lages på nytt når nettet lages på nytt (veiene peker på etappene), og når et sted, en kai eller dybdene ved den er endret. En vei som ikke holder lenger, finner spillet selv, og da søkes det som før.
+
+**Til havs (`hledSeaEnds`, `hledOuter`):** et mål i åpent vann tas rett fra leden. Ligger det mer enn 160 km fra den, går hun fra et av nettets ytre steder, ett for hver 12 km, over åpent vann hele veien. Planleggerens eget søk går bare på sjøkartets celler, så utenfor flisene fantes det ingen vei før (steg 144 heller). Prøvd 29.12.2026 på 60 tilfeldige turer mellom en havn og et sted 40–300 km ute, fra Skagerrak til Varanger, 40 % av dem hjem igjen: alle fikk vei.
 
 **Det som kontrolleres når turen lages:** skroget sveipes de 700 m nærmest hver kai (`HLED.swept`), der båter kan ligge i dag, overalt der en båt ligger stille ved veien, og alt av en kort vei som ikke er åpent vann (`planShore`).
 
@@ -766,6 +768,7 @@ Den lages på nytt når nettet lages på nytt (veiene peker på etappene), og n�
 
 - `farbStrip` sveiper hele stripa mellom to stillinger på én gang.
 - `farbApart` hopper over det som ligger foran, bak eller på siden av båten i hennes egen retning, før avstanden regnes. Prøvd mot den gamle på 28 000 stillinger ved 14 steder: ingen forskjell.
+- En manøver som er funnet, huskes til neste del av turen og neste tur derfra (`PLAN.hvKept`), men ikke når vannet er lavere enn da den ble funnet. Den sveipes hver gang, så en båt som har lagt seg der, blir sett.
 - Vannet under henne (`farbWet`) og svaret for hver stilling (`PLAN.hvPose`) huskes gjennom hele planen. Manøversøket spør om de samme stillingene mange ganger.
 - Er hun stengt inne ved kaia, huskes det også (`PLAN.hvShut`), med hvor langt fra kaia hun kommer og hvor mye vann det var. Da letes det én gang og ikke seks.
 

@@ -156,7 +156,9 @@ function farbOver(M, tx, ty, id, get){ if (!M || !MAPD.man) return; const T = MA
 // lets go (ms); the longest it was held, by that and the step it was in, is kept in FARB.F.n.slice (farsjekk.py reads it with the
 // CPU slowed four times: 4 ms at most).
 function farbRun(g){ let r; while (!(r = g.next()).done); return r.value; }
-const farbBreath = () => new Promise(r => { if (typeof MessageChannel === 'function'){ const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); r(); }; c.port2.postMessage(0); } else setTimeout(r, 0); });
+// (one channel for them all, those that wait in turn: made anew and closed for each breath, as it was till 29.12.2026, the breaths of a plan took more time than its reckoning)
+const farbBreath = () => new Promise(r => { const W = FARB.wait || (FARB.wait = []); if (typeof MessageChannel !== 'function') return void setTimeout(r, 0);
+  if (!FARB.port){ const c = new MessageChannel(); c.port1.onmessage = () => { const f = W.shift(); if (f) f(); if (!W.length && c.port1.unref) c.port1.unref(); }; FARB.port = c; } if (!W.length && FARB.port.port1.ref) FARB.port.port1.ref(); W.push(r); FARB.port.port2.postMessage(0); });   // (ref, unref: Node's, which else never ends)
 function farbTurn0(){ if (FARB.live) return; FARB.live = true; FARB.t0 = performance.now(); farbBreath().then(() => { FARB.live = false; }); }
 async function farbRunA(g){ let r; const F = FARB.F, note = () => { const dt = performance.now() - FARB.t0; if (!F) return; if (dt > F.n.slice) F.n.slice = dt; F.n.h[dt >= 8 ? 8 : Math.floor(dt)]++; if (dt > 3 && F.n.long.length < 40) F.n.long.push([Math.round(FARB.t0), +dt.toFixed(1), F.at]); };
   const breath = async () => { note(); await farbBreath(); FARB.live = false; farbTurn0(); };
