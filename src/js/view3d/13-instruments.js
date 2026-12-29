@@ -119,11 +119,11 @@
     const R = !other && BUYR && BUYR.nm === nm ? buyAt() : null; if (R) BUYR.drawn = 0;
     const st = sty || (other ? nameStyle(null) : nameStyle(PAINTPRE || S.boat.liv));
     for (const {q, p} of Q){ const txt = p.line === 'port' ? port : nm; if (!txt) continue;
-      const ink = nameInk(placeRGB(t, p, liv), st.c), rv = R ? (p.line === 'port' ? R.p : R.n) : null, nl = rv != null ? [...String(txt).toUpperCase()].length : 0;
+      const un = placeRGB(t, p, liv), ink = nameInk(un, st.c), eg = inkEdge(un, ink), rv = R ? (p.line === 'port' ? R.p : R.n) : null, nl = rv != null ? [...String(txt).toUpperCase()].length : 0;
       if (rv != null && rv <= 0) continue;   // not yet begun
       if (R && p.line !== 'port') BUYR.drawn = Math.max(BUYR.drawn, Math.min(nl, rv));
-      if (NAMESEEN && NAMESEEN.length < 400) NAMESEEN.push({txt:String(txt), line:p.line, kind:p.kind, f:st.f, ink:inkHex(ink), other:!!other});
-      drawTexQuad(q, rv != null && rv < nl ? revealTex(txt, ink, p.aspect, rv, st.f) : nameTex(txt, ink, p.aspect, false, st.f), M, VP, true); }
+      if (NAMESEEN && NAMESEEN.length < 400) NAMESEEN.push({txt:String(txt), line:p.line, kind:p.kind, f:st.f, ink:inkHex(ink), edge:eg, other:!!other});
+      drawTexQuad(q, rv != null && rv < nl ? revealTex(txt, ink, p.aspect, rv, st.f, eg) : nameTex(txt, ink, p.aspect, false, st.f, eg), M, VP, true); }
   }
   // what the names drawn in a frame were (the tests: G3._debug.names, set to [] to have the next frame's)
   let NAMESEEN = null;
@@ -149,15 +149,17 @@
   const npcPort = n => { if (n.player) return livNameOf(String(n.liv || '')).port; const f = n.fleet && FLEET[n.fi], h = f && f.home; if (!h) return ''; const q = portById(h); return q ? q.name : h; };
   // the registration mark: block letters, white on dark paint and black on light (§ 23: white on black or black on white), by the paint
   // under the letters (vessel3d.js markRGB: the hull's, or a stripe's where the mark could find no place off it)
-  function markCanvas(cv, txt, light){
+  // (edge: the letters stand across two paints, vessel3d.js inkEdge: a thin edge in the other of the two)
+  function markCanvas(cv, txt, light, edge){
     const g = cv.getContext('2d'); g.clearRect(0, 0, 512, 128); g.fillStyle = light ? '#f6f6f2' : '#101215'; g.textAlign = 'center'; g.textBaseline = 'middle';
     let fs = 96; g.font = '800 ' + fs + 'px "Arial Narrow", Arial, sans-serif'; while (g.measureText(txt).width > 470 && fs > 30){ fs -= 4; g.font = '800 ' + fs + 'px "Arial Narrow", Arial, sans-serif'; }
+    if (edge){ g.strokeStyle = inkOf(!light); g.lineWidth = fs * 0.12; g.lineJoin = 'round'; g.strokeText(txt, 256, 68); }
     g.fillText(txt, 256, 68);
   }
   const MARKT = {tex:null, cv:null, key:''};
   function markTex(t, liv){
-    const txt = regText(regOf(S.boat)), c = markRGB(t || vtype(), liv !== undefined ? liv : hullLiv(S.boat)), light = isLight(c), key = txt + (light ? '|l' : '|d');
-    if (!txt) return null; if (MARKT.key !== key){ MARKT.key = key; if (!MARKT.tex){ MARKT.tex = mkTex(); MARKT.cv = document.createElement('canvas'); MARKT.cv.width = 512; MARKT.cv.height = 128; } markCanvas(MARKT.cv, txt, light); upTex(MARKT.tex, MARKT.cv); }
+    const txt = regText(regOf(S.boat)), c = markRGB(t || vtype(), liv !== undefined ? liv : hullLiv(S.boat)), light = isLight(c), edge = inkEdge(c, INK2[+light]), key = txt + (light ? '|l' : '|d') + (edge ? 'k' : '');
+    if (!txt) return null; if (MARKT.key !== key){ MARKT.key = key; if (!MARKT.tex){ MARKT.tex = mkTex(); MARKT.cv = document.createElement('canvas'); MARKT.cv.width = 512; MARKT.cv.height = 128; } markCanvas(MARKT.cv, txt, light, edge); upTex(MARKT.tex, MARKT.cv); }
     return MARKT.tex;
   }
   // the company logo: on the own boat the one being tried in the paint shop, else the company's once it is theirs; another player's from
@@ -189,7 +191,7 @@
   // white or black by the paint under it as § 9 of the marking rules has it for the registration mark
   const CALLQ = {};
   function callQ(t){ if (!(t in CALLQ)){ const st = callStrips(t); CALLQ[t] = st ? st.map(([B, T]) => texStrip(B, T)) : null; } return CALLQ[t]; }
-  function drawCall(t, M, VP, liv){ const cs = callOf(S.boat), q = cs && callQ(t); if (!q) return; const tex = nameTex(cs, isLight(callRGB(t, liv !== undefined ? liv : hullLiv(S.boat))), 4, true);
+  function drawCall(t, M, VP, liv){ const cs = callOf(S.boat), q = cs && callQ(t); if (!q) return; const c = callRGB(t, liv !== undefined ? liv : hullLiv(S.boat)), light = isLight(c), tex = nameTex(cs, light, 4, true, null, inkEdge(c, INK2[+light]));
     gl.disableVertexAttribArray(2); for (const s of q) drawTexQuad(s, tex, M, VP, true); }
   // the name in capitals in its lettering (vessel3d.js NAMEFONT, TP2), in the page's own fonts so it is the same on every device: block
   // is the game's Archivo, bold, at its normal width (as the names have always been drawn: the semi-condensed width this asked for before
@@ -203,7 +205,8 @@
     a:{w:600, st:'normal', fam:'"Source Serif 4", Georgia, serif', cap:0.7, sp:0.05}};
   const inkHex = c => '#' + c.slice(0, 3).map(v => Math.round(Math.max(0, Math.min(1, v)) * 255).toString(16).padStart(2, '0')).join('');
   const inkOf = ink => Array.isArray(ink) ? inkHex(ink) : ink ? '#f7f7f4' : '#111214';
-  function nameCanvas(cv, nm, ink, rv, font){
+  const INK2 = [[0.067, 0.071, 0.078], [0.969, 0.969, 0.957]];   // (the same two as numbers: black, white)
+  function nameCanvas(cv, nm, ink, rv, font, edge){
     const g = cv.getContext('2d'), W = cv.width, H = cv.height, txt = String(nm).toUpperCase(), F = NFONT[font] || NFONT.b; g.clearRect(0, 0, W, H);
     g.fillStyle = inkOf(ink); g.textAlign = 'center'; g.textBaseline = 'alphabetic';
     if ('letterSpacing' in g) g.letterSpacing = Math.round(H * F.sp) + 'px';
@@ -215,6 +218,7 @@
     if (rv != null){ const ch = [...txt], k = Math.max(0, Math.min(ch.length, Math.floor(rv))); if (k < ch.length){
       const x0 = -g.measureText(txt).width / 2, w = (k ? g.measureText(ch.slice(0, k).join('')).width : 0) + (rv - k) * g.measureText(ch[k]).width;
       g.beginPath(); g.rect(-1e5, -2 * H, 1e5 + x0 + Math.max(0, w), 4 * H); g.clip(); } }
+    if (edge){ g.strokeStyle = inkOf(Array.isArray(ink) ? nameInkLight(ink) : !ink); g.lineWidth = fs * 0.09; g.lineJoin = 'round'; g.strokeText(txt, 0, 0); }
     g.fillText(txt, 0, 0); g.restore();
   }
   // the font is in the page as data, but may not be decoded the first time a name is painted: then the names are painted again once it is
@@ -231,22 +235,22 @@
   // (ink: as nameCanvas takes it; font: the lettering, block when none; a mark keeps § 9's white or black in its own letters. NAMEMS: the
   // milliseconds the first name in each lettering took to letter and upload, for the measurement in docs/systemer/baater.md 4.23)
   const NAMEMS = {};
-  function nameTex(nm, ink, aspect, mark, font){
+  function nameTex(nm, ink, aspect, mark, font, edge){
     const fo = mark ? '' : NFONT[font] ? font : 'b'; if (fo === 'a') serifNeed();
-    const H = mark ? 128 : nameH(aspect), k = (mark ? 'M:' : H + ':' + fo + ':') + nm + '|' + inkOf(ink); let e = NTX.get(k);
+    const H = mark ? 128 : nameH(aspect), k = (mark ? 'M:' : H + ':' + fo + ':') + nm + '|' + inkOf(ink) + (edge ? 'k' : ''); let e = NTX.get(k);
     if (!e){ if (NTX.size >= 28){ let old = null; for (const [kk, v] of NTX) if (!old || v.used < old[1].used) old = [kk, v]; gl.deleteTexture(old[1].tex); NTX.delete(old[0]); }
       const t0 = performance.now(), W = mark ? 512 : 1024, cv = NCV[W + 'x' + H] || (NCV[W + 'x' + H] = document.createElement('canvas')); cv.width = W; cv.height = H;
-      if (mark) markCanvas(cv, nm, ink); else nameCanvas(cv, nm, ink, null, fo); e = {tex:mkTex()}; upTex(e.tex, cv); NTX.set(k, e);
+      if (mark) markCanvas(cv, nm, ink, edge); else nameCanvas(cv, nm, ink, null, fo, edge); e = {tex:mkTex()}; upTex(e.tex, cv); NTX.set(k, e);
       if (!mark && !(fo in NAMEMS)) NAMEMS[fo] = Math.round((performance.now() - t0) * 10) / 10; }
     e.used = performance.now(); return e.tex;
   }
   // the name being painted on (buyAt): a texture of its own per strip, drawn again each sixth of a letter, let go when the moment ends
   const RTX = new Map();
-  function revealTex(nm, ink, aspect, rv, font){
+  function revealTex(nm, ink, aspect, rv, font, edge){
     if (font === 'a') serifNeed();   // (drawn again each sixth of a letter, so it takes the font once it is in)
-    const H = nameH(aspect), k = H + ':' + (font || 'b') + ':' + nm + '|' + inkOf(ink), q = Math.floor(rv * 6) / 6; let e = RTX.get(k);
+    const H = nameH(aspect), k = H + ':' + (font || 'b') + ':' + nm + '|' + inkOf(ink) + (edge ? 'k' : ''), q = Math.floor(rv * 6) / 6; let e = RTX.get(k);
     if (!e){ e = {tex:mkTex(), cv:document.createElement('canvas'), q:null}; e.cv.width = 1024; e.cv.height = H; RTX.set(k, e); }
-    if (e.q !== q){ e.q = q; nameCanvas(e.cv, nm, ink, q, font); upTex(e.tex, e.cv); }
+    if (e.q !== q){ e.q = q; nameCanvas(e.cv, nm, ink, q, font, edge); upTex(e.tex, e.cv); }
     return e.tex;
   }
   // the six nearest boats within 250 m that are drawn near (their glass is in) carry their names on the hull, light or dark by her paint
@@ -256,7 +260,7 @@
     for (const n of near.slice(0, 6)){
       const t = npcType(n), lv = n.player ? livParse(n.liv, t) : LIVERY[(n.liv || 0) % LIVERY.length], M = chain(n.M, n.K.S);
       drawNames(t, M, VP, lv, String(n.name).slice(0, 24), npcPort(n), true, n.player ? livNameOf(String(n.liv || '')).sty : null);
-      const mk = n.player && livMark(n.liv), mq = mk && markQ(t); if (mq){ const mt = nameTex(mk, isLight(markRGB(t, lv)), 4, true); for (const s of mq) drawTexQuad(s, mt, M, VP, true); }
+      const mk = n.player && livMark(n.liv), mq = mk && markQ(t); if (mq){ const c = markRGB(t, lv), light = isLight(c), mt = nameTex(mk, light, 4, true, null, inkEdge(c, INK2[+light])); for (const s of mq) drawTexQuad(s, mt, M, VP, true); }
       const sl = n.player && typeof spPaintIn === 'function' ? spPaintIn(n.liv) : null, sq = sl && spLogo(sl); if (sq) drawLogo(t, M, VP, sq[0], sq[1]);
       const lg = n.player && !sq && logoParse(n.liv); if (lg) drawLogo(t, M, VP, lg, lg.kind === 'u' && typeof peerLogo === 'function' ? peerLogo(String(n.id).slice(1), lg.ver) : null);
     }

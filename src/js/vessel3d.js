@@ -776,12 +776,14 @@ function designLines(TS, liv){
   if (liv.vann) L.v = z => bot(z) + cl(0.07 * fb(z), 0.04, 0.3);
   return L;
 }
+// the colour at a height y abreast of z on the hull's own paint under the designs' lines L (null: neither the player's paint nor a design there)
+const designAt = (L, liv) => (y, z) => { let c = liv.hull ? liv.hull : null;
+  if (L.t && y < L.t(z)) c = liv.totone; if (L.v && y < L.v(z)) c = liv.vann; if (L.r1 && y < L.r1(z) && y > L.r2(z)) c = liv.ripe; return c; };
 function glbDesign(type, part, liv){
   const TS = topsides(type), L = TS ? designLines(TS, liv) : {}, cuts = Object.values(L), Z = part.zone, A = part.ao;
   const P = part.p, Nn = part.n, C = part.c, op = [], on = [], oc = [];
   // the colour of a piece by where its middle is; null keeps the model's own
-  const brim = brimPaint(type, liv), colAt = (y, z) => { let c = liv.hull ? liv.hull : null;
-    if (L.t && y < L.t(z)) c = liv.totone; if (L.v && y < L.v(z)) c = liv.vann; if (L.r1 && y < L.r1(z) && y > L.r2(z)) c = liv.ripe; return c; };
+  const brim = brimPaint(type, liv), colAt = designAt(L, liv);
   const emit = (v, col, gloss) => { op.push(v.p[0], v.p[1], v.p[2]); on.push(v.n[0], v.n[1], v.n[2]);
     if (col) oc.push(col[0] * v.a, col[1] * v.a, col[2] * v.a, gloss); else oc.push(v.c[0], v.c[1], v.c[2], gloss); };
   const lerp = (u, w, t) => ({p:u.p.map((x, i) => x + (w.p[i] - x) * t), n:u.n.map((x, i) => x + (w.n[i] - x) * t), c:u.c.map((x, i) => x + (w.c[i] - x) * t), a:u.a + (w.a - u.a) * t});
@@ -1212,8 +1214,32 @@ function callStrips(type){
   const V = VESSELS[type] || {len:10};
   return CALLSTRIP[type] = stripSearch(type, V.len >= 15 ? 0.3 : 0.12, [0.26, 0.3], [0.26, 0.29, 0.23, 0.32, 0.21, 0.35], CALLPAINT, markStrips(type));
 }
+// the paint under a strip (B its lower row, T its upper, pt what stripPaint found there) as she is painted (liv): the colour the player has
+// given the zone it lies on (the hull, the brims, the superstructure), else what is there. On the hull the designs count too, each by its
+// share of the strip (29.12.2026: the call sign stayed black on a superstructure painted black on three boats, and the mark on a black
+// stripe under the sheer on seven). The mark, the call sign and the name all ask here. The colour carries .parts, [[colour, share] ...],
+// where the letters stand across more than one (inkEdge). STRIPRGB: the answers by the strip and the paint, since they are asked every frame
+const STRIPRGB = new WeakMap();
+function paintUnder(type, B, T, pt, liv){
+  if (!liv) return pt.rgb;
+  if (pt.zone3 >= 0.5) return liv.house ? liv.house.slice(0, 3) : pt.rgb;
+  if (pt.zone2 >= 0.5){ const c = brimPaint(type, liv); return c ? c.slice(0, 3) : pt.rgb; }
+  if (pt.zone1 < 0.5) return pt.rgb;
+  const own = liv.hull ? liv.hull.slice(0, 3) : pt.rgb, TS = (liv.ripe || liv.totone || liv.vann) && glbHas(type) ? topsides(type) : null; if (!TS) return own;
+  const key = [liv.hull, liv.ripe, liv.totone, liv.vann].map(c => c ? c.slice(0, 3).join() : '').join('|'); let M = STRIPRGB.get(B); if (!M) STRIPRGB.set(B, M = new Map());
+  let a = M.get(key); if (a) return a; if (M.size >= 24) M.clear();
+  // (the letters themselves: the middle three quarters of the strip's height)
+  const at = designAt(designLines(TS, liv), liv), parts = new Map(); let n = 0; a = [0, 0, 0];
+  for (let i = 0; i < B.length; i++) for (let q = 0; q < 16; q++){ const g = 0.125 + 0.75 * (q + 0.5) / 16, c = at(B[i][1] + (T[i][1] - B[i][1]) * g, B[i][2] + (T[i][2] - B[i][2]) * g) || own;
+    for (let k = 0; k < 3; k++) a[k] += c[k]; parts.set(c, (parts.get(c) || 0) + 1); n++; }
+  a = a.map(v => v / n); if (parts.size > 1) a.parts = [...parts].map(([c, m]) => [c, m / n]); M.set(key, a); return a;
+}
+// letters across two paints of which one hides them (a twentieth of them or more against less than NAMEMIN) get a thin edge in the other
+// of black and white, as names are edged on real boats (29.12.2026: a black mark half on a black stripe on a white hull)
+function inkEdge(under, ink){ return !!under.parts && under.parts.some(([c, m]) => m >= 0.05 && contrastOf(ink, c) < NAMEMIN); }
+const sideRGB = (type, st, P, liv) => { const i = !P ? -1 : P[0] ? 0 : P[1] ? 1 : -1; return i < 0 ? hullRGB(type, liv) : paintUnder(type, st[i][0], st[i][1], P[i], liv); };
 // the colour under the call sign, as markRGB has it for the mark
-function callRGB(type, liv){ callStrips(type); const P = CALLPAINT[type], p = P && (P[0] || P[1]); if (!p || (p.zone1 >= 0.5 && liv && liv.hull)) return hullRGB(type, liv); return p.rgb; }
+function callRGB(type, liv){ return sideRGB(type, callStrips(type), CALLPAINT[type], liv); }
 // the anchor's length over all from its kind and mass (tools/deck/anker.py: the plough 1.00 m for 20 kg, the Hall 1.49 m for 1000 kg,
 // the grapnel 0.56 m), by the cube root of the mass
 function anchorLen(bw){ const kg = bw.kg || 10; return bw.kind === 'hall' ? 1.49 * Math.cbrt(kg / 1000) : bw.kind === 'dregg' ? 0.56 : 1.0 * Math.cbrt(kg / 20); }
@@ -1240,12 +1266,7 @@ function anchorSeat(P, bw){
 }
 // the colour under the registration mark: the hull's own paint (as she is painted, liv) where it lies on it, else the paint that is
 // there (a stripe, a band that is not the player's to paint)
-function markRGB(type, liv){
-  markStrips(type); const P = MARKPAINT[type], p = P && (P[0] || P[1]);
-  if (!p || (p.zone1 >= 0.5 && liv && liv.hull)) return hullRGB(type, liv);
-  if (p.zone3 >= 0.5 && liv && liv.house) return liv.house.slice(0, 3);   // (a mark on the superstructure's paint, the breisjark's white bulwark: as the player has painted it, like placeRGB)
-  return p.rgb;
-}
+function markRGB(type, liv){ return sideRGB(type, markStrips(type), MARKPAINT[type], liv); }
 // the hull's colour as it is painted (liv) or as she came (a detailed model's paint zone 1 on average, a kit's hull colour): the name
 // is written light on a dark hull and dark on a light one
 const HULLRGB = {};
@@ -1445,14 +1466,7 @@ function namePlaces(type){
   return NAMEPLC[type] = out;
 }
 // the paint under a place as she is painted (liv): the hull's or the house's colour where the place lies on it, else what is there
-function placeRGB(type, p, liv){
-  const pt = p.paint;
-  if (!pt) return hullRGB(type, liv);
-  if (pt.zone1 >= 0.5 && liv && liv.hull) return liv.hull.slice(0, 3);   // (as she came: the paint that is there, not the hull's mean, 28.12.2026)
-  if (pt.zone3 >= 0.5 && liv && liv.house) return liv.house.slice(0, 3);
-  if (pt.zone2 >= 0.5){ const c = brimPaint(type, liv); if (c) return c.slice(0, 3); }   // (a name on the brim, 29.12.2026: white letters stood on a brim painted white)
-  return pt.rgb;
-}
+function placeRGB(type, p, liv){ return p.paint ? paintUnder(type, p.B, p.T, p.paint, liv) : hullRGB(type, liv); }   // (as she came: the paint that is there, not the hull's mean, 28.12.2026)
 // white or black letters, whichever has the higher contrast against the paint (WCAG's relative luminance; the colours are sRGB)
 function nameInkLight(rgb){
   const lin = c => c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4), L = 0.2126 * lin(rgb[0]) + 0.7152 * lin(rgb[1]) + 0.0722 * lin(rgb[2]);
