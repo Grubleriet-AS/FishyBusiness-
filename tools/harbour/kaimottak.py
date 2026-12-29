@@ -17,6 +17,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.pat
 sys.path.insert(0, os.path.join(ROOT, 'tools', 'boats'))
 import bpy, bmesh
 from bpyutil import *
+from byggkit import mesh_arrays, write_glb, fjern   # noqa: the surfaces (tools/harbour/flater.py) in the export
 
 OUT = os.path.join(HERE, 'out')
 # Three looks (Jonas 04.10.2026: «2 blender-modeller til av fiskemottakene slik at vi får litt variasjon»). The quay, the crane, the
@@ -144,7 +145,7 @@ def quay(fine=True):
     walls = (('face', (-E, -0.002, 0), (1, 0, 0), 2 * E, (0, -1, 0)), ('west', (-E - 0.002, B, 0), (0, -1, 0), B, (-1, 0, 0)),
              ('east', (E + 0.002, 0, 0), (0, 1, 0), B, (1, 0, 0)), ('back', (E, B + 0.002, 0), (-1, 0, 0), 2 * E, (0, 1, 0)))
     for wn, org, u, L, nrm in walls:
-        for nm, z0, z1, m in (('low', WALL_BOT, -1.7, C['conc_d']), ('tide', -1.7, 0.9, C['tidal']), ('high', 0.9, QTOP - 0.9, C['conc'])):
+        for nm, z0, z1, m in (('low', WALL_BOT, -1.7, C['conc_d']), ('tide', -1.7, 0.9, C['tidal']), ('high', 0.9, QTOP - 0.84, C['conc'])):
             objs.append(plate('%s_%s' % (wn, nm), org, u, (0, 0, 1), [(0, z0), (L, z0), (L, z1), (0, z1)], m, nrm=nrm))
     if fine:
         # rubber fenders every 4 m, steel ladders, bollards on the kerb
@@ -553,6 +554,7 @@ def main():
     ex = {'frame': 'kystfiske harbour unit: x along the quay face, y up from mean sea level, z out to sea; metres', 'name': VV['name'], 'look': VAR,
           'anchors': anchors()}
     export_boat(build, to_game, to_game_n, OUT, VV['file'] + '.glb', os.path.join(ROOT, 'src', 'data', VV['file'] + '.b64'), ex, side=None, dry='dry' in sys.argv, more=more)
+    if 'dry' not in sys.argv: fjern(ROOT)   # (the simple versions and the anchors of all the buildings, src/data/bygg.b64)
 
 
 if __name__ == '__main__':

@@ -951,6 +951,10 @@ for _f in ('src/js/ui/10h-world.js', 'src/js/ui/phone/09-vaer-post-salg-redning.
 D3 += ['npcminne']; COVER['tests/npcminne.py'] = ['npcminne']; COVER['src/js/view3d/20-trawl-seine.js'] = COVER.get('src/js/view3d/20-trawl-seine.js', []) + ['npcminne']   # (25.12.2026, klynge:161ab007: the other boats' models leave the page's memory once the GPU has them)
 D3 += ['egneoyne']; LONG['egneoyne'] = 900; COVER['tests/egneoyne.py'] = ['egneoyne']   # (steg 299, FP1: your own eyes on deck, the third stop of the camera button, only with the Admin app's switch)
 for _f in ('src/js/ui/10zb-egneoyne.js', 'src/js/view3d/24-cinema.js', 'src/js/view3d/25-controls.js', 'src/js/ui/05b-work.js'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['egneoyne']))
+# (29.12.2026, steg 320: the harbour buildings' surfaces, and their near models fetched when one is near)
+D3 += ['byggflatetest']
+for _f in ('src/js/view3d/07b-byggflater.js', 'src/js/view3d/07-harbour-unit.js', 'src/js/ui/11-boot.js', 'src/data/flater.b64', 'src/data/bygg.b64', 'tools/harbour/flater.py', 'tools/harbour/byggkit.py', 'tests/byggflatetest.py'):
+  COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['byggflatetest']))
 D3 += ['pubchatstille']   # the pub's chat writes only on a change (issue #1085)
 # an answer in the background that changes nothing writes nothing in the phone (PHONE.renderQuiet; issue #1085)
 for _f in ('src/js/ui/phone/06-render.js', 'src/js/ui/phone/14-act.js', 'src/js/ui/10x-lag.js', 'src/js/ui/10k-friends.js', 'tests/stilletegning.py'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['stilletegning']))

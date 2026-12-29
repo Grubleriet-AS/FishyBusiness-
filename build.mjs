@@ -101,7 +101,7 @@ if (!ONE){
   mkdirSync(DATAOUT, {recursive:true});
   page = page.replace(/<script id="([^"]+)" type="application\/octet-stream"([^>]*)>([^<]*)<\/script>/g, (m, id, attrs, b64) => {
     const bytes = Buffer.from(b64.trim(), 'base64'), file = id + '-' + createHash('sha256').update(bytes).digest('hex').slice(0, 12) + '.bin';
-    writeFileSync(join(DATAOUT, file), bytes); hashTime(join(DATAOUT, file)); dataFiles.push({id, file, bytes:bytes.length}); dataBytes += bytes.length;
+    writeFileSync(join(DATAOUT, file), bytes); hashTime(join(DATAOUT, file)); dataFiles.push({id, file, bytes:bytes.length, ...(/data-ask/.test(attrs) ? {ask:1} : {})}); dataBytes += bytes.length;
     // the app's files also compressed beside them (04.11.2026): Caddy serves an octet-stream as it is (its encode compresses only text,
     // JSON, wasm and the like), so the 66 MB went over the net uncompressed; with «file_server { precompressed br gzip }»
     // (tools/server/Caddyfile) the browser gets X.bin.br (19 MB in all) or X.bin.gz (24 MB) and sees X.bin. About 9 s in a build.

@@ -137,14 +137,16 @@
 <script id="glb-trebat" type="application/octet-stream">@include(data/boat-snekke23.b64)</script>
 <script id="pic-trebat" type="application/octet-stream">@include(data/boat-snekke23-side.b64)</script>
 <script id="glb-worker" type="application/octet-stream">@include(data/folk2.b64)</script>
-<script id="glb-harbour" type="application/octet-stream">@include(data/harbour-unit.b64)</script>
-<script id="glb-harbour-b" type="application/octet-stream">@include(data/harbour-unit-b.b64)</script>
-<script id="glb-harbour-c" type="application/octet-stream">@include(data/harbour-unit-c.b64)</script>
-<script id="glb-harbour-s" type="application/octet-stream">@include(data/harbour-unit-s.b64)</script>
-<script id="glb-harbour-y" type="application/octet-stream">@include(data/harbour-unit-y.b64)</script>
-<script id="glb-naust" type="application/octet-stream">@include(data/harbour-naust.b64)</script>
-<script id="glb-rorbu" type="application/octet-stream">@include(data/harbour-rorbu.b64)</script>
-<script id="glb-shop" type="application/octet-stream">@include(data/harbour-shop.b64)</script>
+<!-- the harbour buildings: the simple versions, the moving parts and the anchors (bygg, at the start); each near model when the building is near (tools/harbour/byggkit.py) -->
+<script id="glb-bygg" type="application/octet-stream">@include(data/bygg.b64)</script>
+<script id="glb-harbour" type="application/octet-stream" data-ask>@include(data/harbour-unit.b64)</script>
+<script id="glb-harbour-b" type="application/octet-stream" data-ask>@include(data/harbour-unit-b.b64)</script>
+<script id="glb-harbour-c" type="application/octet-stream" data-ask>@include(data/harbour-unit-c.b64)</script>
+<script id="glb-harbour-s" type="application/octet-stream" data-ask>@include(data/harbour-unit-s.b64)</script>
+<script id="glb-harbour-y" type="application/octet-stream" data-ask>@include(data/harbour-unit-y.b64)</script>
+<script id="glb-naust" type="application/octet-stream" data-ask>@include(data/harbour-naust.b64)</script>
+<script id="glb-rorbu" type="application/octet-stream" data-ask>@include(data/harbour-rorbu.b64)</script>
+<script id="glb-shop" type="application/octet-stream" data-ask>@include(data/harbour-shop.b64)</script>
 <script id="glb-pub" type="application/octet-stream">@include(data/pub.b64)</script>
 <script id="glb-naustinne" type="application/octet-stream">@include(data/naustinne.b64)</script>
 <script id="glb-gull" type="application/octet-stream">@include(data/gull.b64)</script>
@@ -200,6 +202,8 @@
 <script id="felt-s" type="application/octet-stream">@include(data/felt-s.b64)</script>
 <script id="fart-r" type="application/octet-stream">@include(data/fart-r.b64)</script>
 <script id="hovedled" type="application/octet-stream" data-ask>@include(data/hovedled.b64)</script>
+<!-- the surfaces of the harbour buildings (tools/harbour/flater.py, view3d/07b-byggflater.js), fetched after the 3D view's first frames -->
+<script id="flater" type="application/octet-stream" data-ask>@include(data/flater.b64)</script>
 <script>
 @include(js/lib/fflate.js)
 </script>
@@ -410,6 +414,7 @@
 @include(js/view3d/05-quays-breakwaters.js)
 @include(js/view3d/06-buildings-lights.js)
 @include(js/view3d/07-harbour-unit.js)
+@include(js/view3d/07b-byggflater.js)
 @include(js/view3d/08-plants.js)
 @include(js/view3d/09-landing-deck.js)
 @include(js/view3d/10-gear.js)

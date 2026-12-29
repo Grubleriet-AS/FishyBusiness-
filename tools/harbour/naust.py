@@ -24,6 +24,8 @@ sys.path.insert(0, os.path.join(ROOT, 'tools', 'boats'))
 import bpy, bmesh
 from mathutils import Vector as V
 from bpyutil import *
+from byggkit import mesh_arrays, write_glb, fjern, flater   # noqa: the surfaces (tools/harbour/flater.py) in the export
+flater('tre', 0.0, 'trim')
 
 OUT = os.path.join(HERE, 'out')
 QTOP = 2.4                                   # the quay deck above mean sea level, as QTOP in 07-harbours.js
@@ -562,6 +564,7 @@ def main():
     ex = {'frame': 'kystfiske naust: x along the quay face, y up from mean sea level, z out to sea; metres', 'name': 'Det gamle naustet med kaia på påler',
           'anchors': anchors()}
     export_boat(build, to_game, to_game_n, OUT, 'harbour-naust.glb', os.path.join(ROOT, 'src', 'data', 'harbour-naust.b64'), ex, side=None, dry='dry' in sys.argv)
+    if 'dry' not in sys.argv: fjern(ROOT)   # (the simple versions and the anchors of all the buildings, src/data/bygg.b64)
 
 
 if __name__ == '__main__':

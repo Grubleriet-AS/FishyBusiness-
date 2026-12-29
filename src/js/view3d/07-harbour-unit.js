@@ -4,14 +4,25 @@
   // further out; a look whose model is not in the page falls back to a.
   // Its moving parts (the crane's slewing column, the boom and its extension, the hook, the forklift and its forks, the roller door
   // and the ice chute) stand at rest in every harbour, and the plant nearest the camera works them (drawPlant).
-  const UMOD = {};
+  // From steg 320 (29.12.2026, docs/planer/bygg-2.md) the start has only the simple versions, the moving parts and the anchors of all the
+  // buildings, one small file (glb-bygg, tools/harbour/byggkit.py fjern); a look's near model (glb-harbour, -b, -c, -s, -y, naust, rorbu,
+  // shop) is fetched when one is near (byggNear), and the simple version is drawn till it is in.
+  const UMOD = {}, BYGGP = {near:0};
+  const byggG = () => glbHas('bygg') ? glbLoad('bygg') : null, byggEx = t => { const G = byggG(); return (G && G.ex[t]) || null; }, byggPart = (t, n) => { const G = byggG(); return (G && G.parts[t + '.' + n]) || null; };
+  const unitT = v => v && v !== 'a' ? 'harbour-' + v : 'harbour';
   function unitModel(v){
-    const k = v && v !== 'a' && glbHas('harbour-' + v) ? v : 'a';
-    if (k in UMOD) return UMOD[k];
-    const G = k === 'a' ? (glbHas('harbour') ? glbLoad('harbour') : null) : glbLoad('harbour-' + k); if (!G || !G.parts.lod0){ UMOD[k] = false; return false; }
-    const P = G.parts, gl0 = P.glass || {p:[], n:[], c:[]}, up = n => P[n] ? upA(P[n]) : null, AL = G.ex.anchors && G.ex.anchors.lift;   // the shop's and the yard's units have none of the plant's moving parts
-    return UMOD[k] = {near:upA({p:f32cat(P.lod0.p, gl0.p), n:f32cat(P.lod0.n, gl0.n), c:f32cat(P.lod0.c, gl0.c)}), far:upA(P.lod1), house:up('crane_house'), boom1:up('crane_boom1'), boom2:up('crane_boom2'),
-      hook:up('crane_hook'), truck:up('truck'), forks:up('truck_forks'), door:up('door'), chute:up('chute'), lifts:AL ? AL.classes.map(c => up(c.part)) : null, cable:up('yard_cable'), A:G.ex.anchors};
+    const k = byggEx(unitT(v)) ? v || 'a' : 'a'; if (k in UMOD) return UMOD[k];
+    const t = unitT(k), A = byggEx(t); if (!A) return UMOD[k] = false;
+    const up = n => upA(byggPart(t, n));   // the shop's and the yard's units have none of the plant's moving parts
+    return UMOD[k] = {t, near:null, far:up('lod1'), house:up('crane_house'), boom1:up('crane_boom1'), boom2:up('crane_boom2'), hook:up('crane_hook'), truck:up('truck'), forks:up('truck_forks'),
+      door:up('door'), chute:up('chute'), lifts:null, cable:up('yard_cable'), A};
+  }
+  // a model's near version for the GPU, or null while its file is on its way (asked for here) or missing: the simple one is drawn then
+  function byggNear(M){
+    if (M.near || M.near === false) return M.near; if (glbWaits(M.t)){ glbAsk(M.t); return null; }
+    const G = glbHas(M.t) ? glbLoad(M.t) : null, P = G && G.parts; if (!P || !P.lod0){ M.near = false; return null; }
+    const L = M.A.lift; if (L && L.classes) M.lifts = L.classes.map(c => P[c.part] ? upB([[P[c.part], P[c.part + '.fl']]]) : null);
+    BYGGP.near++; return M.near = upB([[M.paint ? M.paint(P.lod0) : P.lod0, P['lod0.fl']], [P.glass]]);
   }
   // the unit's frame: a point [x, y, z] in it, in the world; the model's matrix (eye-relative)
   const unitP = (U, p) => { const w = unitW(U, p[0], p[2]); return [w[0], p[1], w[1]]; };
@@ -67,19 +78,24 @@
   function drawYardLift(U, eye, M, UM){
     const L = M.A.lift, pl = M.lifts && M.lifts[LIFT.ci]; if (!L || !pl || LIFT.U !== U) return;
     const sx = LIFT.sx, sz = LIFT.sz;
-    drawN(pl, chain(UM, M4.T(L.x, LIFT.yP, L.edge * (1 - sz)), new Float32Array([sx,0,0,0, 0,1,0,0, 0,0,sz,0, 0,0,0,1])));
-    const top = L.cable[1], len = top - LIFT.yP, span = L.classes[LIFT.ci].len * sx / 2 - 0.5;
+    drawB(pl, chain(UM, M4.T(L.x, LIFT.yP, L.edge * (1 - sz)), new Float32Array([sx,0,0,0, 0,1,0,0, 0,0,sz,0, 0,0,0,1])));
+  }
+  // (the cables have no surface: with the model program, after the platforms)
+  function drawYardCables(U, M, UM){
+    const L = M.A.lift; if (!L || !(M.lifts && M.lifts[LIFT.ci]) || LIFT.U !== U) return;
+    const sx = LIFT.sx, top = L.cable[1], len = top - LIFT.yP, span = L.classes[LIFT.ci].len * sx / 2 - 0.5;
     for (const x of L.winch) if (Math.abs(x - L.x) <= span) drawN(M.cable, chain(UM, M4.T(x, top, L.cable[0]), new Float32Array([1,0,0,0, 0,len,0,0, 0,0,1,0, 0,0,0,1])));
   }
   // the units' quays and buildings: far ones in their simple version; near ones in full with their moving parts at rest, but for the
   // plant that works them (skip)
   function drawUnits(eye, VP, near, far, skip){
-    if (!unitModel()) return; nSetup(VP);
-    for (const U of UNITA){
-      const d = Math.hypot(U.o[0] - eye[0], U.o[1] - eye[2]); if (d > far) continue; const M = unitModel(U.v);
-      const full = near && d / ZF() < 900 * QUAL.lodK[QUAL.lvl] * (+PGFX.dist || 1), UM0 = unitMat(U, eye); drawN(full ? M.near : M.far, UM0);
-      if (full && U.v === 'y') drawYardLift(U, eye, M, UM0);
-      const P = full && U.id !== skip && PLANTS.find(q => q.id === U.id); if (P) drawUnitParts(P, eye, craneIdle(P, 0), fkRest(P), 0, P.chRest);
+    if (!unitModel()) return; const L = [];
+    for (const U of UNITA){ const d = Math.hypot(U.o[0] - eye[0], U.o[1] - eye[2]); if (d > far) continue; const M = unitModel(U.v); L.push([U, M, near && d / ZF() < 900 * QUAL.lodK[QUAL.lvl] * (+PGFX.dist || 1) && !!byggNear(M), unitMat(U, eye)]); }
+    if (L.some(q => q[2])){ flateOn(VP, true); for (const [U, M, full, UM0] of L) if (full){ drawB(M.near, UM0); if (U.v === 'y') drawYardLift(U, eye, M, UM0); } flateOff(); }
+    nSetup(VP);
+    for (const [U, M, full, UM0] of L){
+      if (!full){ drawN(M.far, UM0); continue; } if (U.v === 'y') drawYardCables(U, M, UM0);
+      const P = U.id !== skip && PLANTS.find(q => q.id === U.id); if (P) drawUnitParts(P, eye, craneIdle(P, 0), fkRest(P), 0, P.chRest);
     }
     gl.disableVertexAttribArray(2); gl.useProgram(PL.p);
   }
@@ -94,7 +110,7 @@
   const SNOWC = [0.9, 0.92, 0.95], STRAW = [0.56, 0.5, 0.36];
   function siteSnow(P, snow){
     if (snow == null || !P.zone) return P;
-    const c = P.c.slice(); let any = false;
+    const c = P.c.slice(), sn1 = new Float32Array(P.zone.length); let any = false;   // (sn: how much of the surface is under the snow, 07b-byggflater.js)
     for (let i = 0; i < P.zone.length; i++){
       const z = P.zone[i]; if (z !== 2 && z !== 3) continue;
       const x = P.p[i * 3], y = P.p[i * 3 + 1], q = P.p[i * 3 + 2], hn = Math.abs(Math.sin(x * 12.9898 + q * 78.233) * 43758.5453) % 1;
@@ -102,28 +118,29 @@
       // grass and heather hold the snow on the steep banks too (only bare rock sheds it), so the bank down to the water is white
       const up = sstep(0.4, 0.8, P.n[i * 3 + 1]), a = P.ao[i], k = sn * (z === 3 ? Math.max(up, 0.85) : up);
       for (let j = 0; j < 3; j++){ let v = c[i * 4 + j]; if (z === 3) v += (STRAW[j] * a - v) * sn * (1 - up) * 0.8; c[i * 4 + j] = v + (SNOWC[j] * a - v) * k; }
-      any = true;
+      any = true; sn1[i] = Math.min(1, k * 1.2);
     }
-    return any ? {p:P.p, n:P.n, c, zone:P.zone, ao:P.ao} : P;
+    return any ? {p:P.p, n:P.n, c, zone:P.zone, ao:P.ao, sn:sn1} : P;
   }
   function siteModel(k){
     const key = k + '|' + snowNow, E = SMOD[k];
     if (E === false) return false; if (E && E.key === key) return E.M;
-    const [t, v] = k.split(':'), G = glbHas(t) ? glbLoad(t) : null; if (!G || !G.parts.lod0) return SMOD[k] = false;
-    if (E){ freeMesh(E.M.near); freeMesh(E.M.far); }
-    const col = RBCOL[v], paint = P => { P = siteSnow(P, snowNow); if (!col || !P.zone) return P; const c = P.c.slice(); for (let i = 0; i < P.zone.length; i++) if (P.zone[i] === 1){ const a = P.ao[i]; c[i * 4] = col[0] * a; c[i * 4 + 1] = col[1] * a; c[i * 4 + 2] = col[2] * a; } return {p:P.p, n:P.n, c}; };
-    const P = G.parts, g = P.glass || {p:[], n:[], c:[]}, L0 = paint(P.lod0);
-    const M = {near:upA({p:f32cat(L0.p, g.p), n:f32cat(L0.n, g.n), c:f32cat(L0.c, g.c)}), far:upA(P.lod1 ? paint(P.lod1) : L0), A:G.ex.anchors || {}};
+    const [t, v] = k.split(':'), A = byggEx(t); if (!A) return SMOD[k] = false;
+    if (E){ if (E.M.near) freeB(E.M.near); freeMesh(E.M.far); }
+    const col = RBCOL[v], paint = P => { P = siteSnow(P, snowNow); if (!col || !P.zone) return P; const c = P.c.slice(); for (let i = 0; i < P.zone.length; i++) if (P.zone[i] === 1){ const a = P.ao[i]; c[i * 4] = col[0] * a; c[i * 4 + 1] = col[1] * a; c[i * 4 + 2] = col[2] * a; } return {p:P.p, n:P.n, c, ao:P.ao, sn:P.sn}; };
+    const M = {t, near:null, far:upA(paint(byggPart(t, 'lod1'))), paint, A};
     SMOD[k] = {key, M}; return M;
   }
   function drawSites(eye, VP, near, far){
-    let set = false;
+    const L = [[], []];
     for (const s of sitesNow()){
       const d = Math.hypot(s.o[0] - eye[0], s.o[1] - eye[2]); if (d > Math.min(far, 4000)) continue;
-      const M = siteModel(s.k === 'rorbu' ? 'rorbu:' + s.v : s.k); if (!M) continue; if (!set){ nSetup(VP); set = true; }
-      drawN(near && d / ZF() < 900 * QUAL.lodK[QUAL.lvl] * (+PGFX.dist || 1) ? M.near : M.far, chain(M4.T(s.o[0] - eye[0], (s.lev !== undefined ? s.lev - (QTOP - 0.1) : s.lift || 0) - eye[1], s.o[1] - eye[2]), M4.RY(Math.atan2(-s.u[1], s.u[0]))));
+      const M = siteModel(s.k === 'rorbu' ? 'rorbu:' + s.v : s.k); if (!M) continue; const full = near && d / ZF() < 900 * QUAL.lodK[QUAL.lvl] * (+PGFX.dist || 1) && !!byggNear(M);
+      L[full ? 0 : 1].push([full ? M.near : M.far, chain(M4.T(s.o[0] - eye[0], (s.lev !== undefined ? s.lev - (QTOP - 0.1) : s.lift || 0) - eye[1], s.o[1] - eye[2]), M4.RY(Math.atan2(-s.u[1], s.u[0])))]);
     }
-    if (set){ gl.disableVertexAttribArray(2); gl.useProgram(PL.p); }
+    if (L[0].length){ flateOn(VP, true); for (const [m, M] of L[0]) drawB(m, M); flateOff(); }
+    if (L[1].length){ nSetup(VP); for (const [m, M] of L[1]) drawN(m, M); }
+    if (L[0].length || L[1].length){ gl.disableVertexAttribArray(2); gl.useProgram(PL.p); }
   }
   // ---------- sponsors' signs (M7, docs/planer/butikker-og-sponsorer.md F2 and 4.4) ----------
   // A partner with a written agreement (core/09l-sponsor.js spOf('sign', …)) gets a banner with the logo in front of the shop, on the Finnsnes shop (site 'shop') and on the tackle shops along the coast (harbour unit 's'). The target is

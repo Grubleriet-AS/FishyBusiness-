@@ -21,6 +21,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.pat
 sys.path.insert(0, os.path.join(ROOT, 'tools', 'boats'))
 import bpy, bmesh
 from bpyutil import *
+from byggkit import mesh_arrays, write_glb, fjern   # noqa: the surfaces (tools/harbour/flater.py) in the export
 
 OUT = os.path.join(HERE, 'out')
 QTOP = 2.4                                   # the deck above mean sea level, as QTOP in 07-harbours.js
@@ -429,6 +430,7 @@ def main():
     ex = {'frame': 'kystfiske harbour shop: x along the quay face, y up from mean sea level, z out to sea; metres', 'name': 'Båt & fiskeutstyr på kaia i Finnsnes',
           'anchors': anchors()}
     export_boat(build, to_game, to_game_n, OUT, 'harbour-shop.glb', os.path.join(ROOT, 'src', 'data', 'harbour-shop.b64'), ex, side=None, dry='dry' in sys.argv)
+    if 'dry' not in sys.argv: fjern(ROOT)   # (the simple versions and the anchors of all the buildings, src/data/bygg.b64)
 
 
 if __name__ == '__main__':
