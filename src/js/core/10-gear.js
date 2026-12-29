@@ -219,7 +219,13 @@ const GK = {torsk:1.25, hyse:1.05, sei:1.25, lyr:1, lange:0.8, brosme:0.95, uer:
 // boats under 11 m (MK2's table in fiskerimodellen.md): Rørvik August 599 kg (notes 773), Egersund January 503 (479) and August 470 (334),
 // Arendal August 175 (185), Svolvær September 387 (661, few landings). room: a brown crab takes the room of a quarter of a king crab, so a
 // pot holds about 88 kg of it (3 and 0.37, tried first, gave Rørvik 495: the pot was full; the independent control)
-const TK = {q:4.5, room:0.25};
+// (#1137, 29.12.2026: q 4.5 → 2.1, and with it KC 3 → 1.45, KR 1.3 → 1.1, HU 0.085 → 0.049 and LPQ 0.26 → 0.508, which goes by KC.) The
+// kilos above and at KR, HU and LPQ are a first haul in a sea where nothing is taken; what the pots brought after that was held down by
+// the one 2 km cell they emptied. That cell went out (stockAt in 03-simulation.js). What it did within a haul is kept: what is within
+// reach of a string (KC.near, kg, what that cell held) thins out by what the string has taken since it was set. What it did from haul to
+// haul is in the q: a first haul brings less than it did and the hauls after it more, so that a week's catch is about what it was, old
+// against new for 6, 12 and 30 pots on one place, moved 1 km a day and as two strings, along the coast (tests/teineuke.py)
+const TK = {q:2.1, room:0.25};
 // The crab pots set for the Norway lobster (S6, steg 190, 02.12.2026; Jonas: «Valg når teina settes»): the same pots, rigged when they
 // are set with the escape vents closed and the narrow lobster funnels in (the rig, s.kr). Høstingsforskriften § 29 asks the vents only of
 // pots set for crab, and of pots set for Norway lobster the release opening of vedlegg 3c; § 18: tended at least every seventh day.
@@ -227,13 +233,13 @@ const TK = {q:4.5, room:0.25};
 // narrow funnels; the game's figure), and the lobster at q against the king crab's KC.q, calibrated on the notes' kilos per pot landing
 // for boats under 11 m in Møre (07: 97 kg) and the Skagerrak (09: 23 kg), 12 pots a day at the best place (fiskerimodellen.md S6).
 // room: a lobster of 60 g takes the room of 0.04 king crab
-const KR = {q:1.3, room:0.04, crab:0.3};
+const KR = {q:1.1, room:0.04, crab:0.3};   // (q 1.3 until #1137, at TK)
 // The crab pots set for the lobster (S4, steg 191, 03.12.2026; Jonas: «Valg «for hummer»»): the same pots with escape vents of 60 mm
 // (hummerforskriften § 4: at least one on each side; the crab pots' 70/80 mm let the lobster out, § 29), only in the season and where it is
 // (rigOk). They take the crab as the crab pots do (crab 1: a crab over the minimum size does not pass 60 mm), and the lobster at q against
 // the king crab's KC.q, calibrated on the notes' kilos per pot landing for boats under 11 m in October-November (fiskerimodellen.md S4).
 // room: a lobster of 0.65 kg takes the room of 0.45 king crab. The first set for the lobster in a season signs the boat up (§ 2: hummerReg)
-const HU = {q:0.085, room:0.45, crab:1};
+const HU = {q:0.049, room:0.45, crab:1};   // (q 0.085 until #1137, at TK)
 // § 2: no one may take lobster without first being signed up with Fiskeridirektoratet for the season, and gets a participant number
 // (deltakernummer), which § 3 puts on the buoys. The game signs the boat up the first time its pots go out for the lobster in a season
 // (Jonas: «Automatisk»), says so in the deck log, and keeps the number (S.humReg); the Rules show it
@@ -250,7 +256,7 @@ function hummerReg(){
 // (23.12.2026, Jonas: «Halver, rundt 9 per teine»: the hundred pots a landing were too few, up to 400 are allowed from Rogaland north, and
 // HI took about 4 wrasse a pot in its trials (982 in 240 hauls, rapport 2021-54), an older source 5-10. A string set since then takes the
 // share `now` of it; one already in the sea, with neither bait nor nb on it, fishes as it did)
-const LPQ = {q:0.26, fair:1, now:0.5};   // (tests/leppekal.py 03.12.2026, 100 pots a day, July-September, median of the harbours: Rogaland 100 kg against 89, Vestlandet 126 against 100, the Skagerrak 27 against 26, Møre 41 against 53 with July closed north of 62° N, 59-65 in August-September)
+const LPQ = {q:0.508, fair:1, now:0.5};   // (q 0.26 until #1137, at TK: against a KC.q under half of what it was) (tests/leppekal.py 03.12.2026, 100 pots a day, July-September, median of the harbours: Rogaland 100 kg against 89, Vestlandet 126 against 100, the Skagerrak 27 against 26, Møre 41 against 53 with July closed north of 62° N, 59-65 in August-September)
 // The open group (J-246-2025 § 3, deltakerforskriften § 42; Jonas: «Åpen gruppe, 10 000 stk»): a vessel in the open group must send a
 // delivery agreement with a buyer to the Directorate before it fishes (sak 19/2025, 2.2.2). The game makes it the first time the wrasse
 // pots go out in a year, says so in the deck log and keeps it (S.lepReg, as the lobster's hummerReg); the Rules show it. The year's
@@ -262,7 +268,7 @@ function lepAgree(){
   return S.lepReg;
 }
 const lepLeft = () => Math.max(0, LEP.q - (quotaState().lep || 0));
-const KC = {fem:0.4, hurt:0.05, wm:[1.5, 0.55], wf:[1.1, 0.35], mean:1.5, q:3, dead:40};
+const KC = {fem:0.4, hurt:0.05, wm:[1.5, 0.55], wf:[1.1, 0.35], mean:1.5, q:1.45, near:650, dead:40};   // (q 3 until #1137, and near, at TK)
 const gearKey = s => s.kind === 'line' ? 'line:' + s.lk : s.kind === 'garn' && s.ty && s.ty !== 'bunn' ? 'garn:' + s.ty : s.kind;
 const setMid = s => ({x:(s.a.x + s.b.x) / 2, y:(s.a.y + s.b.y) / 2});
 const tideRate = H => Math.abs(tideH(H + 0.5) - tideH(H - 0.5));
@@ -1083,23 +1089,24 @@ function soakHour(s, H){
     if (soakDie(a) > 0 && acc.leppefisk && acc.leppefisk.n > 0){ const fr = soakDie(a), K = acc.leppefisk; s.dead += K.n * fr; K.n *= 1 - fr; K.kg *= 1 - fr; K.ts *= 1 - fr; }
     return tot; }
   if (s.kind === 'teine'){
-    const P = POTS[s.pot], cap = P.cap * s.n * haillCap(), g = soakPot(a), nIn = ((acc.krabbe || {}).n || 0) + TK.room * ((acc.taskekrabbe || {}).n || 0) + KR.room * ((acc.sjokreps || {}).n || 0) + HU.room * ((acc.hummer || {}).n || 0), A = {n:nIn};   // (both crabs fill the pots, the brown crab by its smaller size, MK2; the Norway lobster by its, S6)
+    const P = POTS[s.pot], cap = P.cap * s.n * haillCap(), g0 = soakPot(a), g = sp => g0 * Math.max(0.1, 1 - [...new Set(['krabbe', 'taskekrabbe', sp])].reduce((q, k) => q + (acc[k] ? acc[k].kg / luck(k) : 0), 0) / KC.near), nIn = ((acc.krabbe || {}).n || 0) + TK.room * ((acc.taskekrabbe || {}).n || 0) + KR.room * ((acc.sjokreps || {}).n || 0) + HU.room * ((acc.hummer || {}).n || 0), A = {n:nIn};   // (both crabs fill the pots, the brown crab by its smaller size, MK2; the Norway lobster by its, S6)
+    // g: how the pots fish for a species now. What the string has taken of it and of the crabs since it was set, without the haill, thins it out within reach (KC.near, #1137): the crabs are nearly all that stands there, so the few lobsters thin out with them and not the crabs with the lobsters
     const cf = s.kr ? KR.crab : s.hu ? HU.crab : 1;   // (the pots rigged for the Norway lobster take less crab, S6; for the lobster as many, S4)
-    const lam = cf * KC.q * GEAR.teine.q * 30 * s.n * P.f * density('krabbe', mid, H) * luck('krabbe') * baitF(s.bait || 'makrell', 'krabbe') * g * Math.max(0, 1 - A.n / cap) * potQ(s);
+    const lam = cf * KC.q * GEAR.teine.q * 30 * s.n * P.f * density('krabbe', mid, H) * luck('krabbe') * baitF(s.bait || 'makrell', 'krabbe') * g('krabbe') * Math.max(0, 1 - A.n / cap) * potQ(s);
     const mw = KC.mean;
     if (lam > 0){ add('krabbe', lam * mw, lam); tot += lam * mw; takeStock(mid, lam * mw, 'krabbe'); }
     // the brown crab (MK2): the same pots and bait, its own place (fkAvail from the notes) and weight; sorted by size as it comes up (landFish)
-    { const T = SPECIES.taskekrabbe, lt = cf * TK.q * GEAR.teine.q * 30 * s.n * P.f * density('taskekrabbe', mid, H) * luck('taskekrabbe') * baitF(s.bait || 'makrell', 'krabbe') * g * Math.max(0, 1 - A.n / cap) * potQ(s);
+    { const T = SPECIES.taskekrabbe, lt = cf * TK.q * GEAR.teine.q * 30 * s.n * P.f * density('taskekrabbe', mid, H) * luck('taskekrabbe') * baitF(s.bait || 'makrell', 'krabbe') * g('taskekrabbe') * Math.max(0, 1 - A.n / cap) * potQ(s);
       if (lt > 0){ add('taskekrabbe', lt * T.size[0], lt); tot += lt * T.size[0]; if (!s.dry) takeStock(mid, lt * T.size[0], 'taskekrabbe'); } }
     // the Norway lobster (S6): only in the pots rigged for it, where and as deep as it lives (density, krepsAv), with the same bait
-    if (s.kr){ const T = SPECIES.sjokreps, lk = KR.q * GEAR.teine.q * 30 * s.n * P.f * density('sjokreps', mid, H) * luck('sjokreps') * baitF(s.bait || 'makrell', 'krabbe') * g * Math.max(0, 1 - A.n / cap) * potQ(s);
+    if (s.kr){ const T = SPECIES.sjokreps, lk = KR.q * GEAR.teine.q * 30 * s.n * P.f * density('sjokreps', mid, H) * luck('sjokreps') * baitF(s.bait || 'makrell', 'krabbe') * g('sjokreps') * Math.max(0, 1 - A.n / cap) * potQ(s);
       if (lk > 0){ add('sjokreps', lk * T.size[0], lk); tot += lk * T.size[0]; if (!s.dry) takeStock(mid, lk * T.size[0], 'sjokreps'); } }
     // the lobster (S4): only in the pots set for it and in its season where they stand (after it they take none, and what comes up then goes back, letGo, § 12)
-    if (s.hu && hummerOpen(mid, H)){ const T = SPECIES.hummer, lh = HU.q * GEAR.teine.q * 30 * s.n * P.f * density('hummer', mid, H) * luck('hummer') * baitF(s.bait || 'makrell', 'krabbe') * g * Math.max(0, 1 - A.n / cap) * potQ(s);
+    if (s.hu && hummerOpen(mid, H)){ const T = SPECIES.hummer, lh = HU.q * GEAR.teine.q * 30 * s.n * P.f * density('hummer', mid, H) * luck('hummer') * baitF(s.bait || 'makrell', 'krabbe') * g('hummer') * Math.max(0, 1 - A.n / cap) * potQ(s);
       if (lh > 0){ add('hummer', lh * T.size[0], lh); tot += lh * T.size[0]; if (!s.dry) takeStock(mid, lh * T.size[0], 'hummer'); } }
     // (the fish in the pots get the haill as the crab does: «+100 % fiskelykke på alle arter», 06.11.2026; it was left out here)
     // (and they are the sea's: taken from the stock as the nets' are, without the haill's extra, step 103; before, they were taken from nothing)
-    let fsh = 0; for (const sp in SELQ.teine){ const r = 30 * GEAR.teine.q * s.n * SELQ.teine[sp] * density(sp, mid, H) * luck(sp) * g; if (r > 0){ add(sp, r, r / SPECIES[sp].size[0]); if (!SPECIES[sp].stk) fsh += r; else if (!s.dry) takeStock(mid, r, sp); } }
+    let fsh = 0; for (const sp in SELQ.teine){ const r = 30 * GEAR.teine.q * s.n * SELQ.teine[sp] * density(sp, mid, H) * luck(sp) * g0; if (r > 0){ add(sp, r, r / SPECIES[sp].size[0]); if (!SPECIES[sp].stk) fsh += r; else if (!s.dry) takeStock(mid, r, sp); } }
     if (fsh > 0 && !s.dry) takeStock(mid, fsh);
     // after two days the crab starts to die in the pots
     for (const ck of ['krabbe', 'taskekrabbe', 'sjokreps', 'hummer']) if (soakDie(a) > 0 && acc[ck] && acc[ck].n > 0){ const fr = soakDie(a), K = acc[ck]; s.dead += K.n * fr; K.n *= 1 - fr; K.kg *= 1 - fr; K.ts *= 1 - fr; }

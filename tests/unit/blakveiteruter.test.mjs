@@ -2,8 +2,8 @@
 // nets on the echo sounder's map. The Greenland halibut has a stock layer of its own (S.bstk), and it was read and fished one 2 km cell
 // at a time, so all a net took came off the one cell it stood in and the map showed that cell as a hard-edged square. The common stock
 // (S.stock) is read between the four nearest cells and fished from the same four by the same weights (stockW), so it has no hard
-// 2 km edges; the Greenland halibut's layer now does the same. The shellfish layers (the crabs, the snow crab, the wrasse) stay one
-// value per cell: the pots work the cell as a patch, and their calibration rests on it.
+// 2 km edges; the Greenland halibut's layer now does the same, and since #1137 the crabs', the lobsters' and the wrasse's
+// (teineruter.test.mjs). Only the snow crab's stays one value per cell: no map shows it, and its calibration rests on it.
 export default function (t){
   const K = t.K, S = K.newState(); K.set('S', S);
   const p = {x:300.4, y:400.7}, kK = K.STK.K * (K.SPECIES.blakveite.stkK || 0.4);
@@ -29,8 +29,12 @@ export default function (t){
   clean(); for (let i = 0; i < 200; i++) K.takeStock(p, 500, 'blakveite');
   t.ok(Object.values(S.bstk).every(v => v >= 0.1 - 1e-12), 'blåkveita: ingen rute under gulvet 0,1');
 
-  // 2. the shellfish layers are as before: one cell each, read one cell at a time
-  for (const sp of ['snokrabbe', 'leppefisk', 'krabbe']){ clean(); K.takeStock(p, 50, sp);
-    const m = sp === 'krabbe' ? S.cstk : S[K.SPECIES[sp].stk];
-    t.ok(Object.keys(m).length === 1, `${sp}: tas fra én rute som før`); }
+  // 2. the snow crab's layer is as before: one cell, read one cell at a time, holding what it did. The crabs, the lobsters and the wrasse
+  // are taken from the four cells since #1137 (teineruter.test.mjs), each cell by stockW's weight and all of it the catch (until then this
+  // test asked for one cell of the wrasse and the king crab as well)
+  { clean(); K.takeStock(p, 50, 'snokrabbe'); const m = S.sstk; t.ok(Object.keys(m).length === 1, 'snokrabbe: tas fra én rute som før');
+    t.near(m[K.stockIdx(p)], 1 - 50 / (K.STK.K * K.SPECIES.snokrabbe.stkK), 1e-9, 'snokrabbe: hele fangsten av den ruta teinene står i');
+    t.ok(K.stockAt({x:p.x, y:399.995}, 'snokrabbe') === 1 && K.stockAt({x:p.x, y:400.005}, 'snokrabbe') === m[K.stockIdx(p)], 'snokrabbe: leses én rute om gangen'); }
+  for (const sp of ['leppefisk', 'krabbe']){ clean(); K.takeStock(p, 50, sp); const m = sp === 'krabbe' ? S.cstk : S[K.SPECIES[sp].stk], kS = K.STK.K * (K.SPECIES[sp].stkK || 1);
+    t.ok(Object.keys(m).length === 4 && K.stockW(p).every(([k, w]) => Math.abs((1 - m[k]) * kS - 50 * w) < 1e-6), `${sp}: hele fangsten tas fra de fire nærmeste rutene, med vektene til stockW`); }
 }

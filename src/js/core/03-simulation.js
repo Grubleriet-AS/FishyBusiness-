@@ -815,15 +815,18 @@ function stockW(p){
 }
 // every cell over Senja's map at one value (for the tests)
 function stockFill(v){ const m = {}; for (let iy = Math.floor(HOME.y0 / STK.c) - 1; iy <= Math.floor(HOME.y1 / STK.c) + 1; iy++) for (let ix = Math.floor(HOME.x0 / STK.c) - 1; ix <= Math.floor(HOME.x1 / STK.c) + 1; ix++) stkSet(m, gridKey(ix, iy), v); return m; }
-// Shellfish have their own layer (S.cstk), made when the first pot is hauled. It stays one value per cell: pots stand still for
-// days and work the cell as a patch, the heat map does not show crab, and the pot calibration rests on it.
-// B3 (02.11.2026): for a fish species the stock is the baseline (the balance with the whole fleet's pressure, baseAt in 03g-trykk.js, the
-// same for every player) times the deviation in S.stock (what the players have done); without a species, the deviation alone
+// Shellfish have their own layer (S.cstk), made when the first pot is hauled; the wrasse S.lstk. (#1137, 29.12.2026, players on Discord:
+// «etter setting av teiner så kommer firkanten») They were one value per cell and 650 kg a cell, so 30 pots emptied the one cell they
+// stood in within a day, and the sounder showed it as a black square with sharp edges. Now they are read and taken between the four cells
+// as the fish are, and come in from the cells round (stockHour). The crabs and the lobsters also hold what a cell holds of fish (K; with
+// 650 kg the four cells and those round them went black instead of the one), and what the empty cell did to the catch is in the pots
+// (KC.near, KC, TK, KR, HU and LPQ in 10-gear.js), so a week's catch is about what it was (tests/teineuke.py,
+// teineruter.test.mjs; fiskerimodellen.md 5.3-1137). Only the snow crab's layer is still one value per cell (cell1 in SPECIES): no map
+// shows it, and its calibration rests on it.
 function stockAt(p, sp, H){
-  // the Greenland halibut's own (and the snow crab's, H3a); a fish's layer is read between the four cells as S.stock is (#1197: one cell
-  // at a time, a net's catch came off the one cell and the sounder showed it as a hard-edged 2 km square), the shellfish's one cell
-  if (sp && SPECIES[sp].stk){ const m = S && S[SPECIES[sp].stk]; if (!m) return 1; if (SPECIES[sp].shell) return stkGet(m, stockIdx(p)); let v = 0; for (const [k, w] of stockW(p)) v += stkGet(m, k) * w; return v; }
-  if (sp && SPECIES[sp].shell) return S && S.cstk ? stkGet(S.cstk, stockIdx(p)) : 1;
+  // the Greenland halibut's own (and the snow crab's, H3a) and the shellfish's: read between the four cells as S.stock is (#1197, #1137:
+  // one cell at a time, the catch came off the one cell and the sounder showed it as a hard-edged 2 km square), the snow crab's one cell
+  if (sp && (SPECIES[sp].stk || SPECIES[sp].shell)){ const m = S && S[SPECIES[sp].stk || 'cstk']; if (!m) return 1; if (SPECIES[sp].cell1) return stkGet(m, stockIdx(p)); let v = 0; for (const [k, w] of stockW(p)) v += stkGet(m, k) * w; return v; }
   const b = sp ? baseAt(p, sp, H == null ? (S ? S.t / 60 : 0) : H) : 1;
   if (sp && SPECIES[sp].nostk) return b;   // (the mackerel: no local stock, MK1)
   if (!S || !S.stock) return b; let v = 0; for (const [k, w] of stockW(p)) v += stkGet(S.stock, k) * w; return b * v;
@@ -838,11 +841,10 @@ function stockAt(p, sp, H){
 function takeStock(p, kg, sp, npc){
   if (sp && SPECIES[sp].nostk) return;   // (the mackerel: no local stock, MK1)
   if (!npc) kg /= luck(sp);
-  // (a species with a layer of its own first: the Greenland halibut, and the snow crab with stkK, H3a)
-  // (a fish's layer from the four cells by stockW's weights, as it is read, #1197; the shellfish's from its one cell)
-  if (sp && SPECIES[sp].stk){ const n = SPECIES[sp].stk, K = STK.K * (SPECIES[sp].stkK || 0.4); if (!S[n]) S[n] = {};
-    for (const [k, w] of SPECIES[sp].shell ? [[stockIdx(p), 1]] : stockW(p)) if (w > 0) stkSet(S[n], k, Math.max(0.1, stkGet(S[n], k) - kg * w / K)); return; }
-  if (sp && SPECIES[sp].shell){ if (!S.cstk) S.cstk = {}; const k = stockIdx(p); stkSet(S.cstk, k, Math.max(0.1, stkGet(S.cstk, k) - kg / (STK.K * 0.25))); return; }
+  // (a species with a layer of its own first: the Greenland halibut, the snow crab with stkK, H3a, and the shellfish)
+  // (from the four cells by stockW's weights, as it is read, #1197 and #1137; the snow crab's from its one cell)
+  if (sp && (SPECIES[sp].stk || SPECIES[sp].shell)){ const s = SPECIES[sp], n = s.stk || 'cstk', K = STK.K * (s.stkK || (s.shell ? 1 : 0.4)); if (!S[n]) S[n] = {};
+    for (const [k, w] of s.cell1 ? [[stockIdx(p), 1]] : stockW(p)) if (w > 0) stkSet(S[n], k, Math.max(0.1, stkGet(S[n], k) - kg * w / K)); return; }
   if (!S.stock) return; const q = !npc && WSH.rec ? wq().c : null;
   for (const [k, w] of stockW(p)) if (w > 0){ stkSet(S.stock, k, Math.max(0.12, stkGet(S.stock, k) - kg * w / STK.K)); if (q && (q[k] != null || Object.keys(q).length < 3000)) q[k] = (q[k] || 0) + kg * w; }
 }
@@ -874,7 +876,8 @@ function initStock(){ return {}; }
 // from round it, an hour: doubled from 0.004 and 0.01, so a fished ground of 5 x 5 cells at half is back to 0.9 in about 7.7 game days
 // (15.4 before) and a lone cell in 2.7 (5.3); a ground fished eight hours a day holds at about 0.69 (0.50). The Greenland halibut's own
 // layer grows back at a quarter of the rest, as before, and now also fills from the cells round it along the edge
-const STKR = {g:0.008, D:0.02, gb:0.002};
+// (#1137) gs: the shellfish's own regrowth, as it was since the crab got its layer; what comes in from round it (D) is the fish's
+const STKR = {g:0.008, D:0.02, gb:0.002, gs:0.0015};
 // one hour of a stock layer: each cell below 1, and its neighbours, moves towards the neighbours' mean and grows back by g(cell, value)
 function stkHourLayer(s, D, g){
   const nx = {}, cells = new Set(), at = (x, y) => stkGet(s, gridKey(x, y));
@@ -906,11 +909,10 @@ function fishedDownAt(p, H){
 function stockHour(H){
   // while the skrei passes, new fish swim into a fished cell on its way: the regrowth up to three times faster (skreiFlow, 03f-fiske.js)
   S.stock = stkHourLayer(S.stock, STKR.D, (K, v) => Math.max((1 - v) * STKR.g * (1 + 2 * skreiFlow(K, H)), 0.0001));
-  // crab comes back more slowly, and does not wander far
-  if (S.cstk){ const c = {}; for (const k in S.cstk){ const v = S.cstk[k]; stkSet(c, k, Math.round(Math.min(1, v + Math.max((1 - v) * 0.0015, 0.0001)) * 1e4) / 1e4); } S.cstk = c; }
+  // the crabs, the lobsters and the wrasse (S5) grow back more slowly, and come in from the cells round as the fish do (#1137; until then
+  // nothing came in, and an emptied cell took two months to fill)
+  for (const n of ['cstk', 'lstk']) if (S[n]) S[n] = stkHourLayer(S[n], STKR.D, (K, v) => Math.max((1 - v) * STKR.gs, 0.0001));
   // the Greenland halibut grows slowly and lives long (M 0.12-0.16): its cells come back slower still
-  // the wrasse (S5) as the crab
-  if (S.lstk){ const c = {}; for (const k in S.lstk){ const v = S.lstk[k]; stkSet(c, k, Math.round(Math.min(1, v + Math.max((1 - v) * 0.0015, 0.0001)) * 1e4) / 1e4); } S.lstk = c; }
   if (S.bstk) S.bstk = stkHourLayer(S.bstk, STKR.D, (K, v) => Math.max((1 - v) * STKR.gb, 0.0001));
   // the snow crab moves about on the bank and fills a fished cell from round it within a couple of weeks (SNOC.back, 10d-snokrabbe.js; an
   // assumption: HI's tagging finds the crab moving some kilometres, no rate was found)
