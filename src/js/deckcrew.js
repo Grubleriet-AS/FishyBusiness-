@@ -1225,16 +1225,22 @@ function crewSim(src){
     if (sqz(i) || (sqz(i + 1) && (a.near || 0) < 0.5) || narrow(x, y, z, a.h) || narrow(x + Math.sin(a.h) * 0.35, y, z - Math.cos(a.h) * 0.35, a.h)){ a.sqW = 1; a.sqT = t; }
     else if (a.sqW && t - a.sqT > 0.5) a.sqW = 0;
     const d = (a.sqW || 0) - (a.sqA || 0); a.sqA = (a.sqA || 0) + Math.max(-dt * 6, Math.min(dt * 6, d)); }
+  // (between two things hardly further apart than he is deep, a post and a table's corner by a step: pushed 4 cm off the one he is in the
+  // other, side on he touches both, and he went through one of them. Turned a little more or less than side on he goes between their
+  // corners, as one who squeezes past does; the least turn that is clear. The snurrevad11's step up to starboard, steg 309)
+  function turned(a){ const o = walkOff(a), yb = walkY(a); if (!((a.sqA || 0) >= 0.5)) return false;
+    for (let d = 0.1; d < 0.65; d += 0.1) for (const s of [-1, 1]) if (!bodyHitAt(a.x + o[0], a.y, a.z + o[1], a.h, 1 + s * d, yb)){ a.sqA = 1 + s * d; return true; }
+    return false; }
   function unclip(a, t){
     const M = ST.M;
     for (let it = 0; it < 3; it++){ let px = 0, pz = 0, n = 0; const o = walkOff(a);
       const yb = walkY(a); for (const [v, s] of bodyLines(a, a.sqA)) if (lineHit(a.x + o[0] + v[0] * s, a.y, a.z + o[1] + v[1] * s, yb)){ px -= v[0] * Math.sign(s); pz -= v[1] * Math.sign(s); n++; }
       if (!n) return true;
-      if (Math.hypot(px, pz) < 0.5){ if (a.sqA < 1){ a.sqW = a.sqA = 1; a.sqT = t; continue; } return false; }   // both sides, not seen coming: side on at once
+      if (Math.hypot(px, pz) < 0.5){ if (a.sqA < 1){ a.sqW = a.sqA = 1; a.sqT = t; continue; } return turned(a); }   // both sides, not seen coming: side on at once
       const l = Math.hypot(px, pz), nx2 = a.x + px / l * 0.04, nz2 = a.z + pz / l * 0.04;
       // (in a squeeze, a link of the map over cells that are not on it: off the post towards the open side, at most 0.2 m off the link's line)
-      if (!M.ok(M.cellOf(nx2, nz2)) && !(a.path && a.pi >= 1 && a.pi < a.path.length && (() => { const u = M.at(a.path[a.pi - 1]), v = M.at(a.path[a.pi]), dx = v[0] - u[0], dz = v[2] - u[2], L = Math.hypot(dx, dz); return L > 1e-3 && Math.abs(((nx2 - u[0]) * dz - (nz2 - u[2]) * dx) / L) <= 0.2 && (M.LINK[a.path[a.pi - 1]] || []).includes(a.path[a.pi]); })())) return false; a.x = nx2; a.z = nz2; }
-    return false; }
+      if (!M.ok(M.cellOf(nx2, nz2)) && !(a.path && a.pi >= 1 && a.pi < a.path.length && (() => { const u = M.at(a.path[a.pi - 1]), v = M.at(a.path[a.pi]), dx = v[0] - u[0], dz = v[2] - u[2], L = Math.hypot(dx, dz); return L > 1e-3 && Math.abs(((nx2 - u[0]) * dz - (nz2 - u[2]) * dx) / L) <= 0.2 && (M.LINK[a.path[a.pi - 1]] || []).includes(a.path[a.pi]); })())) return turned(a); a.x = nx2; a.z = nz2; }
+    return turned(a); }
   // ---- no way over the deck between two parts of it (fore and aft of the house on the big boats): through the house, out of sight for
   // as long as the walk inside takes, from the cell of this part nearest the other (or the door) to the cell of that part nearest it ----
   // (still: the cell he stands still in, -1 while he walks. Standing at the way in already he never came out before #1835; he comes out clear
@@ -1260,14 +1266,16 @@ function crewSim(src){
   // (the body's lines with the sea legs as seaLegs gave them (o) on a deck sloping sr to his right and sf ahead, in the boat's frame,
   // where a point up over the deck is that much to her high side: the legs, the spine, the sides, the chest and the back, the
   // shoulders and the head; which of them pass through the model)
-  const seaLines = (P, o, sr, sf) => { const M = ST.M, th = Math.hypot(o.leanR, o.leanF), dR = th > 1e-9 ? o.leanR / th : 0, dF = th > 1e-9 ? o.leanF / th : 0, ct = Math.cos(th), sn = Math.sin(th), hH = 0.92 + o.hipY;
+  // (dR 1 on a level deck: with no lean the way of it is any way, but not none; with 0 there the shoulders and the sides had no breadth on a
+  // level deck, so a post he stood against counted as clear until she heeled; steg 309, 28.12.2026)
+  const seaLines = (P, o, sr, sf) => { const M = ST.M, th = Math.hypot(o.leanR, o.leanF), dR = th > 1e-9 ? o.leanR / th : 1, dF = th > 1e-9 ? o.leanF / th : 0, ct = Math.cos(th), sn = Math.sin(th), hH = 0.92 + o.hipY;
     // (his level frame [ahead, up, right] to the deck's: along the deck ahead and to the right, and along its normal)
     const eF = 1 / Math.hypot(1, sf), eR = 1 / Math.hypot(1, sr), nl = Math.hypot(sf, 1, sr), n = [-sf / nl, 1 / nl, -sr / nl];
     const B = q => P.W((q[0] + q[1] * sf) * eF, q[0] * n[0] + q[1] * n[1] + q[2] * n[2], (q[2] + q[1] * sr) * eR);
     // (a point of the upper body, [ahead, up from the deck, right] standing straight: turned about the hips with the torso's lean)
     const at = (hh, r, f) => { const u = hh - 0.92, a = (f || 0) * dF + (r || 0) * dR, p = -(f || 0) * dR + (r || 0) * dF, a2 = a * ct + u * sn, u2 = -a * sn + u * ct;
       return [o.hipF + hH * o.sqF + a2 * dF - p * dR, hH * o.sqU + u2, o.hipR + hH * o.sqR + a2 * dR + p * dF]; };
-    const hipJ = i => [o.hipF + hH * o.sqF, hH * o.sqU + (i ? 0.11 : -0.11) * o.pelv, o.hipR + hH * o.sqR + (i ? 0.11 : -0.11)];
+    const hw = 0.11 / Math.hypot(1, o.pelv), hipJ = i => [o.hipF + hH * o.sqF, hH * o.sqU + (i ? hw : -hw) * o.pelv, o.hipR + hH * o.sqR + (i ? hw : -hw)];
     const foot = i => [o.fa[i] + 0.1 * n[0], o.fy[i] + 0.1 * n[1], o.fr[i] + 0.1 * n[2]];   // (the ankle, 10 cm over where the foot stands on the deck)
     // (FB2: each leg as it is drawn, the knee from the solver; a foot the leg does not reach is moved in, as drawWorker moves it)
     const L0 = limbLen(null), kn = [0, 1].map(i => ik2(hipJ(i), foot(i), L0.th, L0.sn, [LEMMER.KNEE[0], LEMMER.KNEE[1], 0]));
@@ -1336,7 +1344,8 @@ function crewSim(src){
   // his height; null with no deck there)
   function footY(a, x, z){ const M = ST.M; const fy = M.floorAt(x, z); if (fy === fy) return Math.abs(fy - a.y) <= FOT.RISE ? fy : null;
     const u = ST.M0.hit([x, a.y + FOT.RISE, z], [x, a.y - FOT.RISE, z]); return u < 0 ? null : a.y + FOT.RISE - u * FOT.RISE * 2; }
-  function footOk(a, x, z){ const M = ST.M, fy = footY(a, x, z); if (fy == null || fy < a.y - FOT.DROP) return false;   // (no lower under him than the hips go down for it: it would hang over the deck there) if (!src && inKit(x, z) > 0) return false;
+  function footOk(a, x, z){ const M = ST.M, fy = footY(a, x, z); if (fy == null || fy < a.y - FOT.DROP) return false;   // (no lower under him than the hips go down for it: it would hang over the deck there)
+    if (!src && inKit(x, z, 0.055) > 0) return false;   // (a boot, some 11 cm across, not a body: with the body's 0.12 m his steps past the tubs were cut short and the foot that stood was dragged along, fotgli)
     if (M.hit([x, fy + 0.45, z], [x, fy + 0.06, z]) >= 0) return false; const go = walkOff(a), y0 = Math.max(a.y, fy); return M.hit([a.x + go[0], y0 + 0.3, a.z + go[1]], [x, y0 + 0.3, z]) < 0; }   // (at the shin's height: a foot goes over a sill or a hatch's coaming lower than that, not through a wall)
 
   // the nearest rail from where someone stands, ahead or to either side within 3 m (a fish that slips over the side goes over it):
@@ -1367,8 +1376,9 @@ function crewSim(src){
   // the model only). A body here is eight points 0.12 m round its middle (its chest and back, the shoulders a little in), tested
   // against the gear itself: the boxes less their padding (ST.KB, walkMap). Only the gear that comes and goes (the tubs, the nets,
   // the pots, the freight, the plant's tubs): at the bench, the bleeding tub and the hauler they stand close by design
-  function inKit(x, z){ const B = ST.KB; if (!B || !B.length) return 0; let n = 0;
-    for (let i = 0; i < 8; i++){ const u = i * Math.PI / 4, px = x + Math.cos(u) * 0.12, pz = z + Math.sin(u) * 0.12;
+  // (r: how far round x, z, a body's unless it is a foot, footOk)
+  function inKit(x, z, r = 0.12){ const B = ST.KB; if (!B || !B.length) return 0; let n = 0;
+    for (let i = 0; i < 8; i++){ const u = i * Math.PI / 4, px = x + Math.cos(u) * r, pz = z + Math.sin(u) * r;
       for (const [cx, cz, hx, hz, ry, pd, gear] of B){ if (!gear) continue; const dx = px - cx, dz = pz - cz, c = Math.cos(ry), sn = Math.sin(ry); if (Math.abs(dx * c - dz * sn) < hx - (pd || 0) && Math.abs(dx * sn + dz * c) < hz - (pd || 0)){ n++; break; } } }
     return n; }
   // (and one place: the body there, moved off by off, in the kit; for the breaks, idlePlace)
@@ -1819,13 +1829,22 @@ const STAMPER = {
   // (a free slot to set a tub in: with L.pri, the deck's order of the slots (the higher the sooner a tub is taken from it), the one
   // last in that order that has a tub under it or none to have; else the first free one)
   // (L.slotOk, set by the deck: whether a slot can be reached from where the work is now; one that cannot is taken only when no other is free)
-  freeSlot(L){ if (!L.pri || !L.per){ for (let s = 0; ; s++) if (!STAMPER.taken(L, 'slot', s)) return s; }
-    for (const reach of [true, false]){ let best = -1, bv = Infinity; for (let s = 0; s < L.T.length + 2 * L.per; s++){ if (STAMPER.taken(L, 'slot', s) || (s >= L.per && !STAMPER.taken(L, 'slot', s - L.per)) || (reach && L.slotOk && !L.slotOk(s))) continue; const v = L.pri(s); if (v < bv){ bv = v; best = s; } } if (best >= 0) return best; }
+  // (not: a slot it may not be, the one on top of the tub being moved)
+  freeSlot(L, not){ if (!L.pri || !L.per){ for (let s = 0; ; s++) if (!STAMPER.taken(L, 'slot', s)) return s; }
+    for (const reach of [true, false]){ let best = -1, bv = Infinity; for (let s = 0; s < L.T.length + 2 * L.per; s++){ if (s === not || STAMPER.taken(L, 'slot', s) || (s >= L.per && !STAMPER.taken(L, 'slot', s - L.per)) || (reach && L.slotOk && !L.slotOk(s))) continue; const v = L.pri(s); if (v < bv){ bv = v; best = s; } } if (best >= 0) return best; }
     return 0; },
   nestTop(L){ return L.T.filter(q => q.at === 'nest').length + (L.job && L.job.to.at === 'nest' ? 1 : 0); },
   // the next carry the deck needs (null: none): {id, from:{at, i}, to:{at, i}}. The one the line is about to run from or into first,
   // then the work spots cleared (the empty tub to the nest, the filled one to the stack), then the next one fetched before it is needed
-  want(L, o){ if (L.job) return null; const op = L.op && o && o.key === L.op.key ? o : null, W = L.W, set = op && op.kind === 'set', at = q => ({at:q.at, i:q.i});
+  // (a tub is lifted only off the top of the stack: with others standing on the one next to be carried, the top one of them is moved
+  // first, an empty one to the nest, else to another slot; is it the one the line runs from or into, they stand. Before, the one under
+  // was taken and the ones on it hung in the air, tilbakemelding #1911)
+  want(L, o){ const j = STAMPER.next(L, o); if (!j || j.from.at !== 'slot' || !L.per) return j;
+    let top = null; for (let s = j.from.i + L.per, q; (q = L.T.find(x => x.at === 'slot' && x.i === s)); s += L.per) top = q;
+    if (!top) return j; const r = STAMPER.running(L, o); if (r && r.q === top) return null;
+    return {id:top.id, from:{at:'slot', i:top.i}, to:top.k === 'empty' ? {at:'nest', i:STAMPER.nestTop(L)} : {at:'slot', i:STAMPER.freeSlot(L, top.i + L.per)}}; },
+  // (the carry itself, the stack not looked at)
+  next(L, o){ if (L.job) return null; const op = L.op && o && o.key === L.op.key ? o : null, W = L.W, set = op && op.kind === 'set', at = q => ({at:q.at, i:q.i});
     const job = (q, to) => ({id:q.id, from:at(q), to}), toNest = q => job(q, {at:'nest', i:STAMPER.nestTop(L)}), toSlot = q => job(q, {at:'slot', i:STAMPER.freeSlot(L)});
     const cur = op && op.done < op.n ? STAMPER.by(L, L.op.ids[op.done]) : null, nxt = op && op.done + 1 < op.n ? STAMPER.by(L, L.op.ids[op.done + 1]) : null;
     // (the empty tubs off the work spots and out of the stack into the nest, the filled ones off the work spots onto the stack; never
@@ -2191,10 +2210,13 @@ function seaLegs(s, inp){
   const pelv = (1 - uaR) * sr;   // (square to the deck, the hips lie as the deck does: the slope across them)
   const e = s.st * s.st * (3 - 2 * s.st), sl = C.STEPLEN * e; hipR += 0.4 * s.stR * sl; hipF += 0.4 * s.stF * sl;
   const hh = 0.92 + hipY;   // (the hips' height over the feet along that way: the knees bend along the legs)
+  // (the feet's and the hips' breadth is along the slope, not across the level: at 15° they stood 4 mm further out than on a level deck, into
+  // the edge of a step beside them; steg 309)
+  const cd = 1 / Math.hypot(1, sr), hw = 0.11 / Math.hypot(1, pelv);
   for (let i = 0; i < 2; i++){ const sg = i ? 1 : -1, mine = i === s.stFoot ? sl : 0;
-    o.fr[i] = sg * (0.12 + C.WIDE * s.k * (walk ? 0.4 : 1) * rm[4 + i]) + s.stR * mine; o.fa[i] = s.stF * mine; o.fy[i] = o.fa[i] * sf + o.fr[i] * sr;
+    o.fr[i] = sg * (0.12 + C.WIDE * s.k * (walk ? 0.4 : 1) * rm[4 + i]) * cd + s.stR * mine; o.fa[i] = s.stF * mine; o.fy[i] = o.fa[i] * sf + o.fr[i] * sr;
     o.lift[i] = mine && s.st < 1 ? 0.05 * Math.sin(Math.PI * s.st) : 0;
-    const d = Math.hypot(hh * sqU - 0.08 + sg * 0.11 * pelv - o.fy[i] - o.lift[i], hipR + hh * sqR + sg * 0.11 - o.fr[i], hipF + hh * sqF - o.fa[i]); o.kf[i] = Math.max(0.02, 0.07 + seaKnee(0.84, d)); o.kneeDeg[i] = 2 * Math.atan2(o.kf[i], d / 2) * 180 / Math.PI; }
+    const d = Math.hypot(hh * sqU - 0.08 + sg * hw * pelv - o.fy[i] - o.lift[i], hipR + hh * sqR + sg * hw - o.fr[i], hipF + hh * sqF - o.fa[i]); o.kf[i] = Math.max(0.02, 0.07 + seaKnee(0.84, d)); o.kneeDeg[i] = 2 * Math.atan2(o.kf[i], d / 2) * 180 / Math.PI; }
   o.sr = sr; o.sf = sf; o.ang = ang; o.k = s.k; o.hipR = hipR; o.hipF = hipF; o.hipY = hipY; o.pelv = pelv; o.sqR = sqR; o.sqF = sqF; o.sqU = sqU; o.leanR = leanR; o.leanF = leanF; o.grab = s.g * s.g * (3 - 2 * s.g); o.gh = s.gh; o.rail = s.rl || null; o.step = e; o.stFoot = s.stFoot;
   return o;
 }
