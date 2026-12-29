@@ -19,7 +19,7 @@
 // the least distance from the shore a leg the pull makes keeps (km), outside harbours; harbourMin: inside them, away from their points
 // (leiaHarbourClr, against the fine coast). tideMargin: what is kept back of the lowest
 // water over the trip before it counts as depth (leiaTideCredit)
-const LEIA = {shore:0.2, shoreK:2, shallowK:8, dryK:30, minOver:0.5, rockR:0.05, margins:[0.15, 0.1, 0.06, 0.03, 0], maxWp:12, slice:8, pad:5, padK:0.35, maxCells:600000, corr:3, fineC:0.05, fineKm:25, fineLen:15, detour:1.45, round:1.8, roundKm:60, pullW:64, pullKm:30, pullOpen:10, oceanC:1, shoreMin:0.1, harbourMin:0.02, tideMargin:0.3};
+const LEIA = {shore:0.2, shoreK:2, shallowK:8, dryK:30, minOver:0.5, rockR:0.05, margins:[0.15, 0.1, 0.06, 0.03, 0], maxWp:12, slice:8, pad:5, padK:0.35, maxCells:600000, corr:3, fineC:0.05, fineKm:25, fineLen:15, detour:1.45, round:1.2, roundKm:60, roundWin:0.85, pullW:64, pullKm:30, pullOpen:10, oceanC:1, shoreMin:0.1, harbourMin:0.02, tideMargin:0.3};
 const LEIA_ST = {gen:0};
 // The tide in the route (Jonas 12.10.2026: «ta høyde for fartøyets dypgående samt tidevann»). The charted depths (depthF) are below
 // chart datum, near the lowest astronomical tide; the water stands tideCD(H, p) above it, from a little under 0 to about 3.5 m in
@@ -693,7 +693,7 @@ const leiaKm = (a, P) => P.reduce((s, q, i) => s + dist(i ? P[i - 1] : a, q), 0)
 // whether the grid's way is taken before the net's: fewer legs only the boat's own minimum allows (soft), or as many and clearly the
 // shorter, or one more on little over half the way; and whether the net's way of km km goes so far round the straight line that the
 // grid is asked at all
-const leiaTakes = (gSoft, gKm, nSoft, nKm) => gSoft < nSoft || gKm < (gSoft === nSoft ? 0.8 : gSoft === nSoft + 1 ? 0.6 : 0) * nKm;
+const leiaTakes = (gSoft, gKm, nSoft, nKm) => gSoft < nSoft || gKm < (gSoft === nSoft ? LEIA.roundWin : gSoft === nSoft + 1 ? 0.6 : 0) * nKm;
 // (and only on its length when it keeps LEIA.harbourMin off the fine coast outside the harbours: the shorter ways through Nappstraumen's
 // and Smøla's narrowest sounds had her hull over the shore line)
 const leiaWide = (a, P) => { const lim = Math.max(safeDepth(), leiaLim()), m = LEIA.harbourMin * 1000;
@@ -779,7 +779,7 @@ async function leiaRoute0(a, b, aPort, bPort, pocket, opt0){
   if (!safe || round || (st.soft && dist(from, to) < 400)){
     const netSoft = safe ? st.soft : Infinity, only = round && !netSoft, cells = await leiaFind(from, to, sd, st, only);
     // (asked for its length alone and the cells' way, up to 8 % longer than the straightened one, no shorter: the rest is not worked out)
-    if (only && (!cells || cells.why || 0.92 * leiaLen([from].concat(cells, [to])) >= 0.8 * leiaKm(a, safe)));
+    if (only && (!cells || cells.why || 0.92 * leiaLen([from].concat(cells, [to])) >= LEIA.roundWin * leiaKm(a, safe)));
     else if (cells && !cells.why){ st.soft = 0; const g = await finish([from].concat(cells, [to]), true); if (g && (!safe || leiaTakes(st.soft, leiaKm(a, g), netSoft, leiaKm(a, safe)) && (st.soft < netSoft || leiaWide(a, g)))){ safe = g; st.by = 'grid'; } else st.soft = netSoft; }
     else if (!safe) why = cells && cells.why ? ['Fant ingen rute dit. Punktet ligger for trangt til.', 'Found no route there. The point is too tight in.'] : ['Fant ingen rute dit.', 'Found no route there.'];
     if (!safe && !why) why = ['Fant ingen trygg rute dit.', 'Found no safe route there.'];
