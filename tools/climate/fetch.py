@@ -2,105 +2,127 @@
 været langs hele kysten på en god måte, med variasjoner fra sted til sted»). Not live weather: the average of each month at points along
 the coast, which the game's simulated weather varies around (core/03-simulation.js climAt).
 
-For each point of tools/climate/klima.json, from Open-Meteo (open-meteo.com, CC BY 4.0):
+For each point of tools/climate/klima.json:
   - the ERA5 reanalysis (Copernicus/ECMWF) for the years in "period": the daily mean air temperature, precipitation, snowfall, the day's
     strongest wind (10 m) and the cloud cover, made into monthly means: t (°C), p (mm a month), snow (cm a month), wmax (m/s), gale (the
     share of days whose strongest wind is a gale, 17.2 m/s or more) and cloud (%)
-  - the marine API's sea surface temperature for the years in "sst_years", as monthly means (sst, °C); where the point's own cell is
-    land, the nearest sea cell west of it
-Open-Meteo counts a long request as many calls (about one per 14 days of data), so the script waits between points and backs off when
-told to; the whole fetch takes an hour or two. Run by .github/workflows/klima.yml (the cloud session cannot reach Open-Meteo).
+  - NOAA's daily sea surface temperature (OISST v2.1) for the years in "sst_years", every fourth day, as monthly means (sst, °C); where
+    the point's own cell is land, the nearest sea cell within 1.5 degrees
 
-    python3 tools/climate/fetch.py climate.json
+VK1 (29.12.2026, docs/planer/verden.md): both are read from the providers' open copies on AWS, not from Open-Meteo's free API, whose
+terms are for non-commercial use only (open-meteo.com/en/terms). The ERA5 copy (s3://openmeteo, CC BY 4.0, registry.opendata.aws/
+open-meteo) is the same database the API answers from; ERA5 itself is under the licence to use Copernicus products (any lawful purpose,
+with the notice in "src"). OISST is NOAA's (registry.opendata.aws/noaa-cdr-oceanic). No key and no account. Some three minutes.
+
+    python3 tools/climate/fetch.py climate.json           the points; those src/data/climate.json already has are kept as they are
+    python3 tools/climate/fetch.py --check [ut.json]      works out the points the game has, and prints how far they are from today's
 """
-import json, os, sys, time
-from datetime import date
-import requests
+import io, json, os, sys, time, concurrent.futures as cf
+from datetime import date, timedelta
+import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CFG = json.load(open(os.path.join(HERE, 'klima.json'), encoding='utf-8'))
-ARCHIVE = 'https://archive-api.open-meteo.com/v1/archive'
-MARINE = 'https://marine-api.open-meteo.com/v1/marine'
-DAILY = ['temperature_2m_mean', 'precipitation_sum', 'snowfall_sum', 'wind_speed_10m_max', 'cloud_cover_mean']
+GAME = os.path.join(HERE, '..', '..', 'src', 'data', 'climate.json')
+ERA = 'openmeteo/data/copernicus_era5/'
+VARS = ['temperature_2m', 'precipitation', 'snowfall_water_equivalent', 'wind_u_component_10m', 'wind_v_component_10m', 'cloud_cover']
+OISST = 'https://noaa-cdr-sea-surface-temp-optimum-interpolation-pds.s3.amazonaws.com/data/v2.1/avhrr/%s/oisst-avhrr-v02r01.%s.nc'
+SRC = ('Contains modified Copernicus Climate Change Service information (ERA5), read from the Open-Meteo database on AWS (CC BY 4.0); '
+       'neither the European Commission nor ECMWF is responsible for any use of it. Sea surface temperature: NOAA OISST v2.1')
+SNOW = 0.7   # cm of new snow for a mm of water, as Open-Meteo's snowfall_sum has it
 
-
-def get(url, params, tries=12):
-    for k in range(tries):
+_R = {}
+def _open(v, y):
+    import fsspec, omfiles
+    if (v, y) not in _R:
+        if len(_R) > 6: _R.clear()
+        _R[(v, y)] = omfiles.OmFileReader.from_fsspec(fsspec.filesystem('s3', anon=True), ERA + (f'{v}/year_{y}.om' if y else v))
+    return _R[(v, y)]
+# one variable, one year, at some points: hourly -> daily is done by the caller (the wind needs both components)
+def _read(a):
+    v, y, cells = a; err = None
+    for k in range(5):
         try:
-            r = requests.get(url, params=params, timeout=300)
-            if r.status_code == 200:
-                return r.json()
-            print('  ', r.status_code, r.text[:200], flush=True)
-            if r.status_code in (429, 500, 502, 503, 504):
-                time.sleep(min(3600, 60 * 2 ** k)); continue
-            r.raise_for_status()
-        except requests.RequestException as e:
-            print('  ', e, flush=True); time.sleep(min(3600, 60 * 2 ** k))
-    raise SystemExit('gave up on ' + url)
+            r = _open(v, y); return v, y, [np.asarray(r.read_array((i, j, slice(0, r.shape[2]))), np.float32) for i, j in cells]
+        except Exception as e: err = e; _R.clear(); time.sleep(2 * (k + 1))
+    raise SystemExit(f'gave up on {v} {y}: {err!r}')
 
+def cell(lat, lon): return round((lat + 90) * 4), round((lon + 180) * 4) % 1440   # ERA5's quarter degrees, from the south and the date line
 
-def monthly(times, vals, how='mean'):
-    """Monthly means (how='mean') or mean monthly sums (how='sum') of daily values; None where there is nothing"""
-    acc = {}
-    for t, v in zip(times, vals):
-        if v is None:
-            continue
-        y, m = int(t[:4]), int(t[5:7])
-        acc.setdefault((y, m), []).append(v)
+def monthly(D, per):
+    """The mean over the years of each month's mean (per='mean') or sum (per='sum'); D is {year: the days of the year}"""
     out = []
     for m in range(1, 13):
-        per = [sum(v) if how == 'sum' else sum(v) / len(v) for (y, mm), v in acc.items() if mm == m]
-        out.append(round(sum(per) / len(per), 2) if per else None)
+        a = []
+        for y, d in D.items():
+            i = (date(y, m, 1) - date(y, 1, 1)).days; j = (date(y + m // 12, m % 12 + 1, 1) - date(y, 1, 1)).days; a.append(d[i:j].sum() if per == 'sum' else d[i:j].mean())
+        out.append(round(float(np.mean(a)), 2))
     return out
 
+def era(pts):
+    y0, y1 = CFG['period']; Y = range(y0, y1 + 1); cells = [cell(la, lo) for _, la, lo in pts]; X = {}; n = 4
+    jobs = [(v, y, cells[k:k + n]) for v in VARS for y in Y for k in range(0, len(cells), n)]; at = [(v, y, k) for v in VARS for y in Y for k in range(0, len(cells), n)]
+    with cf.ProcessPoolExecutor(min(48, len(jobs))) as ex:   # they wait for the network, not for the processor
+        for (v, y, k), (_, _, a) in zip(at, ex.map(_read, jobs)):
+            for d, h in enumerate(a): X[(v, y, k + d)] = h.reshape(-1, 24)
+    out = []
+    for q in range(len(pts)):
+        day = lambda v, f: {y: f(X[(v, y, q)]) for y in Y}; mean = lambda h: h.mean(1); tot = lambda h: h.sum(1)
+        w = {y: np.hypot(X[(VARS[3], y, q)], X[(VARS[4], y, q)]).max(1) for y in Y}
+        out.append({'t': monthly(day(VARS[0], mean), 'mean'), 'p': monthly(day(VARS[1], tot), 'sum'), 'snow': monthly({y: d * SNOW for y, d in day(VARS[2], tot).items()}, 'sum'),
+                    'wmax': monthly(w, 'mean'), 'gale': monthly({y: (d >= 17.2).astype(float) for y, d in w.items()}, 'mean'), 'cloud': monthly(day(VARS[5], mean), 'mean')})
+    return out
+
+def sst(pts):
+    """Monthly means at the points; under the ice (no value, or ice most of the year) the freezing point of sea water, as before"""
+    import requests, netCDF4
+    s0, s1 = CFG['sst_years']; S = requests.Session(); S.mount('https://', requests.adapters.HTTPAdapter(pool_maxsize=16))
+    days = [d for d in (date(s0, 1, 2) + timedelta(4 * k) for k in range(92 * (s1 - s0 + 1))) if d.year <= s1]
+    def get(d):
+        for k in range(5):
+            try: r = S.get(OISST % (d.strftime('%Y%m'), d.strftime('%Y%m%d')), timeout=90); r.raise_for_status(); return r.content
+            except Exception: time.sleep(2 * (k + 1))
+        return None
+    acc = np.zeros((12, 720, 1440)); num = np.zeros((12, 1, 1)); miss = 0
+    with cf.ThreadPoolExecutor(12) as ex:   # fetched side by side, read one at a time (netCDF is not made for threads)
+        for d, b in zip(days, ex.map(get, days)):
+            if b is None: miss += 1; continue
+            with netCDF4.Dataset('oisst', memory=b) as n: acc[d.month - 1] += np.ma.filled(n['sst'][0, 0].astype(np.float32), np.nan); num[d.month - 1] += 1
+    if miss > len(days) * 0.02: raise SystemExit(f'OISST: {miss} of {len(days)} days missing')
+    M = acc / num; sea = np.isfinite(M).all(0); la = np.arange(720) / 4 - 89.875; lo = np.arange(1440) / 4 + 0.125; out = []
+    for name, y, x in pts:
+        dx = (lo - x + 180) % 360 - 180; D = np.hypot(la[:, None] - y, dx[None, :] * np.cos(np.radians(y))); D[~sea] = np.inf; i, j = np.unravel_index(np.argmin(D), D.shape)
+        if D[i, j] > 1.5: print('  ', name, 'has no sea cell within 1.5 degrees'); out.append(None); continue
+        out.append({'sst': [round(max(-1.8, float(v)), 2) for v in M[:, i, j]], 'sstLat': float(la[i]), 'sstLon': round(float((lo[j] + 180) % 360 - 180), 3)})
+    return out
+
+def points(pts):
+    t = time.time(); E = era(pts); print('ERA5', len(pts), 'points,', round(time.time() - t), 's', flush=True); S = sst(pts); print('with OISST', round(time.time() - t), 's', flush=True)
+    return [{'n': n, 'lat': la, 'lon': lo, **e, **(s or {'sst': None})} for (n, la, lo), e, s in zip(pts, E, S)]
+
+def check(dst):
+    O = json.load(open(GAME, encoding='utf-8'))['pts']; N = points([(q['n'], q['lat'], q['lon']) for q in O])
+    if dst: json.dump(N, open(dst, 'w', encoding='utf-8'), ensure_ascii=False)
+    for k, u in (('t', '°C'), ('p', 'mm'), ('snow', 'cm'), ('wmax', 'm/s'), ('gale', ''), ('cloud', '%'), ('sst', '°C')):
+        d = np.array([np.abs(np.array(a[k], float) - np.array(b[k], float)) for a, b in zip(O, N) if a.get(k) and b.get(k)]); w = np.unravel_index(np.argmax(d), d.shape)
+        print(f'{k:6} median {np.median(d):6.2f}  90 % {np.quantile(d, .9):6.2f}  worst {d.max():6.2f} {u} ({O[w[0]]["n"]}, month {w[1] + 1}: {O[w[0]][k][w[1]]} -> {N[w[0]][k][w[1]]})')
 
 def main(dst):
-    y0, y1 = CFG['period']; s0, s1 = CFG['sst_years']; pts = []
+    y0, y1 = CFG['period']; s0, s1 = CFG['sst_years']
     # the points src/data/climate.json already has, with the same place and period, are kept as they are (H1b R5: a run for new points
-    # does not fetch the old ones again)
-    old = {}
+    # does not change the old ones)
+    old = {}; O = None
     try:
-        O = json.load(open(os.path.join(HERE, '..', '..', 'src', 'data', 'climate.json'), encoding='utf-8'))
+        O = json.load(open(GAME, encoding='utf-8'))
         if O.get('period') == [y0, y1] and O.get('sstYears') == [s0, s1]: old = {(q['n'], q['lat'], q['lon']): q for q in O['pts']}
     except (OSError, ValueError, KeyError): pass
-    for name, lat, lon in CFG['points']:
-        if (name, lat, lon) in old:
-            print(name, 'kept from src/data/climate.json', flush=True); pts.append(old[(name, lat, lon)]); continue
-        print(name, lat, lon, flush=True)
-        d = get(ARCHIVE, {'latitude': lat, 'longitude': lon, 'start_date': f'{y0}-01-01', 'end_date': f'{y1}-12-31', 'daily': ','.join(DAILY),
-                          'wind_speed_unit': 'ms', 'timezone': 'UTC'})['daily']
-        T = d['time']
-        rec = {'n': name, 'lat': lat, 'lon': lon, 't': monthly(T, d['temperature_2m_mean']), 'p': monthly(T, d['precipitation_sum'], 'sum'),
-               'snow': monthly(T, d['snowfall_sum'], 'sum'), 'wmax': monthly(T, d['wind_speed_10m_max']),
-               'gale': monthly(T, [None if w is None else (1.0 if w >= 17.2 else 0.0) for w in d['wind_speed_10m_max']]),
-               'cloud': monthly(T, d['cloud_cover_mean'])}
-        time.sleep(300)   # the archive request counts as some 400 calls; keep under the hourly limit (5 000)
-        sst = None
-        for dl in (0, -0.25, -0.5, -0.75, -1.0, -1.5):
-            m = get(MARINE, {'latitude': lat, 'longitude': lon + dl, 'start_date': f'{s0}-01-01', 'end_date': f'{s1}-12-31',
-                             'hourly': 'sea_surface_temperature', 'timezone': 'UTC'})
-            h = m.get('hourly') or {}
-            vals = h.get('sea_surface_temperature') or []
-            if sum(v is not None for v in vals) > len(vals) * 0.8:
-                sst = monthly([t[:10] for t in h['time']], vals); rec['sstLon'] = round(lon + dl, 2); break
-            # out in the sea ice (Bjørnøya to Kvitøya, the Denmark Strait): the marine API has no sea temperature under the ice, so
-            # the months with ice are missing; a point at sea with a part of the year open keeps it, and the months under the ice
-            # get the freezing point of sea water (-1.8 °C)
-            if lat > 65 and sum(v is not None for v in vals) > len(vals) * 0.15:
-                sst = [(-1.8 if v is None else max(-1.8, v)) for v in monthly([t[:10] for t in h['time']], vals)]
-                rec['sstLon'] = round(lon + dl, 2); rec['sstIce'] = True; break
-            time.sleep(20)
-        if sst is None and lat > 74:   # all the year under the ice (no value at all): the freezing point
-            sst = [-1.8] * 12; rec['sstIce'] = True
-        rec['sst'] = sst
-        print('  t', rec['t'], '\n  p', rec['p'], '\n  sst', sst, flush=True)
-        pts.append(rec)
-        time.sleep(60)
-    out = {'made': date.today().isoformat(), 'period': [y0, y1], 'sstYears': [s0, s1],
-           'src': 'Open-Meteo (CC BY 4.0): ERA5 reanalysis (Copernicus Climate Change Service/ECMWF) and the marine API', 'pts': pts}
+    new = [tuple(p) for p in CFG['points'] if tuple(p) not in old]; got = {(q['n'], q['lat'], q['lon']): q for q in points(new)} if new else {}
+    pts = [old.get(tuple(p)) or got[tuple(p)] for p in CFG['points']]
+    out = {'made': date.today().isoformat(), 'period': [y0, y1], 'sstYears': [s0, s1], 'src': SRC, 'pts': pts} if new else {**O, 'pts': pts}   # nothing new: the file as it was, without the points taken out of klima.json
     json.dump(out, open(dst, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
-    print('wrote', dst, len(pts), 'points')
+    print('wrote', dst, len(pts), 'points,', len(new), 'new')
 
 
 if __name__ == '__main__':
-    main(sys.argv[1] if len(sys.argv) > 1 else 'climate.json')
+    if sys.argv[1:2] == ['--check']: check(sys.argv[2] if len(sys.argv) > 2 else None)
+    else: main(sys.argv[1] if len(sys.argv) > 1 else 'climate.json')

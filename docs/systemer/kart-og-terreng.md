@@ -137,6 +137,8 @@ Kartdataene lages i `tools/map/` (i git, uten dataene). Mellomlageret ligger i `
   - Terrariums sjøbunn duger ikke som dybde. Ved z13 er sjøen 0, og de grove nivåene (z8–z9) har bare 0,3 i korrelasjon med Kartverkets dybde rundt Senja.
 - **Filene:**
   - `ov.py`: filliste, indeks over radgruppene som berører Norge (`python3 tools/map/ov.py index`), og `features(type, boks, kolonner)` med HTTP-delhenting og mellomlager per radgruppe.
+    - **Kartutgaven per kyst (VK1, 29.12.2026):** `kyster.json` sier hvilken Overture-utgave hver kyst bygges av, og `KYST_KYST=<kyst>` velger den (uten er det Norge). Overture sletter utgavene etter rundt to måneder, så en ny kyst har sitt eget uttrekk hos oss: `ovarkiv.py`, laget av `.github/workflows/overture.yml` når `overture.json` endres, som releasen `overture-<kjøring>`; bygget henter den selv og leser aldri Overture da. En boks utenfor uttrekket eller en utgave som er slettet, stopper bygget (før: et kart med bare sjø, uten feil). `KYST_OV=<utgave>` leser rett fra Overture. Prøven: `tools/verden/prov_arkiv.py` (like byte for byte), i workflowen.
+    - **Norges utgave (2026-09-23.1) er slettet hos Overture.** `kart-31` er den som gjelder. Skal Norge bygges på nytt, må utgaven i `kyster.json` byttes; tre biter med 2026-12-16.0 flyttet kystlinja 0,00–0,03 m i snitt (`tools/verden/sammenlign.py`).
   - `frame.py`: den nasjonale rammen (pyproj EPSG:25833), den gamle Senja-rammen og regioner i hele 10 km-blokker.
   - `terrain.py`: Terrarium, samplet bilineært i lat/lon.
   - `legacy.py`: de gamle Senja-rastrene (dybde, eksponering), dekodet av `readSenja` i `tools/mappack.mjs`.
