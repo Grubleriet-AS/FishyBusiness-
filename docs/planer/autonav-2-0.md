@@ -1,6 +1,6 @@
 # Autonav 2.0: ny ruteplanlegger og ny styring fra bunnen av
 
-Status: **F0, F1 og F3 ferdige, F4 (steg 144, hovedleden) bygget og til kontroll i #1107, F5 (steg 145, trafikken) er neste** (28.12.2026). F2 (steg 142) står som `pågår` i køen: stedene uten bane er lukket av steg 289, planleggingstiden for de korte turene er ikke målt mot kravet på nytt. Den nye Autonav er bak `#autonav2` til hele planen er ferdig (Jonas' valg 13). Valgene er tatt (Jonas 23.11.2026, alle sju som anbefalt), fasene står i køen som steg 140–147, og grunnlinja for dagens Autonav står i «Grunnlinja» og «Det benken fant» under.
+Status: **F0, F1, F3 og F4 (steg 144, hovedleden, PR #1107) ferdige, F5 (steg 145, trafikken) er neste** (29.12.2026). F2 (steg 142) står som `pågår` i køen: stedene uten bane er lukket av steg 289, og det som er igjen, er planleggingstiden (målt i «Parene målt»: median 5–8 s, det verste paret over seks minutter). Den nye Autonav er bak `#autonav2` til hele planen er ferdig (Jonas' valg 13). Valgene er tatt (Jonas 23.11.2026, alle sju som anbefalt), fasene står i køen som steg 140–147, og grunnlinja for dagens Autonav står i «Grunnlinja» og «Det benken fant» under.
 
 ## Hva Jonas ba om
 
