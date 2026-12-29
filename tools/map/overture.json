@@ -1,0 +1,6 @@
+{
+  "what": "Which coast of kyster.json gets its archive of Overture's map (tools/map/ovarkiv.py), made by .github/workflows/overture.yml when this file changes and kept as a release overture-<run number>; kyster.json then names it ('arkiv'). 'prove': tiles built both from Overture and from the archive before the release, which must be the same to the byte",
+  "kyst": "skottland",
+  "prove": [[-3, 25], [-5, 31], [-11, 30], [-7, 33]],
+  "run": 2
+}

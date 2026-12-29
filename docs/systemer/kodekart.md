@@ -4445,15 +4445,15 @@ passive gear on screen: the action bar, the fish panel, the chart and the route
   - 240 `wpActCycle(w)`
   - 245 `gearDoAct(act, el)`
 
-## `src/js/ui/10c-dock.js` (651 linjer)
+## `src/js/ui/10c-dock.js` (654 linjer)
 
 ---------- the dock: round buttons along the bottom that follow what the boat is doing, and the drawer at the side ----------
 
 - **1** the dock: round buttons along the bottom that follow what the boat is doing, and the drawer at the side
-- **435** the drawer
-- **557** the calm (UI 2, U2-4, 07.11.2026; docs/planer/ui-2-staaende.md 4.5, Jonas' V8 A 06.11.2026)
-  - 624 `renderActs()`
-  - 637 `showroomTick()`
+- **438** the drawer
+- **560** the calm (UI 2, U2-4, 07.11.2026; docs/planer/ui-2-staaende.md 4.5, Jonas' V8 A 06.11.2026)
+  - 627 `renderActs()`
+  - 640 `showroomTick()`
 
 ## `src/js/ui/10d-helm.js` (87 linjer)
 
