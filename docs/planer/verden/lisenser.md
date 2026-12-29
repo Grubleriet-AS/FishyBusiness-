@@ -28,7 +28,9 @@ Til planen `docs/planer/verden.md`. «Lest» betyr at vilkårene er åpnet i ori
 2. **Vi tar på oss å dekke tap** de får av vår bruk («You shall indemnify the Licensor …»). Det er en avtale Industrispill AS inngår, så det er Jonas som sier ja.
 3. **Ingen i spillet må tro at det er et sjøkart.** Det må ikke brukes «to substitute for official navigational products». Spillets kildeside sier det alt.
 
-Nedlastingen krever en gratis konto. Den må Jonas lage. Den andre lisensen deres, «Data Exploration Licence», gjelder kartdata på prøve og tillater ikke ferdige produkter; den brukes ikke.
+Jonas godtok lisensen for Industrispill AS 29.12.2026 («Industrispill godtar den britiske dybdelisensen, så fremst det ikke kreves masse ekstra arbeid av oss»). Punkt 1 og 2 ble nevnt for ham samme dag, før han ba om jobben som henter dybdene.
+
+Nedlastingen krever en gratis konto. Den har Jonas laget. `.github/workflows/ukdybde.yml` logger inn med den og legger målingene ut som `ukdybde-N`, med kildelinja, lenke til lisensen og «Not to be used for navigation» i teksten. Vilkårene for nettstedet deres sier ingenting om skript. Den andre lisensen deres, «Data Exploration Licence», gjelder kartdata på prøve og tillater ikke ferdige produkter; den brukes ikke.
 
 ## Ikke lest
 
