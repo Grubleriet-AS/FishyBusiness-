@@ -439,7 +439,7 @@ function planDay(o, H0, st, timing){
       if (timing?.fjord){ timing.fjord.total += readyN; timing.fjord.fits += n; }
       if (n < readyN) skipped.push({id:q.id, no:'grensen innenfor fjordlinja gir plass til ' + n + ' av ' + readyN, en:'the fjord limit leaves room for ' + n + ' of ' + readyN});
       if (n >= 1){ go(q); steps.push({t, k:'sett', pid:q.id, n, kind, lk:q.lk || null, h:n * W.sett[kind]}); t += n * W.sett[kind]; setToday += n; if (kind === 'line') setTodayK[q.lk || 'hyse'] = (setTodayK[q.lk || 'hyse'] || 0) + n; pending.push({q, due:t + q.soak, setToday:true, n}); }
-      else if (!readyN){ const lost = (st.lost || []).find(e => e.kind === kind && dist(e, q) < 0.5); skipped.push(lost ? {id:q.id, no:'redskapet gikk tapt i været (' + lost.n + ' ' + unitName(kind, lost.n) + '). Meld det til Kystvakten under Beholdning', en:'the gear was lost in the weather (' + lost.n + ' ' + unitName(kind, lost.n) + '). Report it to the Coast Guard under Inventory'} : {id:q.id, no:kind === 'line' ? 'lina er ikke egnet' : kind === 'teine' ? (st.aboard.teine < 1 ? 'ingen teiner om bord' : 'ikke nok agn til teinene') : 'ingen garn om bord', en:kind === 'line' ? 'the line is not baited' : kind === 'teine' ? (st.aboard.teine < 1 ? 'no pots aboard' : 'not enough bait for the pots') : 'no nets aboard'}); }
+      else if (!readyN && q.n > 0){ const lost = (st.lost || []).find(e => e.kind === kind && dist(e, q) < 0.5); skipped.push(lost ? {id:q.id, no:'redskapet gikk tapt i været (' + lost.n + ' ' + unitName(kind, lost.n) + '). Meld det til Kystvakten under Beholdning', en:'the gear was lost in the weather (' + lost.n + ' ' + unitName(kind, lost.n) + '). Report it to the Coast Guard under Inventory'} : {id:q.id, no:kind === 'line' ? 'lina er ikke egnet' : kind === 'teine' ? (st.aboard.teine < 1 ? 'ingen teiner om bord' : 'ikke nok agn til teinene') : 'ingen garn om bord', en:kind === 'line' ? 'the line is not baited' : kind === 'teine' ? (st.aboard.teine < 1 ? 'no pots aboard' : 'not enough bait for the pots') : 'no nets aboard'}); }
     }
   }
   // what the day must still hold after the fishing: the hauls due today, the landing (decided now, from the rule and the hold) and the way home
@@ -488,7 +488,7 @@ function planDay(o, H0, st, timing){
     const n = p.s ? p.s.n : p.setToday ? p.n : Math.min(p.q.n, kind === 'line' ? readyOf(p.q) : ready); const soakH = p.s ? t - p.s.tSet / 60 : p.q.soak, wait = t - tArr;   // (a string set today is hauled whole: its units, not the tubs left aboard)
     if (kind === 'line' && p.s) standing.delete(p.s);
     // (with fewer baited tubs aboard than the string had, those go out: m)
-    let reset = kind !== 'line', m = n; if (kind === 'line'){ m = Math.min(n, readyOf(p.q)); reset = m >= 1 && t + n * W.trekk.line + p.q.soak + n * W.trekk.line + DRP2.landH + 2 <= endBy && reserve(p.q,m,true) === m; }
+    let reset = kind !== 'line' && p.q.n > 0, m = n; if (kind === 'line' && p.q.n > 0){ m = Math.min(n, readyOf(p.q)); reset = m >= 1 && t + n * W.trekk.line + p.q.soak + n * W.trekk.line + DRP2.landH + 2 <= endBy && reserve(p.q,m,true) === m; }
     steps.push({t, k:'trekk', pid:p.q.id, n, kind, h:n * W.trekk[kind], soakH, reset, wait, due:p.due}); t += n * W.trekk[kind];
     if (reset){ steps.push({t, k:'sett', pid:p.q.id, n:m, kind, lk:p.q.lk || null, h:m * W.sett[kind]}); t += m * W.sett[kind]; if (kind === 'line'){ setToday += m; setTodayK[p.q.lk || 'hyse'] = (setTodayK[p.q.lk || 'hyse'] || 0) + m; } }
     p.done = true;

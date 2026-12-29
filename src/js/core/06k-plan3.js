@@ -30,7 +30,24 @@ const DRP3 = {
   // the ranking step 134 gives you skills), how far the reading misses (the log's spread at experience 1 and 5), a haul under this share of
   // the field's first sends the boat searching again, the basic sounder's four steps, the most candidates in a ring, and the steps the
   // straight hops are checked in (km: land every 10 m, the depth every 40 m)
-  sok:{sig:[0.9, 0.12], bad:0.5, levels:4, cand:36, land:0.01, deep:0.04}};
+  sok:{sig:[0.9, 0.12], bad:0.5, levels:4, cand:36, land:0.01, deep:0.04},
+  // the plan's gear left in the sea when the ring or the gear was changed (tilbakemelding #2021): the new places have new ids, so no field
+  // was the old string's, and it stood for good. It gets a field of its own with no units (n 0) while it stands: hauled when its soak is
+  // up, never set again there. Only between two trips, once its legs are found, and when the trip out and back fits in a day
+  left(o){
+    const kind = p2Kind(o); if (!kind || p2Auto(o) || p2Sno(o) || S.plan || !plan2Made(o)) return;
+    const sets = mySets(), P = o.places.filter(q => q.k !== 'felt' || q.n > 0 || sets.some(s => s.fid === q.id)), H = plan2P(o, 'H'), hp = plan2Port(o, 'H'), M = plan2P(o, 'M');
+    let was = P.length !== o.places.length;
+    for (const s of sets){
+      if (!s.fid || s.kind !== kind || P.some(q => q.id === s.fid)) continue;
+      const q = {id:s.fid, k:'felt', x:s.a.x, y:s.a.y, n:0, soak:p2SoakDef(o), hdg:null, lk:s.lk || null};
+      const legs = [[H, hp, q, null], [q, null, H, hp], [q, null, M, o.M]].map(([a, ap, b, bp]) => ({a, ap, b, bp})), L = legs.map(l => drLeg(o, l.a, l.ap, l.b, l.bp));
+      if (L.includes(null)){ drFetch(o, legs); continue; }
+      if (L[0].h + L[1].h + s.n * DRP2.work.trekk[kind] > DRP2.dayMax) continue;
+      P.push(q); was = true; if (o.run && o.run.wait && o.run.wait.k === 'idle') o.hold = 0;
+    }
+    if (was){ o.places = P; o.made.key = plan2Key(o); }
+  }};
 // the gear's key in DRP3 for the boat and her rig: the autoline and the snow crab vessel have their own
 function plan3GearKey(rig){
   if (rig === 'line' && typeof autoL === 'function' && BOAT && BOAT.autoHooks && autoL()) return 'auto';
@@ -514,6 +531,7 @@ function plan3SokEnd(o, tr, H){
 // against the first at the spot: under DRP3.sok.bad of it, the place is searched again before she next jigs there (plan3SokNeed, q.move),
 // and the search leaves the spot that fell (plan3Search). True when a place was marked
 function plan3JigWatch(o){
+  DRP3.left(o);
   if (p2Kind(o)) return false;
   // (the mackerel quota taken: the harp goes off between two trips, and the places found for the mackerel are searched again; with quota left
   // the tackle is the departure's, plan2Go, and the places stand; tilbakemelding #1644)
