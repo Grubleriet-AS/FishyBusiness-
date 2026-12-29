@@ -18,7 +18,7 @@ One line per stretch and boat goes to --ut/turer.jsonl (simulation only, no play
 Needs the whole coast and the vec packs in dist-vec/ (tools/map/release.py, tools/map/game.py, KYST_VEC=1 KYST_DIST=dist-vec node
 build.mjs) and playwright. No 3D, one browser; --del i/n takes every n-th stretch, so several can run side by side.
     python3 tools/autonav/benk.py --ut DIR [--strek id,id] [--bat skiff,sjark] [--motor modell,bakgrunn] [--vind 3] [--del 1/3]
-                                  [--uten-cpu] [--uten-fasit] [--uten-grenser] [--bare-rute] [--bare-cpu] [--bilde DIR] [--liste]
+                                  [--uten-cpu] [--uten-fasit] [--uten-grenser] [--bare-rute] [--bare-cpu] [--bilde DIR] [--liste] [--lange]
     python3 tools/autonav/benk.py --rapport DIR [DIR ...]
     python3 tools/autonav/benk.py --sammenlign DIR_A DIR_B      (the old Autonav against the new, or one run against itself)
 """
@@ -39,10 +39,10 @@ PREP = r"""async ([fra, til, type, w, d]) => { let big = null;
 # (keep: the route that is sailed, found with the coast's packs along it decoded, and found again when more of them came in with it;
 # without keep: as a player's tap finds it, the packs decoded as the search itself waits for them, four seconds at most)
 ROUTE = r"""async (keep) => { BK.from = BK.put(BK.A); let q, again = 0;
-  if (keep) await BK.vecReady([BK.from, BK.Z.p]);
-  for (;;){ const v0 = VEC.ver; q = await BK.route(BK.A, BK.Z, BK.from); if (!keep || !q.r) break; await BK.vecReady([BK.from].concat(q.r.wps)); if (VEC.ver === v0 || ++again >= 3) break; BK.from = BK.put(BK.A); }
+  const far = BK.farOff(); if (keep) await (far ? BK.vecEnds() : BK.vecReady([BK.from, BK.Z.p]));
+  for (;;){ const v0 = VEC.ver; q = await BK.route(BK.A, BK.Z, BK.from); if (!keep || !q.r) break; if (far) break; await BK.vecReady([BK.from].concat(q.r.wps)); if (VEC.ver === v0 || ++again >= 3) break; BK.from = BK.put(BK.A); }
   if (!q.r){ if (keep) BK.R = null; return q; } if (keep) BK.R = q;
-  return {nm:+q.r.nm.toFixed(3), ms:q.ms, gap:q.gap, st:q.st, again, shape:BK.shape(BK.from, q.r.wps), wps:q.r.wps.map(w => [+w.x.toFixed(4), +w.y.toFixed(4)])}; }"""
+  return {nm:+q.r.nm.toFixed(3), ms:q.ms, gap:q.gap, st:q.st, led:q.r.bane && q.r.bane.led || null, again, shape:BK.shape(BK.from, q.r.wps), wps:q.r.wps.map(w => [+w.x.toFixed(4), +w.y.toFixed(4)])}; }"""
 CPU = r"""(n) => { BK.from = BK.put(BK.A); BK.plan(BK.R.r, BK.Z, BK.R.nt, true); return BK.cpu(n); }"""
 SAIL = r"""async (eng) => { BK.from = BK.put(BK.A); const to = BK.plan(BK.R.r, BK.Z, BK.R.nt, true); if (BK.R.pz) to.p = BK.R.pz; if (BK.R.pa) BK.from = BK.R.pa;   // (the new planner's banes begin and end at her berths: the observer's rule for her own berth counts from them)
   return eng === 'modell' ? BK.sailModel(BK.R.r, to, BK.from) : BK.sailBg(BK.R.r, to, BK.from); }"""
@@ -57,8 +57,8 @@ FASIT = r"""async () => { BK.put(BK.A); if (BK.R && BK.R.pa) BK.from = BK.R.pa; 
   f.grid = BK.G.ms; f.widen = BK.G.widen; return f; }"""
 
 
-def load_list():
-    return json.load(open(os.path.join(HERE, 'strekninger.json'), encoding='utf-8'))['strekninger']
+def load_list(name='strekninger.json'):
+    return json.load(open(os.path.join(HERE, name), encoding='utf-8'))['strekninger']
 
 
 async def run(a):
@@ -73,7 +73,8 @@ async def run(a):
     from _env import GAME, boot
     from playwright.async_api import async_playwright
     obs_js = open(os.path.join(HERE, 'benkobs.js'), encoding='utf-8').read(); bk_js = open(os.path.join(HERE, 'benk.js'), encoding='utf-8').read()
-    S = [] if a.alle else load_list()
+    S = [] if a.alle else load_list('langeturer.json' if a.lange else 'strekninger.json')
+    if a.lange: a.uten_fasit = True   # (the reference is worked out on a grid of the whole window)
     if a.strek and not a.alle: S = [s for s in S if s['id'] in a.strek.split(',')]
     if a.dele and not a.alle: i, n = (int(v) for v in a.dele.split('/')); S = [s for k, s in enumerate(S) if k % n == i - 1]
     boats = a.bat.split(',') if a.bat else BOATS; engines = [] if (a.bare_rute or a.bare_cpu) else a.motor.split(',')
@@ -94,12 +95,12 @@ async def run(a):
             pg.on('pageerror', lambda e: st['errs'].append(str(e)[:200]))
             await boot(pg, GAME + ('' if 'no3d' in GAME else ',no3d'))
             await pg.evaluate(ns['SETUP'], ['kyst21', 0, True]); await pg.evaluate(obs_js); await pg.evaluate(bk_js)
-            await pg.evaluate("v => { BK.ny = v; }", a.autonav == 'ny')
+            await pg.evaluate("([v, l]) => { BK.ny = v; BK.tank = l; }", [a.autonav == 'ny', a.lange])
             if a.hopptid: await pg.evaluate("() => { BK.hopptid = true; }")
             if a.uten_grenser: await pg.evaluate("() => { if (typeof INNSEILING !== 'undefined' && INNSEILING) INNSEILING.steder = {}; }")   # (the limits of src/data/innseiling.json off: a place measured again after it is moved, grenser.py)
             st['pg'] = pg; st['cdp'] = await pg.context.new_cdp_session(pg)
 
-        async def ev(js, arg=None, secs=900): return await asyncio.wait_for(st['pg'].evaluate(js, arg), secs)
+        async def ev(js, arg=None, secs=5400 if a.lange else 900): return await asyncio.wait_for(st['pg'].evaluate(js, arg), secs)
         async def slow(on): await st['cdp'].send('Emulation.setCPUThrottlingRate', {'rate': CPU_RATE if on else 1})
 
         await fresh(); T0 = time.time(); n_trip = 0
@@ -117,7 +118,8 @@ async def run(a):
         print('benken: %d strekninger, båter %s, motorer %s, bygg %s' % (len(S), boats, engines, ver), flush=True)
         for s in S:
             seen = set()
-            for bt in boats:
+            if a.lange and n_trip: await fresh()   # (the page would hold the coast of all the trips before)
+            for bt in ([s['bat']] if s.get('bat') and not a.bat else boats):
                 t = time.time(); R = {'strek': s['id'], 'navn': s['navn'], 'kat': s['kat'], 'landsdel': s['landsdel'], 'bat': bt, 'vind': a.vind, 'ver': ver, 'autonav': a.autonav}
                 try:
                     await ev("id => { BK.strek = id; }", s['id'])
@@ -322,6 +324,7 @@ def main():
     ap.add_argument('--hopptid', action='store_true', help='measure Hopp each sailing minute against the remaining background trip in bakgrunn.hopptid (extra work, no purchases)')
     ap.add_argument('--autonav', default='gammel', help='which Autonav is sailed (gammel: the game as it is; ny: the planner of F2, 17c-plan.js, as the background trip: --motor bakgrunn)')
     ap.add_argument('--alle', action='store_true', help='every place of the game (PORTS), out to open water by it and in again, instead of the list'); ap.add_argument('--hopp', type=int, default=0, help='with --hver n: which of the n (0 the first place and every nth after it, 1 the second ...)'); ap.add_argument('--hver', type=int, default=1, help='with --alle: every n-th place only')
+    ap.add_argument('--lange', action='store_true', help='the long trips (langeturer.json, steg 144) instead of the list, each with its own boat; no reference')
     ap.add_argument('--liste', action='store_true'); ap.add_argument('--rapport', nargs='+'); ap.add_argument('--sammenlign', nargs=2, metavar=('A', 'B'))
     a = ap.parse_args()
     if a.hopptid and (a.bare_rute or a.bare_cpu or 'bakgrunn' not in a.motor.split(',')):
@@ -329,7 +332,7 @@ def main():
     if a.rapport: return rapport(a.rapport)
     if a.sammenlign: return sammenlign(*a.sammenlign)
     if a.liste:
-        for s in load_list(): print('%-28s %-8s %-5s %s' % (s['id'], s['kat'], s['landsdel'], s['navn']))
+        for s in load_list('langeturer.json' if a.lange else 'strekninger.json'): print('%-28s %-8s %-5s %s' % (s['id'], s['kat'], s['landsdel'], s['navn']))
         return
     if not a.ut: sys.exit('--ut DIR (a folder for turer.jsonl; the scratchpad, not the repo, for a trial run)')
     asyncio.run(run(a))

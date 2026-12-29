@@ -100,6 +100,26 @@ export default async function (t){
       t.ok(!K.depart() && !S.plan && S.draft.length === pl.wps.length && S.stats.trips === trips, 'avvist utsatt avgang returnerer ruta uten å telle turen');
       FARB.w = sea(); S.boat.type = type; S.draft = [];
       t.ok(!await plot(goals, 8, 12, find((a, z) => z.y === goals[1].y)), 'ingen delrute når andre etappe er stengt'); }
+    // ---- a way over the net of fairways (steg 144): kept in the save with what the cast-off needs, and swept at its two ends only ----
+    { const type = S.boat.type, plot = K.get('styrPlot'), clearG = K.get('styrClearG'), ver = K.get('hledVer')(), verify = (pl, h = 12) => K.get('farbRunA')(clearG(pl, S.boat, h)), over = v => async (a, z, ty, o) => { const R = await find()(a, z, ty, o); R.bane.net = {s0:400, s1:2600, v}; return R; };
+      boatAt(); S.boat.type = 'sjark'; S.plan = null; FARB.w = sea();
+      const goal = [Object.assign(km(3000, 0), {port:null, fish:1})], pl = await plot(goal, 8, 12, over(ver)), T = K.VESSELS.sjark.draft;
+      t.eq(JSON.stringify(pl && pl.b2.legs[0].net), JSON.stringify({s0:400, s1:2600, v:ver}), 'ruta over nettet har med hvor nettets del går, og hvilken utgave');
+      // (the whole save, as the game writes and reads it: S.plan is in it)
+      S.plan = pl; const back = JSON.parse(JSON.stringify(S)).plan; S.plan = null; t.eq(JSON.stringify(back), JSON.stringify(pl), 'lagret og lest tilbake er planen den samme');
+      t.ok(await verify(back), 'og hun kan kaste loss på den');
+      { S.plan = back; { const g = K.baneLeg(back), O = g && K.baneOf(g), B = O && (O.B || O); t.near(B ? B.len : 0, 3000, 1, 'styringen bygger banen av den'); } let min = 0; while (S.plan === back && back.idx < back.wps.length && min < 200){ if (!K.baneSail(back, S.boat, Infinity)) break; min++; } t.ok(min > 5 && min < 60, 'og seiler den fram', min); S.plan = null; boatAt(); }
+      { const old = await plot(goal, 8, 12, over('en eldre utgave')); t.ok(old && !await verify(JSON.parse(JSON.stringify(old))), 'lagt på en annen utgave av nettet: hun kaster ikke loss, ruta må søkes på nytt'); }
+      { const none = JSON.parse(JSON.stringify(pl)); delete none.b2.legs[0].net; t.ok(await verify(none), 'en plan lagret før steg 144, uten feltet, sveipes hel som før'); FARB.w = sea({depth:x => x > far.x + 1400 && x < far.x + 1500 ? 0 : 50}); t.ok(!await verify(none), 'og stanses av en grunne midt på'); t.ok(await verify(pl), 'mens nettets del er sveipt da nettet ble laget, og ikke igjen'); }
+      FARB.w = sea({depth:x => x > far.x + 150 && x < far.x + 250 ? 0 : 50}); t.ok(!await verify(pl), 'en grunne på vei ut til nettet hindrer avgangen');
+      FARB.w = sea({depth:x => x > far.x + 2800 ? 0 : 50}); t.ok(!await verify(pl), 'og en på vei inn fra det, ved den fjerne enden');
+      FARB.w = sea({land:x => x > far.x + 2900 ? 1 : 0, coast:x => [Math.max(0, far.x + 2900 - x), 0]}); t.ok(!await verify(pl), 'land der også');
+      // the tide at the far end is that of the hour she comes there, not of the hour she leaves: a sill she has water over at high tide alone. The tide
+      // turns once in 24 h here; low from 20 to 32
+      const sill = {depth:x => x > far.x + 2800 ? T + 0.8 : 50, tide:h => { const u = ((h % 24) + 24) % 24; return u >= 8 && u < 20 ? 2 : -1; }};
+      FARB.w = sea(sill); t.ok(await verify(pl, 12), 'en terskel ved målet med flo når hun kommer: hun går'); t.ok(!await verify(pl, 21), 'den samme avgangen utsatt til det er fjære: hun blir liggende');
+      FARB.w = sea({...sill, known:x => x < far.x + 2000}); t.ok(await verify(pl, 21), 'er kartet der ikke lastet, avgjøres det ikke ved kaia: vakta ser på det underveis');
+      FARB.w = sea(); S.boat.type = type; S.draft = []; }
     // ---- the plan changed while the search was at it ----
     { const pl = plan(); S.plan = pl; boatAt(); const pr = K.styrPlan(pl, find()); pl.wps.push(Object.assign(km(1500, 300), {port:null, fish:0})); t.eq(await pr, false, 'en plan som ble endret mens søket gikk, røres ikke'); t.ok(!pl.b2 && !pl.b2w && pl.wps.length === 5, 'den er som spilleren gjorde den'); }
     { const pl = plan(); S.plan = pl; boatAt(); const pr = K.styrPlan(pl, find()); S.plan = null; t.eq(await pr, false, 'og en plan som ble forkastet, heller ikke'); t.ok(!pl.b2, 'ingen bane lagt i den'); }

@@ -1,0 +1,280 @@
+// ===== HOVEDLEDEN: THE LONG WAYS OVER A BAKED NET OF FAIRWAYS (Autonav 2.0 F4, steg 144, 27.12.2026) =====
+// The planner (17c-plan.js) searches the map a few metres at a time, which is right for a harbour and the waters round it and far too much
+// for a coast: Oslo to Kirkenes filled the page's memory with map and it died after a minute, before the search had begun. A long way
+// is therefore taken in three: from where she is out to the fairway, along the net, and from the fairway in to where she is going. The
+// two ends are planBane's own, with the harbour manoeuvre and the whole check; what lies between is laid beforehand.
+// The net is src/data/hovedled.b64 (tools/leia/led.py): Kystverket's hovedled and biled as today's Autonav has them, straight short cuts
+// over open water where the fairways go round, and ways of their own for the big boats where a fairway is too narrow or too shallow for
+// them. Every leg was measured on the planner's own map and says what it has room for:
+//   w: metres from the leg's line to the nearest thing nobody can pass or water shallower than each of the depths D (60 at most);
+//   dm: the least water on it (m at chart datum, 12.7 at most); u: the lowest deck over it (m, from the highest tide; none: 99).
+// A boat gets the legs that are wide, deep and high enough for her at the lowest tide there is, and turns from one to the next only where
+// her hull has room to swing (hledTurn). So one net serves the skiff and the 75 m ship, and nothing of the coast between is read.
+// The file is not in the page: it is fetched the first time a long way is asked for (hledGet), and only the new Autonav asks (planOn).
+const HLED = {net:null, q:null, v:'', min:30, least:1, exp:1.5e6, direct:60, round:[1.1, 1.2, 1.3], most:1.6, near:6000, start:1500, sample:400, join:400, tries:4, far:20000, grow:[1, 2], pond:[300, 1000, 2500], rMin:16, uTurn:2.3};
+// (min: km as the crow flies before the net is asked first; least: km before it is asked at all, where the planner's own search has looked
+// at exp places and is not there (two places 4 km apart by Hitra are 12 km apart by sea); direct: km up to which the planner searches the whole way itself where the net has
+// none, or only a clear detour, held against the way by the chart's cells, round times as long: the second where the planner's search has already given up once, the third for a search with no limit of its own on the places it looks at; most: that search is over when all it has left costs so many times the length of the net's way (a metre in a narrow place costs up to two, and the rest of the way is weighed a little up); near: m from an end to where she comes on to the net, about; start: at least; join: m of the net on each
+// side of where she comes on to it that are checked on the map with the ends; grow: how far round an end the chart is looked at,
+// planCoarseM; pond: how far from her the way out by the chart may start, hledField; uTurn: the most she turns from one leg to the next, radians)
+
+// ---- the file ----
+// 'HLD1', the header's length (u32), the header as JSON {n, m, D, made, v, src}, and from the next whole word: X, Y (int32, n each, metres
+// on the grid), A, B (uint16, m each: the leg's two places), I, J (uint16, t each: the two legs of a turn), W (uint8, m for each of D), DM (uint8, m:
+// decimetres), U (uint8, m: quarter metres, 255 none), K (uint8, t: 8 x which of the header's boats [[L, B, T, squat, R] ...], and how many times her
+// own radius is halved). The turns are those the legs' widths shut (hledTurn) and her whole hull, swept round them on the map, does not touch in
+function hledRead(b){
+  if (!b || b.length < 12 || b[0] !== 72 || b[1] !== 76 || b[2] !== 68 || b[3] !== 49) throw new Error('hovedled: not the net');
+  const hl = b[4] | b[5] << 8 | b[6] << 16 | b[7] << 24; let s = ''; for (let i = 0; i < hl; i++) s += String.fromCharCode(b[8 + i]);
+  const h = JSON.parse(s), n = h.n, m = h.m, K = h.D.length, c = h.t || 0; let at = 8 + hl; at += (4 - at % 4) % 4;
+  if (b.length < at + 8 * n + 4 * m + m * (K + 2) + 5 * c) throw new Error('hovedled: cut short');
+  const buf = b.slice(at).buffer, X = new Int32Array(buf, 0, n), Y = new Int32Array(buf, 4 * n, n), A = new Uint16Array(buf, 8 * n, m), B = new Uint16Array(buf, 8 * n + 2 * m, m), T = 8 * n + 4 * m, o = T + 4 * c;
+  return hledNet({n, m, D:h.D, v:h.v || '', X, Y, A, B, W:new Uint8Array(buf, o, m * K), DM:new Uint8Array(buf, o + m * K, m), U:new Uint8Array(buf, o + m * (K + 1), m),
+    boats:h.boats || [], TI:new Uint16Array(buf, T, c), TJ:new Uint16Array(buf, T + 2 * c, c), TK:new Uint8Array(buf, o + m * (K + 2), c)}); }
+// the legs' lengths, and the legs that meet at each place (off, adj)
+function hledNet(N){ const {n, m, X, Y, A, B} = N, len = new Float64Array(m), off = new Int32Array(n + 1), adj = new Int32Array(2 * m);
+  for (let i = 0; i < m; i++){ len[i] = Math.hypot(X[A[i]] - X[B[i]], Y[A[i]] - Y[B[i]]); off[A[i] + 1]++; off[B[i] + 1]++; }
+  for (let i = 0; i < n; i++) off[i + 1] += off[i]; const p = off.slice(); for (let i = 0; i < m; i++){ adj[p[A[i]]++] = i; adj[p[B[i]]++] = i; }
+  return Object.assign(N, {len, off, adj}); }
+// the net, fetched once (null where it cannot be had: the planner then searches the whole way, as far as it reaches)
+// (hledVer: the file's name, so a way laid on one net is never sailed on another: styrClearG)
+function hledVer(){ if (!HLED.v){ let el = null; try { el = document.getElementById('hovedled'); } catch (e){} const m = el && el.dataset && /hovedled-([0-9a-f]+)\./.exec(el.dataset.src || ''); HLED.v = m ? m[1] : 'side'; } return HLED.v; }
+function hledGet(){ hledVer(); if (HLED.net) return Promise.resolve(HLED.net); if (HLED.q) return HLED.q;
+  HLED.q = (async () => { try { const el = typeof document !== 'undefined' && document.getElementById('hovedled'); if (!el) return null;
+    let b = null; if (el.dataset && el.dataset.src){ await dataGet(el); b = DATAB.get('hovedled'); DATAB.delete('hovedled'); } else b = b64bytes(el.textContent.trim());
+    return HLED.net = hledRead(b); } catch (e){ console.warn('hovedled', e); return null; } finally { HLED.q = null; } })();
+  return HLED.q; }
+
+// ---- what a boat can use ----
+// What she asks of a leg: clr (m to each side: half her beam and the margin), kf and ks (which of the net's depths she must have at full
+// speed, with her squat, and slowly; one past the last: none is deep enough), R and rMin (the widest and the tightest she turns), and L, B.
+// The water is the chart's own at the lowest tide, so a leg she can use, she can use at any hour. vAt(m): the most speed her squat leaves her with that
+// much water for it. The biggest at her top speed asks for more than the deepest the net knows (9.6 m of 9.4): vf is then what she may have over it, not
+// slowly all the way (0: her own speed)
+function hledNeeds(D, boat, sq, side, R, slow, vAt){ const at = z => { let k = 0; while (k < D.length && D[k] < z - 1e-9) k++; return k; }, z = boat.T + FARB.keel - FARB.eps, K = D.length;
+  let kf = at(z + sq), vf = 0; if (kf === K && vAt && D[K - 1] > z){ const v = vAt(D[K - 1] - z); if (v > BANE.vSlow){ kf = K - 1; vf = v; } }
+  return {clr:boat.B / 2 + side, side, kf, ks:at(z), vf, R, rMin:Math.max(boat.B / 2, R / HLED.rMin), L:boat.L, B:boat.B, slow:slow || 4}; }
+// the most speed (m/s, vmax at most) at which her squat is no more than `room` m; at BANE.vSlow it counts as nothing (planSquat)
+function hledV(P, vmax, room){ if (dynSquat(P, vmax, false) <= room) return vmax; let lo = Math.min(vmax, BANE.vSlow), hi = vmax; for (let k = 0; k < 20; k++){ const v = (lo + hi) / 2; if (dynSquat(P, v, false) <= room) lo = v; else hi = v; } return lo; }
+// Per leg: 0 shut to her, 1 open at full speed, 2 open slowly (BANE.vSlow: she has the water without her squat). air(x, z): what she
+// needs under a deck there, m from the highest tide
+// (hledOpen, hledPath and hledField are work for tens of milliseconds on a phone: the G ones give the page a turn, farbRunA)
+const hledOpen = (N, q, air) => farbRun(hledOpenG(N, q, air));
+function* hledOpenG(N, q, air){ const K = N.D.length, o = new Uint8Array(N.m);
+  for (let i = 0; i < N.m; i++){ if (!(i & 255)) yield; const f = q.kf < K && N.W[i * K + q.kf] >= q.clr, s = f || q.ks < K && N.W[i * K + q.ks] >= q.clr; if (!s) continue;
+    if (N.U[i] !== 255 && N.U[i] / 4 < air((N.X[N.A[i]] + N.X[N.B[i]]) / 2, (N.Y[N.A[i]] + N.Y[N.B[i]]) / 2)) continue; o[i] = f ? 1 : 2; }
+  return o; }
+// how wide a leg is for her, m to each side: at the depth she uses it at
+const hledW = (N, q, i, o) => N.W[i * N.D.length + (o === 1 ? q.kf : q.ks)];
+// The radius (m) she turns f radians at from one leg to the next, w m of room to each side of both and l m of leg to turn on; 0 where
+// she cannot. On an arc of radius r her middle leaves the legs' lines by r (1 - cos(f / 2)) at most, to the inner side; and turned by a, her
+// stern lies L / 2 sin(a) - r (1 - cos(a)) out on the other side of the leg she comes from (her bow the same of the leg she goes to), the
+// most where tan(a) = L / 2r or at the end of the turn. The room is to each side, so it is the greater of the two she needs, not both.
+// Her own radius first, then tighter and slower
+function hledTurn(q, f, w, l){ if (f < 0.02) return q.R; if (f > HLED.uTurn) return 0; const t = Math.tan(f / 2);
+  for (let r = q.R; r >= q.rMin - 1e-9; r /= 2){ const e = Math.min(r, l / t); if (e < q.rMin - 1e-9) return 0;
+    const a = Math.min(f, Math.atan(q.L / (2 * e))); if (q.clr + Math.max(e * (1 - Math.cos(f / 2)), q.L / 2 * Math.sin(a) - e * (1 - Math.cos(a))) <= w) return e; }
+  return 0; }
+// The turns she has though the widths say no: a leg's width is that of its narrower side, and in a turn the land is mostly on the inner side and
+// open water where her ends swing out. {the two legs: her radius}: those swept with a boat as long, broad and deep as she is, or more so. They were swept at
+// the speed that boat is mostly sent at; where she comes faster, with more squat, .v has the most speed (m/s) she may have in the turn
+const hledKey = (N, i, j) => i < j ? i * N.m + j : j * N.m + i;
+function hledTurns(N, q, boat, sq, vAt){ const T = new Map(), B = N.boats || []; T.v = new Map();
+  const vb = B.map(b => { if (b[0] < boat.L - 1e-6 || b[1] < boat.B - 1e-6 || b[2] < boat.T - 1e-6) return -1; const room = b[2] + b[3] - boat.T; if (room >= sq - 1e-6) return 0; const v = vAt ? vAt(room) : 0; return v > 0 ? v : -1; });
+  for (let c = 0; N.TI && c < N.TI.length; c++){ const n = N.TK[c], b = n >> 3, v = vb[b]; if (!(v >= 0)) continue; const r = Math.min(q.R, B[b][4] / (1 << (n & 7))), k = hledKey(N, N.TI[c], N.TJ[c]), r0 = T.get(k);
+    if (r < q.rMin - 1e-9 || r0 > r || r0 === r && !(T.v.get(k) > 0 && (!v || v > T.v.get(k)))) continue; T.set(k, r); if (v) T.v.set(k, v); else T.v.delete(k); }
+  return T; }
+// from leg i to leg j: hledTurn's, or the turn swept
+function hledTurnAt(N, q, open, i, j, f, l){ const r = hledTurn(q, f, Math.min(hledW(N, q, i, open[i]), hledW(N, q, j, open[j])), l); if (r || !q.t) return r;
+  const e = Math.min(q.t.get(hledKey(N, i, j)) || 0, l / Math.tan(f / 2)); return e >= q.rMin - 1e-9 ? e : 0; }
+// the most speed she may have in that turn (0: her own)
+const hledTurnV = (N, q, open, i, j, f, l) => q.t && q.t.v && q.t.v.size && !hledTurn(q, f, Math.min(hledW(N, q, i, open[i]), hledW(N, q, j, open[j])), l) ? q.t.v.get(hledKey(N, i, j)) || 0 : 0;
+
+// ---- the way through the net ----
+// a heap of [what to go by, what it is], the least first
+function hledHeap(){ const HF = [], HS = [];
+  const push = (f, s) => { let i = HF.length; HF.push(f); HS.push(s); while (i > 0){ const p = (i - 1) >> 1; if (HF[p] <= f) break; HF[i] = HF[p]; HS[i] = HS[p]; i = p; } HF[i] = f; HS[i] = s; };
+  const pop = () => { const s = HS[0], lf = HF.pop(), ls = HS.pop(), k = HF.length; if (k){ let i = 0; for (;;){ let c = 2 * i + 1; if (c >= k) break; if (c + 1 < k && HF[c + 1] < HF[c]) c++; if (HF[c] >= lf) break; HF[i] = HF[c]; HS[i] = HS[c]; i = c; } HF[i] = lf; HS[i] = ls; } return s; };
+  return {push, pop, HF}; }
+// How far (m) every place is from the two ends of the coast over the net, whatever the boat: made once for a net. The coast bends, so as the crow flies
+// says little of what is left of a long way, and this nearly all of it: no boat's way is shorter, since what is shut, slow or turned only makes it longer
+function* hledEndsG(N){ const {n, X, Y, A, B, len} = N;
+  function* far(p){ const d = new Float64Array(n).fill(Infinity), {push, pop, HF} = hledHeap(); let last = p, k = 0; d[p] = 0; push(0, p);
+    while (HF.length){ const f = HF[0], q = pop(); if (f > d[q]) continue; last = q; if (!(++k & 63)) yield;
+      for (let a = N.off[q]; a < N.off[q + 1]; a++){ const j = N.adj[a], o = A[j] === q ? B[j] : A[j], e = f + len[j]; if (e < d[o]){ d[o] = e; push(e, o); } } }
+    return {d, last}; }
+  let p = 0, v = -1; for (let i = 0; i < n; i++){ const x = X[i] - X[0], z = Y[i] - Y[0], q = x * x + z * z; if (q > v){ v = q; p = i; } }
+  const a = yield* far(p), b = yield* far(a.last); return [a.d, b.d]; }
+// The shortest way from any of the starts to any of the goals over the legs open to her. A start: {i (the leg), d (0: she goes from its
+// A to its B, 1: the other way), x, z (where she comes on to it), c (m sailed by then)}; a goal the same, c what is left from there.
+// Searched over the legs and not the places, since whether she can turn from one leg to the next is hers. Gives {len, legs:[[i, d] ...],
+// s, g (the start and the goal taken), exp}; null where there is none
+const hledPath = (N, q, open, S0, G0) => farbRun(hledPathG(N, q, open, S0, G0));
+function* hledPathG(N, q, open, S0, G0){ const {m, X, Y, A, B, len} = N, g = new Float64Array(2 * m).fill(Infinity), par = new Int32Array(2 * m).fill(-1), from = new Int32Array(2 * m).fill(-1), done = new Uint8Array(2 * m);
+  const cost = (i, l) => open[i] === 2 ? l * q.slow : l, tail = s => s & 1 ? B[s >> 1] : A[s >> 1], head = s => s & 1 ? A[s >> 1] : B[s >> 1], goal = new Map(), isG = new Uint8Array(2 * m), {push, pop, HF} = hledHeap();
+  for (let k = 0; k < G0.length; k++){ const e = G0[k], s = 2 * e.i + e.d, t = tail(s), c = cost(e.i, Math.hypot(e.x - X[t], e.z - Y[t])) + e.c, o = goal.get(s); if (!o || c < o.c) goal.set(s, {c, k}); isG[s] = 1; }
+  // (what is left at the least: as the crow flies to the nearest place a goal can lie, or by how far she and the goals are from the ends of the coast, whichever
+  // is more; so she looks towards the goal and not all along the coast. A place no goal can be come to from is Infinity; what cannot be said, NaN, counts for nothing)
+  const E = N.ends || (N.ends = yield* hledEndsG(N)), gx = G0.length ? G0[0].x : 0, gz = G0.length ? G0[0].z : 0, gr = G0.reduce((v, e) => Math.min(v, e.c - Math.hypot(e.x - gx, e.z - gz)), Infinity);
+  const EG = E.map(d => { let lo = Infinity, hi = -Infinity; for (const e of G0){ const t = tail(2 * e.i + e.d), c = Math.hypot(e.x - X[t], e.z - Y[t]) + e.c; lo = Math.min(lo, d[t] + c); hi = Math.max(hi, d[t] - c); } return [d, lo, hi]; });
+  const left = h => { const x = X[h] - gx, z = Y[h] - gz; let v = Math.max(0, Math.sqrt(x * x + z * z) + gr); for (const [d, lo, hi] of EG){ const a = lo - d[h], b = d[h] - hi; if (a > v) v = a; if (b > v) v = b; } return v; };
+  let best = Infinity, bs = -1, bg = -1, bp = -1, exp = 0;   // (bs: the last whole leg before the goal's; -1: she comes on to the net and leaves it on the same leg, bp the start)
+  for (let k = 0; k < S0.length; k++){ const e = S0[k], s = 2 * e.i + e.d, h = head(s), l = Math.hypot(e.x - X[h], e.z - Y[h]), c = e.c + cost(e.i, l); if (c < g[s]){ g[s] = c; from[s] = k; push(c + left(h), s); }
+    for (let j = 0; j < G0.length; j++){ const z = G0[j]; if (z.i !== e.i || z.d !== e.d) continue; const lz = Math.hypot(z.x - X[h], z.z - Y[h]); if (lz > l) continue; const t = e.c + cost(e.i, l - lz) + z.c; if (t < best){ best = t; bs = -1; bg = j; bp = k; } } }
+  while (HF.length){ const f0 = HF[0], s = pop(); if (done[s]) continue; if (f0 >= best) break; done[s] = 1; if (!(++exp & 63)) yield;
+    const f = g[s], i = s >> 1, h = head(s), t = tail(s), ux = (X[h] - X[t]) / len[i], uz = (Y[h] - Y[t]) / len[i], l0 = from[s] >= 0 ? Math.hypot(S0[from[s]].x - X[h], S0[from[s]].z - Y[h]) : len[i];
+    for (let a = N.off[h]; a < N.off[h + 1]; a++){ const j = N.adj[a]; if (j === i || !open[j]) continue; const s2 = 2 * j + (A[j] === h ? 0 : 1), c2 = cost(j, len[j]); if (f + c2 >= g[s2] && !isG[s2]) continue;   // (come to as cheaply before, or done: whatever the turn costs)
+      const h2 = head(s2), fi = Math.acos(Math.max(-1, Math.min(1, ux * (X[h2] - X[h]) / len[j] + uz * (Y[h2] - Y[h]) / len[j]))), r = hledTurnAt(N, q, open, i, j, fi, Math.min(l0, len[j]) / 2); if (!r) continue;
+      const base = f + (r < q.R ? (q.R - r) * fi * 2 : 0), G = isG[s2] ? goal.get(s2) : null; if (G && base + G.c < best){ best = base + G.c; bs = s; bg = G.k; }
+      const nd = base + c2; if (nd < g[s2]){ g[s2] = nd; par[s2] = s; from[s2] = -1; push(nd + left(h2), s2); } } }
+  if (best === Infinity) return null;
+  const legs = [[G0[bg].i, G0[bg].d]]; let s = bs; if (bs < 0) return {len:best, legs, s:S0[bp], g:G0[bg], exp};
+  for (;;){ legs.push([s >> 1, s & 1]); if (from[s] >= 0) break; s = par[s]; }
+  return {len:best, legs:legs.reverse(), s:S0[from[s]], g:G0[bg], exp}; }
+// The way as points [[x, z, radius, speed] ...] (m; as a bane's, 17b-bane.js), from where she comes on to the net to where she leaves
+// it: the places she turns at with the radius she has room for (and the most speed in the turn, the fifth number), and those where her speed changes. A place she goes straight through is left out
+function hledPts(N, q, open, P){ const out = [[P.s.x, P.s.z, 0, 0, 0]], vs = i => open[i] === 2 ? BANE.vSlow : q.vf || 0; let gone = [];
+  // (straight through: every place left out lies within 0.6 m of the line from the last kept to the next; a leg cut in parts has its places rounded to the metre)
+  const straight = (x, z) => { const a = out[out.length - 1]; return gone.every(p => farbSegD(p[0], p[1], a[0], a[1], x, z) < 0.6); };
+  for (let k = 0; k < P.legs.length; k++){ const [i, d] = P.legs[k], last = k === P.legs.length - 1, h = d ? N.A[i] : N.B[i], x = last ? P.g.x : N.X[h], z = last ? P.g.z : N.Y[h]; let r = 0, vt = 0;
+    if (!last){ const [j, d2] = P.legs[k + 1], t = d ? N.B[i] : N.A[i], h2 = d2 ? N.A[j] : N.B[j], f = Math.acos(Math.max(-1, Math.min(1, ((N.X[h] - N.X[t]) * (N.X[h2] - N.X[h]) + (N.Y[h] - N.Y[t]) * (N.Y[h2] - N.Y[h])) / (N.len[i] * N.len[j]))));
+      gone.push([x, z]); if (f < 0.02 && vs(i) === vs(j) && straight(k + 2 === P.legs.length ? P.g.x : N.X[h2], k + 2 === P.legs.length ? P.g.z : N.Y[h2])) continue;
+      const l = Math.min(k ? N.len[i] : Math.hypot(P.s.x - x, P.s.z - z), k + 2 === P.legs.length ? Math.hypot(P.g.x - x, P.g.z - z) : N.len[j]) / 2; r = hledTurnAt(N, q, open, i, j, f, l); vt = hledTurnV(N, q, open, i, j, f, l); if (r >= q.R - 1e-9) r = 0; }
+    out.push([x, z, r, vs(i), vt]); gone = []; }
+  return out; }
+
+// The way between an end and the net came out a clear detour (`len` m against the `d` the chart's cells gave): for her there is no water where the chart
+// has some. The places of that end round p and s (within 2 km), and those the chart's way to goes by p, cost what it takes from now on, and the whole way is
+// asked again. true: ask again; false: no detour, or the same place was still the nearest, so the detour is the shortest there is and stands
+function hledFar(e, len, d, p, s){ if (len <= d * 1.5 + 2000 || e.far.some(q => q[0] === p[0] && q[1] === p[1])) return false; e.far.push([p[0], p[1]]);
+  for (const q of e.S){ const a = Math.hypot(q.x - p[0], q.z - p[1]); if (Math.min(a, Math.hypot(q.x - s.x, q.z - s.z)) < 2000 || d + a <= q.c0 * 1.1) q.c = Math.max(q.c, q.c0 + len - d); }
+  return true; }
+
+// The places an end may take kept to those within m metres of it by the chart: what lies farther off is then the net's to answer for, which knows how wide,
+// deep and high it is, and the chart does not. true: some were taken out (none where all or no places are that near)
+function hledClose(e, m){ const S = e.S.filter(q => q.c0 <= m); if (!S.length || S.length === e.S.length) return false; e.S = S; return true; }
+
+// ---- on to the net and off it ----
+// How far it is by water from X, Z to the places round it, over the chart's cells (planCoarseG's: a cell with any water in it is water),
+// straight and diagonal steps, m: {at(x, z, m)}. Which boat it is, the cells do not know: whether she can sail it, planBane says
+const hledField = (co, X, Z, near) => farbRun(hledFieldG(co, X, Z, near));
+function* hledFieldG(co, X, Z, near){ const {W, H, c, v} = co, D = new Float32Array(W * H).fill(Infinity), HF = [], HK = [], R2 = Math.SQRT2;
+  const push = (f, k) => { let i = HF.length; HF.push(f); HK.push(k); while (i > 0){ const p = (i - 1) >> 1; if (HF[p] <= f) break; HF[i] = HF[p]; HK[i] = HK[p]; i = p; } HF[i] = f; HK[i] = k; };
+  const pop = () => { const s = HK[0], lf = HF.pop(), ls = HK.pop(), k = HF.length; if (k){ let i = 0; for (;;){ let q = 2 * i + 1; if (q >= k) break; if (q + 1 < k && HF[q + 1] < HF[q]) q++; if (HF[q] >= lf) break; HF[i] = HF[q]; HK[i] = HK[q]; i = q; } HF[i] = lf; HK[i] = ls; } return s; };
+  // (she may lie by a quay the chart's cells call land, or in a basin no wider than they are: every cell of water within `near` m of her is a start, as far off as it is)
+  const gi = Math.floor((X - co.x0) / c), gj = Math.floor((Z - co.z0) / c), r = Math.ceil(near / c);
+  for (let j = Math.max(0, gj - r); j <= Math.min(H - 1, gj + r); j++) for (let i = Math.max(0, gi - r); i <= Math.min(W - 1, gi + r); i++){ if (v[j * W + i] !== 1) continue; const d = Math.hypot((i + 0.5) * c + co.x0 - X, (j + 0.5) * c + co.z0 - Z); if (d <= near){ D[j * W + i] = d; push(d, j * W + i); } }
+  for (let n = 0; HF.length;){ if (!(++n & 255)) yield; const f = HF[0], k = pop(); if (f > D[k]) continue; const i = k % W, j = (k - i) / W;
+    for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++){ if (!a && !b) continue; const x = i + a, z = j + b; if (x < 0 || z < 0 || x >= W || z >= H) continue; const k2 = z * W + x; if (v[k2] !== 1) continue; const nd = Math.fround(f + c * (a && b ? R2 : 1)); if (nd < D[k2]){ D[k2] = nd; push(nd, k2); } } }
+  // (at: at a place; or, with m, by a place that may be a quay on land, the least of what is within m of it)
+  const at = (x, z, m) => { const i = Math.floor((x - co.x0) / c), j = Math.floor((z - co.z0) / c); let d = i < 0 || j < 0 || i >= W || j >= H ? Infinity : D[j * W + i]; if (!m || d < Infinity) return d;
+    for (let b = -Math.ceil(m / c); b <= m / c; b++) for (let a = -Math.ceil(m / c); a <= m / c; a++){ const u = i + a, w = j + b; if (u >= 0 && w >= 0 && u < W && w < H) d = Math.min(d, D[w * W + u] + Math.hypot(a, b) * c); } return d; };
+  return {D, at}; }
+// The places on the legs open to her that lie within the chart round an end, as hledPath's starts (or its goals: end true): every
+// HLED.sample m along a leg, both ways, but none nearer the end than HLED.start (the harbour's own waters are planBane's), nor by a place tried before (ban)
+function hledNear(N, open, co, F, X, Z, end, ban){ const out = [], x0 = co.x0, z0 = co.z0, x1 = x0 + co.W * co.c, z1 = z0 + co.H * co.c;
+  for (let i = 0; i < N.m; i++){ if (!open[i]) continue; const ax = N.X[N.A[i]], az = N.Y[N.A[i]], bx = N.X[N.B[i]], bz = N.Y[N.B[i]]; if (Math.max(ax, bx) < x0 || Math.min(ax, bx) > x1 || Math.max(az, bz) < z0 || Math.min(az, bz) > z1) continue;
+    const n = Math.max(1, Math.ceil(N.len[i] / HLED.sample));
+    for (let k = 0; k <= n; k++){ const x = Math.round((ax + (bx - ax) * k / n) * 100) / 100, z = Math.round((az + (bz - az) * k / n) * 100) / 100; if (x < x0 || x > x1 || z < z0 || z > z1 || Math.hypot(x - X, z - Z) < HLED.start) continue;
+      const d = F.at(x, z); if (d === Infinity || (ban || []).some(q => Math.hypot(q[0] - x, q[1] - z) < 1000)) continue;
+      for (const way of [0, 1]) if (!(end ? k === (way ? n : 0) : k === (way ? 0 : n))) out.push({i, d:way, x, z, c:d * 0.96, c0:d * 0.96, k:k / n}); } }   // (0.96: the cells' straight and diagonal steps come out up to 8 % longer than the way is. A place at the leg's far end belongs to the next one)
+  return out; }
+// Where she comes on to the way through the net, moved out along it as long as the way straight there is as short (F: the distances from the
+// end), to about HLED.near m from the end: the planner then finds the whole of the way out of the harbour and its first miles in one, as
+// natural as a short trip's, and does not go in to the nearest place on a leg first. pts: hledPts' (or, for the goal, turned round). Gives
+// {k, x, z, d}: the place lies between pts[k] and pts[k + 1]
+function hledOut(pts, F, c0){ let best = {k:0, x:pts[0][0], z:pts[0][1], d:c0}, s = c0;
+  for (let k = 0; k + 1 < pts.length; k++){ const a = pts[k], b = pts[k + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(L / HLED.sample));
+    for (let j = 1; j <= n; j++){ if (k + 2 === pts.length && j === n) break; const x = a[0] + (b[0] - a[0]) * j / n, z = a[1] + (b[1] - a[1]) * j / n, d = F.at(x, z) * 0.96, w = s + L * j / n; if (!(d < Infinity) || w > HLED.near * 2.5) return best;
+      // (never on a turn itself: she is to be on the leg when the net takes over)
+      if (d <= HLED.near && d <= w * 1.01 + 100 && Math.min(j, n - j) * L / n >= Math.min(HLED.join, L / 3)) best = {k, x:Math.round(x * 100) / 100, z:Math.round(z * 100) / 100, d}; }
+    s += L; }
+  return best; }
+// whether the net may be asked for a way (not for one of the net's own ends, opt.near, nor for the planner's second tries), and whether it is asked first: a long one
+function hledMay(a, b, opt){ return !(opt && (opt.near || opt.soft || opt.keep || opt.net === false)) && Math.hypot(b.x - a.x, b.y - a.y) > HLED.least; }
+function hledWant(a, b, opt){ return hledMay(a, b, opt) && Math.hypot(b.x - a.x, b.y - a.y) > HLED.min; }
+// The way from a to b over the net: what planBane gives, and bane.net {s0, s1 (m along: the net's own part, not swept again), v (the net's
+// name)}, led {ms (the search in the net), nm, legs, exp}. late: the planner's own search has been tried. null where the net has none and the whole way can be searched; else {why ...}
+async function hledBane(a, b, type, opt, late){ const t0 = performance.now(), N = await hledGet(), km = Math.hypot(b.x - a.x, b.y - a.y), ty = type || S.boat.type, none = r => km <= HLED.direct ? null : Object.assign({why:planWhy(r), cause:r.cause || r.why, at:r.at || null, ms:Math.round(performance.now() - t0)}, r.more || {});
+  if (!N) return none({why:'ingen vei', cause:'led'});
+  const ax = a.x * 1000, az = a.y * 1000, bx = b.x * 1000, bz = b.y * 1000, boat = planBoat(ty, ax, az), bb = baneBoat(ty, opt && opt.kn), side = opt && opt.side != null ? opt.side : FARB.side; let P = null, sq = 0; try { P = dynCal(ty).P; sq = dynSquat(P, bb.vmax, false); } catch (e){}
+  const vAt = room => hledV(P, bb.vmax, room), q = hledNeeds(N.D, boat, sq, side, bb.R, Math.max(1.5, bb.vmax / BANE.vSlow), vAt); q.t = hledTurns(N, q, boat, sq, vAt); const open = await farbRunA(hledOpenG(N, q, (x, z) => planBoat(ty, x, z).air + FARB.airOver));
+  // (the chart round the two ends, wider where the net was not in it)
+  const chart = async (x, z, grow, x2 = x, z2 = z) => { try { const M = planCoarseM(x, z, x2, z2, grow), u0 = Math.min(x, x2) - M, u1 = Math.max(x, x2) + M, v0 = Math.min(z, z2) - M, v1 = Math.max(z, z2) + M;
+      for (let v = v0; v < v1 + 6000; v += 6000) for (let u = u0; u < u1 + 6000; u += 6000) await mapNeed({x:Math.min(u, u1) / 1000, y:Math.min(v, v1) / 1000}, 4.5); await farbBlocks(u0, v0, u1, v1); return await farbRunA(planCoarseG(x, z, x2, z2, grow)); } catch (e){ return null; } };
+  const E = {a:{x:ax, z:az, end:false, ban:[], far:[]}, b:{x:bx, z:bz, end:true, ban:[], far:[]}};
+  let wide = false, close = late ? HLED.near : Infinity;   // (late: the planner's own search went by the same chart and did not get there)
+  const reach = async e => { for (const g of HLED.grow){ if (e.g >= g) continue; e.g = g; e.co = await chart(e.x, e.z, g); e.S = []; if (e.co) for (const m of HLED.pond){ e.F = await farbRunA(hledFieldG(e.co, e.x, e.z, m)); e.S = hledNear(N, open, e.co, e.F, e.x, e.z, e.end, e.ban); if (e.S.length){ hledClose(e, close); return true; } } } return false; };
+  if (!await reach(E.a)) return none({why:'ingen vei', cause:'led', at:[ax, az]}); if (!await reach(E.b)) return none({why:'ingen vei', cause:'led', at:[bx, bz]});
+  let ms = 0, fail = null, Ra = null, Rb = null;
+  // (no way between the end e and the net at p. Where p had been moved out from the net's place s (hledOut), the net goes nearer than that, and from there on it does (still); else that
+  // place and those round it are not asked again. It had asked for the same place three times over, 40 s each, by Haugesund. false: no more places)
+  const shutAt = async (e, p, s) => { if (!e.still && Math.hypot(p[0] - s.x, p[1] - s.z) > 1){ e.still = true; return true; } e.ban.push([p[0], p[1]]); e.S = e.S.filter(q => Math.hypot(q.x - p[0], q.z - p[1]) >= 1000); return !!e.S.length || await reach(e); };
+  for (let t = 0; t < HLED.tries; t++){ if (t === HLED.tries - 1) for (const e of [E.a, E.b]){ const S = e.S.filter(q => q.c > q.c0); if (S.length) e.S = S; }   // (the last: one of those that are known)
+    const t1 = performance.now(), W = await farbRunA(hledPathG(N, q, open, E.a.S, E.b.S)); ms = Math.max(ms, performance.now() - t1);
+    // (no way between the places near the two ends: those farther out as well, once. The net is shut to the 21 m vessel at Svelvik, by the chart's zero, and the fjord inside is a net of its own; the planner takes her through on the water there is)
+    if (!W && close < Infinity && !wide){ wide = true; close = Infinity; for (const e of [E.a, E.b]) e.S = hledNear(N, open, e.co, e.F, e.x, e.z, e.end, e.ban); t--; continue; }
+    if (!W){ if (!fail && (await reach(E.a) || await reach(E.b))) continue; return none(fail || {why:'ingen vei', cause:'led', at:[ax, az]}); }
+    // (no nearer the other way: a clear detour against the straight line, where the planner can search the whole way itself)
+    let pts = hledPts(N, q, open, W); const out = (e, P, s) => e.still ? {k:0, x:P[0][0], z:P[0][1], d:s.c0} : hledOut(P, e.F, s.c0), ia = out(E.a, pts, W.s), ib = out(E.b, pts.map(p => [p[0], p[1]]).reverse(), W.g), kb = pts.length - 2 - ib.k;
+    if (ia.k < kb || ia.k === kb && Math.hypot(ia.x - pts[kb + 1][0], ia.z - pts[kb + 1][1]) > Math.hypot(ib.x - pts[kb + 1][0], ib.z - pts[kb + 1][1]) + 3 * HLED.join) pts = [[ia.x, ia.z, 0, 0]].concat(pts.slice(ia.k + 1, kb + 1), [[ib.x, ib.z, 0, pts[kb + 1][3]]]);
+    // (the two ends meet, no net between them: the chart has water through a sound where she may have no room. The planner has looked, or will: here each keeps nearer its own end.
+    // As near as they can be and it has looked: the net's own way between the two places, all of it. The autoliner at Arendal, 5 km by the chart and 12 by the net)
+    else { close = Math.min(close, 2 * HLED.near) / 2; const c = hledClose(E.a, close); if (hledClose(E.b, close) || c) continue; if (!late || E.a.still && E.b.still || W.len < 3 * HLED.join) return none({why:'ingen vei', cause:'led', at:[ax, az]}); E.a.still = E.b.still = true; t--; continue; }
+    const A = pts[0], Z = pts[pts.length - 1], pt = p => ({x:p[0] / 1000, y:p[1] / 1000});
+    // The planner's own way between an end and the net is asked with the same limit as a short way that the net may have too (brief): where it does not come
+    // through, the chart has water there that she cannot take: the places near that end are kept (hledClose), so the net answers for the rest, and where there
+    // are none, or it was one of them, the places behind it cost HLED.far more. Only when the same place is still the nearest, or it is the last try, may the
+    // search go on for as long as it takes (without the limit one approach took ten minutes and more)
+    const brief = (e, p) => t < HLED.tries - 1 && !e.far.some(f => f[0] === p[0] && f[1] === p[1]) ? {brief:true} : {}, long = (e, R, d, p, s) => !R.bane && R.far && t < HLED.tries - 1 && (hledClose(e, HLED.near) || hledFar(e, d * 1.5 + HLED.far, d, p, s));
+    // out to the net
+    if (!Ra || Ra.px !== A[0] || Ra.pz !== A[1]){ Ra = await planBane(a, pt(A), type, Object.assign({}, opt, {to:null, end:false, near:true}, brief(E.a, A))); Ra.px = A[0]; Ra.pz = A[1]; }
+    if (long(E.a, Ra, ia.d, A, W.s)){ Ra = null; continue; }
+    if (Ra.bane && t < HLED.tries - 1 && hledFar(E.a, Ra.bane.len, ia.d, A, W.s)) continue;
+    if (!Ra.bane){ fail = {why:'ingen vei', cause:Ra.cause, at:Ra.at, more:Ra}; if (!await shutAt(E.a, A, W.s)) return none(fail); Ra = null; continue; }
+    // in from it. The hour she comes there is not known to the hour, so the lowest water of the tide's whole turn round it is asked, and
+    // only where that leaves no way in, or a clear detour, the hour she comes by the bane's own speeds
+    if (!Rb || Rb.px !== Z[0] || Rb.pz !== Z[1]){ const H0 = opt && opt.hour != null ? opt.hour : S.t / 60, eta = H0 + (Ra.bane.time + W.len / (q.vf || bb.vmax)) / 3600, o = Object.assign({}, opt, {from:null, near:true, seaA:true}, brief(E.b, Z));
+      Rb = await planBane(pt(Z), b, type, Object.assign({}, o, {hour:eta - 3, hrs:12.5}));
+      if (Rb.bane ? Rb.bane.len > ib.d * 1.5 + 2000 : Rb.cause === 'grunt' && !Rb.far){ const R = await planBane(pt(Z), b, type, Object.assign({}, o, {hour:eta - 0.5, hrs:1.5})); if (R.bane && !(Rb.bane && Rb.bane.len <= R.bane.len * 1.1) || !Rb.bane) Rb = R; }
+      Rb.px = Z[0]; Rb.pz = Z[1]; }
+    if (long(E.b, Rb, ib.d, Z, W.g)){ Rb = null; continue; }
+    if (Rb.bane && t < HLED.tries - 1 && hledFar(E.b, Rb.bane.len, ib.d, Z, W.g)) continue;
+    if (!Rb.bane){ fail = {why:'ingen vei', cause:Rb.cause, at:Rb.at, more:Rb}; if (!await shutAt(E.b, Z, W.g)) return none(fail); Rb = null; continue; }
+    const B = await hledJoin(Ra, pts, Rb, Object.assign({}, bb, {end:!(opt && opt.end === false)}), {boat, side, sq, P}, hledVer());
+    if (!B.bane){ fail = {why:'ingen vei', cause:B.cause, at:B.at}; if (!await shutAt(B.end ? E.b : E.a, B.end ? Z : A, B.end ? W.g : W.s)) return none(fail); if (B.end) Rb = null; else Ra = null; continue; }
+    // (where the planner can search the whole way itself, and the net's is clearly longer than the way by the chart's cells: the shorter of the two)
+    // (late: that search has been as far as exp places and was not there, so it is made from the other end, as far: a way in through a narrow place is found
+    // from the one side and not from the other. All of it takes a minute, so only where the net's way is much longer)
+    const round = HLED.round[late ? 1 : 0];
+    if (km <= HLED.direct && B.bane.len > km * 1000 * round + 1000){ const co = await chart(ax, az, 0, bx, bz), f = co ? (await farbRunA(hledFieldG(co, ax, az, 1000))).at(bx, bz, 1000) * 0.96 : 0, blind = f === Infinity, h = blind ? km * 1000 : f;
+      // (blind: the chart's cells see no way between the two at all, a sound narrower than they are. The straight line is then all there is to hold it against,
+      // and only the search with a limit is made: in to the yard in Tvedestrand the net went 30 nautical miles of 23, and nothing was asked)
+      if (!(B.bane.len <= h * round + 1000)) for (const o of [{brief:true, turn:!!late}, {}]){ const R = await planBane(a, b, type, Object.assign({}, opt, {net:false, under:B.bane.len}, o)); if (R.bane && R.bane.len < B.bane.len) return R; if (R.bane || blind || !(late && B.bane.len > h * HLED.round[2] + 1000)) break; } }
+    // (the chart, the route panel and the start of the game read the simulation's map along the whole of a plan, legClearMemo, draftHazards,
+    // bootMapLoad, and a block that is not in stops them: the packs along the net's part are fetched as today's Autonav fetches its own)
+    try { await lnetLoad(B.bane.Q.map(p => ({x:p[0] / 1000, y:p[1] / 1000}))); } catch (e){ console.warn('hovedled', e); return none({why:'ingen vei', cause:'ukjent', at:A}); }
+    const led = {ms:+ms.toFixed(1), nm:+((B.bane.net.s1 - B.bane.net.s0) / 1852).toFixed(1), legs:W.legs.length, exp:W.exp, tries:t}; B.bane.led = led; PLAN.n.plans++;
+    return {bane:B.bane, pts:banePts(B.bane), nm:B.bane.len / 1852, ms:Math.round(performance.now() - t0), tiles:Ra.tiles + Rb.tiles, tries:Ra.tries + Rb.tries, exp:Ra.exp + Rb.exp, Hmin:Ra.Hmin, need:Ra.need, shut:Ra.shut.concat(Rb.shut), h0:0, led,
+      havn:{dep:Ra.havn.dep, arr:Rb.havn.arr, n:Ra.havn.n + Rb.havn.n, drop:Ra.havn.drop.concat(Rb.havn.drop), why:Ra.havn.why.concat(Rb.havn.why), ban:Ra.havn.ban + Rb.havn.ban, n0:null}, ends:{a:{x:a.x, y:a.y}, b:{x:b.x, y:b.y}}}; }
+  return none(fail || {why:'for langt', cause:'led', at:[ax, az]}); }
+// How far along the bane B a place p it turns at or passes is, m: the end of the piece that leads to it, or, with after, the start of the
+// one that leads on, past the arc round it
+function hledAlong(B, p, after){ let s = 0, bd = Infinity; for (const c of B.P){ if (c.k !== 'l') continue; for (const [x, z, at] of [[c.ax, c.az, c.s0], [c.bx, c.bz, c.s0 + c.len]]){ const d = Math.hypot(x - p[0], z - p[1]); if (d < bd - 0.02){ bd = d; s = at; } else if (d < bd + 0.02) s = after ? Math.max(s, at) : Math.min(s, at); } } return s; }
+// The three as one bane, and the two places where they meet swept with her whole hull as the planner sweeps (17c-plan.js): from half a
+// kilometre before each to HLED.join m into the net. An arc that touches there is made tighter, as the planner's are. Gives {bane}, or
+// {cause, at, end (true: at the goal's end)}
+async function hledJoin(Ra, pts, Rb, o, h, v){ const r2 = x => Math.round(x * 100) / 100, A = Ra.bane.Q, Z = Rb.bane.Q, J = HLED.join, put = (p, q, d) => { const l = Math.hypot(q[0] - p[0], q[1] - p[1]); return l > 2.5 * d ? [r2(p[0] + (q[0] - p[0]) * d / l), r2(p[1] + (q[1] - p[1]) * d / l)] : null; };
+  const n = pts.length, i1 = put(pts[0], pts[1], J), i2 = put(pts[n - 1], pts[n - 2], J), mid = pts.slice(1, -1).map(p => [r2(p[0]), r2(p[1]), r2(p[2]), p[3], p[4] || 0, 0]), sp = k => pts[k][3];
+  let Q = A.map(q => q.slice()); Q[Q.length - 1][2] = 0; if (i1) Q.push([i1[0], i1[1], 0, sp(1), 0, 0]); Q = Q.concat(mid); if (i2) Q.push([i2[0], i2[1], 0, sp(n - 1), 0, 0]); const z0 = Z[0].slice(); z0[2] = 0; z0[3] = sp(n - 1); Q.push(z0); for (const q of Z.slice(1)) Q.push(q.slice());
+  const x1 = i1 || pts[1], x2 = i2 || pts[n - 2], sweep = Object.assign(planSweepOpt(h.boat, h.side, h.sq, h.P, null), {part:null}), rMin = Math.max(h.boat.B / 2, o.R / 16);
+  const on = (p, q) => { if (!q) return p; const l = Math.hypot(q[0] - p[0], q[1] - p[1]), u = Math.min(1, 1.25 * J / l); return [p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u]; }, km = p => ({x:p[0] / 1000, y:p[1] / 1000});   // (on: the turn at x1 or x2 goes at most half a leg on past it, 500 m)
+  await farbNeed([km(pts[0]), km(x1), km(on(x1, i1 ? null : pts[2]))], 1.7); await farbNeed([km(pts[n - 1]), km(x2), km(on(x2, i2 ? null : pts[n - 3]))], 1.7);   // (farbKnown looks 1.65 km round: with less, a place by the edge of a map tile is not known)
+  for (let guard = 0; guard < 24; guard++){ const B = baneBuild(Q, o); Q = B.Q;
+    // (with the net's first turn and its last where they come within reach: she has less of the leg to turn on than the net was measured for)
+    const a0 = hledAlong(B, pts[0], false), a1 = hledAlong(B, x1, true), b1 = hledAlong(B, x2, false), b0 = hledAlong(B, pts[n - 1], true); B.net = {s0:Math.ceil(a1), s1:Math.max(Math.ceil(a1), Math.floor(b1)), v}; let hit = null, end = false;
+    for (const [s0, s1, e, H] of [[a0 - 500, a1 + 1, false, Ra.Hmin], [b1 - 1, b0 + 500, true, Rb.Hmin]]){ sweep.part = [[Math.max(0, s0), Math.min(B.len, s1)]]; hit = await farbRunA(baneFriG(B, h.boat, H, sweep)); if (hit){ end = e; break; } }
+    if (!hit) return {bane:B};
+    const p = B.P[hit.i]; if (hit.what === 'ukjent' || !p || p.k !== 'a' || p.r / 2 < rMin) return {cause:hit.what === 'ukjent' ? 'ukjent' : hit.what === 'grunn' ? 'grunt' : 'trangt', at:[hit.x, hit.z], end};
+    Q[p.c][2] = r2(p.r / 2); }
+  return {cause:'trangt', at:[pts[0][0], pts[0][1]], end:false}; }

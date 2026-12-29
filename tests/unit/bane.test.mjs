@@ -67,6 +67,8 @@ export default function (t){
     FARB.test = [{k:'c', what:'merke', id:'ute', x:far.x + 200, z:far.z - 3, r:0.5}];
     t.eq(K.baneFri(B, boat, 0), null, 'en stake i selve hjørnepunktet (utenfor buen) er ikke i veien: banen går ikke dit');
     FARB.test = [{k:'c', what:'merke', id:'slutt', x:far.x + 200, z:far.z + 190, r:0.5}];
+    { const e = B.P[B.P.length - 1], s0 = e.s0, only = (p, q) => K.baneFri(B, boat, 0, {part:[[p, q]]});   // (opt.part, steg 144: a long way over the net is swept at its ends only)
+      const on = only(s0 + 1, B.len); t.ok(on && on.id === 'slutt', 'med bare siste del av banen: staken der blir funnet', on && on.id); t.eq(only(0, s0 - 1), null, 'med bare delen før: den ses ikke'); t.ok(K.baneFri(B, boat, 0, {part:[[0, 1], [s0 + 1, B.len]]}), 'to deler: funnet i den andre'); }
     h = K.baneFri(B, boat, 0); t.ok(h && h.id === 'slutt', 'en stake på det siste stykket blir funnet'); t.eq(K.baneFri(B, boat, 0, {skip:(q2, X, Z) => Math.hypot(q2.x - far.x - 200, q2.z - far.z - 200) < 15}), null, 'og ikke når det er det hun legger til ved (innen halvannen båtlengde fra enden)');
     // the minute step along it (05-vessels.js sail asks baneSail first): the plan holds the bane's points and what it is built again
     // from, and she comes to the end when the bane says she does

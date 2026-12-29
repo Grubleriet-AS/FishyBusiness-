@@ -118,16 +118,30 @@ function* styrClearG(pl, b, hour){
     const to = last.port ? planEnd(last.port, b.type, last.berth === 'naust' ? 'naust' : 'main') : null;
     if (last.port && (!to || Math.hypot(to.x * 1000 - z[0], to.y * 1000 - z[1]) > 0.02)) return false;
     const boat = planBoat(b.type, a[0], a[1]), own = BANE.own * boat.L, side = FARB.side, ends = {from, to};
-    const hrs = styrHours(B, pl.speed), {Hmin} = planLowWater(hour, hrs * 1.5 + 0.25, a[0], a[1]);
+    // (a way over the baked net: only its two ends are swept, 17e-hovedled.js, and never one laid on another edition of it)
+    const net = g.net; if (net && net.v !== hledVer()) return false;
+    const hrs = styrHours(B, pl.speed), {Hmin} = planLowWater(hour, (net ? hrs * net.s0 / B.len : hrs) * 1.5 + 0.25, a[0], a[1]);
     const zn = planZones(boat, Hmin, side, own, a[0], a[1], z[0], z[1], ends, !!from, !!to);
     const skip = (h, X, Z) => planSkip(h, X, Z, a, z, own, boat.L, zn, ends);
     const opt = planSweepOpt(boat, side, 0, dynCal(b.type).P, skip);
+    if (net) opt.part = [[0, net.s0 + 1]];
     if (yield* baneFriG(B, boat, Hmin, opt)) return false;
+    if (net && !(yield* styrFarG(B, boat, side, own, g, ends, hour + hrs))) return false;
     hour += hrs + (last.fish || 0);
     prev = z; from = to;
   }
   return i === pl.wps.length;
 }
+// The far end of a way over the net, days off at the most: where its map is in (it was when the way was plotted, and need not be when a
+// departure set for later comes), swept as hledBane had it searched: at the lowest water of the tide's whole turn round the hour she
+// comes there, and where that touches, of the hour itself. The vessels that lie there now are not asked: they will be gone, or others there,
+// and the watch looks for them on the way in
+function* styrFarG(B, boat, side, own, g, ends, eta){ const z = g.q[g.q.length - 1], a = g.q[0], net = g.net, q = baneAt(B, net.s1);
+  if (!farbKnown(z[0], z[1], 300) || !farbKnown(q.X, q.Z, 300)) return true;
+  for (const [h, hrs] of [[eta - 3, 12.5], [eta - 0.5, 1.5]]){ const {Hmin} = planLowWater(h, hrs, z[0], z[1]), far = {from:null, to:ends.to}, zn = planZones(boat, Hmin, side, own, a[0], a[1], z[0], z[1], far, false, !!ends.to);
+    const opt = planSweepOpt(boat, side, 0, dynCal(g.type).P, (t, X, Z) => planSkip(t, X, Z, a, z, own, boat.L, zn, far)); opt.boats = false; opt.part = [[net.s1 - 1, B.len]];
+    const t = yield* baneFriG(B, boat, Hmin, opt); if (!t || t.what === 'ukjent') return true; if (t.what !== 'grunn') return false; }
+  return false; }
 // A scheduled cast-off is part of the synchronous minute step, also during catch-up.
 function styrDue(pl, b){
   try {

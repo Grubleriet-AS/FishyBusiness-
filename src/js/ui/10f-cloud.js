@@ -1261,6 +1261,11 @@ async function cloudSync(cs){
   // (own: the account's game is this device's own and no later than the game here, a save whose answer never came back; see below)
   // (never a game here that is behind the one this device last had answered, sync.sq: a page left open that wrote its game back)
   const own = !!(lo && sync && cs.device && cs.device === deviceId() && Date.parse(sync.rev) !== Date.parse(rev) && local >= Date.parse(rev) && (sync.sq == null || (lo.seq || 0) >= sync.sq));
+  // (nor one with a lower count than the account's game itself: that was sent by another page of this device, and the time of the game
+  // here is only when the older page last saved, which is now on any page that lives. The account's goes on, the one here is kept;
+  // tilbakemelding #1976, as in cloudConflict)
+  if (own && (lo.seq || 0) < await codeRead(cs.data).then(d => d.o.seq || 0, () => 0)){
+    cloudEvLater('sync_pick', {pick:'cloud', how:'behind'}); cloudGateShow('<p>' + cloudL('Henter spillet ditt …', 'Fetching your game …') + '</p>'); return cloudTake(cs, CLOUD.guest ? undefined : await cloudSide(localRaw, 'conflict')); }   // (a guest: KEY_PREV, as there)
   // (only a copy a few minutes before, as the saves go up at least every five minutes, cloudTick: one more than ten minutes behind the game here is from
   // saves that never reached the account, played on without a network or with the sign-in run out, or a game the player chose against
   // (at 0), and taking it set the game back hours; the safe start comes instead, with the game here. Tilbakemelding #989)
@@ -1861,6 +1866,22 @@ async function cloudConflict(cl, moved){
     else if (copy) throw new Error('save_get empty');
   };
   if (!other){
+    // An older page of this device (tilbakemelding #1976): a page left open since the morning wakes before it is told another page has
+    // the game (tabMine: a write to localStorage reaches another page a moment late), and the account has what that other page sent.
+    // S.lastReal says nothing then, it is now on any page that lives, and the morning was forced over the day without a word. The count
+    // of the saves does: the account's game with a higher one than here did not come from this page. It goes on, and the one here is
+    // kept on the server for 30 days. An answer that never came (below) has a count this page has already passed
+    CLOUD.choosing = true;
+    try {
+      cs = cs || await cloudRpc('save_get', {}, {now:true});
+      if (cs && cs.data && await codeRead(cs.data).then(d => d.o.seq || 0, () => 0) > (S.seq || 0)){
+        save(); const raw = saveRaw(); SAVE_OFF = true;
+        cloudGateShow('<p>' + cloudL('Henter spillet ditt …', 'Fetching your game …') + '</p>');
+        cloudEv('sync_pick', {pick:'cloud', how:'behind'});
+        return await cloudTake(cs, CLOUD.guest ? undefined : await cloudSide(raw, 'conflict'));   // (a guest has no copies on the account: KEY_PREV)
+      }
+    } catch (e){ SAVE_OFF = !!TAB.lost; CLOUD.choosing = false; cloudGateHide(); cloudUnsureNow(e, 'conflict'); return; }
+    CLOUD.choosing = false;
     // (a second tab, or a page with older code: no other device to ask about) the last save goes on, and the other is kept
     // (the account's save is this device's own, one whose answer never came back: its saved_at and the game's time here are one clock,
     // the device's. The server's time of it against the device's clock made a device whose clock is behind take its own older game
