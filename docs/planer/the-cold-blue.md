@@ -2,6 +2,8 @@
 
 Jonas 11.12.2026: «Jeg kjøpte et domene i går som heter "thecoldbluegame.com" som skal være den utenlandske satsingen til Detstorebla.no. … Jeg tenker at utenlandske og norske spillere skal dele samme verden.»
 
+**Kyster utenfor Norge (29.12.2026):** forslaget til å bygge ut verden, med Skottland som første kyst, står i `docs/planer/verden.md`. Det venter på Jonas.
+
 ## Første spillerprøve · 22. desember 2026
 
 **Anbefaling til Jonas** — Inviter en liten gruppe engelskspråklige spillere gjennom folk som allerede spiller. Gjør det så snart lenkene er ute og vi har prøvd innlogging og gjenåpning på .com med en ekte konto. Ingen kjøpte innlegg eller annonser. Domenet er allerede åpent. Datoene under er forslag, ingen invitasjon er sendt.

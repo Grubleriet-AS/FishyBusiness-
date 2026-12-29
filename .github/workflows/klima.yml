@@ -1,7 +1,7 @@
 # The climate along the coast (V1 of the weather plan): tools/climate/fetch.py fetches the monthly means at the points of
-# tools/climate/klima.json from Open-Meteo (ERA5 and the marine API); the result is kept as a release klima-<run number> (climate.json),
-# which goes into src/data/climate.json. Open-Meteo is closed to the cloud session, open here. Not live weather: the average the game's
-# simulated weather varies around.
+# tools/climate/klima.json from the open copies of ERA5 and NOAA's OISST on AWS (VK1, 29.12.2026; before that Open-Meteo's free API, which
+# is for non-commercial use only); the result is kept as a release klima-<run number> (climate.json), which goes into
+# src/data/climate.json. A session can run the script itself too. Not live weather: the average the game's simulated weather varies around.
 # Started by a push that changes tools/climate/klima.json (on any branch), or by hand from the Actions tab once this file is on main.
 name: Klima langs kysten
 on:
@@ -25,11 +25,11 @@ jobs:
       - if: steps.seen.outputs.skip != 'true'
         uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
+          python-version: '3.13'
       - if: steps.seen.outputs.skip != 'true'
-        run: pip install requests
+        run: pip install -r tools/climate/requirements.txt
       - if: steps.seen.outputs.skip != 'true'
-        name: Open-Meteo's monthly means
+        name: The monthly means (ERA5 and OISST)
         run: python3 tools/climate/fetch.py climate.json
       - if: steps.seen.outputs.skip != 'true'
         name: The release
@@ -38,4 +38,4 @@ jobs:
         run: |
           TAG=klima-${{ github.run_number }}
           gh release create "$TAG" climate.json --target "${{ github.sha }}" --title "Klima $TAG" \
-            --notes "Klimaet langs kysten, månedsmidler fra Open-Meteo (CC BY 4.0): ERA5-reanalysen (Copernicus/ECMWF) og marine-API-et (tools/climate/fetch.py), commit ${{ github.sha }}. ${{ steps.seen.outputs.mark }}"
+            --notes "Klimaet langs kysten, månedsmidler (tools/climate/fetch.py): inneholder modifisert informasjon fra Copernicus Climate Change Service (ERA5), lest fra Open-Meteos åpne kopi på AWS (CC BY 4.0), og havtemperaturen fra NOAA OISST v2.1, commit ${{ github.sha }}. ${{ steps.seen.outputs.mark }}"
