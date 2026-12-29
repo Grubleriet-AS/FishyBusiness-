@@ -49,6 +49,8 @@ Svar i en økt, eller rett her. Økta som får svaret, skriver det inn i planfil
 
 41. **Fiskarlag 2: fritekst i lagets kanal (V2, steg 199) og tillegget for en fylt avtale (V6, steg 200). Besvart 07.12.2026 i Jonas' økt.** V2: «Fritekst på opp til 420 tegn. Trenger ikke moderering.» V6: A (4, 7 og 10 %). Skrevet inn i `docs/planer/fiskarlag-2.md`. Hva «trenger ikke moderering» betyr for det automatiske vernet (filteret mot lenker, telefonnumre og ordlista, rapportering og blokkering), er besvart 07.12.2026: «Behold det automatiske vernet» (ingen manuell moderering, men filteret og blokkering som i puben). Samme dag: økta fletter fiskarlag-PR-ene selv («Flett selv, alle stegene»).
 
+42. **Verden utenfor Norge (29.12.2026, `docs/planer/verden.md`). Venter på svar og på «kjør på»; ingen steg er lagt i køen ennå.** V1 måten: **A (anbefalt)** én kyst om gangen, like god som Norge; B hele verden på en gang, enklere; C bare engelskspråklige land. V2 første kyst: **A (anbefalt)** Skottland, Shetland og Orknøyene; B Island og Færøyene; C New England. V3 hvordan spilleren kommer dit: **A (anbefalt)** velge kyst ved start, og kjøpe seg base på en ny senere; B alltid seile; C flytte fritt.
+
 Valg som kommer når steget kommer opp (skrives inn med A/B/C av rutinen da): H5 auksjon eller fast pris hos Sildelaget; H8 stigen mellom 15 m og havbåtene.
 
 Besvarte valg står i `docs/planer/koen-arkiv.md`, og svarene er skrevet inn i planfilene.
