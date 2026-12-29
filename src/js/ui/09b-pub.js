@@ -16,7 +16,27 @@ const PUB3 = (() => {
   const pkOn = () => typeof PKR !== 'undefined' && PKR.isOn();   // (clk: the clock held by a test, s; the frames then go by it, not by the screen's)
   // the device's 3D on its lowest level (view3d/00-head.js QUAL): the world draws one pixel a point there, so the pub does too and without
   // multisampling; before it drew up to two a point with it on top of the world's context, and a phone froze opening it (#1338)
-  const low = () => typeof G3 !== 'undefined' && !!G3.quality && G3.quality().lvl === 0;
+  const low = () => SV.lvl > 0 || (typeof G3 !== 'undefined' && !!G3.quality && G3.quality().lvl === 0);
+  // A device that stopped with the pub on the screen (tilbakemelding #1969: a phone hung on the way in, time after time, and had to be
+  // started again). The world's own beat (00-head.js QM_ALIVE) is taken away while the pub is open, so nothing remembered it and the
+  // next visit asked as much of the device. So the pub has a beat of its own: from before its canvas is made, once a second with its
+  // frames, and away when it is left, hidden or closed. One found 10 s old or more from another page is a stop: the next visits are the
+  // light room (low), and after a stop in that too the flat picture (PUBW), for SV_DAYS. Auto only, as QM: a level chosen by hand stands
+  const SV_KEY = 'dsb_pub_alive', SV_DAYS = 7, SV = {id:'p' + Date.now().toString(36), lvl:0, beat:0};   // (the id from the clock: the tests' Math.random is seeded, the same on every page)
+  const svRead = () => { try { const o = JSON.parse(localStorage.getItem(SV_KEY) || '{}') || {}; return {a:o.a || {}, lvl:+o.lvl || 0, t:+o.t || 0}; } catch (e){ return {a:{}, lvl:0, t:0}; } };
+  const svWrite = o => { try { localStorage.setItem(SV_KEY, JSON.stringify(o)); } catch (e){} };
+  function svBeat(v){
+    if (!v && !SV.beat) return; const o = svRead(); if (v) o.a[SV.id] = [Date.now(), SV.lvl]; else delete o.a[SV.id];
+    SV.beat = v ? Date.now() : 0; svWrite(o);
+  }
+  // (hidden or left while the frames have stood still for 5 s: she gave up on a hang, and the beat stays to tell of it)
+  const svGone = () => { if (Date.now() - SV.beat < 5000) svBeat(false); };
+  function svCheck(){
+    const o = svRead(), now = Date.now(); let had = false; if (now - o.t > SV_DAYS * 864e5) o.lvl = 0;
+    for (const id of Object.keys(o.a)){ const [t, l] = o.a[id]; if (id === SV.id || now - t < 10000) continue; if (now - t < SV_DAYS * 864e5){ o.lvl = Math.max(o.lvl, Math.min(2, l + 1)); o.t = now; } delete o.a[id]; had = true; }
+    if (had) svWrite(o);
+    SV.lvl = (S.settings.q3d || 'auto') === 'auto' && !/qfix/.test(location.hash) ? o.lvl : 0;
+  }
 
   // ---------- the model: the GLB as it is (positions as 16-bit, colours as bytes), straight into the GPU ----------
   function parse(b64){
@@ -297,7 +317,7 @@ const PUB3 = (() => {
     drawCards(); drawWalls();
     gl.depthMask(true); gl.disable(gl.BLEND);
     labels();
-    if (now - (frame.chk || 0) > 1000){ frame.chk = now; tick(); }
+    if (now - (frame.chk || 0) > 1000){ frame.chk = now; svBeat(true); tick(); }
   }
   const placeName = () => { const pt = portById(S.boat.port); return pt ? String(pt.place || pt.name || '').replace(/\s+(fiskemottak|mottak|fiskebruk)$/i, '') : ''; };
 
@@ -509,7 +529,7 @@ const PUB3 = (() => {
   // cannot carry them draws fewer, not every phone (CLAUDE.md: rask start og jevn bildetakt foran tung grafikk)
   const PL_MAX = 8;
   function playersCap(){
-    if (!PL.cap){ let q = null; try { q = typeof G3 !== 'undefined' && G3.quality ? G3.quality() : null; } catch (e){ q = null; } PL.cap = q && q.lvl === 0 ? 3 : q && q.lvl === 1 ? 5 : PL_MAX; }
+    if (!PL.cap){ let q = null; try { q = typeof G3 !== 'undefined' && G3.quality ? G3.quality() : null; } catch (e){ q = null; } PL.cap = low() ? 3 : q && q.lvl === 1 ? 5 : PL_MAX; }
     // (Puben 2 P1: the first step down on a slow device is everyone in the room sitting still, then fewer players; «#pubfolk=» holds either)
     // (counted over half a second or more, not 20 frames: a device under 20 frames a second never stepped down before, 03.12.2026)
     if (PFT.n && PFT.sum >= 0.5) FK.fps = PFT.n / PFT.sum;
@@ -575,8 +595,7 @@ const PUB3 = (() => {
   function fkWant(){
     const pin = fkPin(); if (pin) return pin === 'live' && FK.prog ? 'live' : 'still';
     if (FK.down || !FK.prog) return 'still';
-    let q = null; try { q = typeof G3 !== 'undefined' && G3.quality ? G3.quality() : null; } catch (e){ q = null; }
-    return q && q.lvl === 0 ? 'still' : 'live';
+    return low() ? 'still' : 'live';
   }
   // the figure's vertex shader: bent by its bones, turned to its heading and moved to its place (uO: x, y, z, size; uH: cos, sin),
   // lit by the two lamps of the bake nearest it and the fire (uL: x, y, z, brightness), as the room's colours are. The pixels are the
@@ -1028,8 +1047,9 @@ const PUB3 = (() => {
     document.getElementById('mapwrap').appendChild(el); cv = el.querySelector('canvas');
     // the context lost (klynge:b26b3468): on phones the browser takes it back when the page is hidden or the GPU is short of memory,
     // and gives it back after. Normal, so a trace and no error; with the pub open the room is built again when it comes back
-    cv.addEventListener('webglcontextlost', e => { e.preventDefault(); gl = null; P = null; failed = false; CD.tex = CD.buf = CD.uv = null; for (const k in WALL) delete WALL[k]; try { if (window.DSB_ERRTRAP) DSB_ERRTRAP.spor('pub-gl-mistet'); } catch (e2){} });
+    cv.addEventListener('webglcontextlost', e => { e.preventDefault(); svBeat(false); gl = null; P = null; failed = false; CD.tex = CD.buf = CD.uv = null; for (const k in WALL) delete WALL[k]; try { if (window.DSB_ERRTRAP) DSB_ERRTRAP.spor('pub-gl-mistet'); } catch (e2){} });
     cv.addEventListener('webglcontextrestored', () => { try { if (window.DSB_ERRTRAP) DSB_ERRTRAP.spor('pub-gl-tilbake'); } catch (e2){} if (on && !init()) close(); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) svGone(); }); addEventListener('pagehide', svGone);
     // look round with a finger or the mouse; a short tap picks
     cv.addEventListener('pointerdown', e => { drag = {x:e.clientX, y:e.clientY, yaw:cam.yaw, pitch:cam.pitch, moved:false, id:e.pointerId}; try { cv.setPointerCapture(e.pointerId); } catch (_){} });
     cv.addEventListener('pointermove', e => { if (!drag || drag.id !== e.pointerId) return; const k = FY / Math.max(1, cv.clientHeight), dx = e.clientX - drag.x, dy = e.clientY - drag.y;
@@ -1050,7 +1070,9 @@ const PUB3 = (() => {
   }
   function open(){
     if (!el) build();
-    if (!init()){ PUBW.open(); return; }          // no WebGL or no model: the wheel as before
+    if (!on) svCheck(); if (SV.lvl > 1){ PUBW.open(); return; }     // it stopped in the light room too (SV)
+    svBeat(true);
+    if (!init()){ svBeat(false); PUBW.open(); return; }          // no WebGL or no model: the wheel as before
     on = true; el.hidden = false; document.body.classList.add('in-pub'); panel(null); try { if (window.DSB_ERRTRAP) DSB_ERRTRAP.spor('pub'); } catch (e){}   // (steg 139)
     const E = P.A.eye, Lk = P.A.look; if (Lk && E){ cam.yaw = Math.atan2(-(Lk[0] - E[0]), -(Lk[2] - E[2])); cam.pitch = Math.atan2(Lk[1] - E[1], Math.hypot(Lk[0] - E[0], Lk[2] - E[2])); }
     // start turned a little towards the wheel, so both it and the bartender are in sight
@@ -1061,11 +1083,11 @@ const PUB3 = (() => {
     if (typeof HJQ !== 'undefined') HJQ.feste(el.querySelector('.pb-top [data-q=out]'), 'pub');   // («?», OV8)
   }
   function close(){
-    if (!on) return; on = false; if (typeof PKR !== 'undefined' && PKR.isOn()) PKR.leave(); seatEye = null; if (el) el.hidden = true; document.body.classList.remove('in-pub'); panel(null); try { if (window.DSB_ERRTRAP) DSB_ERRTRAP.spor('pub-lukk'); } catch (e){}
+    if (!on) return; on = false; svBeat(false); if (typeof PKR !== 'undefined' && PKR.isOn()) PKR.leave(); seatEye = null; if (el) el.hidden = true; document.body.classList.remove('in-pub'); panel(null); try { if (window.DSB_ERRTRAP) DSB_ERRTRAP.spor('pub-lukk'); } catch (e){}
     if (typeof G3 !== 'undefined' && G3.hold) G3.hold(false);
     if (typeof renderActs === 'function') renderActs();
   }
-  return {open, close, isOpen:() => on, sit, get seatEye(){ return seatEye; }, get cardsDrawn(){ return CD.n; }, get panel(){ return panelKey; }, refresh(){ if (on && panelKey && PANELS[panelKey]) PANELS[panelKey](); }, openSpot, spin, get wheelA(){ return WH.a; }, get busy(){ return WH.busy; }, look(y, p){ cam.yaw = y; cam.pitch = p; }, clock(t){ clk = t; },
+  return {open, close, unlearn(){ try { localStorage.removeItem(SV_KEY); } catch (e){} }, isOpen:() => on, sit, get seatEye(){ return seatEye; }, get cardsDrawn(){ return CD.n; }, get panel(){ return panelKey; }, refresh(){ if (on && panelKey && PANELS[panelKey]) PANELS[panelKey](); }, openSpot, spin, get wheelA(){ return WH.a; }, get busy(){ return WH.busy; }, look(y, p){ cam.yaw = y; cam.pitch = p; }, clock(t){ clk = t; },
     get anchors(){ return P ? P.A : null; }, get walls(){ const o = {}; for (const k in WALL) o[k] = {n:WALL[k].n || 0, drawn:!!WALL[k].drawn, sig:WALL[k].sig}; return o; }, kjentFind, get playerCap(){ return PL.cap; }, chatRefresh, get players(){ return PL.ids.map(id => { const f = FK.figs.get('p:' + id); return {id, seat:PL.seat.get(id), mesh:!!(f && f.gpu), head:f && f.gpu ? f.head : null, tris:f && f.gpu ? f.gpu.tris : 0, label:(PL.lab.get(id) || {}).textContent || ''}; }); },
     get folk(){ return {mode:FK.mode, pal:FK.pal, maxV:FK.maxV, prog:!!FK.prog, down:FK.down, n:FK.figs.size, built:[...FK.figs.values()].filter(f => f.gpu).length, tris:FK.tris, draws:FK.draws, ms:+FK.ms.toFixed(2), fps:+FK.fps.toFixed(1),
       list:[...FK.figs.values()].map(f => ({id:f.id, kind:f.kind, sit:f.sit, p:f.p, h:f.h, head:f.head, hands:f.hands, look:f.look && lookKey(f.look), built:!!f.gpu, live:!!(f.gpu && f.gpu.live), tris:f.gpu ? f.gpu.tris : 0}))}; },
