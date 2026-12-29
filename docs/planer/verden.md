@@ -119,8 +119,8 @@ Hver fase er én økt. VK2, VK3 og VK4 rører kjernen og lagringene, så de går
 
 | Fase | Hva | Filer | Måles og testes |
 |---|---|---|---|
-| **VK1** Kildene (**gjort 29.12.2026**, steg 322) | Vårt eget lager av kartuttrekkene, ny kartutgave for nye kyster (Norge blir på `kart-31`), klimaet fra Copernicus, lisensene lest i originalen | `tools/map/ov.py`, `ovarkiv.py`, `kyster.json`, `overture.json`, `overture.yml`, `tools/climate/`, `klima.yml` | Tre norske fliser bygd med ny utgave mot dagens: hvor mye kyst og kai som er flyttet |
-| **VK2** Kystpakka | De 22 norske datafilene ut av siden og inn i én pakke per kyst. Norge er den første | `build.mjs`, `src/index.html`, `core/00-proj.js`, `01-world.js`, `06b-coastports.js`, `ui/11-boot.js` | Norge regner helt likt før og etter. Siden blir rundt 2 MB mindre; oppstarten på mobil måles |
+| **VK1** Kildene (**gjort 29.12.2026**, steg 340) | Vårt eget lager av kartuttrekkene, ny kartutgave for nye kyster (Norge blir på `kart-31`), klimaet fra Copernicus, lisensene lest i originalen | `tools/map/ov.py`, `ovarkiv.py`, `kyster.json`, `overture.json`, `overture.yml`, `tools/climate/`, `klima.yml` | Tre norske fliser bygd med ny utgave mot dagens: hvor mye kyst og kai som er flyttet |
+| **VK2** Kystpakka | De 22 norske datafilene ut av siden og inn i én pakke per kyst. Norge er den første | `build.mjs`, `src/index.html`, `core/00-proj.js`, `01-world.js`, `06b-coastports.js`, `ui/11-boot.js` | Norge regner helt likt før og etter. Siden blir rundt 3 MB mindre (0,8 MB over nettet); oppstarten på mobil måles |
 | **VK3** Ord, regler og klokke | Regelverk, salgslag, tilsyn, kystvakt og lokal tid slås opp i kystpakka. I dag står Norge skrevet inn rundt 420 steder, og en del regler går på breddegrad | `core/03e-rules.js`, `03d-quota.js`, `03f-fiske.js`, `03-simulation.js`, tekstene | Enhetstester: norske svar uendret. En sjekk som er rød når en ny kyst viser et norsk navn |
 | **VK4** Lagringen | Båten og fangstrutene vet hvilken kyst de hører til. Alt som er lagret i dag, er Norge uten endring | `ui/02-format-state.js`, `supabase/` | En gammel lagring åpnes og er lik. **PR til Jonas (lagret spillerdata)** |
 
@@ -166,7 +166,7 @@ Bitene er talt etter kystlinje; med sjøen rundt blir det noe flere (Skottland g
 - B: Man må alltid seile dit. Ekte, men en ny spiller i Skottland måtte begynt i Norge.
 - C: Man flytter fritt mellom kystene. Enkelt, men da betyr ikke hjemhavna noe.
 
-**V4. Den britiske dybden** (nytt etter VK1) krever at Industrispill AS godtar en lisens og lager en gratis konto.
+**V4. Den britiske dybden** (nytt etter VK1) krever at Industrispill AS godtar en lisens og lager en gratis konto. **Besvart 29.12.2026: A.** «Industrispill godtar den britiske dybdelisensen, så fremst det ikke kreves masse ekstra arbeid av oss», og kontoen er laget. Manuelt arbeid skal ikke havne hos Jonas.
 - **A (anbefalt): Ja.** Det er den gode dybden, og 72 % av sjøen innen 1 km fra Shetland er målt. Lisensen kan sies opp med seks måneders varsel, og vi må dekke tap de får av vår bruk (`docs/planer/verden/lisenser.md`).
 - B: Nei, bruk bare det europeiske kartet. Fritt, men grovere: vanlig feil nær land var 1–7,5 m i Norge, og porten er 3 m.
 
@@ -193,7 +193,7 @@ Bitene er talt etter kystlinje; med sjøen rundt blir det noe flere (Skottland g
 - Den lager ikke strandlanding, tråling etter reker eller andre fiskerier spillet ikke har.
 - Den oversetter ikke spillet til flere språk enn norsk og engelsk.
 
-## VK1: resultatet (steg 322, 29.12.2026)
+## VK1: resultatet (steg 340, 29.12.2026)
 
 1. **Kartutgaven per kyst.** `tools/map/kyster.json` sier hvilken utgave hver kyst bygges av. Norge står på `kart-31`. Skottland har sitt eget lager hos oss: releasen `overture-2` (1,15 GB, 96 biter), laget av `.github/workflows/overture.yml`. **Prøvd:** fire biter (Lerwick, Peterhead, Mallaig og Fife), 13 deler hver, bygd fra kilden og fra lageret med kilden stengt, er like byte for byte. Prøven er rød når hver tusende bygning og vei tas bort.
 2. **Tre norske biter bygd med den nye utgaven** mot dem spillerne har. Den nye er trygg å bruke:
@@ -219,4 +219,5 @@ Bitene er talt etter kystlinje; med sjøen rundt blir det noe flere (Skottland g
 ## Status
 
 - 29.12.2026: undersøkelsene er gjort og planen er skrevet.
-- 29.12.2026: Jonas svarte på V1–V3 og sa «kjør på fase 1». VK1 er gjort på grenen `claude/friendly-knuth-gswqdb`. Venter på V4 og klarsignal for VK2.
+- 29.12.2026: Jonas svarte på V1–V3 og sa «kjør på fase 1». VK1 er gjort på grenen `claude/friendly-knuth-gswqdb`.
+- 29.12.2026: Jonas sa ja til V4 og til VK2 («Ja, lag PR-en og start fase 2 etterpå»). VK2 er kartlagt og delt i to (`docs/planer/start/341.md`); den bygges når PR #1138 er flettet.
