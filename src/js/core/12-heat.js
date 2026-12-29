@@ -42,9 +42,15 @@ const LEPSC = 3;
 const HEATSC = {torsk:1.7, hyse:4, lyr:10, lange:7, brosme:8.4, uer:15, kveite:30, blakveite:5, krabbe:3, makrell:0.35, taskekrabbe:3, sjokreps:1, hummer:1.5, breiflabb:7, leppefisk:LEPSC};   // (breiflabb, steg 192: the thickest 2 % of its places round Ålesund over four seasons are 4.2 kg an hour on the plain scale, Bodø's 3.1, Egersund's 2.6; sjokreps, S6: the thickest 2 % of its places round Ålesund over four seasons are 30 kg an hour on the plain scale, Skagerrak's 7; hummer, S4: 21 round Ålesund, 19 off Egersund, 14 off Arendal in October-November; makrell: the best places off Egersund in August about 100 kg an hour on the plain scale, MK1)
 function heatSample(p, H){
   const out = new Float64Array(17), q = denPlace(p); if (!q) return out;
-  const T = denTime(H);
-  for (const sp of SP){ const k = 30 * denSp(sp, q, H, T), i = HEATI[sp]; if ((i === undefined || i > 4) && !SPECIES[sp].ocean) out[3] += k; if (i !== undefined) out[i] += k; }
-  for (const sp of SHELL){ const i = HEATI[sp]; if (i !== undefined) out[i] += 30 * denSp(sp, q, H, T); }
+  const T = denTime(H), c0 = q.c;
+  // (discord:54, 29.12.2026) what the landing notes and the pots give is one value a 2 km cell, so the picture had hard squares where two
+  // locations meet and round the pots. It is read between the four nearest cells, as the common stock (stockW); the catch is as it was
+  const C = stockW(p).filter(k => k[1] > 0).map(([k, w]) => { const m = {x:(gridKeyX(k) + 0.5) * STK.c, y:(gridKeyY(k) + 0.5) * STK.c}; return {m, w, c:lokOfCell(m)}; });
+  const L = C.every(a => a.c.l === c0.l) ? null : C;   // (all in one location: the place as it is, one sum a species)
+  const at = (sp, a, f) => { q.c = a.c; q.skr = -1; const here = f(p); return here > 0 ? a.w * denSp(sp, q, H, T) * f(a.m) / here : 0; };
+  const mix = (sp, A, f) => { if (!A){ q.c = c0; return denSp(sp, q, H, T); } let v = 0; for (const a of A) v += at(sp, a, f); return v; };
+  for (const sp of SP){ const k = 30 * mix(sp, L, r => baseAt(r, sp, H)), i = HEATI[sp]; if ((i === undefined || i > 4) && !SPECIES[sp].ocean) out[3] += k; if (i !== undefined) out[i] += k; }
+  for (const sp of SHELL){ const i = HEATI[sp]; if (i !== undefined) out[i] += 30 * mix(sp, L || (C.some(a => stockAt(a.m, sp, H) < 1) ? C : null), r => stockAt(r, sp, H)); }
   return out;
 }
 // the value as the map colours it: the fish that stand there, whatever the boat is rigged for (Jonas 21.10.2026, tilbakemelding #79:
