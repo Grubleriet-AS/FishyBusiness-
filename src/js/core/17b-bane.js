@@ -69,18 +69,21 @@ function banePts(B){ const out = [], put = (X, Z, s) => out.push({x:X / 1000, y:
 // Her hull swept along the whole of it (17-farbar.js farbSweep), a straight piece in parts of BANE.piece metres and an arc as chords
 // with her heading turning along it: null when it is free, else the first touch {what, id, x, z, px, pz (where she stood), s (metres
 // along), i (the piece)}. opt as farbSweep's. baneFriG is the same in slices (a yield between the parts); memo: a Map of the pieces
-// already found free, so a bane built again with one corner changed sweeps only what is new. opt.sqV(v): her squat at the speed v,
-// asked for each part at the most she has on it (else opt.squat the whole way). opt.part: only these parts of it are swept, [[from, to] ...]
+// already found free and how deep she sat there, so a bane built again with one corner changed sweeps only what is new, and where she sits deeper than she did. opt.sqV(v): her squat at the speed v,
+// asked for each part at the speeds she has on it, the most of them (else opt.squat the whole way). A boat that planes sits deepest on her way up to it: slowed down for a shallow farther on, she went
+// from 10 m/s and nothing to 5 and 40 cm over the one before it, which had been swept (Kabelvåg, 29.12.2026). opt.part: only these parts of it are swept, [[from, to] ...]
 // in metres along (a long way's own part over the baked net was checked when the net was laid, 17e-hovedled.js; no memo then)
 function* baneFriG(B, boat, H, opt, memo){ const pt = opt && opt.part, out = (a, b) => pt && !pt.some(q => b > q[0] && a < q[1]);
-  for (let i = 0; i < B.P.length; i++){ const p = B.P[i], key = memo ? (p.k === 'l' ? 'l' + p.ax.toFixed(2) + ',' + p.az.toFixed(2) + ',' + p.bx.toFixed(2) + ',' + p.bz.toFixed(2) : 'a' + p.cx.toFixed(2) + ',' + p.cz.toFixed(2) + ',' + p.r.toFixed(2) + ',' + p.a0.toFixed(4) + ',' + p.da.toFixed(4)) + '|' + p.vl.toFixed(2) : '';   // (the speed too: her squat is asked at it)
-    if (memo && memo.has(key) || out(p.s0, p.s0 + p.len)) continue;
-    const sq = opt && opt.sqV, at = (a, b) => sq ? Object.assign({}, opt, {squat:sq(Math.max(baneV(B, a), baneV(B, b), baneV(B, (a + b) / 2)))}) : opt;
+  for (let i = 0; i < B.P.length; i++){ const p = B.P[i], key = memo ? (p.k === 'l' ? 'l' + p.ax.toFixed(2) + ',' + p.az.toFixed(2) + ',' + p.bx.toFixed(2) + ',' + p.bz.toFixed(2) : 'a' + p.cx.toFixed(2) + ',' + p.cz.toFixed(2) + ',' + p.r.toFixed(2) + ',' + p.a0.toFixed(4) + ',' + p.da.toFixed(4)) : '';
+    if (out(p.s0, p.s0 + p.len)) continue;
+    const sq = opt && opt.sqV, sits = (a, b) => Math.max(sq(baneV(B, a)), sq(baneV(B, b)), sq(baneV(B, (a + b) / 2))), at = (a, b) => sq ? Object.assign({}, opt, {squat:sits(a, b)}) : opt;
+    let deep = 0; if (memo && sq){ const m = Math.max(1, Math.ceil(p.k === 'l' ? p.len / BANE.piece : Math.abs(p.da) / BANE.chord)); for (let j = 0; j < m; j++) deep = Math.max(deep, sits(p.s0 + p.len * j / m, p.s0 + p.len * (j + 1) / m)); }
+    if (memo && memo.get(key) >= deep - 1e-6) continue;
     let all = true; if (p.k === 'l'){ const m = Math.max(1, Math.ceil(p.len / BANE.piece));
       for (let j = 0; j < m; j++){ const u0 = j / m, u1 = (j + 1) / m; if (out(p.s0 + p.len * u0, p.s0 + p.len * u1)){ all = false; continue; } const t = farbSweep({X:p.ax + (p.bx - p.ax) * u0, Z:p.az + (p.bz - p.az) * u0, psi:p.psi}, {X:p.ax + (p.bx - p.ax) * u1, Z:p.az + (p.bz - p.az) * u1, psi:p.psi}, boat, H, at(p.s0 + p.len * u0, p.s0 + p.len * u1)); if (t) return Object.assign({s:p.s0 + p.len * u0, i}, t); yield; } }
     else { const m = Math.max(1, Math.ceil(Math.abs(p.da) / BANE.chord)); let q0 = baneAt(B, p.s0 + 1e-6);
       for (let j = 1; j <= m; j++){ const q1 = baneAt(B, Math.min(B.len, p.s0 + p.len * j / m - (j === m ? 1e-6 : 0))), t = farbSweep(q0, q1, boat, H, at(p.s0 + p.len * (j - 1) / m, p.s0 + p.len * j / m)); if (t) return Object.assign({s:p.s0 + p.len * (j - 1) / m, i}, t); q0 = q1; yield; } }
-    if (memo && all) memo.set(key, 1); }   // (all: what was left out of it this time, opt.part, may be asked for the next)
+    if (memo && all) memo.set(key, deep); }   // (all: what was left out of it this time, opt.part, may be asked for the next)
   return null; }
 function baneFri(B, boat, H, opt){ const g = baneFriG(B, boat, H, opt); let r; while (!(r = g.next()).done); return r.value; }
 // A plan that follows banes has pl.b2: {len (how many points the plan had when it was made), legs:[{i0, n, q, kn, end, type}], at, s}.

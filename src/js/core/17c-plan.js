@@ -495,6 +495,9 @@ function planZones(boat, Hmin, side, own, ax, az, bx, bz, opt, dep, arr){
   return zn;
 }
 function planSweepOpt(boat, side, sq, P, skip){ return {m:side, keel:planKeel(), squat:sq, sqV:P ? v => planSquat(u => dynSquat(P, u, false), v) : null, boats:true, skip}; }
+// Her squat for a part that is to be joined to others: the most of it at the speeds within one step of the speed's own places (baneSpeed, BANE.ds). They are counted from the start of the bane, so the
+// last hundred metres of a long way have them elsewhere than the same metres alone: 4.1 m/s and 4.8 at one place by the quay at Kabelvåg, 29.12.2026
+function planJoined(sqV, o){ return v => { if (v <= BANE.vSlow + 1e-6) return 0; const d = baneBefore(o, v, BANE.ds) - v; return Math.max(sqV(v - d), sqV(v), sqV(v + d)); }; }
 // The parts of a bane her hull is swept along, [[from, to] ...] m along: all of it, or what is not known already. K: {d, a (m of it at its two ends that are ready ways, swept when they were laid: the
 // first and last HLED.swept m only, for the vessels lying there today), at(x, z) (whether nothing is there for her to touch)}. What lies still by the way today is looked over as well
 function planShore(B, K, ax, az){ if (!K) return [[0, B.len]]; const out = [], add = (u, v) => { u = Math.max(0, u); v = Math.min(B.len, v); const l = out[out.length - 1]; if (l && u <= l[1]) l[1] = Math.max(l[1], v); else out.push([u, v]); }, W = [], w = HLED.swept, D = 25; try { fixBoats(ax, az); for (const o of FIX.boats.all) W.push(o); } catch (e){}
@@ -580,7 +583,7 @@ async function planBane(a, b, type, opt){ if (!(opt && (opt.near || opt.soft || 
   if (hv.dep || hv.arr) try { await farbNeed([a, b], (hv.Dh + 3 * boat.L + 60) / 1000); } catch (e){}
   await planMoor();
   const zn = planZones(boat, Hmin, side, own, ax, az, bx, bz, opt, hv.dep, hv.arr);
-  const sw = planSweepOpt(boat, side, sq, P, skip), atB = way && !hv.dep && hv.arr;   // (a way laid beforehand: the part of it that is swept, from her berth)
+  const sw = planSweepOpt(boat, side, sq, P, skip), atB = way && !hv.dep && hv.arr; if (way && P) sw.sqV = planJoined(sw.sqV, bb);   // (a way laid beforehand: the part of it that is swept, from her berth)
   // (the tiles the search will come to by the chart, built while it goes: one more than there are workers for them at a time, so what it asks for now is not kept waiting)
   let soon = [], going = 0; const ahead = () => { while (soon.length && going <= F.pool.length){ const [cell, fx, fz] = soon.shift(), Tf = F.N * cell; if (farbFieldTile(cell, fx, fz)) continue; going++; farbFieldNeed(fx * Tf + 1, fz * Tf + 1, (fx + 1) * Tf - 1, (fz + 1) * Tf - 1, cell).then(() => { going--; ahead(); }); } };
   for (;;){

@@ -159,7 +159,7 @@ async function styrNeed(pl){ for (const g of pl && pl.b2 ? pl.b2.legs : []){ con
 function* styrFarG(B, boat, side, own, g, ends, eta, swept){ const z = g.q[g.q.length - 1], a = g.q[0], net = g.net, q = baneAt(B, net.s1);
   if (!farbKnown(z[0], z[1], 300) || !farbKnown(q.X, q.Z, 300)) return true;
   for (const [h, hrs] of [[eta - 3, 12.5], [eta - 0.5, 1.5]]){ const {Hmin, lv} = planLowWater(h, hrs, z[0], z[1]); if (lv >= swept - STYR.low) return true; const far = {from:null, to:ends.to}, zn = planZones(boat, Hmin, side, own, a[0], a[1], z[0], z[1], far, false, !!ends.to);
-    const opt = planSweepOpt(boat, side, 0, dynCal(g.type).P, (t, X, Z) => planSkip(t, X, Z, a, z, own, boat.L, zn, far)); opt.boats = false; opt.part = [[net.s1 - 1, B.len]];
+    const opt = planSweepOpt(boat, side, 0, dynCal(g.type).P, (t, X, Z) => planSkip(t, X, Z, a, z, own, boat.L, zn, far)); opt.boats = false; opt.keel -= STYR.eps; opt.part = [[net.s1 - 1, B.len]];
     const t = yield* baneFriG(B, boat, Hmin, opt); if (!t || t.what === 'ukjent') return true; if (t.what !== 'grunn') return false; }
   return false; }
 // A scheduled cast-off is part of the synchronous minute step, also during catch-up.
