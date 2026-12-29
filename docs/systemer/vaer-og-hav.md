@@ -81,6 +81,7 @@
 
 **Klima etter sted (V1, 06.10.2026;** Jonas: «Vi skal jo ikke ha ekte live-vær, men vi må kunne simulere været langs hele kysten på en god måte, med variasjoner fra sted til sted»):
 - `src/data/climate.json` har månedsmidler for 19 punkter fra Færder til Kirkenes: lufttemperatur, nedbør, snø, sterkeste vind, andel kulingdager og skydekke fra ERA5 2006–2020, og sjøtemperatur fra Open-Meteos marine data 2023–2025. Dataene hentes av `tools/climate/fetch.py` i `.github/workflows/klima.yml` (startes ved å endre `tools/climate/klima.json`) og ligger som releaser `klima-N`.
+  - **Fra 29.12.2026 (VK1)** leser skriptet ERA5s åpne filer og NOAAs OISST. Tallene i spillet er ikke byttet: de gamle er fra en rute på land der kysten er smal, de nye fra ruta over sjøen, og `AIRT` (Senjas egen kurve) følger landruta. Byttes punktene uten å flytte `AIRT`, blir vinteren 1,5 °C feil (median mot ERA5) i stedet for 0,6 (`tools/verden/vaereffekt.py`).
 - Spillets eget vær er uendret, men flyttes med hvor stedet avviker fra Senja, der spillet er kalibrert. Lufta og sjøen flyttes med forskjellen i temperatur, nedbøren med forholdet i månedsnedbør, og skydekket med forskjellen. Ved Senja er alt nøyaktig som før.
 - Mellom punktene vektes de tre nærmeste med 1/d², lagret per rute på 5 km (`climW`).
 - `airTemp`, `precipAt`, `cloudAt`, `visibility` og `seaTemp` tar et valgfritt sted `p` og bruker ellers båten. Begroingen på redskap regner sjøtemperaturen der redskapet står, og Vær-appen viser sjøtemperaturen der båten er.

@@ -1,6 +1,6 @@
 # Beviset for at vårt eget lager holder (VK1): bygger det flisene leser fra Overture to ganger, én gang fra Overture og én gang fra
 # lageret (tools/map/ovarkiv.py) med Overture stengt, og sammenligner hver del byte for byte.
-#   KYST_KYST=skottland KYST_ARKIV=<mappa> python3 tools/verden/prov_arkiv.py -10,24 ...
+#   KYST_KYST=skottland [KYST_ARKIV=<mappa>] python3 tools/verden/prov_arkiv.py -10,24 ...   (uten mappa: utgivelsen i kyster.json)
 #   ... --rodt   tar bort hver tusende bygning og vei fra lageret først: da skal prøven bli rød
 import sys, os, json, hashlib, time, multiprocessing as mp
 HER = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HER, '..', 'map'))
@@ -20,7 +20,7 @@ def dekke(ov, box):
 def bygg(a):
     t, kilde = a; import ov, ovarkiv, frame
     os.environ['KYST_OV'] = ov.RELEASE if kilde == 'overture' else ''
-    if not os.environ['KYST_OV']: del os.environ['KYST_OV']; ov.COASTS[ov.COAST]['arkiv'] = 'prove'
+    if not os.environ['KYST_OV']: del os.environ['KYST_OV']; ov.COASTS[ov.COAST]['arkiv'] = ov.COASTS[ov.COAST].get('arkiv') or 'prove'   # 'prove': the archive in KYST_ARKIV, before it is a release
     if kilde == 'lager':
         def stengt(*a, **k): raise RuntimeError('Overture ble spurt, enda bygget skulle lese lageret')
         ov.S.get = stengt

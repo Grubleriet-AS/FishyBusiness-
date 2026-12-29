@@ -44,14 +44,21 @@ def fetch(coast):
     d = os.environ.get('KYST_ARKIV')
     if d: return d
     tag = ov.COASTS[coast]['arkiv']; d = os.path.join(ov.CACHE, 'arkiv', tag)
-    if not os.path.exists(os.path.join(d, 'arkiv.json')):
-        import release, requests
-        os.makedirs(d, exist_ok=True); f = os.path.join(d, 'overture.tar')
-        r = requests.get(f'https://github.com/{release.REPO}/releases/download/{tag}/overture.tar', timeout=900, stream=True); r.raise_for_status()
+    klar = os.path.join(d, 'arkiv.json')
+    if os.path.exists(klar): return d
+    import release, requests, fcntl
+    os.makedirs(d, exist_ok=True)
+    with open(d + '.lock', 'w') as l:   # the tiles are built by several processes at once: one fetches, the others wait for it
+        fcntl.flock(l, fcntl.LOCK_EX)
+        if os.path.exists(klar): return d
+        f = os.path.join(d, 'overture.tar'); url = f'https://github.com/{release.REPO}/releases/download/{tag}/overture.tar'
+        r = requests.get(url, timeout=900, stream=True)
+        if r.status_code != 200: raise RuntimeError(f'the archive {tag} of {coast} is not there ({r.status_code}): {url}')   # not requests' own error: it locks a process pool
         with open(f + '.part', 'wb') as o:
             for c in r.iter_content(1 << 20): o.write(c)
         os.replace(f + '.part', f)
-        with tarfile.open(f) as t: t.extractall(d, filter='data')
+        with tarfile.open(f) as t:   # arkiv.json last: it says that the rest is there
+            m = t.getmembers(); t.extractall(d, members=[x for x in m if not x.name.endswith('arkiv.json')], filter='data'); t.extractall(d, members=[x for x in m if x.name.endswith('arkiv.json')], filter='data')
         os.remove(f)
     return d
 

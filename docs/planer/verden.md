@@ -1,8 +1,33 @@
 # Verden: spillet utenfor Norge
 
-Status 29.12.2026: **forslag. Ingenting er bygd.** Bygging starter når Jonas sier «kjør på».
+Status 29.12.2026: **VK1 er gjort og ligger på grenen `claude/friendly-knuth-gswqdb`; ingenting i spillet er endret.** VK2 venter på klarsignal fra Jonas.
 
 Jonas 29.12.2026: «Vi må starte å gjøre oss klare til en internasjonal lansering av spillet, og det betyr at vi må starte å bygge utenfor norges kyst. Vi trenger naust, rorbuer, fiskemottak, utstyrsbutikker, verft, og alt sånt i alle land med kystlinje tror jeg. Se om du finner noe relevant ekte data for alle land i spillet. Vi må også finne ut hvilke arter som faktisk fiskes rundt om vi verden vi har tilgjengelig i spillet. Vi må også se på hvilken kartdata som brukes. Og hvordan dette lastes. Målet mitt er at alt blir like bra som vi har gjort norge nå, og kanskje enda bedre. Vi må være selvkritiske og hele tiden vurdere eget arbeid for å opprettholde en høy grad av realisme og autensitet.»
+
+## Jonas' svar (29.12.2026)
+
+- **Omfanget (V1):** «Jeg tror ikke vi trenger hele verden, men om vi har norge, sverige, danmark, finland, shetland, færøyene, england, irland, skottland, estland, litauen, latvia, polen, tyskland, island, svalbard, grønland, vestkysten av canada, vestkysten av usa så tror jeg vi har nok.» Lista hans gjelder i stedet for bølgene i forslaget. Én kyst om gangen, hver like god som Norge.
+- **Første kyst (V2):** «Skottland med øyene».
+- **Hvordan man kommer til en ny kyst (V3):** «Velge ved start, base senere».
+- **Byggingen:** «Ja, kjør på fase 1». Bare VK1, og resultatet vises før neste.
+
+Slik leser jeg lista der den er åpen (snus med ett ord): Wales, Nord-Irland, Man og Åland er med, fordi de ligger mellom kyster som er med. Nederland, Belgia og Frankrike er ikke med. «Vestkysten av USA» er Washington, Oregon og California, ikke Alaska. Grønland er vest- og sørkysten, der folk bor og fisker.
+
+## Størrelsen og prisen (spurt av Jonas 29.12.2026)
+
+**I dag:** hele Norge med Svalbard er 266 kartbiter på 50 km. De tar 0,5 GB, og de fineste detaljene (fjellsidene) 1,4 GB til. Alt ligger på én server i Helsinki. En spiller henter bare bitene rundt båten, og de blir liggende på enheten. Spillet blir derfor ikke tyngre å laste for spilleren når verden vokser.
+
+| | Biter | Kartet | Med de fineste detaljene overalt |
+|---|---:|---:|---:|
+| Norge i dag | 266 | 0,5 GB | 1,9 GB |
+| Hele lista til Jonas | rundt 1 000 (opptil 1 400 med sjøen rundt) | rundt 2–3 GB | 8–12 GB |
+| Hele verden mellom 60° S og 72° N | rundt 11 000 | rundt 21 GB | rundt 90 GB |
+
+Regnet av antall biter med kystlinje ganger snittet av de norske bitene (1,9 MB, og 6,5 MB for detaljene). Tallet for hele verden er lavt satt, for sjøbitene rundt er ikke med.
+
+**Lagringen er billig.** Priser lest 29.12.2026: Cloudflare R2 tar 0,0185 dollar per GB i måneden for nye kunder fra 01.01.2027, de første 10 GB er gratis, og trafikken ut er gratis ([kilde](https://developers.cloudflare.com/r2/pricing/)). Hele verden blir da rundt 1,5 dollar i måneden, og lista til Jonas nesten gratis; i tillegg kommer 0,36 dollar per million hentinger. Hetzners egen lagring koster 6,49 euro i måneden uten mva med 1 TB lagring og 1 TB trafikk ([kilde](https://www.hetzner.com/storage/object-storage/)). Serveren vi har, har 160 GB disk, så lista får plass der.
+
+**Det som koster, er arbeidet.** Hver kyst må ha dybde, havner, priser og regler som er riktige, og noen må kontrollere dem. Spillere i Amerika bør få kartet fra en server nær seg; det trengs først til den siste bølgen.
 
 ## Kort svar
 
@@ -53,14 +78,14 @@ Jeg telte 54 316 åpne steder innen 3 km fra sjøen i 195 land og områder: 13 7
 
 ### To feil jeg fant hos oss på veien
 
-1. **Norgeskartet kan ikke bygges på nytt fra kilden.** Kartutgaven vi er låst til, er slettet hos dem som lager den. Spillerne merker ingenting, for de ferdige pakkene finnes. Rettes i VK1.
-2. **Klimatallene er hentet fra en gratistjeneste som bare er for ikke-kommersiell bruk** (Open-Meteo). Dataene er fri, tjenesten er det ikke. Rettes i VK1 ved å hente det samme direkte fra Copernicus, som er kilden deres, eller ved å kjøpe tilgang.
+1. **Norgeskartet kan ikke bygges på nytt fra kilden.** Kartutgaven vi er låst til, er slettet hos dem som lager den. Spillerne merker ingenting, for de ferdige pakkene finnes. VK1: nye kyster får sitt eget lager hos oss, og en bygging uten kilde stopper med en feil i stedet for å lage et kart med bare sjø.
+2. **Klimatallene er hentet fra en gratistjeneste som bare er for ikke-kommersiell bruk** (Open-Meteo). Dataene er fri, tjenesten er det ikke. VK1: `tools/climate/fetch.py` leser nå de åpne filene i stedet, og tjenesten brukes ikke lenger. Tallene som alt ligger i spillet, er samme data under CC BY 4.0 og står.
 
 ## Hvorfor Skottland først
 
 | | Skottland, Shetland og Orknøyene | Island og Færøyene | New England (USA) |
 |---|---|---|---|
-| Kartramme | I dagens ramme (57 fliser), unntatt en stripe helt sør | I dagens ramme (68 fliser) | Ny ramme må bygges først |
+| Kartramme | 96 fliser, 15 av dem sør for dagens ramme, som må forlenges (rettet i VK1; før sto det 57, som bare var flisene med kystlinje i dagens ramme) | I dagens ramme (68 fliser) | Ny ramme må bygges først |
 | Dybde | Sjømålinger under åpen lisens, med hull; EMODnet fyller | EMODnet, 115 m | Best i verden, 3–30 m |
 | Arter vi har | 80 % av verdien for båtene på 10 m og under | 58 % (Island) og 48 % (Færøyene) av all fangst | 13 % av all fangst i området |
 | Språk | Engelsk | Islandsk og færøysk | Engelsk |
@@ -94,7 +119,7 @@ Hver fase er én økt. VK2, VK3 og VK4 rører kjernen og lagringene, så de går
 
 | Fase | Hva | Filer | Måles og testes |
 |---|---|---|---|
-| **VK1** Kildene | Vårt eget lager av kartuttrekkene, ny kartutgave for nye kyster (Norge blir på `kart-31`), klimaet fra Copernicus, lisensene lest i originalen | `tools/map/ov.py`, `kart.json`, `tools/climate/`, `kart.yml`, `klima.yml` | Tre norske fliser bygd med ny utgave mot dagens: hvor mye kyst og kai som er flyttet |
+| **VK1** Kildene (**gjort 29.12.2026**, steg 322) | Vårt eget lager av kartuttrekkene, ny kartutgave for nye kyster (Norge blir på `kart-31`), klimaet fra Copernicus, lisensene lest i originalen | `tools/map/ov.py`, `ovarkiv.py`, `kyster.json`, `overture.json`, `overture.yml`, `tools/climate/`, `klima.yml` | Tre norske fliser bygd med ny utgave mot dagens: hvor mye kyst og kai som er flyttet |
 | **VK2** Kystpakka | De 22 norske datafilene ut av siden og inn i én pakke per kyst. Norge er den første | `build.mjs`, `src/index.html`, `core/00-proj.js`, `01-world.js`, `06b-coastports.js`, `ui/11-boot.js` | Norge regner helt likt før og etter. Siden blir rundt 2 MB mindre; oppstarten på mobil måles |
 | **VK3** Ord, regler og klokke | Regelverk, salgslag, tilsyn, kystvakt og lokal tid slås opp i kystpakka. I dag står Norge skrevet inn rundt 420 steder, og en del regler går på breddegrad | `core/03e-rules.js`, `03d-quota.js`, `03f-fiske.js`, `03-simulation.js`, tekstene | Enhetstester: norske svar uendret. En sjekk som er rød når en ny kyst viser et norsk navn |
 | **VK4** Lagringen | Båten og fangstrutene vet hvilken kyst de hører til. Alt som er lagret i dag, er Norge uten endring | `ui/02-format-state.js`, `supabase/` | En gammel lagring åpnes og er lik. **PR til Jonas (lagret spillerdata)** |
@@ -103,7 +128,7 @@ Hver fase er én økt. VK2, VK3 og VK4 rører kjernen og lagringene, så de går
 
 | Fase | Hva | Måles og testes |
 |---|---|---|
-| **VK5** Kartet | 57 fliser: land, dybde, kaier, bygg, veier, navn og sjømerker | Punkt 1 i porten. Stikkprøver på Shetland, østkysten og vestkysten |
+| **VK5** Kartet | Rammen forlenges sørover, så 96 fliser: land, dybde, kaier, bygg, veier, navn og sjømerker | Punkt 1 i porten. Stikkprøver på Shetland, østkysten og vestkysten |
 | **VK6** Stedene | Havnene fra landingslista, med mottak, butikk, verft og hjem etter reglene for handelssteder | Punkt 2. `havnetest` og seiling inn til hver havn |
 | **VK7** Fisket | Felt, sesong og pris fra de britiske landingene; svømmekrabbe som ny art | Punkt 3. Kilo i timen med teiner og krok mot landingene. Avgjør hullet over 12 m |
 | **VK8** Reglene | Lisens, minstemål, teinegrenser og fredning fra skotsk regelverk | Punkt 4. Enhetstester per regel |
@@ -113,20 +138,18 @@ Hver fase er én økt. VK2, VK3 og VK4 rører kjernen og lagringene, så de går
 
 VK9 venter til de nye byggene og båtene (PR #1131 og #1124) er inne, så vi ikke lager på gammelt grunnlag.
 
-### Deretter, i bølger
+### Deretter, i bølger (etter lista til Jonas 29.12.2026)
 
-| Bølge | Kyster | Hvorfor der | Det som må løses |
-|---|---|---|---|
-| **1** | Resten av Storbritannia og Irland, Island, Færøyene | Samme ramme, samme slags fiske, åpne data | Rundt fem–ti nye arter, blant dem kamskjell, hvitting, rødspette og kongsnegl |
-| **2** | Danmark, Sverige, Finland, Baltikum, Tyskland, Nederland, Belgia, Nord-Frankrike | Samme ramme | Finlands og Sveriges egne dybder er stengt for oss, så vi må bruke EMODnet |
-| **3** | New England, så Atlantisk Canada | Beste dybde i verden; naust og samvirkekai passer nesten rett inn | Ny ramme, kartene nær spillerne (egen lagring), og et skriftlig ja fra Canada til dybdedataene |
-| **4** | Biscaya, Spania, Portugal, Middelhavet | Tette havner og gode stedsdata | Nesten bare nye arter: sardin, blekksprut, lysing, ansjos, tunfisk |
-| **5** | Alaska, Britisk Columbia, vestkysten av USA | Kaier og fiske som passer | Stillehavsartene |
-| **6** | Japan, Korea, New Zealand, Australia | Japan har både naust og rorbu i egen form | Kaiene må leses ut av kystlinja; dybden i Japan er for grov |
-| **7** | Havnebyer i resten av verden | Kai finnes | Dybde og artstall for hvert land |
-| **8** | Kyster der man lander på strand | Her bor de fleste fiskerne i verden | Spillet må først ha strandlanding og åpne småbåter |
+| Bølge | Kyster | Biter | Det som må løses |
+|---|---|---:|---|
+| **1** | Resten av Storbritannia med Man, Irland, Island, Færøyene | 166 | Fem til ti nye arter, blant dem kamskjell, hvitting, rødspette og kongsnegl |
+| **2** | Danmark, Sverige, Finland med Åland, Estland, Latvia, Litauen, Polen, Tyskland | 230 | Sveriges og Finlands egne dybder er stengt for oss, så vi må bruke det europeiske dybdekartet. Østersjøens arter |
+| **3** | Grønland, vest og sør | 112 | Dybden: ingen kilde med klar lisens er funnet ennå. Is og isfjell |
+| **4** | Vestkysten av Canada og USA | 159 | Ny kartramme, kartet nær spillerne, stillehavsartene, og et skriftlig ja fra Canada til dybdedataene. USA har den beste dybden i verden, så USA bør komme først |
 
-## Valgene
+Bitene er talt etter kystlinje; med sjøen rundt blir det noe flere (Skottland gikk fra 71 til 96). Resten av verden er lagt bort. Undersøkelsene av den ligger i `docs/planer/verden/` om det blir aktuelt.
+
+## Valgene (V1–V3 er besvart, se øverst)
 
 **V1. Hvordan bygger vi ut?**
 - **A (anbefalt): Én kyst om gangen, hver like god som Norge.** Det er den eneste måten målet ditt holder på.
@@ -143,10 +166,15 @@ VK9 venter til de nye byggene og båtene (PR #1131 og #1124) er inne, så vi ikk
 - B: Man må alltid seile dit. Ekte, men en ny spiller i Skottland måtte begynt i Norge.
 - C: Man flytter fritt mellom kystene. Enkelt, men da betyr ikke hjemhavna noe.
 
+**V4. Den britiske dybden** (nytt etter VK1) krever at Industrispill AS godtar en lisens og lager en gratis konto.
+- **A (anbefalt): Ja.** Det er den gode dybden, og 72 % av sjøen innen 1 km fra Shetland er målt. Lisensen kan sies opp med seks måneders varsel, og vi må dekke tap de får av vår bruk (`docs/planer/verden/lisenser.md`).
+- B: Nei, bruk bare det europeiske kartet. Fritt, men grovere: vanlig feil nær land var 1–7,5 m i Norge, og porten er 3 m.
+
 ## Det jeg har bestemt selv (si fra om du vil ha det annerledes)
 
 - **Én verden, én klokke, kroner overalt.** Topplista blir felles, med filter per kyst. Prisene er landets egne, regnet om til kroner. Klokkeslettet på skjermen blir lokalt; sola følger alt stedet båten er.
 - **Land med bare det grove dybdekartet venter** til vi har bedre dybde. Et satellittkart fra Copernicus kan løse mye av det, men lisensen er ikke lest.
+- **Norge beholder klimatallene sine.** Nye kyster får sine fra de åpne filene. Jeg prøvde å bytte de norske også, og det ville gjort vinteren feil: spillets utgangspunkt er Senja med -2,2 °C om vinteren, som er et tall for land, og med nye tall ville Bergenskysten (Marstein) fått 2,0 °C der kilden har 3,5 over sjøen. I dag har spillet 3,4. Skal Norge byttes en gang, må utgangspunktet på Senja flyttes samtidig.
 - **Russland er ikke med** i bølgene.
 - **Ingen fast dato.** Skottland avgjør hvor lang tid en kyst tar.
 
@@ -154,10 +182,9 @@ VK9 venter til de nye byggene og båtene (PR #1131 og #1124) er inne, så vi ikk
 
 - Målingene av dybden er gjort i Norge, der begge kartene trolig har norske målinger i seg. Land med lite målinger kan være dårligere.
 - FAO-områdene er store, så artene per land er grove.
-- De britiske sjømålingene er ikke lastet ned og prøvd ennå. Vi vet at lisensen er åpen og at de har hull, ikke hvor store hullene er nord i Skottland. Det er det første VK5 må svare på.
-- Undersøkelsene av dybdekilder, bygg og havneregistre er gjort av forskningsagenter på én dag. Det som er merket som ikke sjekket der, er ikke sjekket. **Hver lisens leses én gang til før kilden brukes.**
+- De britiske sjømålingene er ikke lastet ned og prøvd ennå. Hvor det er målt, vet vi nå (tabellen under «VK1: resultatet»). Hvor godt målingene stemmer med det europeiske kartet, må VK5 svare på.
+- Undersøkelsene av dybdekilder, bygg og havneregistre er gjort av forskningsagenter på én dag. Det som er merket som ikke sjekket der, er ikke sjekket. **Hver lisens leses én gang til før kilden brukes;** det er gjort for det Skottland trenger (`docs/planer/verden/lisenser.md`).
 - FAOs tall er CC BY 4.0 med egne tilleggsvilkår. Vi bruker dem til å planlegge, ikke i spillet.
-- Jeg har ikke sett på hva det koster å ha kartene nær spillerne. Det må regnes ut før bølge 3, og er ditt valg.
 - Rettigheter, forbrukerlov og aldersgrenser utenfor Norge er ikke vurdert her. Det som er avklart, står i `docs/planer/the-cold-blue.md`.
 
 ## Det planen ikke gjør
@@ -166,6 +193,30 @@ VK9 venter til de nye byggene og båtene (PR #1131 og #1124) er inne, så vi ikk
 - Den lager ikke strandlanding, tråling etter reker eller andre fiskerier spillet ikke har.
 - Den oversetter ikke spillet til flere språk enn norsk og engelsk.
 
+## VK1: resultatet (steg 322, 29.12.2026)
+
+1. **Kartutgaven per kyst.** `tools/map/kyster.json` sier hvilken utgave hver kyst bygges av. Norge står på `kart-31`. Skottland har sitt eget lager hos oss: releasen `overture-2` (1,15 GB, 96 biter), laget av `.github/workflows/overture.yml`. **Prøvd:** fire biter (Lerwick, Peterhead, Mallaig og Fife), 13 deler hver, bygd fra kilden og fra lageret med kilden stengt, er like byte for byte. Prøven er rød når hver tusende bygning og vei tas bort.
+2. **Tre norske biter bygd med den nye utgaven** mot dem spillerne har. Den nye er trygg å bruke:
+
+| Bit | Kystlinja flyttet, snitt | Kaier som står | Bygg i dag → ny |
+|---|---:|---:|---:|
+| Egersund | 0,00 m | 100 % | 19 418 → 19 419 |
+| Kristiansund | 0,03 m | 99,5 % | 37 131 → 37 198 |
+| Båtsfjord | 0,01 m | 99,6 % | 2 761 → 2 833 |
+
+3. **Klimaet** hentes fra de åpne filene til ERA5 og NOAA. De 32 punktene er regnet på nytt. Ute i havet er de like (0,02–0,08 °C, 1–4 % i vind). Nær land er den gamle tjenesten kaldere om vinteren og stillere, fordi den ga tall fra en rute på land: Lindesnes i januar 7,7 mot 10,9 m/s. **Tallene i spillet er ikke byttet,** og bør ikke byttes alene: vinteren i Norge treffer kilden innen rundt en halv grad i dag, og ville blitt 1–2 °C for kald (`tools/verden/vaereffekt.py`). Et nytt punkt på Shetland får vinden 4 % høyere enn den skal målt mot Norge; det rettes når punktene lages i VK5.
+4. **Lisensene** er lest i originalen (`docs/planer/verden/lisenser.md`). Alt Skottland trenger, kan brukes. Fire kilder manglet på kildesiden vår; rettet på grenen, krever Jonas.
+5. **Hvor Skottland er målt** (nytt, `tools/verden/ukho.py`): andelen av sjøen innen 1 km fra land som har britiske sjømålinger.
+
+| Shetland | Sørvest | Nordvest | Orknøyene | Østkysten | Ytre Hebridene |
+|---:|---:|---:|---:|---:|---:|
+| 72 % | 66 % | 61 % | 60 % | 48 % | 42 % |
+
+**Det betyr at Shetland bør komme først i VK5,** og at Ytre Hebridene trolig ikke klarer porten på 3 m uten bedre dybde. Kommer de ikke gjennom, åpnes de senere enn resten.
+
+**Funnet for VK5: byggeskriptene tar Norge for gitt** tre steder, og de må rettes før en skotsk bit kan bli et helt kart: `cover_tile` i `coast.py` og navnene i `chart.py` spør om Norges landmaske, og `national.py` deler ut biter bare til Norge. Sjømerkene hentes av et utdrag som bare har Norge.
+
 ## Status
 
-- 29.12.2026: undersøkelsene er gjort og planen er skrevet. Venter på V1–V3 og «kjør på».
+- 29.12.2026: undersøkelsene er gjort og planen er skrevet.
+- 29.12.2026: Jonas svarte på V1–V3 og sa «kjør på fase 1». VK1 er gjort på grenen `claude/friendly-knuth-gswqdb`. Venter på V4 og klarsignal for VK2.
