@@ -23,6 +23,7 @@ from bpyutil import *
 import fittings as F
 import potplaces, nameplaces
 import hullkit as K
+from havkit import calm_shade
 from hullkit import rr, circle, lerp, rbox, sweep, lathe, bend
 
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE)); OUT = os.path.join(HERE, 'out')
@@ -448,6 +449,7 @@ def main():
     reset(); colours(); solids, glass = build(True); join(solids, 'BOAT0'); join(glass, 'GLASS0')
     if 'fast' not in sys.argv and 'dry' not in sys.argv: beauty(OUT, 'tkat', WL, SHOTS)
     ex = {'frame': 'kystfiske: x starboard, y up from the waterline, z aft; metres', 'type': 'teinekat', 'name': 'Teinekatamaran 9,2 m', 'len': L, 'beam': BEAM, 'draft': DRAFT, 'anchors': anchors()}
-    export_boat(build, to_game, to_game_n, OUT, 'teinekat.glb', os.path.join(ROOT, 'src', 'data', 'boat-teinekat.b64'), ex, side=(os.path.join(ROOT, 'src', 'data', 'boat-teinekat-side.b64'), 4.5, 2.0, 11.0), dry='dry' in sys.argv)
+    export_boat(build, to_game, to_game_n, OUT, 'teinekat.glb', os.path.join(ROOT, 'src', 'data', 'boat-teinekat.b64'), ex, side=(os.path.join(ROOT, 'src', 'data', 'boat-teinekat-side.b64'), 4.5, 2.0, 11.0), dry='dry' in sys.argv,
+                shade_fix=lambda o: (calm_shade(o, big=0.20, side=0.05, off=0.06, inset=0.05), even_shade(o)))
 
 if __name__ == '__main__': main()

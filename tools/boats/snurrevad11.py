@@ -21,6 +21,7 @@ from bpyutil import *
 import fittings as F
 import nameplaces
 import hullkit as K
+from havkit import calm_shade
 from hullkit import rr, circle, lerp, rbox, sweep, lathe, bend, ss
 
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE)); OUT = os.path.join(HERE, 'out')
@@ -683,6 +684,7 @@ def main():
             if not D: D.update({k: moved(o, DAT()[k]) for k, o in drums(True).items()})
             return D[nm]
         g = to_game(DAT()[nm]); return {'name': nm, 'obj': f, 'xf_p': lambda p: tuple(a - b for a, b in zip(to_game(p), g)), 'xf_n': to_game_n, 'ao': True, 'show': True}
-    export_boat(build, to_game, to_game_n, OUT, 'snurrevad11.glb', os.path.join(ROOT, 'src', 'data', 'boat-snurrevad11.b64'), ex, side=(os.path.join(ROOT, 'src', 'data', 'boat-snurrevad11-side.b64'), 5.5, 4.05, 12.8), dry='dry' in sys.argv, more=[part(n) for n in ('drum', 'ropep', 'ropes')])
+    export_boat(build, to_game, to_game_n, OUT, 'snurrevad11.glb', os.path.join(ROOT, 'src', 'data', 'boat-snurrevad11.b64'), ex, side=(os.path.join(ROOT, 'src', 'data', 'boat-snurrevad11-side.b64'), 5.5, 4.05, 12.8), dry='dry' in sys.argv,
+                shade_fix=lambda o: (calm_shade(o, big=0.20, side=0.05, off=0.06, inset=0.05), even_shade(o)), more=[part(n) for n in ('drum', 'ropep', 'ropes')])
 
 if __name__ == '__main__': main()
