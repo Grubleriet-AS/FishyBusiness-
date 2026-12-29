@@ -2,7 +2,7 @@
 # an index of the row groups that touch Norway (from the parquet footers' bbox statistics), and the features of a type inside a
 # lon/lat box, fetching only those row groups' column chunks with HTTP ranges. Everything is kept in cache/ (not in git).
 #   python3 tools/map/ov.py index            lists the release and builds the index for the types the pipeline uses
-import io, os, re, sys, json, struct, requests, concurrent.futures as cf
+import io, os, re, sys, json, struct, threading, requests, concurrent.futures as cf
 import pyarrow as pa, pyarrow.parquet as pq, pyarrow.compute as pc
 
 # The release a build reads. Overture keeps only its two newest releases, so Norway's (kart-31, pinned in kart-release.json) is gone from
@@ -113,7 +113,8 @@ def fetch_rg(key, size, g, cols, keep=True):   # keep=False: not into the cache 
     b = max((rg.column(i).dictionary_page_offset or rg.column(i).data_page_offset) + rg.column(i).total_compressed_size for i in sel)
     sp.add(a, rng(key, a, b - 1)); sp.pos = 0
     t = pq.ParquetFile(pa.PythonFile(sp, mode='r'), pre_buffer=False).read_row_group(g, columns=cols)
-    if keep: os.makedirs(os.path.dirname(cf_), exist_ok=True); pq.write_table(t, cf_)
+    if keep:   # written whole under another name first: two processes that want the same row group never read half a file (VK1)
+        os.makedirs(os.path.dirname(cf_), exist_ok=True); tmp = f'{cf_}.{os.getpid()}-{threading.get_ident()}.part'; pq.write_table(t, tmp); os.replace(tmp, cf_)
     return t
 
 # the features of a type whose bbox touches a lon/lat box (the row groups are cached, so a second region costs nothing). The index:
