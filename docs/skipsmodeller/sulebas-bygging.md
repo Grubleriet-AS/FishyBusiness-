@@ -965,3 +965,20 @@ Tell punktene per del før noe kuttes. Kuttet tas der ingen ser det (baksiden, d
 **Regn ut fra den verdien du lagrer under.** `H.rows` og `capline` lagret svaret under `round(x, 5)`, men regnet det ut fra `x`. `check()` spør om skroget en hårsbredd fra midten, svaret ble liggende som midtens eget, og innsida av hekken fikk et hull på en meter i alle tre utgavene. Nærbildene viste det ikke, for de bygger uten å kjøre `check()` først; bare bildene fra spillet gjorde det. Rund av `x` selv (`x = k = round(x, 5)`), la siste linje i `check()` måle det byggingen kommer til å finne, og se på den eksporterte fila, ikke bare på byggingen.
 
 **Mal henne i to farger og se på hekken og stevnen.** Spillet regner linjene i malingen fra sone 1. Skrogfarge over fenderlista (buen, stripene) regnes med som skrog og løfter skillet; gi `anchors.fendY` når modellen har det. Bildet av den malte båten rett aktenfra er det eneste som viste feilen, og den gjaldt alle båtene.
+
+## 33. Breisjarken på nytt: malingen avslører, og det skjulte teller med (29.12.2026)
+
+**Mal henne rød og hvit før du er ferdig.** Skitten var stemt av på et mørkeblått skrog og så riktig ut. Under rødt ble de samme merkene svarte, fordi skyggen som skal stå igjen under malingen (`PSH`), er en faktor av fargen
+under. Skriv den ut for hele skroget (0,8 og oppover er slitasje, under 0,5 er en flekk), og ta bildene av den malte båten samtidig med de umalte.
+
+**Bremmer i skrogfargen er spillerens skrogfarge.** Kommer båten med blå bremmer til et blått skrog, ser en rødmalt båt med blå bremmer uferdig ut. Sett `anchors.brim` = `'hull'`, så følger de med til spilleren gir dem en egen.
+
+**Det som ikke synes, koster likevel.** Veggene i styrhuset gikk 70 cm ned i skroget fordi grensen de ble kuttet ved, aldri traff radene. Ingen så det, men stripa for kallesignalet leser 20 cm innover og fant to farger. Kutt der
+dekket er, og prøv regelen mot de radene som finnes.
+
+**Et felt for en påskrift skal ha påskriftens form.** Kallesignalet tegnes fire ganger så bredt som høyt. Et felt på sju til én strekker bokstavene.
+
+**Skruene avgjør filstørrelsen.** 1 100 skruer med tolv flater hver var en megabyte. En skrue på 6 mm trenger fem kanter og ingen egne hjørnepunkter. Mål tidlig, og tynn ut det som er mange, ikke det som er rundt og stort: en tynnet
+fenderlist gjorde hekken kantet.
+
+**Det mannen ser rett foran seg, skal ha den fine utgaven.** `hullkit.FEW` er budsjettet for hele båten; sett et eget for konsollen, og se på førersynet i spillet, ikke bare utenfra.

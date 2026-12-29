@@ -1363,7 +1363,7 @@ def anchors():
             'stairs': [{'from': D(5.85, yd), 'to': G(6.75, yd, ZWH)}],
             'doors': [{'at': D(5.85, yd), 'w': r(DOOR[1] - DOOR[0]), 'h': r(DOOR[3] - DOOR[2]), 'in': G(WX0 + 0.60, yd, ZWH), 'to': 'helm', 'open': True}],
             'fendY': [[r(XM - x), r(zs(x) - FEND_H - WLE)] for x in (XF, 10.6, 10.0, 9.2, 8.2, 7.0, 5.5, 4.0, 2.5, 1.2, 0.0)],          # (where the hull ends under the fender: the second colour's line follows it and not the sweep over it)
-            'names': name_strips(G), 'nameHouse': name_house(G), 'marks': letters(G, Tops, MARKS, MARK_OFF, 48), 'calls': call_strips(G),
+            'names': name_strips(G), 'nameHouse': name_house(G), 'brim': 'hull', 'marks': letters(G, Tops, MARKS, MARK_OFF, 48), 'calls': call_strips(G),
             'scr': {'plot': [G(*p) for p in plot_face(0.0115)], 'vhf': [G(*p) for p in vhf_face(0.0190)]}, 'ladder': {'low': r(-0.34), 'top': r(cap(0.2) + 0.12 - WLE)},
             # the work at sea: the fisher at the hauler; where he lets the fish fall aft of him, the bleeder inboard of it, the tub, the bench with the one who guts, the hatch behind
             'work': {'table': D(*TABLE), 'tub': D(*TUB), 'gut': D(*GUT_AT) + [1.571], 'bleed': D(*BLEED_AT) + [1.571], 'drop': D(*DROP_AT), 'nopack': True},

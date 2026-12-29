@@ -493,11 +493,15 @@ function f32moved(p0, ...M){ let n = p0.length; for (const m of M) if (m) n += m
   for (const m of M){ if (!m) continue; const [p, at] = m; for (let i = 0; i < p.length; i += 3, k += 3){ o[k] = p[i] + at[0]; o[k + 1] = p[i + 1] + at[1]; o[k + 2] = p[i + 2] + at[2]; } } return o; }
 // a Float32Array for the GPU: the part's own when it is one (the GLB's parts are, Ø3d), else a copy (gl.bufferData copies it anyway)
 const asF32 = a => a instanceof Float32Array ? a : new Float32Array(a);
-// a detailed model's part painted: paint zone 1 (the hull) takes liv.hull, zone 3 (the superstructure) liv.house and zone 4 (the decks)
-// liv.deck, with the shade baked into them (ao) kept
-function glbPaint(part, liv){
+// the paint of the boat's own stripes and brims (zone 2): the stripe colour the player has chosen, else the hull's on a model whose brims
+// came in the hull's paint and says so (anchors.brim 'hull', the breisjark, 29.12.2026: a red hull under blue brims is not a boat anyone
+// painted), else null, the model's own
+function brimPaint(type, liv){ if (!liv) return null; if (liv.stripe) return liv.stripe; const G = liv.hull && glbHas(type) ? glbLoad(type) : null; return G && G.ex.anchors && G.ex.anchors.brim === 'hull' ? liv.hull : null; }   // (read off the file's anchors, not the near model: the fleet never reads that)
+// a detailed model's part painted: paint zone 1 (the hull) takes liv.hull, zone 2 (the brims) brimPaint, zone 3 (the superstructure)
+// liv.house and zone 4 (the decks) liv.deck, with the shade baked into them (ao) kept
+function glbPaint(part, liv, type){
   if (!liv || !(liv.hull || liv.house || liv.deck) || !part.zone) return part;
-  const Z = [null, liv.hull || null, null, liv.house || null, liv.deck || null], c = part.c.slice();
+  const Z = [null, liv.hull || null, brimPaint(type, liv), liv.house || null, liv.deck || null], c = part.c.slice();
   for (let i = 0; i < part.zone.length; i++){ const col = Z[part.zone[i]]; if (!col) continue; const a = part.ao[i]; c[i * 4] = col[0] * a; c[i * 4 + 1] = col[1] * a; c[i * 4 + 2] = col[2] * a; }
   return {p:part.p, n:part.n, c};
 }
@@ -513,7 +517,7 @@ function glbZones(type){
 function glbModel(type, lod, liv){
   const G = glbLoad(type); if (!G || !('lod0' in G.parts)) return null;   // (asked by name, not read: the fleet never reads its lod0)
   const part = lod >= 2 ? G.parts.lod0 : lod >= 1 ? (G.parts.lodm || G.parts.lod0) : (G.parts.lod1 || G.parts.lod0); let o = part;
-  if (liv && DESIGNS.some(k => liv[k])) o = glbDesign(type, part, liv); else if (liv && (liv.hull || liv.house || liv.deck)) o = glbPaint(part, liv);
+  if (liv && DESIGNS.some(k => liv[k])) o = glbDesign(type, part, liv); else if (liv && (liv.hull || liv.house || liv.deck)) o = glbPaint(part, liv, type);
   // an outboard and its propeller are parts of their own, in their own frames (they turn in the game): the whole boat carries them in place
   const sk = G.ex.anchors && G.ex.anchors.skiff;
   if (lod >= 1 && sk && G.parts.outboard){
@@ -542,17 +546,16 @@ function glbModel(type, lod, liv){
 const KITADD = {};
 // ---- the ladder aft (FOR-2013-11-22-1404 § 63, read on Lovdata 06.11.2026: «På fartøyets aktre del skal det være montert fast leider med
 // håndrekker. Leiderens nederste trinn skal nå minst 300 millimeter under vannlinjen», every boat under 15 m; Ø11.5). Checked on each model
-// with rays: the plastic snekke's meets it (its lowest rung 0.32 m under, the stiles hooked over the transom's top to hold); the fast
-// sjarks' lowest rung is 0.25 m under and the 15 m boat's 0.17 m (and she has no handrails), so they get a rung more under it; the skiff's
-// folded one on the port pod a rung more and a handrail up to the transom's top; the breisjark has none, so she gets a whole one on the
-// transom to starboard (the plastic sjark's and the havsjark's stand in the models since 28.12.2026, stern_gear, anchors.ladder). The double-ended wooden boat has none (Jonas 09.11.2026: a bare boat,
+// with rays: the plastic snekke's meets it (its lowest rung 0.32 m under, the stiles hooked over the transom's top to hold); the 15 m
+// boat's lowest rung is 0.17 m under (and she has no handrails), so she gets a rung more under it; the skiff's folded one on the port pod
+// a rung more and a handrail up to the transom's top. The plastic sjark's, the havsjark's, both fast sjarks' and the breisjark's stand in
+// the models since 28. and 29.12.2026 (stern_gear, anchors.ladder). The double-ended wooden boat has none (Jonas 09.11.2026: a bare boat,
 // VESSELS.trebat.bare; the one in the water comes in over her low gunwale, 14b-sikkerhet.js mobLiftOpts). Until Ø4
 // gives the models their own: each piece is the stiles' centre line (top down, the game's frame), the way across it (a), the stiles'
 // spacing (w) and the rungs' heights (r, over the waterline). Drawn in stainless tube by the deck kit (view3d drawSafety)
 const LADDERS = {
   skiff:[{c:[[-0.74, -0.24, 3.03], [-0.74, -0.42, 3.03]], a:[1, 0, 0], w:0.24, r:[-0.36], ext:1},
     {c:[[-0.74, 0.32, 2.45], [-0.74, 1.05, 2.45], [-0.74, 1.05, 2.3], [-0.74, 0.79, 2.3]], a:[1, 0, 0], w:0.24, r:[]}],
-  breisjark:[{c:[[1.26, 1.66, 5.45], [1.26, 1.66, 5.7], [1.26, 1.22, 5.628], [1.26, -0.42, 5.55]], a:[1, 0, 0], w:0.4, r:[-0.35, -0.07, 0.21, 0.49, 0.77, 1.05]}],
   // (steg 272: the catamaran's between the two motors, over the platform's edge; under the juksebåt's and the garnsjark's own folded ones)
   teinekat:[{c:[[0, 0.52, 3.62], [0, 0.52, 3.86], [0, -0.42, 3.86]], a:[1, 0, 0], w:0.4, r:[-0.35, -0.07, 0.21]}],
   juksebat:[{c:[[-1.04, 0.03, 4.87], [-1.04, -0.42, 4.87]], a:[1, 0, 0], w:0.28, r:[-0.36, -0.14], ext:1}],
@@ -569,12 +572,12 @@ const SETTERS = {
   skiff:[0.62, 0.84, 2.40, 0, 0],            // (the transom to starboard of the outboard, out over the pod)
   snekke:[0.01, 1.04, 3.95, 0, 0],           // (between the pulpit rail to port and the flagstaff to starboard: the net chute just fits)
   // (steg 272: on the catamaran's after bulwark, over the juksebåt's transom rail, on the roller in the garnsjark's transom)
-  teinekat:[0, 1.03, 3.21, 0, 1], juksebat:[0, 1.2, 4.775, 0, 1], garnsjark:[0, 1.33, 5.38, 0, 1],
+  teinekat:[0, 1.03, 3.21, 0, 1], juksebat:[0, 1.2, 4.775, 0, 1], garnsjark:[0, 1.33, 5.38, 0, 1]};
   // (the 15 m boat carries the place herself, kyst15.py kit.setter: the sill of the setting port in her stern, OB12 11.11.2026; and
   // the 21 m one, kyst21.py kit.setter: the roller in her round stern's bulwark, OB13 11.11.2026; and the wooden boat, snekke23.py
   // setter_place(): double-ended, over the starboard quarter, 28.12.2026; the plastic sjark and the havsjark, plast31.py and havsjark35.py
-  // kit_places(): the middle of the round stern, 28.12.2026; and the used speed sjark, hurtig11.py: over the roller of her port quarter)
-  breisjark:[0.05, 1.62, 5.58, 0, 1]};       // (the low middle of her stern bulwark, OB11 valg 32, between the high corners)
+  // kit_places(): the middle of the round stern, 28.12.2026; the used speed sjark, hurtig11.py: over the roller of her port quarter; and
+  // the breisjark, malo36.py: over the roller in the port between the high corners of her stern bulwark, OB11 valg 32)
 for (const k in SETTERS){ (KITADD[k] = KITADD[k] || {}).setter = SETTERS[k]; }
 // a model for a type: the hull with its fittings (near: lod 1, a detailed model's own near version at 2), the glass, the depth cap for open hulls, and where things are
 const VMODEL = {};
@@ -774,7 +777,7 @@ function glbDesign(type, part, liv){
   const TS = topsides(type), L = TS ? designLines(TS, liv) : {}, cuts = Object.values(L), Z = part.zone, A = part.ao;
   const P = part.p, Nn = part.n, C = part.c, op = [], on = [], oc = [];
   // the colour of a piece by where its middle is; null keeps the model's own
-  const colAt = (y, z) => { let c = liv.hull ? liv.hull : null;
+  const brim = brimPaint(type, liv), colAt = (y, z) => { let c = liv.hull ? liv.hull : null;
     if (L.t && y < L.t(z)) c = liv.totone; if (L.v && y < L.v(z)) c = liv.vann; if (L.r1 && y < L.r1(z) && y > L.r2(z)) c = liv.ripe; return c; };
   const emit = (v, col, gloss) => { op.push(v.p[0], v.p[1], v.p[2]); on.push(v.n[0], v.n[1], v.n[2]);
     if (col) oc.push(col[0] * v.a, col[1] * v.a, col[2] * v.a, gloss); else oc.push(v.c[0], v.c[1], v.c[2], gloss); };
@@ -782,7 +785,7 @@ function glbDesign(type, part, liv){
   for (let v = 0; v + 2 < P.length / 3; v += 3){
     const z0 = Z ? Z[v] : 0, all1 = Z && Z[v] === 1 && Z[v + 1] === 1 && Z[v + 2] === 1, all2 = Z && Z[v] === 2 && Z[v + 1] === 2 && Z[v + 2] === 2;
     const V = [0, 1, 2].map(k => { const i = v + k; return {p:[P[i * 3], P[i * 3 + 1], P[i * 3 + 2]], n:[Nn[i * 3], Nn[i * 3 + 1], Nn[i * 3 + 2]], c:[C[i * 4], C[i * 4 + 1], C[i * 4 + 2], C[i * 4 + 3]], a:A ? A[i] : 1}; });
-    if (all2 && liv.stripe){ for (const q of V) emit(q, liv.stripe, q.c[3]); continue; }
+    if (all2 && brim){ for (const q of V) emit(q, brim, q.c[3]); continue; }
     if (Z && liv.house && z0 === 3 && Z[v + 1] === 3 && Z[v + 2] === 3){ for (const q of V) emit(q, liv.house, q.c[3]); continue; }   // the superstructure and the decks: colours only, no lines
     if (Z && liv.deck && z0 === 4 && Z[v + 1] === 4 && Z[v + 2] === 4){ for (const q of V) emit(q, liv.deck, q.c[3]); continue; }
     if (!all1){ for (const q of V) emit(q, null, q.c[3]); continue; }
@@ -1128,18 +1131,18 @@ function stripPaint(type, st){
   const port = st[0][0][0] < 0, [B, T] = port ? st.map(r => r.map(p => [-p[0], p[1], p[2]])) : st, N = B.length - 1, za = B[0][2], zb = B[N][2], z0 = Math.min(za, zb), z1 = Math.max(za, zb);
   // each face counts by its area (28.12.2026): four screw heads have as many triangles as the plate they hold, and the plastic sjark's black
   // plate read as half grey
-  const L = [], a = [0, 0, 0], E = (q, i, j) => P.p[q + i + 3 * j] - P.p[q + i]; let z1n = 0, z3n = 0, W = 0;
+  const L = [], a = [0, 0, 0], E = (q, i, j) => P.p[q + i + 3 * j] - P.p[q + i]; let z1n = 0, z2n = 0, z3n = 0, W = 0;
   for (let v = 0; v * 3 + 9 <= P.p.length; v += 3){
     const q = v * 3, sx = port ? -1 : 1, x = sx * (P.p[q] + P.p[q + 3] + P.p[q + 6]) / 3, nx = sx * (P.n[q] + P.n[q + 3] + P.n[q + 6]) / 3; if (x <= 0 || nx < 0.4) continue;
     const y = (P.p[q + 1] + P.p[q + 4] + P.p[q + 7]) / 3, z = (P.p[q + 2] + P.p[q + 5] + P.p[q + 8]) / 3; if (z < z0 || z > z1) continue;
     const i = Math.round((z - za) / (zb - za) * N), b = B[i], t = T[i]; if (y < b[1] || y > t[1] || x < b[0] - 0.2) continue;
     const ao = Math.max(0.05, P.ao[v]), c = [0, 1, 2].map(k => P.c[v * 4 + k] / ao), lum = 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2];
     const w = Math.hypot(E(q, 1, 1) * E(q, 2, 2) - E(q, 2, 1) * E(q, 1, 2), E(q, 2, 1) * E(q, 0, 2) - E(q, 0, 1) * E(q, 2, 2), E(q, 0, 1) * E(q, 1, 2) - E(q, 1, 1) * E(q, 0, 2)) / 2;
-    for (let k = 0; k < 3; k++) a[k] += c[k] * w; W += w; L.push([lum, w]); if (P.zone[v] === 1) z1n += w; else if (P.zone[v] === 3) z3n += w;
+    for (let k = 0; k < 3; k++) a[k] += c[k] * w; W += w; L.push([lum, w]); if (P.zone[v] === 1) z1n += w; else if (P.zone[v] === 2) z2n += w; else if (P.zone[v] === 3) z3n += w;
   }
   if (L.length < 3 || !(W > 0)) return null;
   const rgb = a.map(v => v / W), m = 0.3 * rgb[0] + 0.59 * rgb[1] + 0.11 * rgb[2], even = L.reduce((e, [l, w]) => (l < 0.5) === (m < 0.5) ? e + w : e, 0) / W;
-  return {rgb, zone1:z1n / W, zone3:z3n / W, even, n:L.length};
+  return {rgb, zone1:z1n / W, zone2:z2n / W, zone3:z3n / W, even, n:L.length};
 }
 // the registration mark's strip near the stem: the letters as tall as § 23 asks by the boat's length (45 cm from 15 m, 25 cm from 9 m,
 // else 15 cm), the strip a little taller round them; a tenth of the length from the stem, ahead of the name. It finds a place of its own
@@ -1285,7 +1288,7 @@ function crossPaint(T, xa, xb, y0, y1, dir, za, zb){
   }
   if (L.length < 6) return null;
   const rgb = a.map(v => v / L.length), m = 0.3 * rgb[0] + 0.59 * rgb[1] + 0.11 * rgb[2];
-  return {rgb, zone1:(zc[1] || 0) / L.length, zone3:(zc[3] || 0) / L.length, even:L.filter(l => (l < 0.5) === (m < 0.5)).length / L.length};
+  return {rgb, zone1:(zc[1] || 0) / L.length, zone2:(zc[2] || 0) / L.length, zone3:(zc[3] || 0) / L.length, even:L.filter(l => (l < 0.5) === (m < 0.5)).length / L.length};
 }
 // how far out from the middle the surface goes at height y (the half width), staying within zw of the middle's z
 function halfWidth(T, y, z0, zw, dir, wmax){
@@ -1409,6 +1412,7 @@ function placeRGB(type, p, liv){
   if (!pt) return hullRGB(type, liv);
   if (pt.zone1 >= 0.5 && liv && liv.hull) return liv.hull.slice(0, 3);   // (as she came: the paint that is there, not the hull's mean, 28.12.2026)
   if (pt.zone3 >= 0.5 && liv && liv.house) return liv.house.slice(0, 3);
+  if (pt.zone2 >= 0.5){ const c = brimPaint(type, liv); if (c) return c.slice(0, 3); }   // (a name on the brim, 29.12.2026: white letters stood on a brim painted white)
   return pt.rgb;
 }
 // white or black letters, whichever has the higher contrast against the paint (WCAG's relative luminance; the colours are sRGB)

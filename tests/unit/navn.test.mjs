@@ -31,6 +31,10 @@ export default function (t){
     // the ink follows the paint under each place, and a repainted hull or house changes it where the place lies on that paint
     const p1 = P.find(p => p.paint && p.paint.zone1 >= 0.6);
     if (p1) t.ok(nameInkLight(placeRGB(k, p1, {hull:pal('sort')})) && !nameInkLight(placeRGB(k, p1, {hull:pal('hvit')})), `${k}: på skroget blir skriften hvit når skroget males sort og svart når det males hvitt`);
+    // (29.12.2026, steg 306) and on a brim of the boat's own second paint (zone 2, «Stripefarge»): the ink stayed the one of the colour she
+    // came with, so white on a brim painted white. Seen red on all ten boats with such a brim
+    const p2 = P.find(p => p.paint && p.paint.zone1 < 0.5 && p.paint.zone3 < 0.5);
+    if (p2) t.ok(nameInkLight(placeRGB(k, p2, {stripe:pal('sort')})) && !nameInkLight(placeRGB(k, p2, {stripe:pal('hvit')})), `${k}: på bremmen blir skriften hvit når stripefargen er sort og svart når den er hvit`);
   }
   t.note('plassene: ' + JSON.stringify(sum));
   // the open boats without a transom for it carry the name small on their quarters
@@ -43,7 +47,17 @@ export default function (t){
   // on the roof brim's front face in the hull's paint, the mark on the white bulwark over the strake, its ink by the superstructure's
   // paint as the player has painted it
   if (types.includes('breisjark')){ const { markStrips, markRGB, stripPaint, vesselModel } = t.K, G = vesselModel('breisjark').geo, h = namePlaces('breisjark').find(p => p.kind === 'house');
-    t.ok(h && h.B === G.nameHouse[0] && h.paint && h.paint.zone1 >= 0.9, 'breisjark: navnet står på bremmens forkant, modellens egen plass, på skrogets maling', h && h.paint);
+    // (29.12.2026, steg 306: the brim is a paint zone of its own now, so it can have a colour of its own (Stripefarge), and it follows the
+    // hull's paint until it gets one. Before, the check was only that it was painted as hull; now the painted model itself is read, all
+    // three versions of it: every point of the brim red with a red hull, and white with a red hull and a white stripe colour. So on the
+    // havsjark and the two fast sjarks too, which came with brims in the hull's paint. Seen red on all four before the brims followed it)
+    t.ok(h && h.B === G.nameHouse[0] && h.paint && h.paint.zone2 >= 0.9, 'breisjark: navnet står på bremmens forkant, modellens egen plass, på bremmens maling', h && h.paint);
+    const rod = pal('rod'), hvit = pal('hvit'), brem = (k, lod, liv, want) => { const { glbModel, glbLoad } = t.K, src = glbLoad(k).parts[['lod1', 'lodm', 'lod0'][lod]], o = glbModel(k, lod, liv).o, key = (q, i) => [q.p, q.n].map(a => a.slice(i * 3, i * 3 + 3).join()).join('|'), on = new Map(); let n = 0, bad = 0;
+      for (let i = 0; i < src.zone.length; i++){ const e = key(src, i); on.set(e, src.zone[i] === 2 && src.ao[i] > 0.3 && (!on.has(e) || on.get(e) === src.ao[i]) ? src.ao[i] : 0); }   // (the painted model is cut by the lines of a design, so its points are found by where they are)
+      for (let i = 0; i < o.p.length / 3; i++){ const a = on.get(key(o, i)); if (a){ n++; if ([0, 1, 2].some(j => Math.abs(o.c[i * 4 + j] / a - want[j]) > 0.02)) bad++; } } return n > 20 && !bad; };
+    for (const k of ['sjark', 'hurtigsjark', 'sjarkny', 'breisjark']) if (types.includes(k)){ t.ok([0, 1, 2].every(l => brem(k, l, {hull:rod}, rod)), `${k}: bremmene følger skrogfargen når skroget males`);
+      t.ok([0, 1, 2].every(l => brem(k, l, {hull:rod, stripe:hvit}, hvit)) && brem(k, 2, {hull:rod, totone:hvit}, rod), `${k}: men en egen stripefarge går foran, og et tofarget skrog tar bremmene med`); }
+    t.ok(nameInkLight(placeRGB('breisjark', h, {hull:pal('sort')})) && !nameInkLight(placeRGB('breisjark', h, {hull:hvit})) && !nameInkLight(placeRGB('breisjark', h, {hull:pal('sort'), stripe:hvit})), 'breisjark: og navnet på bremmen har skrift etter den fargen, og etter stripefargen når den er valgt');
     const mk = markStrips('breisjark'), P = stripPaint('breisjark', mk[0]), lum = c => 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2];
     t.ok(mk === G.marks && P && P.zone3 >= 0.9 && lum(P.rgb) > 0.7, 'breisjark: merket står på den hvite skansen, modellens egen plass', P);
     t.ok(lum(markRGB('breisjark', null)) > 0.7 && lum(markRGB('breisjark', {house:[0.05, 0.1, 0.3]})) < 0.3, 'breisjark: merkets blekk følger overbyggets maling (hvitt gir mørke bokstaver, et mørkt malt overbygg lyse)'); }

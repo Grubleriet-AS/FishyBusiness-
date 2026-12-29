@@ -1,6 +1,6 @@
 # Spill dette, samlet
 
-Skrevet av `python3 tools/plan/venter.py --liste`; rediger ikke for hånd. 200 steg venter på at Jonas ser på dem: 30 fra før 2026-11-12 og 170 nye. Sortert etter hvor i spillet det prøves.
+Skrevet av `python3 tools/plan/venter.py --liste`; rediger ikke for hånd. 201 steg venter på at Jonas ser på dem: 30 fra før 2026-11-12 og 171 nye. Sortert etter hvor i spillet det prøves.
 
 ## Til havs (havbåtene)
 
@@ -87,6 +87,7 @@ Skrevet av `python3 tools/plan/venter.py --liste`; rediger ikke for hånd. 200 s
 - _Banken, kvotesalget og selskapsverdien (01.12.2026, PR #292)_ (`bank-selskapsverdi.md`, ny): **Bank → Regnskap → Detaljer:** «Balanse nå» viser båtene (bokført), kvoterettene, kontoen, sparekontoen og gjelda, og «Verdien av rederiet» er det samme som selskapsverdien på profilen din.
 - _Banken, kvotesalget og selskapsverdien (01.12.2026, PR #292)_ (`bank-selskapsverdi.md`, ny): **Verft → Båthandel, en båt banken sier nei til fordi gjelda blir for stor:** under knappen står «Slik er det regnet» med flåtens verdi, taket på 80 %, gjelda etter kjøpet og «Du mangler …»; «Neste mål» viser ikke full søyle.
 - _Banken, kvotesalget og selskapsverdien (01.12.2026, PR #292)_ (`bank-selskapsverdi.md`, ny): **Kvote → Marked → Dine → «Legg ut eller selg», med et lån:** det står at pengene går til kontoen, at lånet står, og at pengene teller fullt som egenkapital.
+- _BN8: breisjarken (Sjark 36 fot med bakk og ly) bygd på nytt (29.12.2026)_ (`breisjarken-291226.md`, ny): **Førsteperson (bare i Admin-appen):** gå rundt på dekket, opp på bakken og inn i styrhuset, og se om noe er i veien.
 - _Kjølvann og glattvann uten rute (10.12.2026)_ (`drift-kjolvann.md`, ny): **Bildetakten på telefonen** når hun ligger stille nær land: ringene og linja regnes for sjøen innen 16 m av henne. Merkes et fall mot før, si fra.
 - _Egenandelen ved båtkjøp (18.12.2026, test.detstorebla.no)_ (`egenandel.md`, ny): **Verftet, med minst tre sluttsedler og penger på konto og sparekonto:** velg en båt du har råd til med lån, trykk kjøpsknappen. I «Før du kjøper» skal «Hvor mye betaler du selv?» ha en glidebryter som står helt til høyre (alt du kan).
 - _BN5: havsjarken på 35 fot bygd på nytt (29.12.2026)_ (`havsjarken-291226.md`, ny): **Førsteperson (bare i Admin-appen):** gå rundt på dekket og se om noe er i veien.
@@ -155,6 +156,7 @@ Skrevet av `python3 tools/plan/venter.py --liste`; rediger ikke for hånd. 200 s
 - _89 OB11 runde 4: breisjarken_ (`89.md`): **Ved verftet eller i dokk, fra siden:** roret med stamme og den tykkere hælen.
 - _Steg 8b, Ø8b M5: «Tom for is» én gang, så én gang i døgnet_ (`8b.md`): **Inn til mottaket, fyll is, ut igjen og fisk den opp:** linja skal komme igjen straks isen er tom på nytt, uten å vente et døgn.
 - _93 OB15: båten med last (trim, slagside, mannskapets vekt)_ (`93.md`): **Havsjarken, fullt rom, stille vann i havna, dag:** se henne fra siden. Hun skal ligge litt tyngre akter (rundt en halv grad), ikke på nesa.
+- _BN8: breisjarken (Sjark 36 fot med bakk og ly) bygd på nytt (29.12.2026)_ (`breisjarken-291226.md`, ny): **Verftet, «Mal båten», med breisjarken:** når skroget får en ny farge, skal bremmene på taket følge med, til du gir dem en egen («stripefarge»). Navnet på bremmen, merket, kallesignalet og navnet på hekken skal være lette å lese i alle fargene.
 - _Discord-rettingene 12.12.2026 (test.detstorebla.no, versjon 4aa7cb0392f4)_ (`discord-121226.md`, ny): **Kjentmannen på puben om kvelden:** han sier «nesten ingenting/litt/bra/mye» etter ekkoloddet, merket står til neste kveld kl. 15, og kveite i fredningstida gir beskjed uten å koste noe.
 - _Flere Discord-ønsker 12.12.2026 (test.detstorebla.no)_ (`discord2-121226.md`, ny): **Levering:** sluttseddelen viser «Satt av til skattekontoen» og «På brukskontoen»; dagboka sier at kontoene står under Bygd › Bank.
 - _Kjølvann og glattvann uten rute (10.12.2026)_ (`drift-kjolvann.md`, ny): **Ved kaia:** så vidt en hvit kant langs vannlinja, som varierer langs skroget og skvulper litt, og svake ringer i det stille vannet. Ikke flekker eller et nett.
@@ -299,6 +301,10 @@ Skrevet av `python3 tools/plan/venter.py --liste`; rediger ikke for hånd. 200 s
 - _93 OB15: båten med last (trim, slagside, mannskapets vekt)_ (`93.md`): **Trebåten, juksa ved ripa, stille vær:** hun skal krenge litt mot den siden fiskeren står (2–3°), og ligge rett igjen når du kjører hjem.
 - _93 OB15: båten med last (trim, slagside, mannskapets vekt)_ (`93.md`): **Snekka, garntrekk med to om bord:** her er krengningen størst (8–11°). Si fra om det ser for mye ut; tallene er anslått, ikke målt.
 - _93 OB15: båten med last (trim, slagside, mannskapets vekt)_ (`93.md`): **Værpanelet (Stabilitet) under trekket:** «krenger N°» skal stå der når hun ligger over.
+- _BN8: breisjarken (Sjark 36 fot med bakk og ly) bygd på nytt (29.12.2026)_ (`breisjarken-291226.md`, ny): **Breisjarken til sjøs, i dagslys, sett rundt fra alle sider:** ligner hun de ekte sjarkene med bakk og ly? Se på den støpte lista under fenderlista, aluminiumsskansen rundt hekken, slitasjeplata ved haleplassen, vindusrammene og masta, og om noe flimrer når du zoomer.
+- _BN8: breisjarken (Sjark 36 fot med bakk og ly) bygd på nytt (29.12.2026)_ (`breisjarken-291226.md`, ny): **«Mal båten» på havsjarken og de to hurtigsjarkene:** bremmene følger skrogfargen der også. Er det slik du vil ha det?
+- _BN8: breisjarken (Sjark 36 fot med bakk og ly) bygd på nytt (29.12.2026)_ (`breisjarken-291226.md`, ny): **Ved rattet (førersyn):** er sikten god nok forover, og er kartplotteren, VHF-en og kompasset gode å se?
+- _BN8: breisjarken (Sjark 36 fot med bakk og ly) bygd på nytt (29.12.2026)_ (`breisjarken-291226.md`, ny): **Line, garn, teiner og juksa om bord, underveis og på feltet:** redskapet skal gå ut gjennom porten i hekken, og ingenting skal stå inne i masta, kappa eller folkene.
 - _Discord-rettingene 12.12.2026 (test.detstorebla.no, versjon 4aa7cb0392f4)_ (`discord-121226.md`, ny): **Bestillinger til sjøs:** ut fra kaia, åpne Oppdrag › Bestillinger. Knappen «Ta oppdraget / Tas i havn» er hel, «Tidligere» står over omdømmet, ingen kode som tekst.
 - _Discord-rettingene 12.12.2026 (test.detstorebla.no, versjon 4aa7cb0392f4)_ (`discord-121226.md`, ny): **To båter som fisker:** følg den ene i 3D mens den andre jukser på driftsplan. Mannskapet du ser, drar bare egen fisk; kortene fra den andre båten har navnet hennes og ingen pris.
 - _Discord-rettingene 12.12.2026 (test.detstorebla.no, versjon 4aa7cb0392f4)_ (`discord-121226.md`, ny): **Blåkveitegarn i eggakanten (Andøya, 400–800 m):** sett en lenke, trekk etter 20–24 timer: fisken er A lenger enn før. Driftsplan med blåkveitegarn finner plasser på 300–1100 m.

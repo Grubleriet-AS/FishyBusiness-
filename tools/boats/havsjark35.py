@@ -1363,7 +1363,7 @@ def anchors():
             # the step in over the door's sill, and the moulded steps up to the foredeck on both sides of the house (the map's own link takes
             # neither within the width there is)
             'stairs': [{'from': D(WX0 - 0.32, yd), 'to': G(WX0 + 0.55, yd, z0)}] + [{'from': D(5.44, sg * ys), 'to': G(6.44, sg * ys, rdeck(6.44, ys))} for sg in (1, -1)],
-            'names': name_strips(G), 'nameHouse': name_house(G), 'marks': letters(G, Tops, MARKS, 0.0200, 48),
+            'names': name_strips(G), 'nameHouse': name_house(G), 'brim': 'hull', 'marks': letters(G, Tops, MARKS, 0.0200, 48),
             'scr': {'plot': [G(*p) for p in plot_face(0.0186)], 'vhf': [G(*p) for p in vhf_face(0.0774)]},
             'ladder': {'low': r(-0.36), 'top': r(cap(0.0) + 0.30 - WLE)},
             # the work at sea along the starboard rail in its order: the hauler (he bleeds the fish himself and throws it in the tub, solo), the

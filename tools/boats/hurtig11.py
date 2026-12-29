@@ -1492,7 +1492,7 @@ def anchors():
             'doors': [{'at': G(WX0 - 0.03, yd, zd0), 'w': r(DOOR[1] - DOOR[0]), 'h': r(WLE + DOOR[3] - zd0), 'in': G(WX0 + 0.62, yd, z0), 'to': 'helm', 'hinge': 'port'}],
             # the step in over the door's sill, and the moulded steps up to the side deck to starboard (the map's own link takes neither within the width there is)
             'stairs': [{'from': D(WX0 - 0.32, yd), 'to': G(WX0 + 0.55, yd, z0)}, {'from': D(5.60, -1.52), 'to': G(6.52, -1.62, rdeck(6.52, 1.62))}],
-            'names': name_strips(G), 'nameHouse': name_house(G), 'marks': letters(G, Tops, MARKS, 0.0200, 48), 'calls': call_strips(G),
+            'names': name_strips(G), 'nameHouse': name_house(G), 'brim': 'hull', 'marks': letters(G, Tops, MARKS, 0.0200, 48), 'calls': call_strips(G),
             'scr': {'plot': [G(*p) for p in plot_face(0.0060)], 'vhf': [G(*p) for p in vhf_face(0.0774)]},
             'ladder': {'low': r(-0.34), 'top': r(1.56)},
             # the work at sea along the starboard rail in its order: the hauler (he bleeds the fish himself and throws it in the tub, solo), the tub, the bench with the one

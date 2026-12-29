@@ -267,8 +267,8 @@
   function paintHand(){
     const lv = hullLiv(S.boat), k = livKey(lv); if ((SK.livK || '') === k || !SK.hullT) return; SK.livK = k;
     const part = glbPart(SK.hullT, 'lod0'); if (!part) return;
-    const tl = SK.tiller && glbPart(SK.hullT, 'tiller'); if (tl){ gl.bindBuffer(gl.ARRAY_BUFFER, SK.tiller.cb); gl.bufferData(gl.ARRAY_BUFFER, asF32(glbPaint(tl, lv).c), gl.STATIC_DRAW); }   // (the rudder with the hull)
-    const o = lv && DESIGNS.some(q => lv[q]) ? glbDesign(SK.hullT, part, lv) : glbPaint(part, lv);
+    const tl = SK.tiller && glbPart(SK.hullT, 'tiller'); if (tl){ gl.bindBuffer(gl.ARRAY_BUFFER, SK.tiller.cb); gl.bufferData(gl.ARRAY_BUFFER, asF32(glbPaint(tl, lv, SK.hullT).c), gl.STATIC_DRAW); }   // (the rudder with the hull)
+    const o = lv && DESIGNS.some(q => lv[q]) ? glbDesign(SK.hullT, part, lv) : glbPaint(part, lv, SK.hullT);
     if (o.p.length === SK.hull.n * 3){ gl.bindBuffer(gl.ARRAY_BUFFER, SK.hull.cb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(o.c), gl.STATIC_DRAW); return; }
     // a design that cuts the hull: new buffers for the shape (the old ones go)
     for (const b of [SK.hull.pb, SK.hull.nb, SK.hull.cb]) gl.deleteBuffer(b);

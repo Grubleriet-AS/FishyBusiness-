@@ -5029,7 +5029,7 @@ the people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turns, w
   - 335 `figSplit(j, w, maxB, nBones)`
   - 353 `figGL(nb)`
 
-## `src/js/vessel3d.js` (2041 linjer)
+## `src/js/vessel3d.js` (2045 linjer)
 
 - **2** VESSEL MODELS
   - 7 `VB()`
@@ -5074,107 +5074,108 @@ the people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turns, w
   - 485 `glbPeek(G, name)`
   - 489 `f32cat(...A)`
   - 492 `f32moved(p0, ...M)`
-  - 498 `glbPaint(part, liv)`
-  - 506 `glbZones(type)`
-  - 513 `glbModel(type, lod, liv)`
-- **538** the places a model does not carry in its own anchors (kit), added to them when it is read (glbModel): the ladder aft and the line
-- **543** the ladder aft (FOR-2013-11-22-1404 § 63, read on Lovdata 06.11.2026: «På fartøyets aktre del skal det være montert fast leider med
-- **563** the place over the stern for the line setter or the net chute (OPP5, 10.11.2026; tools/deck/oppgr.py): [x, y, z, ry, mag], the
-  - 581 `vesselSpec(type)`
-  - 582 `buildVesselModel(type, lod, liv)`
-  - 623 `vesselGeo(type, hs, sp, house, anch)`
-  - 639 `vesselModel(type)`
-  - 640 `geoOf(type)`
-- **647** the paint shop (ui/10j-paint.js; Jonas 06.10.2026): the hull colours a player can paint their own boat in, in VC's scale. A boat's
-  - 669 `modelLiv(L)`
-  - 678 `hullLiv(b)`
-  - 679 `livKey(liv)`
-  - 681 `livGeo(liv)`
-  - 688 `livStr(b)`
-  - 708 `livPen(s)`
-  - 710 `livMark(s)`
-  - 715 `livPaint(s)`
-  - 722 `livFlag(s)`
-  - 723 `livParse(s, type)`
-- **729** paint designs (Malerverkstedet): a stripe under the sheer (ripe), a second colour on the lower topsides (totone), a stripe at the
-  - 733 `topsides(type)`
-  - 764 `designLines(TS, liv)`
-  - 773 `glbDesign(type, part, liv)`
-  - 807 `designFits(type, k)`
-  - 814 `kitLiv(liv)`
-- **816** flags (Malerverkstedet, 07.10.2026): the ensign at the stern as a picture, so any nation and shape can fly. Each flag is drawn here
-- **906** the company logo (Malerverkstedet, 07.10.2026): made here from a sign, initials and two colours, or the player's own picture
-  - 917 `logoCanvas(cv, L, img)`
-  - 933 `logoStrips(type)`
-  - 961 `stripBare(type, st)`
-  - 976 `logoStr(L)`
-  - 977 `logoParse(s)`
-  - 981 `flagCanvas(cv, code, shape, logo)`
-  - 993 `flagOf(L)`
-- **996** the boat's name on her hull (Jonas 07.10.2026: «Pass på at båtnavnet vises godt på skroget på alle båtene»): a strip on each side
-  - 1005 `hullTris(type)`
-  - 1022 `sideStrip(type, frac, hMax, aspect, drop, band)`
-  - 1067 `nameStrips(type)`
-  - 1103 `stripProud(type, st)`
-  - 1126 `stripPaint(type, st)`
-  - 1150 `markStrips(type)`
-  - 1163 `stripSearch(type, lh, first0, fr, PAINT, avoid)`
-  - 1188 `callStrips(type)`
-  - 1196 `callRGB(type, liv)`
-  - 1199 `anchorLen(bw)`
-  - 1202 `markRGB(type, liv)`
-  - 1211 `hullRGB(type, liv)`
-- **1221** where the name is painted (Jonas 04.11.2026: «Det som er mest vanlig er at navnet på båten skrives i blokkbokstaver på kanten av
-  - 1233 `stripOut(B, T)`
-  - 1236 `facingTris(P, dir, keep)`
-  - 1251 `rayZ(T, x, y, dir, za, zb)`
-  - 1262 `crossStrip(T, xa, xb, y0, y1, z0, zw, dir, off)`
-  - 1273 `clearStrip(T, B, Tp, z0, zw, dir)`
-  - 1280 `crossPaint(T, xa, xb, y0, y1, dir, za, zb)`
-  - 1291 `halfWidth(T, y, z0, zw, dir, wmax)`
-  - 1302 `houseFront(type, P, Gl, V)`
-  - 1345 `transom(type, P, V)`
-  - 1381 `namePlaces(type)`
-  - 1407 `placeRGB(type, p, liv)`
-  - 1415 `nameInkLight(rgb)`
-- **1419** the name's lettering (TP2, steg 109; Jonas 12.11.2026, V4 B: «Tre skrifter og farge»): three letterings real boats carry, block
-  - 1428 `contrastOf(a, b)`
-  - 1431 `nameStyle(L)`
-  - 1433 `livName(s)`
-  - 1434 `livHome(s)`
-  - 1436 `nameInk(under, c)`
-  - 1440 `npcKit(L, B)`
-  - 1446 `npcModelKey(type, lod, liv)`
-  - 1449 `npcModel(type, lod, liv)`
-  - 1453 `npcModelDrop(k)`
-- **1454** the people: one skinned figure per look, from src/data/folk2.b64 (Folk 2, steg 124 and 125; the page's glb-worker)
-- **1460** the kits
-  - 1478 `vestKit(K)`
-  - 1490 `figSkelOf(sex)`
-  - 1496 `figPart(name, kit, sex)`
-  - 1512 `figParts(kit, opt)`
-  - 1525 `figMesh(kit, opt)`
-  - 1539 `figProfOf(sex, torso, vest)`
-  - 1544 `figHeadOf(sex)`
-  - 1553 `figBake(B, x, y, z, seated, hands, kit)`
-  - 1562 `figDraws(M, maxB)`
-  - 1571 `figPal(M, bones)`
-  - 1575 `figWeld(M)`
-  - 1585 `vesselSVG(type, w, h)`
-- **1623** the deck map: where people can walk on each type (the crew plan, docs/mannskap-plan.md)
-  - 1630 `deckMap(type)`
-  - 1792 `tillerSit(K, grip)`
-  - 1794 `potSpots(type, h = 5, max = 12)`
-  - 1844 `potRail(type, at)`
-  - 1856 `deckPass(M, k, q)`
-  - 1861 `passLine(M, A, B)`
-  - 1863 `linkPass(M, k, q)`
-  - 1867 `deckComp(M)`
-  - 1877 `deckPath(M, a, b, busy)`
-- **1909** the lanterns after Sjøveisreglene (FOR-1975-12-01-5, rules 22–30, read on Lovdata 17.10.2026; docs/batplan.md del 11)
-  - 1922 `lanterns(G, V, st)`
-  - 1965 `deckPoints(type)`
-  - 2040 `vesselFresh(type)`
+  - 499 `brimPaint(type, liv)`
+  - 502 `glbPaint(part, liv, type)`
+  - 510 `glbZones(type)`
+  - 517 `glbModel(type, lod, liv)`
+- **542** the places a model does not carry in its own anchors (kit), added to them when it is read (glbModel): the ladder aft and the line
+- **547** the ladder aft (FOR-2013-11-22-1404 § 63, read on Lovdata 06.11.2026: «På fartøyets aktre del skal det være montert fast leider med
+- **566** the place over the stern for the line setter or the net chute (OPP5, 10.11.2026; tools/deck/oppgr.py): [x, y, z, ry, mag], the
+  - 584 `vesselSpec(type)`
+  - 585 `buildVesselModel(type, lod, liv)`
+  - 626 `vesselGeo(type, hs, sp, house, anch)`
+  - 642 `vesselModel(type)`
+  - 643 `geoOf(type)`
+- **650** the paint shop (ui/10j-paint.js; Jonas 06.10.2026): the hull colours a player can paint their own boat in, in VC's scale. A boat's
+  - 672 `modelLiv(L)`
+  - 681 `hullLiv(b)`
+  - 682 `livKey(liv)`
+  - 684 `livGeo(liv)`
+  - 691 `livStr(b)`
+  - 711 `livPen(s)`
+  - 713 `livMark(s)`
+  - 718 `livPaint(s)`
+  - 725 `livFlag(s)`
+  - 726 `livParse(s, type)`
+- **732** paint designs (Malerverkstedet): a stripe under the sheer (ripe), a second colour on the lower topsides (totone), a stripe at the
+  - 736 `topsides(type)`
+  - 767 `designLines(TS, liv)`
+  - 776 `glbDesign(type, part, liv)`
+  - 810 `designFits(type, k)`
+  - 817 `kitLiv(liv)`
+- **819** flags (Malerverkstedet, 07.10.2026): the ensign at the stern as a picture, so any nation and shape can fly. Each flag is drawn here
+- **909** the company logo (Malerverkstedet, 07.10.2026): made here from a sign, initials and two colours, or the player's own picture
+  - 920 `logoCanvas(cv, L, img)`
+  - 936 `logoStrips(type)`
+  - 964 `stripBare(type, st)`
+  - 979 `logoStr(L)`
+  - 980 `logoParse(s)`
+  - 984 `flagCanvas(cv, code, shape, logo)`
+  - 996 `flagOf(L)`
+- **999** the boat's name on her hull (Jonas 07.10.2026: «Pass på at båtnavnet vises godt på skroget på alle båtene»): a strip on each side
+  - 1008 `hullTris(type)`
+  - 1025 `sideStrip(type, frac, hMax, aspect, drop, band)`
+  - 1070 `nameStrips(type)`
+  - 1106 `stripProud(type, st)`
+  - 1129 `stripPaint(type, st)`
+  - 1153 `markStrips(type)`
+  - 1166 `stripSearch(type, lh, first0, fr, PAINT, avoid)`
+  - 1191 `callStrips(type)`
+  - 1199 `callRGB(type, liv)`
+  - 1202 `anchorLen(bw)`
+  - 1205 `markRGB(type, liv)`
+  - 1214 `hullRGB(type, liv)`
+- **1224** where the name is painted (Jonas 04.11.2026: «Det som er mest vanlig er at navnet på båten skrives i blokkbokstaver på kanten av
+  - 1236 `stripOut(B, T)`
+  - 1239 `facingTris(P, dir, keep)`
+  - 1254 `rayZ(T, x, y, dir, za, zb)`
+  - 1265 `crossStrip(T, xa, xb, y0, y1, z0, zw, dir, off)`
+  - 1276 `clearStrip(T, B, Tp, z0, zw, dir)`
+  - 1283 `crossPaint(T, xa, xb, y0, y1, dir, za, zb)`
+  - 1294 `halfWidth(T, y, z0, zw, dir, wmax)`
+  - 1305 `houseFront(type, P, Gl, V)`
+  - 1348 `transom(type, P, V)`
+  - 1384 `namePlaces(type)`
+  - 1410 `placeRGB(type, p, liv)`
+  - 1419 `nameInkLight(rgb)`
+- **1423** the name's lettering (TP2, steg 109; Jonas 12.11.2026, V4 B: «Tre skrifter og farge»): three letterings real boats carry, block
+  - 1432 `contrastOf(a, b)`
+  - 1435 `nameStyle(L)`
+  - 1437 `livName(s)`
+  - 1438 `livHome(s)`
+  - 1440 `nameInk(under, c)`
+  - 1444 `npcKit(L, B)`
+  - 1450 `npcModelKey(type, lod, liv)`
+  - 1453 `npcModel(type, lod, liv)`
+  - 1457 `npcModelDrop(k)`
+- **1458** the people: one skinned figure per look, from src/data/folk2.b64 (Folk 2, steg 124 and 125; the page's glb-worker)
+- **1464** the kits
+  - 1482 `vestKit(K)`
+  - 1494 `figSkelOf(sex)`
+  - 1500 `figPart(name, kit, sex)`
+  - 1516 `figParts(kit, opt)`
+  - 1529 `figMesh(kit, opt)`
+  - 1543 `figProfOf(sex, torso, vest)`
+  - 1548 `figHeadOf(sex)`
+  - 1557 `figBake(B, x, y, z, seated, hands, kit)`
+  - 1566 `figDraws(M, maxB)`
+  - 1575 `figPal(M, bones)`
+  - 1579 `figWeld(M)`
+  - 1589 `vesselSVG(type, w, h)`
+- **1627** the deck map: where people can walk on each type (the crew plan, docs/mannskap-plan.md)
+  - 1634 `deckMap(type)`
+  - 1796 `tillerSit(K, grip)`
+  - 1798 `potSpots(type, h = 5, max = 12)`
+  - 1848 `potRail(type, at)`
+  - 1860 `deckPass(M, k, q)`
+  - 1865 `passLine(M, A, B)`
+  - 1867 `linkPass(M, k, q)`
+  - 1871 `deckComp(M)`
+  - 1881 `deckPath(M, a, b, busy)`
+- **1913** the lanterns after Sjøveisreglene (FOR-1975-12-01-5, rules 22–30, read on Lovdata 17.10.2026; docs/batplan.md del 11)
+  - 1926 `lanterns(G, V, st)`
+  - 1969 `deckPoints(type)`
+  - 2044 `vesselFresh(type)`
 
 ## `src/js/deckcrew.js` (2223 linjer)
 
