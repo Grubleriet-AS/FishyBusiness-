@@ -133,14 +133,14 @@ def stillas(A, x0, x1, y, n, w=1.1, lh=2.0, z0=None, rr=None, nett=None, retn=1)
         for k in range(0, f, 2): a, b = (x0 + dx * k, x0 + dx * (k + 1)) if i % 2 else (x0 + dx * (k + 1), x0 + dx * k); tau(A, [(a, y2, z0 + lh * i + 0.05), (b, y2, z0 + lh * (i + 1) - 0.05)], 0.022, g, 4)
     if nett:
         # sheets of plastic lashed bay by bay to the standards: each bellies in the wind between them, some are older than others, one hangs loose
-        k0, k1, i0, i1, mts = nett; o = y2 - retn * 0.05; K_ = 6
+        k0, k1, i0, i1, mts = nett; o = y2 - retn * 0.05; K_ = 14   # (in folds from top to bottom, as a sheet hangs: in squares it read as big pixels)
         for k in range(k0, k1):
             for i in range(i0, i1):
                 a, b = x0 + dx * k + 0.05, x0 + dx * (k + 1) - 0.05; za, zb = z0 + lh * i + 0.12 - 0.35 * rr.random(), z0 + lh * (i + 1) + 0.15; mt = rr.choice(mts); d = rr.uniform(0.10, 0.24); w0 = rr.random() * 6; fri = rr.uniform(0.25, 0.8) if rr.random() < 0.3 else 0.0
-                g_ = lambda u, v: (a + (b - a) * u, o - retn * (d * math.sin(math.pi * u) * (0.35 + 0.65 * math.sin(math.pi * min(1, v + 0.12 + fri * 0.4))) + 0.028 * math.sin(17 * u + 3 * v + w0) + fri * 0.25 * (1 - v) ** 2), za + (zb - za) * v - 0.07 * math.sin(math.pi * u) * v + (0.10 * math.sin(4 * u + w0) * (1 - v) if v < 0.3 else 0.0))
-                P = [[g_(q / K_, j / 5) for j in range(6)] for q in range(K_ + 1)]
+                g_ = lambda u, v: (a + (b - a) * u, o - retn * (d * math.sin(math.pi * u) * (0.35 + 0.65 * math.sin(math.pi * min(1, v + 0.12 + fri * 0.4))) + 0.030 * math.sin(21 * u + 0.8 * v + w0) + 0.016 * math.sin(37 * u + w0 * 2) + fri * 0.25 * (1 - v) ** 2), za + (zb - za) * v - 0.07 * math.sin(math.pi * u) * v + (0.10 * math.sin(4 * u + w0) * (1 - v) if v < 0.3 else 0.0))
+                P = [[g_(q / K_, j / 3) for j in range(4)] for q in range(K_ + 1)]
                 for q in range(K_):
-                    for j in range(5): f4 = (P[q][j], P[q + 1][j], P[q + 1][j + 1], P[q][j + 1]); A.poly(f4, mt, (0, -retn, 0)); A.poly([V(p_) + V((0, retn * 0.012, 0)) for p_ in f4], mt, (0, retn, 0))
+                    for j in range(3): f4 = (P[q][j], P[q + 1][j], P[q + 1][j + 1], P[q][j + 1]); A.poly(f4, mt, (0, -retn, 0)); A.poly([V(p_) + V((0, retn * 0.012, 0)) for p_ in f4], mt, (0, retn, 0))
 
 def plankestabel(A, x, y, l, n, rr, a=0.0, b=1.2, mt=None):
     """sawn planks stacked with sticks between the layers, as they are left to dry"""
@@ -193,7 +193,7 @@ def fronten(A, W, x0, x1, front, fine, rr, stig=()):
     if front == 'pel':
         if not fine: vegger(W, (((x0, 0), (x1, 0), (0, -1, 0), Q - 0.1),), False, (C['steinv'], C['tang_'], C['pel'])); abox(A, x0, x1, 0, 0.6, Q - 0.4, Q + 0.12, C['bjelke']); return
         P = lambda z: C['dyp'] if z < -0.7 else C['tang_'] if z < 0.3 else C['pelr'] if z < 0.9 else C['pel']; n = max(1, round((x1 - x0) / 2.8))
-        front_pel(W, x0 + 0.2, x1 - 0.2, Q - 0.08, BOT, P, C['mork'], C['steinv'], C['bjelke'], C['dekk_'], rr, dekk=[x0 + (x1 - x0) * (k + 0.5) / n for k in range(n) if min([9] + [abs(x0 + (x1 - x0) * (k + 0.5) / n - s) for s in stig]) > 0.9], skip=stig)
+        front_pel(W, x0 + 0.2, x1 - 0.2, Q - 0.08, BOT, P, C['mork'], C['steinv'], C['bjelke'], C['dekk_'], rr, dekk=[x0 + (x1 - x0) * (k + 0.5) / n for k in range(n) if min([9] + [abs(x0 + (x1 - x0) * (k + 0.5) / n - s) for s in stig]) > 0.9], skip=stig, mu=C['steinm'])
         n = max(1, round((x1 - x0) / 6)); c = (x1 - x0) / n; [beam(A, (x0 + c * k + 0.02, 0.18, Q + 0.03), (x0 + c * (k + 1) - 0.02, 0.18, Q + 0.03 + rr.uniform(-0.01, 0.01)), 0.34, 0.3, C['bjelke']) for k in range(n)]
     else:
         if not fine: vegger(W, (((x0, 0), (x1, 0), (0, -1, 0), Q - 0.8),), False, (C['dyp'], C['spuntv'], C['spunt'])); abox(A, x0, x1, -0.05, KERB, Q - 0.9, Q + 0.12, C['betl']); return
@@ -284,17 +284,24 @@ def kai_y(fine):
     ut(A, dekk); ut(W, M.sidevaer); vinsjer(fine)
 
 def vinsjer(fine):
-    """the ship lift's winch houses along the kerb with a sheave out over the face at each, where the game hangs the cables"""
-    A = Acc('vinsjer'); h = C['vinsjhus']; Z = CABLE_Z
+    """the ship lift's winches along the kerb, open and low: the drum with its wire, the gear and the motor in the yard's yellow, and a sheave
+    out over the face at each, where the game hangs the cables (they were man-high houses, and read as a row of power cabinets)"""
+    A = Acc('vinsjer'); g = C['kranf']; Z = CABLE_Z; H = Q + 0.78; w = m('vinsjwire', (0.20, 0.205, 0.21), 0.35, 'jern', 0.25)
     for k, x in enumerate(WINCH):
-        abox(A, x - 1.2, x + 1.2, 0.95, 3.1, Q, Q + 2.3, h, ('-z',)); abox(A, x - 1.3, x + 1.3, 0.85, 3.2, Q + 2.3, Q + 2.42, C['galvd'], ())
+        abox(A, x - 1.2, x + 1.2, 1.0, 2.75, Q, Q + 0.2, C['bet'], ('-z',)); acyl(A, (x - 0.55, 1.9, H), (x + 0.45, 1.9, H), 0.40, lambda z: w, 16 if fine else 8)
+        abox(A, x + 0.62, x + 1.1, 1.45, 2.35, Q + 0.2, Q + 1.3, g, ('-z',)); acyl(A, (x + 0.86, 2.3, Q + 0.62), (x + 0.86, 2.95, Q + 0.62), 0.24, lambda z: C['gelblaa'], 12 if fine else 6)
         if not fine: continue
-        for q in range(7): xx = x - 1.2 + 0.4 * q; abox(A, xx - 0.02, xx + 0.02, 0.925, 0.95, Q + 0.1, Q + 2.3, h, ('+y',)); abox(A, xx - 0.02, xx + 0.02, 3.1, 3.125, Q + 0.1, Q + 2.3, h, ('-y',))
-        abox(A, x - 0.62, x + 0.22, 3.1, 3.14, Q + 0.05, Q + 1.98, C['dorm'], ('-y',)); abox(A, x + 0.55, x + 1.0, 3.1, 3.14, Q + 1.1, Q + 1.7, C['svart'], ('-y',)); abox(A, x + 0.5, x + 1.05, 0.92, 0.95, Q + 1.3, Q + 1.8, C['gul'], ('+y',))
-        abox(A, x - 0.14, x + 0.14, -0.3, 0.95, Q + 0.12, Q + 0.3, C['svart']); acyl(A, (x - 0.12, 0, Z - 0.33), (x + 0.12, 0, Z - 0.33), 0.33, lambda z: C['rustj'], 18); acyl(A, (x - 0.14, 0, Z - 0.33), (x + 0.14, 0, Z - 0.33), 0.09, lambda z: C['galv'], 8); [obox(A, (x + s * 0.17, 0.05, Z - 0.42), (0.02, 0, 0), (0, 0.3, 0), (0, 0, 0.3), C['gul']) for s in (-1, 1)]; abox(A, x - 0.2, x + 0.2, 0.3, 0.95, Q + 0.3, Z - 0.3, C['svart'])
-        tau(A, [(x + 1.0, 3.0, Q + 2.42), (x + 1.0, 3.0, Q + 2.9)], 0.02, C['galv'], 5); acyl(A, (x + 1.0, 3.0, Q + 2.9), (x + 1.0, 3.0, Q + 3.04), 0.06, lambda z: C['orange'], 8)
-    ut(A, veggvaer(Q, Q + 2.5, 0.78, 1.03, 0.92, 31, 0.4) if fine else None)
-    if fine: M.S.boks(WINCH[0] - 1.4, WINCH[-1] + 1.4, 0.8, 3.2, Q, Q + 2.5)
+        for q in range(9): xx = x - 0.5 + 0.112 * q; atorus(A, (xx, 1.9, H), (1, 0, 0), 0.40, 0.032, lambda a: w, 18, 5)
+        for xx in (x - 0.6, x + 0.5): acyl(A, (xx - 0.03, 1.9, H), (xx + 0.03, 1.9, H), 0.56, lambda z: g, 20)
+        for s_ in (-1, 1): beam(A, (x - 0.78, 1.9 + s_ * 0.55, Q + 0.2), (x - 0.78, 1.9 + s_ * 0.08, H + 0.12), 0.09, 0.12, g, (1, 0, 0))
+        acyl(A, (x - 0.86, 1.9, H), (x + 0.64, 1.9, H), 0.075, lambda z: C['galvd'], 10); acyl(A, (x + 0.86, 2.95, Q + 0.62), (x + 0.86, 3.08, Q + 0.62), 0.20, lambda z: C['svart'], 12); abox(A, x + 0.68, x + 1.04, 1.5, 2.3, Q + 1.3, Q + 1.36, C['svart'], ('-z',))
+        for q in range(5): abox(A, x + 0.60, x + 0.62, 1.55 + 0.17 * q, 1.62 + 0.17 * q, Q + 0.35, Q + 1.1, C['svart'], ('+x',))
+        tau(A, [(x, 1.52, H + 0.12), (x, 0.36, Z + 0.02)], 0.03, C['svart'], 6)
+        abox(A, x - 0.14, x + 0.14, -0.3, 1.05, Q + 0.12, Q + 0.3, C['svart']); acyl(A, (x - 0.12, 0, Z - 0.33), (x + 0.12, 0, Z - 0.33), 0.33, lambda z: C['rustj'], 18); acyl(A, (x - 0.14, 0, Z - 0.33), (x + 0.14, 0, Z - 0.33), 0.09, lambda z: C['galv'], 8); [obox(A, (x + s * 0.17, 0.05, Z - 0.42), (0.02, 0, 0), (0, 0.3, 0), (0, 0, 0.3), C['gul']) for s in (-1, 1)]
+    # one low cabinet for all of them, behind the row, with its cable tray
+    if fine: abox(A, WINCH[3] - 1.9, WINCH[3] - 0.4, 3.3, 3.8, Q + 0.1, Q + 1.25, C['galv'], ('-z',)); abox(A, WINCH[3] - 1.16, WINCH[3] - 1.14, 3.8, 3.81, Q + 0.2, Q + 1.2, C['svart'], ()); abox(A, WINCH[0] - 0.6, WINCH[-1] + 0.9, 3.02, 3.22, Q + 0.0, Q + 0.07, C['galvd'], ('-z',))
+    ut(A, veggvaer(Q, Q + 1.4, 0.78, 1.03, 0.92, 31, 0.4) if fine else None)
+    if fine: M.S.boks(WINCH[0] - 1.4, WINCH[-1] + 1.4, 0.8, 3.2, Q, Q + 1.4)
 
 
 # ---------- the colours that only the yards have ----------
@@ -343,13 +350,13 @@ def stillpaler(A, x0, x1, y, z, h, rr, s):
 def derrick(A, x, y, h, rr):
     """a pole in its stays with a boom, block and tackle, and the hand winch at its foot"""
     acyl(A, (x, y, Q - 0.1), (x, y, Q + h), 0.17, lambda z: C['pel'], 9, r1=0.10); top = V((x, y, Q + h - 0.25)); e = V((x - 4.4, y - 2.6, Q + 6.0)); acyl(A, (x - 0.15, y - 0.09, Q + 0.9), tuple(e), 0.10, lambda z: C['pel'], 8, r1=0.07); tau(A, [top, e], 0.016, C['svart'], 4); tau(A, [top + V((0, 0, -0.2)), e + V((0.05, 0, 0))], 0.012, C['svart'], 4)
-    for a in ((x + 9.5, y - 2.0), (x + 1.2, 33.2), (x - 0.4, 1.0)): tau(A, [top, V((a[0], a[1], Q + 0.05))], 0.013, C['galvd'], 4)
+    for a in ((x + 1.85, y + 1.95, 5.2), (x + 1.2, 33.2, 0.05), (x - 0.4, 1.0, 0.05)): tau(A, [top, V((a[0], a[1], Q + a[2]))], 0.013, C['galvd'], 4)   # (the first to the house's corner: to the deck it hung across the hall's door)
     acyl(A, tuple(e + V((-0.05, 0, -0.35))), tuple(e + V((0.05, 0, -0.35))), 0.13, lambda z: C['rustj'], 10); [tau(A, [e + V((d, 0, -0.35)), e + V((d * 0.4, 0, -3.3))], 0.010, C['tau_'], 4) for d in (-0.1, 0.1)]; atorus(A, tuple(e + V((0, 0, -3.45))), (1, 0, 0), 0.09, 0.025, lambda a: C['svart'], 10, 5)
     abox(A, x - 0.32, x + 0.32, y - 0.55, y - 0.2, Q + 0.75, Q + 1.1, C['rustj'], ()); acyl(A, (x - 0.3, y - 0.42, Q + 0.92), (x + 0.3, y - 0.42, Q + 0.92), 0.13, lambda z: C['tau_'], 10); tau(A, [(x + 0.32, y - 0.42, Q + 0.92), (x + 0.45, y - 0.42, Q + 0.92), (x + 0.45, y - 0.42, Q + 1.25), (x + 0.65, y - 0.42, Q + 1.25)], 0.018, C['svart'], 5)
     for z in (0.9, 1.15, 1.6, 2.6, 4.6): atorus(A, (x, y, Q + z), (0, 0, 1), 0.165, 0.016, lambda a: C['rustj'], 10, 4)
 
 def bygg_v():
-    A = Acc('v_del'); T = M.S.T; rr = random.Random(41); hv = M.toner('hvitbord', (0.86, 0.855, 0.81), 5, 0.035, 0.16, 'malt', 0.10); gr = M.toner('graabord', (0.50, 0.475, 0.435), 5, 0.12, 0.08, 'tre', 0.0); ro = M.toner('rodbord', (0.49, 0.135, 0.095), 5, 0.07, 0.12, 'malt', 0.10)
+    A = Acc('v_del'); T = M.S.T; rr = random.Random(41); hv = M.toner('hvitbord', (0.86, 0.855, 0.81), 5, 0.035, 0.16, 'malt', 0.14); gr = M.toner('graabord', (0.50, 0.475, 0.435), 5, 0.12, 0.08, 'tre', 0.0); ro = M.toner('rodbord', (0.49, 0.135, 0.095), 5, 0.07, 0.12, 'malt', 0.14)
     et = m('eternitt', (0.43, 0.43, 0.41), 0.1, 'eternitt', 0.10); bl = m('blikktak', (0.44, 0.27, 0.20), 0.2, 'blikk', 0.45); gd = m('gronndor', (0.13, 0.27, 0.20), 0.22, 'malt', 0.14); mo = m('moneblikk', (0.36, 0.37, 0.36), 0.25, 'jern', 0.2); w6 = (2, 3)
     # the boatbuilder's house: the workshop below behind its big doors, the loft where the moulds are drawn above; small panes all along
     x0, x1, y0, y1 = -14.2, -5.4, 13.0, 30.5
@@ -634,12 +641,13 @@ HVIT, ROD, OKER, GRAA, GRONN = M.HVIT, M.ROD, M.OKER, M.GRAA, M.GRONN
 M.SONER.update({'v': {4: ('hvitbord', 'e_hvit'), 5: ('rodbord', 'e_rod')}, 'w': {4: ('staalgraa', 'e_staal'), 5: ('staalblaa', 'e_blaa')}, 'y': {4: ('elementlys', 'e_lys'), 5: ('elementblaa', 'e_blaa')}})
 M.BYGD.update({'v': [(0.86, 0.855, 0.81), (0.49, 0.135, 0.095)], 'w': [(0.66, 0.68, 0.69), (0.10, 0.27, 0.50)], 'y': [(0.80, 0.82, 0.83), (0.09, 0.20, 0.36)]})
 M.FARGEVALG.update({'v': [[None, None], [ROD, HVIT], [OKER, ROD], [GRAA, ROD]], 'w': [[None, None], [(0.24, 0.27, 0.29), (0.62, 0.16, 0.10)], [(0.83, 0.83, 0.79), (0.12, 0.34, 0.24)], [(0.46, 0.52, 0.58), (0.78, 0.52, 0.10)]], 'y': [[None, None], [(0.60, 0.63, 0.65), (0.42, 0.10, 0.09)], [(0.83, 0.82, 0.76), (0.09, 0.28, 0.22)], [(0.42, 0.50, 0.58), (0.13, 0.16, 0.20)]]})
-LP = [(-48.0 + 24.0 * i, 1.4) for i in range(5)] + [(-48.0 + 24.0 * i, B - 1.0) for i in range(5)] if STOR else [(-15.9, 1.4), (2.0, 1.4), (31.0, 1.4), (-15.9, 32.6), (14.5, 25.6)] if LOOK == 'v' else [(-15.0, 1.4), (2.0, 1.4), (31.0, 1.4), (6.6, 25.6), (32.8, 24.8)]
+VL = ((-9.8, 13.0, 5.9),) if LOOK == 'v' else ()
+LP = [(-48.0 + 24.0 * i, 1.4) for i in range(5)] + [(-48.0 + 24.0 * i, B - 1.0) for i in range(5)] if STOR else [(-15.9, 32.9), (3.0, 32.9), (14.5, 26.6), (33.2, 11.0)] if LOOK == 'v' else [(-15.0, 1.4), (2.0, 1.4), (31.0, 1.4), (6.6, 25.6), (32.8, 24.8)]
 
 def build(fine=True):
     M.S = M.Sett(); {'v': kai_v, 'w': kai_w, 'y': kai_y}[LOOK](fine)
     if fine:
-        M.INFO = {'v': bygg_v, 'w': bygg_w, 'y': bygg_y}[LOOK](); M.stolper(LOOK == 'v', LP, ((1, 2), (1, 4), (0, 3)), 3.4 if not STOR else -30.0); M.bunkers(); ut(M.S.T); M.INFO['sol'] = M.S.sol; M.soner(M.S.o)
+        M.INFO = {'v': bygg_v, 'w': bygg_w, 'y': bygg_y}[LOOK](); M.stolper(LOOK == 'v', LP, ((0, 1), (1, 2), (2, 3)), 3.4 if not STOR else -30.0, VL); M.bunkers(); ut(M.S.T); M.INFO['sol'] = M.S.sol; M.soner(M.S.o)
     else: enkel(); M.soner(M.S.o); return M.S.o, [box('noglass', 0, 0.01, 0, 0.01, -50, -49.99, C['ruteglass'])]
     return M.S.o, [M.S.Gl.done()]
 
@@ -647,7 +655,7 @@ def anchors():
     G = lambda x, y, z=Q: [round(v, 3) for v in K.to_game((x, y, z))]; K.HL, K.DEPTH, K.WALL_BOT = HL, DEPTH, BOT; A = K.anchors(); [A.pop(k, None) for k in ('crane', 'truck', 'silo', 'workers', 'rounds', 'stacks', 'drop', 'door')]
     R = lambda x0, x1, y0, y1: [round((x0 + x1) / 2, 2), round(-(y0 + y1) / 2, 2), round(x1 - x0, 2), round(y1 - y0, 2), BOT, Q]
     A.update(face={'hl': E, 'depth': B, 'kerb': KERB, 'deckY': Q, 'bottom': BOT}, deck=[G(-E, 0), G(E, 0), G(E, B), G(-E, B)], basin={'x': 66.0, 'z': 44.0, 'depth': -13.0} if STOR else {'x': 40.0, 'z': 26.0, 'depth': -6.6}, berths={'main': {'x': MAIN[0], 'len': MAIN[1]}, 'bunker': {'x': BUNK[0], 'len': BUNK[1]}},
-             bollards=[G(x, 0.5, Q + 0.55) for x in BOLL], sign=[round(v, 3) for v in M.INFO['sign']], lamps=[G(x, y - 0.3, Q + 8.85) for x, y in LP], farger=[[None if c is None else [round(c[i] / M.BYGD[LOOK][k][i], 3) for i in range(3)] for k, c in enumerate(v)] for v in M.FARGEVALG[LOOK]])
+             bollards=[G(x, 0.5, Q + 0.55) for x in BOLL], sign=[round(v, 3) for v in M.INFO['sign']], lamps=[G(*q) for q in M.lampepos(LP, VL)], farger=[[None if c is None else [round(c[i] / M.BYGD[LOOK][k][i], 3) for i in range(3)] for k, c in enumerate(v)] for v in M.FARGEVALG[LOOK]])
     blokk = [R(-E, E, 0, B)] if STOR else [R(SONE[1], E, 0, B), R(-E, SONE[0], 0, B), R(*SONE, SLY, B)] if LOOK == 'v' else [R(HX + HB, E, 0, B), R(-E, HX - HB, 0, B), R(HX - HB, HX + HB, HY, B)]
     A['solids'] = blokk + M.INFO['sol']
     if STOR: A['lift'] = {'x': MAIN[0], 'edge': EDGE, 'block': BLOCK, 'deck': round(LDECK, 3), 'cable': [round(CABLE_Y, 3), round(CABLE_Z, 3)], 'winch': [round(x, 3) for x in WINCH], 'depth': 13.0, 'classes': [{'part': n, 'len': l, 'wid': w} for n, l, w in CLASSES]}

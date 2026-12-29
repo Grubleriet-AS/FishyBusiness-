@@ -339,9 +339,7 @@ def roof(A, fine=True):
         for side in (-1, 1):
             f0 = 0.0
             if xx > 0 and side < 0:
-                # the east barge board on the front lost its lower end; the piece hangs from a nail
-                f0 = 0.28; p = roofP(xx, 0.27, side); q = p + V((0, -0.55, -0.85))
-                board(A, [p - V((0, 0, 0.2)), q - V((0, 0, 0.2)), q, p], (sgn, 0, 0), 0.04, C['w2'])
+                f0 = 0.0   # (whole since 29.12.2026: the piece that hung from its nail read as a fault in the drawing)
             k = 8; pts = [roofP(xx, f0 + (1 - f0) * i / k, side) for i in range(k + 1)]
             for i in range(k):
                 p, q = pts[i], pts[i + 1]
@@ -466,9 +464,9 @@ def faering(fine=True):
     X0, X1, Y, Zk = 7.4, 12.0, 8.9, QTOP + 1.05; L = X1 - X0; B = 1.45; H = 0.55
     if not fine: return [box('fb', X0, X1, Y - B / 2, Y + B / 2, Zk - H, Zk, C['tar'])]
     A = Acc('faering'); rings = []; th = (0.0, 0.3, 0.6, 0.85, 1.0)
-    for t in (0.0, 0.05, 0.15, 0.3, 0.5, 0.7, 0.85, 0.95, 1.0):
-        b = B / 2 * max(0.03, math.sin(math.pi * t)) ** 0.75; x = X0 + L * t; sh = 0.22 * (abs(t - 0.5) * 2) ** 3   # the sheer rises to the stems
-        zg = Zk - H - sh; zk = Zk - 0.05 * (1 - abs(t - 0.5) * 2)                                                  # upside down: the keel on top
+    for t in (0.0, 0.02, 0.06, 0.12, 0.2, 0.33, 0.5, 0.67, 0.8, 0.88, 0.94, 0.98, 1.0):
+        b = B / 2 * max(0.004, math.sin(math.pi * t)) ** 0.75; x = X0 + L * t; sh = 0.22 * (abs(t - 0.5) * 2) ** 3   # the sheer rises to the stems
+        u_ = abs(t - 0.5) * 2; zg = Zk - H - sh; zk = Zk - (H + sh - 0.09) * max(0.0, (u_ - 0.52) / 0.48) ** 2.4   # upside down: the keel on top, straight, and the stems curving down to a point at each end
         half = [(b * math.sin(a * math.pi / 2) ** 0.85, zk - (zk - zg) * (1 - math.cos(a * math.pi / 2))) for a in th]
         pts = [(x, Y + yy, zz) for yy, zz in half] + [(x, Y - yy, zz) for yy, zz in reversed(half[1:])]
         rings.append(([A.v(p) for p in pts], V((x, Y, (zk + zg) / 2)), zg))
@@ -479,6 +477,8 @@ def faering(fine=True):
             m = C['inside'] if k == 4 else C['strake'] if zc < (ga + gb) / 2 + 0.16 else C['tar']   # the top strake (low, the boat being upside down)
             A.f(q, m, cen - (ca + cb) / 2)
     for r, c, g in (rings[0], rings[-1]): A.f(list(r), C['tar'], V((-1 if r is rings[0][0] else 1, 0, 0)))
+    kp = [(X0 + L * t, Y, Zk + 0.01 - (H + 0.22 * (abs(t - 0.5) * 2) ** 3 - 0.09) * max(0.0, (abs(t - 0.5) * 2 - 0.52) / 0.48) ** 2.4) for t in (0.0, 0.03, 0.07, 0.12, 0.18, 0.25, 0.5, 0.75, 0.82, 0.88, 0.93, 0.97, 1.0)]
+    for p, q in zip(kp, kp[1:]): beam(A, p, q, 0.045, 0.075, C['tar'])   # the keel and the stems
     for tx in (X0 + 1.0, X1 - 1.0):
         for s_ in (-1, 1):
             beam(A, (tx - 0.6, Y + s_ * 0.55, foot(tx - 0.6, Y + s_ * 0.55, 0.1)), (tx, Y + s_ * 0.5, Zk - H - 0.05), 0.08, 0.08, C['w4'])

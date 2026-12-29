@@ -258,16 +258,28 @@ def dekklett(A, c, m, R=0.33, r=0.12, seg=14):
     rings(A, [[c + V((math.cos(a) * R * q, -h * r, math.sin(a) * R * q)) for a in A_] for q, h in prof], lambda i, k: m, False, False)
 
 
-def front_pel(A, x0, x1, zt, zb, mp, md, ms, mt, mr, rr, dekk=(), skip=()):
+def front_pel(A, x0, x1, zt, zb, mp, md, ms, mt, mr, rr, dekk=(), skip=(), mu=None):
     """a timber pile quay seen from the sea: piles every 2 m with two walings and crossed braces, the dark behind them with the stone fill
     showing, tyres on chains (dekk: their x). Everything stands within 0.3 m of the face y = 0, where the fenders of a concrete quay are.
-    mp(z) a pile's material at a height (the tide), md the dark, ms the stones, mt the timber, mr rubber and iron (tyre, chain)"""
+    mp(z) a pile's material at a height (the tide), md the dark, ms the stones in the tide and mu over it, mt the timber, mr rubber and iron (tyre, chain)"""
     n = max(2, round((x1 - x0) / 2.0)); X = [x0 + (x1 - x0) * k / n for k in range(n + 1)]
     for k, x in enumerate(X):
         if k in (0, n) or not any(abs(x - q) < 0.5 for q in skip): acyl(A, (x + rr.uniform(-0.06, 0.06), -0.02, zb), (x, -0.02, zt - 0.05), 0.17, mp, 9, cuts=(-1.7, -0.6, 0.3, 0.9))
     for z, h in ((zt - 0.75, 0.24), (0.55, 0.22)): beam(A, (x0 - 0.1, -0.2, z), (x1 + 0.1, -0.2, z), 0.12, h, mt)
     for k in range(0, n - 1, 3): a, b = X[k], X[k + 1]; beam(A, (a, -0.17, -1.2), (b, -0.17, 1.3), 0.08, 0.2, mt); beam(A, (b, -0.15, -1.2), (a, -0.15, 1.3), 0.08, 0.2, mt)
-    for z0, z1, m in ((zb, -1.4, ms), (-1.4, 0.2, ms), (0.2, zt + 0.02, md)): A.poly([V((x0, 0.0, z0)), V((x1, 0.0, z0)), V((x1, 0.0, z1)), V((x0, 0.0, z1))], m, (0, -1, 0))
+    # behind the piles the fill of blasted stone slopes in under the deck, and the crossheads carry the planks over it (one flat black
+    # surface before 29.12.2026: the tyres hung before a hole)
+    D = 1.5; top = zt - 0.42; f = lambda z: 0.04 + (D - 0.04) * max(0.0, min(1.0, (z + 1.4) / (top + 1.4))); mo = mu or ms; nn = max(2, round((x1 - x0) / 1.1)); Z = (zb, -1.4, -0.4, 0.5, 1.2, top)
+    G = [[V((x0 + (x1 - x0) * i / nn, f(z) + (rr.uniform(-0.08, 0.10) if 0 < i < nn and 0 < j < 5 else 0), z + (rr.uniform(-0.10, 0.10) if 0 < i < nn and 1 < j < 5 else 0))) for i in range(nn + 1)] for j, z in enumerate(Z)]
+    for j in range(5):
+        for i in range(nn): A.poly([G[j][i], G[j][i + 1], G[j + 1][i + 1], G[j + 1][i]], ms if Z[j + 1] < 0.8 else mo, (0, -1, 0.4))
+    for i in range(nn):
+        for z in (0.25, 0.85, 1.4):
+            if z > top - 0.1 or rr.random() < 0.2: continue
+            r = rr.uniform(0.20, 0.42); a = rr.uniform(0, 3.1); b = rr.uniform(-0.5, 0.5); q = V((x0 + (x1 - x0) * (i + rr.random()) / nn, f(z) - 0.02, z)); q.x = min(max(q.x, x0 + 0.3), x1 - 0.3)
+            obox(A, q, V((math.cos(a), math.sin(a) * 0.5, b)) * r, V((-math.sin(a) * 0.6, math.cos(a) * 0.7, 0.2)) * r * 0.8, V((-b * 0.6, 0.1, 0.8)) * r * 0.75, mo if z > 0.6 else ms, ())
+    A.poly([V((x0, 0.0, zt - 0.02)), V((x1, 0.0, zt - 0.02)), V((x1, D, zt - 0.02)), V((x0, D, zt - 0.02))], md, (0, 0, -1)); A.poly([V((x0, D, top)), V((x1, D, top)), V((x1, D, zt)), V((x0, D, zt))], md, (0, -1, 0))
+    for k, x in enumerate(X): beam(A, (x, -0.1, zt - 0.2), (x, D, zt - 0.2), 0.22, 0.3, mt)
     for x in dekk: dekklett(A, (x, -0.2, zt - 1.05), mr, 0.42, 0.11); tau(A, [(x - 0.08, -0.14, zt - 0.72), (x, -0.1, zt + 0.1)], 0.018, mr, 4); tau(A, [(x + 0.08, -0.14, zt - 0.72), (x, -0.1, zt + 0.1)], 0.018, mr, 4)
 
 
@@ -275,9 +287,9 @@ def front_spunt(A, x0, x1, zt, zb, mf, y=0.0, d=0.2, b=0.6):
     """sheet piling: the folded steel wall of a newer quay, mf(z) its colour at a height (rust over the tide line, weed under it)"""
     n = max(2, round((x1 - x0) / (2 * b))); p = (x1 - x0) / n; zs = [zb, -1.7, -0.7, 0.2, 0.9, zt]; prof = []
     for k in range(n): a = x0 + k * p; prof += [(a, y), (a + p * 0.26, y), (a + p * 0.38, y + d), (a + p * 0.76, y + d), (a + p * 0.88, y)]
-    prof.append((x1, y))
+    prof.append((x1, y)); w = lambda z, i: z if z in (zb, zt) else z + 0.08 * math.sin(i * 0.43 + z) + 0.08 * math.sin(i * 0.17 + 2.0 * z) + 0.03 * math.sin(i * 2.9)   # (the weed and the rust end where they end, not along a ruler)
     for za, zc in zip(zs, zs[1:]):
-        for (xa, ya), (xb, yb) in zip(prof, prof[1:]): A.poly([V((xa, ya, za)), V((xb, yb, za)), V((xb, yb, zc)), V((xa, ya, zc))], mf((za + zc) / 2), (ya - yb if abs(ya - yb) > 1e-6 else 0, -1, 0))
+        for i, ((xa, ya), (xb, yb)) in enumerate(zip(prof, prof[1:])): A.poly([V((xa, ya, w(za, i))), V((xb, yb, w(za, i + 1))), V((xb, yb, w(zc, i + 1))), V((xa, ya, w(zc, i)))], mf((za + zc) / 2), (ya - yb if abs(ya - yb) > 1e-6 else 0, -1, 0))
 
 
 def stige(A, x, zt, zb, m, y=-0.12):

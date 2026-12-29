@@ -122,21 +122,31 @@ def puller(A, x):
     """a bollard: cast iron, black, worn bright where the ropes run"""
     y = 0.5; rings(A, [[(x + math.cos(a) * r, y + math.sin(a) * r, Q + 0.1 + h) for a in [2 * math.pi * j / 10 for j in range(10)]] for r, h in ((0.24, 0.0), (0.24, 0.05), (0.13, 0.09), (0.115, 0.30), (0.17, 0.38), (0.19, 0.44), (0.12, 0.49))], lambda i, j: C['svart'] if i != 3 else C['galvd'])
 
+def fortoyd(A, x, rr, s=1):
+    """what is left on a bollard on a quay in use: an old line in turns round it, its end thrown down in a heap, a bight hanging over the edge"""
+    y = 0.5; t = C['tau_'] if rr.random() < 0.6 else C['taub']; [atorus(A, (x, y, Q + 0.24 + 0.055 * k), (0.05 * (k - 1), 0.04, 1), 0.155 + 0.012 * (k == 1), 0.026, lambda a: t, 14, 5) for k in range(3)]
+    tau(A, [(x + s * 0.16, y + 0.05, Q + 0.3), (x + s * 0.42, y + 0.24, Q + 0.1), (x + s * 0.78, y + 0.5, Q + 0.03), (x + s * 1.05, y + 0.75, Q + 0.03)], 0.026, t, 5); kveil(A, (x + s * 1.3, y + 0.95, Q), 0.34, t, 4, 0.026, rr, 2)
+    if rr.random() < 0.7: tau(A, [(x - s * 0.1, y - 0.12, Q + 0.29), (x - s * 0.2, 0.05, Q + 0.21), (x - s * 0.24, -0.3, Q + 0.04), (x - s * 0.1, -0.33, Q - 0.85), (x + s * 0.25, -0.33, Q - 1.15), (x + s * 0.55, -0.33, Q - 0.7), (x + s * 0.62, -0.28, Q + 0.06), (x + s * 0.55, 0.15, Q + 0.22)], 0.024, t, 5)
+
+def vasskant(z, k, n, zt):
+    """the weed and the wet end in a line that wavers along the wall, but at its ends, where the next wall takes over"""
+    return z if z in (BOT, zt) or n < 3 else z + (0.05 * math.sin(k * 0.62 + z) + 0.05 * math.sin(k * 0.27 + 3 * z) + 0.025 * math.sin(k * 2.3)) * min(1, k, n - k)
+
 def kai(front, dekke, fine):
     """the quay: its front (pel: piles, spunt: sheet piling, bet: concrete), its deck (tre: planks with gravel behind, asf, bet), the other sides"""
     A = Acc('kai'); W = Acc('kaivegg'); E = HL + 0.4; B = DEPTH + 0.4; rr = random.Random(7)
     side = (C['steinv'], C['steinv'], C['steinm']) if front == 'pel' else (C['dyp'], C['tang_'], C['bet'])
     for a, b, n in (((-E, B), (-E, 0), (-1, 0, 0)), ((E, 0), (E, B), (1, 0, 0)), ((E, B), (-E, B), (0, 1, 0))) + ((((-E, 0), (E, 0), (0, -1, 0)),) if front == 'bet' or not fine else ()):
-        w = Vegg(a, b); nn = round(w.L / 2.0) if fine else 1; zt = Q - (0.1 if front == 'pel' and not fine else 0.9 if n[1] < 0 else 0.55)
+        w = Vegg(a, b); nn = round(w.L / (0.8 if n[1] < 0 else 2.0)) if fine else 1; zt = Q - (0.1 if front == 'pel' and not fine else 0.9 if n[1] < 0 else 0.55)
         for z0, z1, mt in ((BOT, -1.6, side[0]), (-1.6, 0.6, side[1]), (0.6, zt, side[2])):
-            for k in range(nn): W.poly([w.P(w.L * k / nn, z0), w.P(w.L * (k + 1) / nn, z0), w.P(w.L * (k + 1) / nn, z1), w.P(w.L * k / nn, z1)], mt, n)
+            for k in range(nn): W.poly([w.P(w.L * k / nn, vasskant(z0, k, nn, zt)), w.P(w.L * (k + 1) / nn, vasskant(z0, k + 1, nn, zt)), w.P(w.L * (k + 1) / nn, vasskant(z1, k + 1, nn, zt)), w.P(w.L * k / nn, vasskant(z1, k, nn, zt))], mt, n)
     if not fine:
         abox(A, -E, E, 0, KERB, Q - 0.6, Q + 0.12, C['bjelke'] if front == 'pel' else C['betl']); golv(A, -E, E, KERB, B, Q, lambda c: (C['trev'] if front == 'pel' and c.y < 9.6 else C['asf'] if dekke == 'asf' else C['grus'] if dekke == 'tre' else C['bet']), 9.0); S.ut(A); S.ut(W); return
     # the edges at the sides and the back
     for x0, x1, y0, y1 in ((-E, -HL, KERB, B), (HL, E, KERB, B), (-HL, HL, DEPTH, B)): abox(A, x0, x1, y0, y1, Q - 0.55, Q + 0.05, C['bjelke'] if front == 'pel' else C['bet'], ())
     if front == 'pel':
         P = lambda z: C['dyp'] if z < -0.7 else C['tang_'] if z < 0.3 else C['pelr'] if z < 0.9 else C['pel']
-        front_pel(W, -E + 0.2, E - 0.2, Q - 0.08, BOT, P, C['mork'], C['steinv'], C['bjelke'], C['dekk_'], rr, dekk=[-25.0, -22.6, -17.2, -14.4, -11.6, -8.8, -6.0, -3.2, -0.4, 2.4, 5.4, 10.6, 13.6, 16.6, 19.6, 22.6, 25.4], skip=STIGER)
+        front_pel(W, -E + 0.2, E - 0.2, Q - 0.08, BOT, P, C['mork'], C['steinv'], C['bjelke'], C['dekk_'], rr, dekk=[-25.0, -22.6, -17.2, -14.4, -11.6, -8.8, -6.0, -3.2, -0.4, 2.4, 5.4, 10.6, 13.6, 16.6, 19.6, 22.6, 25.4], skip=STIGER, mu=C['steinm'])
         for x in (-23.1, -15.0, -2.6, 5.4, 13.2, 21.1): tang(W, (x, -0.02), 0.17, rr, C['tang_'], C['dyp'], -0.6, 0.35, 5)
         tones = toner('plank', (0.47, 0.435, 0.385), 5, 0.15, 0.08, 'tre', 0.0); planker(A, -HL, HL, 0.36, 9.6, Q, tones, rr, 0.21, md=C['mork'])
         for k in range(9): x = -E + (2 * E) * k / 9; beam(A, (x + 0.02, 0.18, Q + 0.03), (x + 2 * E / 9 - 0.02, 0.18, Q + 0.03 + rr.uniform(-0.01, 0.01)), 0.34, 0.3, C['bjelke'])
@@ -161,7 +171,9 @@ def kai(front, dekke, fine):
         for k in range(13): abox(A, -HL + 0.6 + 4.1 * k, -HL + 0.6 + 4.1 * k + 3.0, KERB + 2.0, KERB + 2.1, Q, Q + 0.003, C['gul'], ('-z',))
         for k, (gx, gy) in enumerate(((-21.0, 6.0), (6.2, 5.0), (21.5, 9.0))): abox(A, gx - 0.3, gx + 0.3, gy - 0.3, gy + 0.3, Q, Q + 0.006, C['svart'], ('-z',)); [abox(A, gx - 0.27 + 0.11 * q, gx - 0.23 + 0.11 * q, gy - 0.27, gy + 0.27, Q + 0.006, Q + 0.012, C['galvd'], ('-z',)) for q in range(5)]
     for x in STIGER: stige(A, x, Q, -2.2, C['galvd'])
-    for k in range(8): puller(A, -24.5 + 7 * k)
+    for k in range(8):
+        puller(A, -24.5 + 7 * k)
+        if k in ((0, 2, 4, 5, 7) if front == 'pel' else (1, 4, 6)): fortoyd(A, -24.5 + 7 * k, rr, 1 if k % 2 else -1)
     S.ut(A, dekkvaer); S.ut(W, sidevaer)
 
 HL2 = 38.4                                                         # half the length of the longer quay (core/01-world.js UNIT_L)
@@ -175,16 +187,16 @@ def vinge(front, dekke, fine):
     for s in (-1, 1):
         a, b = sorted((s * E, s * HL2)); ut = s * HL2
         for p, q, n in (((ut, B), (ut, 0), (s, 0, 0)), ((b, B), (a, B), (0, 1, 0))) + ((((a, 0), (b, 0), (0, -1, 0)),) if front == 'bet' or not fine else ()):
-            w = Vegg(p, q); nn = max(1, round(w.L / 2.0)) if fine else 1; zt = Q - (0.1 if pel and not fine else 0.9 if n[1] < 0 else 0.55)
+            w = Vegg(p, q); nn = max(1, round(w.L / (0.8 if n[1] < 0 else 2.0))) if fine else 1; zt = Q - (0.1 if pel and not fine else 0.9 if n[1] < 0 else 0.55)
             for z0, z1, mt in ((BOT, -1.6, side[0]), (-1.6, 0.6, side[1]), (0.6, zt, side[2])):
-                for k in range(nn): W.poly([w.P(w.L * k / nn, z0), w.P(w.L * (k + 1) / nn, z0), w.P(w.L * (k + 1) / nn, z1), w.P(w.L * k / nn, z1)], mt, n)
+                for k in range(nn): W.poly([w.P(w.L * k / nn, vasskant(z0, k, nn, zt)), w.P(w.L * (k + 1) / nn, vasskant(z0, k + 1, nn, zt)), w.P(w.L * (k + 1) / nn, vasskant(z1, k + 1, nn, zt)), w.P(w.L * k / nn, vasskant(z1, k, nn, zt))], mt, n)
         if not fine:
             abox(A, a, b, 0, KERB, Q - 0.6, Q + 0.12, C['bjelke'] if pel else C['betl']); golv(A, a, b, KERB, B, Q, C['trev'] if pel else C['asf'] if dekke == 'asf' else C['bet'], 9.0); continue
         u, v = sorted((ut, ut - s * 0.4)); abox(A, u, v, KERB, B, Q - 0.55, Q + 0.05, C['bjelke'] if pel else C['bet'], ()); abox(A, *sorted((s * E, ut - s * 0.4)), DEPTH, B, Q - 0.55, Q + 0.05, C['bjelke'] if pel else C['bet'], ())
         i, o = sorted((s * E, ut - s * 0.4))
         if pel:
             P = lambda z: C['dyp'] if z < -0.7 else C['tang_'] if z < 0.3 else C['pelr'] if z < 0.9 else C['pel']
-            front_pel(W, a + 0.2, b - 0.2, Q - 0.08, BOT, P, C['mork'], C['steinv'], C['bjelke'], C['dekk_'], rr, dekk=[s * x for x in (28.6, 31.4, 34.2, 37.0)])
+            front_pel(W, a + 0.2, b - 0.2, Q - 0.08, BOT, P, C['mork'], C['steinv'], C['bjelke'], C['dekk_'], rr, dekk=[s * x for x in (28.6, 31.4, 34.2, 37.0)], mu=C['steinm'])
             planker(A, i, o, 0.36, DEPTH, Q, tones, rr, 0.21, md=C['mork'])
             for k in range(2): beam(A, (a + 5.5 * k + 0.02, 0.18, Q + 0.03), (a + 5.5 * (k + 1) - 0.02, 0.18, Q + 0.03 + rr.uniform(-0.01, 0.01)), 0.34, 0.3, C['bjelke'])
         else:
@@ -206,7 +218,17 @@ def vinge(front, dekke, fine):
     if fine: S.ut(A, dekkvaer); S.ut(W, sidevaer); S.ut(T)
     else: S.ut(A); S.ut(W)
 
-def stolper(tre, P=((-24.0, 1.4), (0.0, 1.4), (24.0, 1.4), (-6.0, 23.0), (12.0, 23.0)), par=((0, 1), (1, 2), (3, 4), (1, 3)), ring=3.0):
+# the old quays' poles stand behind the houses and at the deck's end, never along the face where the lines and the nets go, and the light over
+# the quay is an enamel lamp on a bent arm on the walls: the poles, the wires between them, the arms (x, the wall's y, z over the deck)
+GAMLE = dict(P=((-27.0, 23.9), (1.6, 23.9), (12.95, 23.6), (26.9, 12.5)), par=((0, 1), (1, 2), (2, 3)))
+VEGGLAMPE = {'d': ((-18.9, 9.95, 3.9), (-7.0, 9.95, 3.9)), 'b': ((-25.4, 9.95, 4.1), (-9.1, 9.95, 4.1), (-0.4, 10.15, 4.1))}
+lampepos = lambda P, vegg=(): [(x, y - 0.75, Q + 8.85) for x, y in P] + [(x, y - 0.72, Q + z - 0.12) for x, y, z in vegg]
+def vegglampe(A, x, y, z):
+    """an enamel lamp under its bent arm on a wall facing the sea"""
+    tau(A, [(x, y, Q + z), (x, y - 0.2, Q + z + 0.32), (x, y - 0.5, Q + z + 0.42), (x, y - 0.72, Q + z + 0.22)], 0.017, C['svart'], 6); abox(A, x - 0.06, x + 0.06, y - 0.03, y, Q + z - 0.08, Q + z + 0.08, C['svart'], ('+y',))
+    acyl(A, (x, y - 0.72, Q + z + 0.20), (x, y - 0.72, Q + z + 0.02), 0.05, lambda z: C['groennp'], 12, r1=0.24); acyl(A, (x, y - 0.72, Q + z + 0.06), (x, y - 0.72, Q + z - 0.02), 0.09, lambda z: C['lampe'], 8, r1=0.055)
+
+def stolper(tre, P=((-24.0, 1.4), (0.0, 1.4), (24.0, 1.4), (-6.0, 23.0), (12.0, 23.0)), par=((0, 1), (1, 2), (3, 4), (1, 3)), ring=3.0, vegg=()):
     """the lamps: creosoted poles with an enamel lamp and the wires between them on the old quays, steel masts with a flood light on the new"""
     A = Acc('stolper'); tops = []
     for k, (x, y) in enumerate(P):
@@ -221,6 +243,7 @@ def stolper(tre, P=((-24.0, 1.4), (0.0, 1.4), (24.0, 1.4), (-6.0, 23.0), (12.0, 
     if tre:
         for i, j in par:
             for s in (-0.28, 0.28): tau(A, heng(tops[i] + V((s, 0, 0)), tops[j] + V((s, 0, 0)), 0.55, 7), 0.012, C['svart'], 3)
+    for q in vegg: vegglampe(A, *q)
     # a life ring on its post with its line, the fire hose's box
     acyl(A, (ring, 1.2, Q), (ring, 1.2, Q + 1.65), 0.045, lambda z: C['rodt'], 7); abox(A, ring - 0.38, ring + 0.38, 1.16, 1.2, Q + 0.82, Q + 1.62, C['hvit']); atorus(A, (ring, 1.12, Q + 1.2), (0, 1, 0), 0.30, 0.065, lambda a: C['orange'] if ((a + 0.4) / (math.pi / 2)) % 1 > 0.3 else C['hvit'], 24, 7)
     S.ut(A)
@@ -488,7 +511,7 @@ def bygg_d():
     for q, x in enumerate((-5.7, -5.1, -4.5)): tonne(T, (x, 10.9 - 0.1 * (q % 2), Q), C['tonne_'], C['tonnej'], seg=10)
     tonne(T, (-1.2, 10.7, Q + 0.23), C['tonne_'], C['tonnej'], seg=10, lying=(1, 0.15, 0)); kar(T, (-2.6, 10.3, Q), 0.1, C['karo'], lokk=True); kar(T, (-17.4, 9.0, Q), 0.05, C['karg'])
     garnhaug(T, (-22.0, 11.0, Q), 1.5, 0.9, 0.75, rr, C['garn'], C['tau_'], C['flott'], 11, 4, 0.055, True); garnhaug(T, (14.6, 12.6, Q), 1.4, 1.1, 0.8, rr, C['garnb'], C['tau_'], C['flott'], 11, 4, 0.055, True)
-    for q, (x, y, z) in enumerate(((5.6, 12.6, 0.3), (5.3, 13.4, 0.28), (5.8, 13.2, 0.7), (12.5, 13.0, 0.3))): blaase(T, (x, y, Q + z), 0.27, C['blaaseo'] if q != 1 else C['hvit'], C['blaaset'], (0.3, 0.2 * q, 1))
+    for q, (x, y, z) in enumerate(((5.6, 12.72, 0.27), (5.34, 13.16, 0.27), (5.60, 13.02, 0.68), (12.5, 13.0, 0.27))): blaase(T, (x, y, Q + z), 0.27, C['blaaseo'] if q != 1 else C['hvit'], C['blaaset'], (0.3, 0.2 * q, 1))
     teiner(T, 24.6, 11.0, 5, 0.05, rr, C['garn'])
     teine(T, (22.6, 11.2, Q), 0.2, C['rustj'], C['garn'], C['orange']); kassestabel(T, 10.6, 11.6, 0.3, 3, [C['kasser'], C['kasseg']], rr); fat(T, 13.0, 17.0, C['fat']); fat(T, 13.0, 17.7, C['rustj']); slange(T, -21.8, 7.0, rr, C['gummi']); slange(T, 5.0, 3.4, rr, C['taub']); slange(T, 20.8, 3.0, rr, C['tau_']); tralle(T, -3.2, 9.6, 2.4); pall(T, (9.0, 12.2, Q), 0.1, C['paller']); pall(T, (9.02, 12.21, Q + 0.145), 0.16, C['paller'])
     S.ut(A); ishus(); return dict(sign=[-25.9, -23.1, Q + 1.0, Q + 2.4, -12.31])
@@ -515,7 +538,7 @@ def bygg_b():
     garnhaug(T, (9.2, 13.0, Q), 1.7, 0.9, 0.9, rr, C['garn'], C['tau_'], C['flott'], 12, 4, 0.055, True); garnhaug(T, (15.2, 11.8, Q), 1.3, 1.1, 0.7, rr, C['garnb'], C['tau_'], C['flott'], 11, 4, 0.055, True)
     teiner(T, 24.8, 12.0, 6, 0.04, rr, C['garn'])
     teiner(T, 22.9, 12.2, 3, 0.3, rr, C['garnb'])
-    for q, (x, y, z) in enumerate(((12.0, 13.2, 0.3), (12.4, 12.6, 0.28), (12.7, 13.3, 0.3), (12.3, 13.0, 0.72))): blaase(T, (x, y, Q + z), 0.28, C['blaaseo'] if q % 3 else C['blaasep'], C['blaaset'], (0.3, 0.2 * q, 1))
+    for q, (x, y, z) in enumerate(((12.1, 13.1, 0.28), (12.4, 12.62, 0.28), (12.66, 13.1, 0.28), (12.39, 12.95, 0.72))): blaase(T, (x, y, Q + z), 0.28, C['blaaseo'] if q % 3 else C['blaasep'], C['blaaset'], (0.3, 0.2 * q, 1))
     slange(T, -22.4, 6.9, rr, C['gummi']); slange(T, 5.2, 3.2, rr, C['taub']); slange(T, 20.6, 3.0, rr, C['tau_']); tralle(T, -3.1, 8.7, 2.7); fat(T, 13.4, 15.5, C['fat']); fat(T, 13.4, 16.2, C['fat']); varebil(T, 4.2, 18.0, (0.75, 0.76, 0.74), -1)
     S.ut(A); ishus(); return dict(sign=[-23.8, -20.0, Q + 3.35, Q + 5.25, -(DY - 0.09)])
 
@@ -560,9 +583,9 @@ def bygg_e():
     for s in (3.9, 9.1): f.box(A, s - 0.2, s + 0.2, Q + 4.3, Q + 4.55, 0.0, 0.24, C['svart'], ('+y',)); f.box(A, s - 0.17, s + 0.17, Q + 4.28, Q + 4.3, 0.03, 0.22, C['lampe'])
     skap(A, f, 0.65, Q + 0.6, 0.55, 1.0, 0.25, C['galv'], C['svart']); ror(A, f, 0.65, Q + 1.6, Q + 5.4, 0.06, 0.03, C['galv']); nedlop(A, f, 0.1, Q + 5.45, Q, C['galv'], 0.12, 0.1); nedlop(A, f, 14.8, Q + 5.45, Q, C['galv'], 0.12, 0.1); takting(A, -9.0, 18.0, zr - 1.0, 2.0, 1.5, 0.8)
     # the containers: the reefer below, the office with its windows on top, a stair up; the gear's container in the east
-    B = Acc('e_cont'); container(B, (-26.6, 11.2, Q), 'x', 'conth'); container(B, (-26.6, 13.9, Q), 'x', 'contb'); container(B, (-26.6, 11.2, Q + 2.62), 'x', 'conth', dor_=False); w = Vegg((-26.6, 11.2), (-20.54, 11.2))
-    for s, b in ((1.6, 1.5), (3.6, 1.5)): D.vindu(A, S.Gl, w, s, Q + 3.6, b, 1.0, hv, C['ramme'], C['ruteglass'], (2, 1), inn=0.0, omr=0.07, o=0.04, bak=C['mork'])
-    D.dor(A, S.Gl, w, 5.3, Q + 2.72, 0.95, 2.05, pd, hv, C['svart'], C['ruteglass'], False, (0.6, 0.6, 1.2)); w.box(A, 3.9, 6.6, Q + 2.52, Q + 2.6, 0.0, 1.2, C['galvd']); abox(B, -26.62, -26.6 + 0.02, 11.5, 13.3, Q + 0.4, Q + 2.3, C['svart'])
+    B = Acc('e_cont'); container(B, (-26.6, 11.2, Q), 'x', 'conth'); container(B, (-26.6, 13.9, Q), 'x', 'contb'); container(B, (-26.6, 11.2, Q + 2.62), 'x', 'conth', dor_=False); w = Vegg((-26.6, 11.2), (-20.54, 11.2)); wv = Vegg((-26.6, 11.10), (-20.54, 11.10))   # (the windows stand out over the ribs of its wall)
+    for s, b in ((1.6, 1.5), (3.6, 1.5)): wv.box(A, s - b / 2 - 0.05, s + b / 2 + 0.05, Q + 3.55, Q + 4.65, -0.10, -0.03, hv, ()); D.vindu(A, S.Gl, wv, s, Q + 3.6, b, 1.0, hv, C['ramme'], C['ruteglass'], (2, 1), inn=0.0, omr=0.07, o=0.04, bak=C['mork'])
+    wv.box(A, 4.77, 5.83, Q + 2.68, Q + 4.82, -0.10, -0.03, hv, ()); D.dor(A, S.Gl, wv, 5.3, Q + 2.72, 0.95, 2.05, pd, hv, C['svart'], C['ruteglass'], False, (0.6, 0.6, 1.2)); w.box(A, 3.9, 6.6, Q + 2.52, Q + 2.6, 0.0, 1.2, C['galvd']); abox(B, -26.62, -26.6 + 0.02, 11.5, 13.3, Q + 0.4, Q + 2.3, C['svart'])
     for h in (0.55, 1.05): tau(A, [w.P(3.9, Q + 2.6 + h, 1.17), w.P(6.57, Q + 2.6 + h, 1.17), w.P(6.57, Q + 2.6 + h, 0.05)], 0.02, C['galv'], 5)
     for s in (3.92, 5.2, 6.57): tau(A, [w.P(s, Q + 2.55, 1.17), w.P(s, Q + 3.65, 1.17)], 0.02, C['galv'], 4)
     for k in range(11): w.box(A, 3.9 - 0.27 * (11 - k), 3.9 - 0.27 * (10 - k) + 0.02, Q + 2.6 * (k + 1) / 12 - 0.04, Q + 2.6 * (k + 1) / 12, 0.3, 1.15, C['galvd'])
@@ -612,10 +635,10 @@ def bygg_a():
     S.ut(A); silo(); return dict(sign=[-24.4, -20.6, Q + 3.35, Q + 5.25, -(DY - 0.07)])
 
 def bygg_f():
-    A = Acc('f_del'); rr = random.Random(25); T = S.T; pu = m('puss', (0.80, 0.79, 0.73), 0.12, 'betong', 0.07); pg = m('pussgraa', (0.56, 0.56, 0.53), 0.1, 'betong', 0.10); pb = m('stolpegraa', (0.44, 0.50, 0.52), 0.2); bl = m('annexblikk', (0.36, 0.47, 0.50), 0.25, 'blikk', 0.10); pp = m('papptak', (0.24, 0.24, 0.235), 0.08, 'asfalt', 0.0); pd = m('dorstaal', (0.60, 0.65, 0.66), 0.3); bd = m('dorblaa', (0.17, 0.30, 0.38), 0.3)
+    A = Acc('f_del'); rr = random.Random(25); T = S.T; pu = m('puss', (0.82, 0.81, 0.75), 0.12, 'betong', 0.03); pg = m('pussgraa', (0.56, 0.56, 0.53), 0.1, 'betong', 0.10); pb = m('stolpegraa', (0.44, 0.50, 0.52), 0.2); bl = m('annexblikk', (0.36, 0.47, 0.50), 0.25, 'blikk', 0.10); pp = m('papptak', (0.24, 0.24, 0.235), 0.08, 'asfalt', 0.0); pd = m('dorstaal', (0.60, 0.65, 0.66), 0.3); bd = m('dorblaa', (0.17, 0.30, 0.38), 0.3)
     x0, x1, y0, y1, h = -26.0, -4.7, DY, 23.4, 8.3; n = 9; W_ = x1 - x0; bw = (W_ - 0.9) / n
     ov = [('v', 0.45 + bw * (k + 0.5), 5.35, bw - 0.36, 1.65, (2, 3)) for k in range(n)]; un = [('v', 0.45 + bw * (k + 0.5), 1.35, bw - 0.36, 1.35, (2, 2)) for k in (0, 1, 7, 8)]
-    Vm, _ = hus(x0, x1, y0, y1, h, 0, 'x', 'mur', [pu], None, None, {'f': ov + un + [('p', DX - x0, 0, DW, DH), ('l', 8.4, 0, 2.2, 2.9, pd), ('d', 16.6, 0.05, 1.1, 2.1, bd, None, False)], 'b': ov + [('l', 6.0, 0, 3.4, 3.8, pd), ('l', 12.0, 0, 3.4, 3.8, pd)], 'v': [('v', 0.9 + 1.95 * k, 5.35, 1.6, 1.65, (2, 3)) for k in range(6)] + [('v', 3.0, 1.35, 1.6, 1.35, (2, 2)), ('v', 9.0, 1.35, 1.6, 1.35, (2, 2))], 'h': [('v', 9.0, 5.35, 1.6, 1.65, (2, 3))]}, seed=61, sokkel=(0.7, pg), damp=0.66, lys=1.05, omr=C['ramme'])
+    Vm, _ = hus(x0, x1, y0, y1, h, 0, 'x', 'mur', [pu], None, None, {'f': ov + un + [('p', DX - x0, 0, DW, DH), ('l', 8.4, 0, 2.2, 2.9, pd), ('d', 16.6, 0.05, 1.1, 2.1, bd, None, False)], 'b': ov + [('l', 6.0, 0, 3.4, 3.8, pd), ('l', 12.0, 0, 3.4, 3.8, pd)], 'v': [('v', 0.9 + 1.95 * k, 5.35, 1.6, 1.65, (2, 3)) for k in range(6)] + [('v', 3.0, 1.35, 1.6, 1.35, (2, 2)), ('v', 9.0, 1.35, 1.6, 1.35, (2, 2))], 'h': [('v', 9.0, 5.35, 1.6, 1.65, (2, 3))]}, seed=61, sokkel=(0.7, pg), damp=0.80, lys=1.08, omr=C['ramme'])
     f = Vm['f']; flattak(x0 - 0.12, x1 + 0.12, y0 - 0.12, y1 + 0.12, Q + h, pp, pg, 0.42, 0.3, 61)
     for k in range(1, n): f.box(A, 0.45 + bw * k - 0.13, 0.45 + bw * k + 0.13, Q + 5.15, Q + 7.2, 0.0, 0.05, pb, ('+y',))          # the piers between the upper windows, painted
     f.box(A, 0.2, W_ - 0.2, Q + 5.02, Q + 5.18, 0.0, 0.14, pg, ('+y',)); f.box(A, 0.2, W_ - 0.2, Q + 7.12, Q + 7.26, 0.0, 0.10, pg, ('+y',)); baldakin(A, f, 6.6, 18.4, Q + DH + 0.14, 2.0, pg, pg, False, 0.2)
@@ -802,7 +825,7 @@ KAI = {'d': ('pel', 'tre'), 'b': ('pel', 'tre'), 'e': ('bet', 'bet'), 'a': ('spu
 def build(fine=True):
     global S, INFO
     S = Sett(); kai(*KAI[LOOK], fine)
-    if fine: INFO = {'d': bygg_d, 'b': bygg_b, 'e': bygg_e, 'a': bygg_a, 'f': bygg_f, 'c': bygg_c}[LOOK](); stolper(LOOK in 'db'); bunkers(); S.ut(S.T); kransokkel(); INFO['sol'] = S.sol; soner(S.o)
+    if fine: INFO = {'d': bygg_d, 'b': bygg_b, 'e': bygg_e, 'a': bygg_a, 'f': bygg_f, 'c': bygg_c}[LOOK](); stolper(True, **GAMLE, vegg=VEGGLAMPE[LOOK]) if LOOK in 'db' else stolper(False); bunkers(); S.ut(S.T); kransokkel(); INFO['sol'] = S.sol; soner(S.o)
     else: enkel(); soner(S.o); return S.o + K.crane_pedestal(), [box('noglass', 0, 0.01, 0, 0.01, -50, -49.99, C['ruteglass'])]
     return S.o, [S.Gl.done()]
 
@@ -813,6 +836,7 @@ def vingeobj(fine):
 def anchors():
     A = K.anchors(); G = lambda x, y, z=Q: [round(v, 3) for v in K.to_game((x, y, z))]
     A['door'] = {'top': G(DX, DY, Q + DH), 'w': DW, 'h': DH}; A['sign'] = [round(v, 3) for v in INFO['sign']]; A['solids'] = [A['solids'][0]] + INFO['sol']
+    if LOOK in 'db': A['lamps'] = [G(*q) for q in lampepos(GAMLE['P'], VEGGLAMPE[LOOK])]
     A['vinge'] = {'E': HL2, 'bollards': [G(s * x, 0.5, Q + 0.55) for s in (-1, 1) for x in (31.5, 37.2)]}   # the longer quay's own bollards
     A['farger'] = [[None if c is None else [round(c[i] / BYGD[LOOK][k][i], 3) for i in range(3)] for k, c in enumerate(v)] for v in FARGEVALG[LOOK]]; return A
 

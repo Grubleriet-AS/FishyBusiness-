@@ -69,6 +69,10 @@
     const base = rel([P.crane[0], A.crane.base[1], P.crane[1]]), heel = rel([P.crane[0], A.crane.heel[1], P.crane[1]]);
     drawN(M.house, chain(M4.T(base[0], base[1], base[2]), M4.RY(q.a)));
     const BM = chain(M4.T(heel[0], heel[1], heel[2]), M4.RY(q.a), M4.RX(-g.th)); drawN(M.boom1, BM); drawN(M.boom2, chain(BM, M4.T(0, 0, g.e)));
+    // the ram that lifts the boom, from the column's lug to the boom's: its barrel in the crane's own colour, its rod out of it as far as the boom is up
+    { const H = M4.RY(q.a), a = xf(H, [0, -1.4, 0.34]), b = xf(BM, [0, -0.34, 2.2]), A0 = [heel[0] + a[0], heel[1] + a[1], heel[2] + a[2]], d = [b[0] - A0[0], b[1] - A0[1], b[2] - A0[2]], l = Math.hypot(d[0], d[1], d[2]) || 1, E = A0.map((v, i) => v + d[i] / l * Math.min(1.7, l - 0.1));
+      if (!M.ram){ const Z = byggPart(M.t, 'crane_boom1'), c = Z ? Z.c : [0.9, 0.6, 0.1], rr = k => { const B = NB(); B.tube([[0, 0, 0], [0, 0, 1]], 1, k, 10); return B.mesh(); }; M.ram = rr([c[0], c[1], c[2], 0.35]); M.rod = rr([0.7, 0.72, 0.74, 0.7]); }
+      drawN(M.ram, limbM(A0, E, 0.12)); drawN(M.rod, limbM(E, b, 0.07)); }
     // the hook's block hangs so its bottom is 0.1 m over the load's top at q.hook (landScene's heights)
     const tip = rel(g.tip), hk = [tip[0], q.hook + 0.62 - eye[1], tip[2]]; drawN(PM.wire, limbM([tip[0], tip[1] - 0.2, tip[2]], hk, 0.012)); drawN(M.hook, chain(M4.T(hk[0], hk[1], hk[2]), M4.RY(q.a)));
     const fy = P.gy([st.x, st.z]), FM = chain(M4.T(st.x - eye[0], fy - eye[1], st.z - eye[2]), M4.RY(-st.h)), lift = 0.05 + st.fl * 0.45;

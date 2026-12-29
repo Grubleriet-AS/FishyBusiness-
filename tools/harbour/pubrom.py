@@ -525,10 +525,10 @@ def garn():
 
 
 def hjul():
-    """the wheel's place on the wall: the round board, the rim, the hub, the pegs' ring and the pointer; its face is white (the game's picture
+    """the wheel's place on the wall: the axle's plate, the rim, the hub, the pegs' ring and the pointer; its face is white (the game's picture
     is laid over it, and turns)"""
-    x, y, z = WC; dreid('hjulbak', [(0.0, 0.0), (WR + 0.13, 0.0), (WR + 0.14, -0.012), (WR + 0.14, -0.03)], C['mobel'], 72, (x, Y1 - 0.035, z), (90, 0, 0)); A = Acc('hjul'); f = y - 0.05
-    atorus(A, (x, Y1 - 0.045, z), (0, 1, 0), WR + 0.125, 0.012, lambda q: C['messing'], 72, 10); atorus(A, (x, f + 0.012, z), (0, 1, 0), WR + 0.018, 0.030, lambda q: C['eik'], 80, 14); atorus(A, (x, f - 0.014, z), (0, 1, 0), WR + 0.018, 0.0075, lambda q: C['messing'], 80, 8); ferdig(A, 65)
+    x, y, z = WC; f = y - 0.05   # (the axle's plate on the wall: a round board as wide as the wheel lay in its shadow, and read as a black hole)
+    dreid('hjulbak', [(0.0, 0.0), (0.15, 0.0), (0.16, -0.010), (0.16, -0.03)], C['eik'], 48, (x, Y1 - 0.030, z), (90, 0, 0)); A = Acc('hjul'); atorus(A, (x, f + 0.012, z), (0, 1, 0), WR + 0.018, 0.030, lambda q: C['eik'], 80, 14); atorus(A, (x, f - 0.014, z), (0, 1, 0), WR + 0.018, 0.0075, lambda q: C['messing'], 80, 8); ferdig(A, 65)
     dreid('hjulflate', [(0.0, 0.0), (WR, 0.0)], C['hjulhvit'], 72, (x, f, z), (90, 0, 0)); dreid('nav', [(0.0, 0.075), (0.022, 0.072), (0.036, 0.058), (0.040, 0.045), (0.062, 0.035), (0.075, 0.014), (0.078, 0.0)], C['messing'], 48, (x, f, z), (90, 0, 0))
     P = Acc('peker'); t = z + WR + 0.012; [P.poly(q, C['rod'], n) for q, n in (([V((x - 0.045, f - 0.045, t + 0.13)), V((x + 0.045, f - 0.045, t + 0.13)), V((x, f - 0.045, t))], (0, -1, 0)), ([V((x - 0.045, f - 0.030, t + 0.13)), V((x + 0.045, f - 0.030, t + 0.13)), V((x, f - 0.030, t))], (0, 1, 0)), ([V((x - 0.045, f - 0.045, t + 0.13)), V((x, f - 0.045, t)), V((x, f - 0.030, t)), V((x - 0.045, f - 0.030, t + 0.13))], (-1, 0, -0.3)), ([V((x + 0.045, f - 0.045, t + 0.13)), V((x, f - 0.045, t)), V((x, f - 0.030, t)), V((x + 0.045, f - 0.030, t + 0.13))], (1, 0, -0.3)), ([V((x - 0.045, f - 0.045, t + 0.13)), V((x + 0.045, f - 0.045, t + 0.13)), V((x + 0.045, f - 0.030, t + 0.13)), V((x - 0.045, f - 0.030, t + 0.13))], (0, 0, 1)))]
     obox(P, V((x, (f + Y1) / 2 - 0.03, t + 0.115)), V((0.018, 0, 0)), V((0, (Y1 - f) / 2, 0)), V((0, 0, 0.018)), C['messing']); PB.text(P, 'LYKKEHJULET', 0.105, C['skilt'], (x, Y1 - 0.006, z + WR + 0.33), (1, 0, 0), (0, 0, 1), 0.006); ferdig(P, 66)
@@ -596,6 +596,24 @@ def alt(eyes='bar,k1,k0,k2,k3', samples=28):
     ild_andel(eyes.split(','))
 
 
+def flekk(eyes='bar,k1,k0,k2,k3', samples=48):
+    """what stands on the wall by the wheel, drawn again into the pictures there are (a new wheel does not need two hours of the whole room)"""
+    import numpy as np
+    bygg(); oppsett(samples, EXPO); sc = bpy.context.scene; r = WR + 0.34; Pk = [V((WC[0] + r * math.cos(k * math.pi / 12), q, WC[2] + r * math.sin(k * math.pi / 12))) for k in range(24) for q in (WC[1] - 0.1, Y1)]
+    def les(p, w): i = bpy.data.images.load(p, check_existing=False); a = np.array(i.pixels[:], np.float32).reshape(w, w, 4); bpy.data.images.remove(i); return a
+    for e in eyes.split(','):
+        sitt(e)
+        for f in SIDER:
+            px = (PXB if e == 'bar' else PXK)[f]; cam = kamera(oye(e), *SIDER[f]); bpy.context.view_layer.update(); L = [cam.matrix_world.inverted() @ q for q in Pk]
+            if min(-q.z for q in L) < 0.05: continue
+            U = [(0.5 - q.x / q.z / 2, 0.5 - q.y / q.z / 2) for q in L]; x0, x1, y0, y1 = [min(max(v, 0), 1) for v in (min(u[0] for u in U), max(u[0] for u in U), min(u[1] for u in U), max(u[1] for u in U))]
+            if x1 - x0 < 0.01 or y1 - y0 < 0.01: continue
+            x0, x1, y0, y1 = [round(v * px) for v in (x0, x1, y0, y1)]; R = sc.render; R.use_border = True; R.use_crop_to_border = False; R.border_min_x, R.border_max_x, R.border_min_y, R.border_max_y = x0 / px, x1 / px, y0 / px, y1 / px
+            p = os.path.join(UT, 'pub-%s-%s.png' % (f, e)); t = os.path.join(UT, 'flekk.png'); bilde(t, px, px); R.use_border = False; A, B = les(p, px), les(t, px); m = max(4, px // 90)
+            w = lambda n, a, b: np.clip(np.minimum((np.arange(n) - a) / m if a else np.ones(n), (b - 1 - np.arange(n)) / m if b < n else np.ones(n)), 0, 1); K = (w(px, y0, y1)[:, None] * w(px, x0, x1)[None, :])[:, :, None]
+            A[..., :3] = A[..., :3] * (1 - K) + B[..., :3] * K; i = bpy.data.images.new('ut', px, px); i.pixels[:] = A.ravel(); i.filepath_raw = p; i.file_format = 'PNG'; i.save(); bpy.data.images.remove(i); print('FLEKK', f, e, x0, x1, y0, y1, flush=True)
+
+
 def ild_andel(eyes, px=160):
     """how much of the light on each face is the fire's, for every eye: six squares side by side"""
     import numpy as np
@@ -648,6 +666,7 @@ def dybde(limit=1.0):
         if o is None or o.type != 'MESH': continue
         k = len(o.data.polygons); tri = sum(len(p.vertices) - 2 for p in o.data.polygons); tot += tri; c = bpy.data.objects.new('d', o.data.copy()); bpy.context.scene.collection.objects.link(c); c.matrix_world = o.matrix_world
         w = c.modifiers.new('w', 'WELD'); w.merge_threshold = 0.0006; size = max(o.dimensions); want = max(16, min(tri, int(limit * (22 + 95 * min(size, 2.2)))))
+        if o.name.startswith('stol'): want = tri   # (a chair is of separate boards: made simpler, every other triangle went and the back stood as saw teeth on the one who sits in it)
         if tri > want: d = c.modifiers.new('d', 'DECIMATE'); d.ratio = want / tri
         t = c.modifiers.new('t', 'TRIANGULATE'); bpy.context.view_layer.update(); dg.update(); e = c.evaluated_get(dg); me = e.to_mesh(); P = np.array([c.matrix_world @ v.co for v in me.vertices]).reshape(-1, 3); F = np.array([list(p.vertices) for p in me.polygons]).reshape(-1, 3)
         VV.append(np.stack([P[:, 0], P[:, 2], -P[:, 1]], 1)); FF.append(F + n0); n0 += len(P); e.to_mesh_clear(); bpy.data.objects.remove(c)
@@ -661,3 +680,4 @@ if __name__ == '__main__':
     if a and a[0] == 'alt': alt(*a[1:2])
     if a and a[0] == 'hjul': hjulbilde()
     if a and a[0] == 'dybde': dybde(float(a[1]) if len(a) > 1 else 1.0)
+    if a and a[0] == 'flekk': flekk(*a[1:2])

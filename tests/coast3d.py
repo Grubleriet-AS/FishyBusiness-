@@ -93,7 +93,15 @@ async def main():
         print(json.dumps({'r': r, 'q': q}))
         print(ok(r['site'] and q['site'] and q['model'] and q['under'] is not None and q['under'] <= 0 and q['rest']), 'by Gryllefjord the rorbu stands on the map\'s own ground in 3D (its floor over it, lifted %s m; no bank of its own since 01.11.2026) in its colour (%s), with the boat at its quay and the skipper ashore' % (q['lift'], r['v']))
         await pg.screenshot(path='coast_rorbu.png', timeout=120000)
-        await pg.evaluate("restEnd(true)")
+        # a rorbu with a slope behind it stands into the slope at the back, and its quay stays down by the boat (steg 328, 29.12.2026: the whole
+        # house was lifted clear of the slope and took the quay up with it, 4.7 m over the sea at rb96)
+        await pg.evaluate("restEnd(true)"); BR = []
+        for k in ('rb80', 'rb96', 'rb44'):
+            BR.append(await pg.evaluate("""(async k => { const R = RBID.get(k), b = S.boat; b.status = 'idle'; b.port = null; S.plan = null; await mapNeed(R.cand, 2); await Promise.all(['view', 'fin'].flatMap(q => mapPacksIn(q, R.cand.x - 0.3, R.cand.y - 0.3, R.cand.x + 0.3, R.cand.y + 0.3)).map(mapLoad)); rorbuSite(R);
+              const o = R.site.o; b.pos = {x:o[0] / 1000 + 0.1, y:o[1] / 1000 + 0.1}; let s = null, l = -1, n = 0; for (let i = 0; i < 160 && n < 8; i++){ await new Promise(q => setTimeout(q, 150)); s = G3._debug.sitesNow().find(q => q.id === k); n = s && s.lift === l ? n + 1 : 0; l = s ? s.lift : -1; }
+              if (!s) return {k}; const top = y => { let m = -99; for (const x of [-6, -3, 0, 3, 6]) m = Math.max(m, G3._debug.terrRaw(o[0] + s.u[0] * x - s.n[0] * y, o[1] + s.u[1] * x - s.n[1] * y)); return +m.toFixed(2); };
+              return {k, deck:+(QTOP + s.lift).toFixed(2), quay:Math.max(top(0.4), top(1.9), top(3.4)), back:top(12)}; })""", k))
+        print(ok(all('deck' in q and q['deck'] <= 3.65 and q['quay'] < q['deck'] - 0.4 for q in BR) and any(q['back'] > 3 for q in BR)), 'three rorbuer under a slope: the quay lies within 3.65 m of the mean sea and over the ground, the house stands into the slope at the back', BR)
         # the coast's marks and lights off Tromsø at night
         r = await pg.evaluate("""(async () => { const P0 = P(69.6489, 18.9561), b = S.boat; await mapNeed(P0, 6); S.t = Math.round((Date.UTC(2027, 0, 12, 22) - EPOCH) / 6e4); S.mult = 0;
           b.status = 'idle'; b.port = null; S.plan = null; b.pos = {x:P0.x, y:P0.y + 0.6}; const c = G3._debug.cam; c.helm = false; c.dist = 40; c.pitch = 0.1; c.yaw = 0;

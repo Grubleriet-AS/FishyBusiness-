@@ -114,7 +114,7 @@
     // the rorbuer within 4 km of the boat (07d-rorbu.js; tools/harbour/rorbuer.py), each its own house and colour (R.v); the model's 'clear' is where the
     // map's houses go
     if (byggEx('rorbu')) for (const R of RBNEAR.l){ const o = R.site.o, u = R.site.u, n = [-u[1], u[0]], M = siteModel(R.v); if (!M) continue;
-      SITES.push({k:'rorbu', v:R.v, id:R.id, o, u, n, lift:siteLift(M.A.foot, o, u, n), pit:pit(11, R.site), clear:[[-15, -1, 15, 21]]});
+      SITES.push({k:'rorbu', v:R.v, id:R.id, o, u, n, lift:siteLift(M.A.foot, o, u, n, 1.2), pit:pit(11, R.site), clear:[[-15, -1, 15, 21]]});
       // its bollards (the model's anchors, x along the face and z out to sea) take the mooring lines (drawMooring)
       if (M.A.bollards) QB[faceKey({x:o[0], z:o[1]})] = M.A.bollards.map(q => ({x:o[0] + u[0] * q[0] + n[0] * q[2], z:o[1] + u[1] * q[0] + n[1] * q[2], a:q[0]})); }
     // a site that came after the ground round it was built: those terrain chunks and the near mesh are made again with its ground
@@ -122,20 +122,24 @@
       if (NEARM) NEARM.stale = true; }
     return SITES;
   }
-  // how far a naust or a rorbu must be lifted to stand on the map's ground, 0.1 m clear of it: [x0, x1, y0, y1 inland, the underside]
+  // how far a naust or a rorbu must be lifted to stand on the map's ground, 0.1 m clear of it: [x0, x1, y0, y1 inland, the underside, and
+  // the underside at y1 where it is another one: a rorbu under a slope stands into it at the back, to under the sills of its windows, as
+  // houses there do. At most 1.2 m, however steep: its
+  // quay is to be one a small boat can lie at. Its whole length had to clear the slope before 29.12.2026, and the quay came up to 2.5 m
+  // with it, 4.9 m over the sea]
   // per part. The naust: its quay deck (QTOP - 0.55, naust.py QUAY) and its floor's sills (QTOP - 0.22, NX0..NY1); a rorbu's parts are
   // the model's own (anchors.foot, rorbuer.py): its quay deck, the house's floor beams and the gallery's.
   // Worked out again once the packs of heights round it are in (siteReady is in SITEK; off the tiles with no pack, the far heights)
   const SFOOT = {naust:[[-8.6, 7.6, 0.4, 3.4, QTOP - 0.55], [-5.9, 5.9, 3.4, 9.4, QTOP - 0.22]]};
   const siteReady = o => { const T = MAPD.man.tile * 1000; for (const k of ['view', 'far']) for (const dx of [-25, 25]) for (const dz of [-25, 25]){
     const pk = MAPD.byTile.get(k + ':' + Math.floor((o[0] + dx) / T) + ':' + Math.floor((o[1] + dz) / T)); if (pk && !pk.buf) return false; } return true; };
-  function siteLift(F, o, u, nn){
+  function siteLift(F, o, u, nn, max = 2.5){
     let lift = 0;
-    for (const [x0, x1, y0, y1, under] of F) for (let x = x0; x <= x1 + 0.01; x += (x1 - x0) / 6) for (let y = y0; y <= y1 + 0.01; y += (y1 - y0) / 3){
+    for (const [x0, x1, y0, y1, u0, u1 = u0] of F) for (let x = x0; x <= x1 + 0.01; x += (x1 - x0) / 6) for (let y = y0; y <= y1 + 0.01; y += (y1 - y0) / 3){
       const px = o[0] + u[0] * x - nn[0] * y, pz = o[1] + u[1] * x - nn[1] * y;
-      lift = Math.max(lift, terrRaw(px, pz) + 0.1 - under);
+      lift = Math.max(lift, terrRaw(px, pz) + 0.1 - u0 - (u1 - u0) * (y - y0) / (y1 - y0));
     }
-    return Math.min(lift, 2.5);
+    return Math.min(lift, max);
   }
   // a point in a site's frame: [x along the face, y inland]
   const siteL = (s, x, z) => { const dx = x - s.o[0], dz = z - s.o[1]; return [dx * s.u[0] + dz * s.u[1], -(dx * s.n[0] + dz * s.n[1])]; };

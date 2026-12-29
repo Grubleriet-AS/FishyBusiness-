@@ -252,7 +252,7 @@ def aapen_dor(A, w, s, b, h, d, golv_, mt, mo, blad=True, rr=None):
 
 # ---------- t: the old trading place ----------
 def bygg_t():
-    A = Acc('t_del'); G = Acc('t_varer'); T = M.S.T; rr = random.Random(51); hv = M.toner('hvitbord', (0.87, 0.865, 0.82), 5, 0.03, 0.18, 'malt', 0.05); ro = M.toner('rodbord', (0.49, 0.135, 0.095), 5, 0.07, 0.12, 'malt', 0.07); gr = M.toner('graabord', (0.50, 0.475, 0.435), 5, 0.12, 0.08, 'tre', 0.0)
+    A = Acc('t_del'); G = Acc('t_varer'); T = M.S.T; rr = random.Random(51); hv = M.toner('hvitbord', (0.87, 0.865, 0.82), 5, 0.03, 0.18, 'malt', 0.10); ro = M.toner('rodbord', (0.49, 0.135, 0.095), 5, 0.07, 0.12, 'malt', 0.12); gr = M.toner('graabord', (0.50, 0.475, 0.435), 5, 0.12, 0.08, 'tre', 0.0)
     sk = m('skifertak', (0.30, 0.31, 0.325), 0.25, 'skifer', 0.04); bl = m('blikktak', (0.43, 0.27, 0.20), 0.2, 'blikk', 0.40); tg = m('teltak', (0.50, 0.23, 0.15), 0.15, 'takstein', 0.08); gd = m('gronndor', (0.12, 0.27, 0.20), 0.3, 'malt', 0.06); mo = m('moneblikk', (0.36, 0.37, 0.36), 0.25, 'jern', 0.15); w6 = (2, 3); tegl = m('tegl', (0.41, 0.20, 0.15), 0.1, 'betong', 0.10); hk = C['hvitk']
     # the shopkeeper's house: the shop below, the family's rooms above, the dormer with its hoist over the door
     x0, x1, y0, y1 = -20.6, -5.0, 10.6, 21.0; sd = 7.8; vin = [2.6, 13.0]
@@ -289,7 +289,7 @@ def bygg_t():
 
 # ---------- u: the sea house ----------
 def bygg_u():
-    A = Acc('u_del'); G = Acc('u_varer'); T = M.S.T; rr = random.Random(52); ro = M.toner('rodbord', (0.52, 0.125, 0.085), 5, 0.06, 0.13, 'malt', 0.05); hv = M.toner('hvitbord', (0.86, 0.855, 0.81), 5, 0.03, 0.16, 'malt', 0.05); hk = C['hvitk']
+    A = Acc('u_del'); G = Acc('u_varer'); T = M.S.T; rr = random.Random(52); ro = M.toner('rodbord', (0.52, 0.125, 0.085), 5, 0.06, 0.13, 'malt', 0.10); hv = M.toner('hvitbord', (0.86, 0.855, 0.81), 5, 0.03, 0.16, 'malt', 0.10); hk = C['hvitk']
     tg = m('teltak', (0.47, 0.215, 0.145), 0.15, 'takstein', 0.06); sk = m('skifertak', (0.30, 0.31, 0.325), 0.25, 'skifer', 0.04); mo = m('moneblikk', (0.36, 0.37, 0.36), 0.25, 'jern', 0.12); bd = m('blaador', (0.13, 0.27, 0.38), 0.3, 'malt', 0.05); w6 = (2, 3); tegl = m('tegl', (0.41, 0.20, 0.15), 0.1, 'betong', 0.10)
     # the sea house, three floors under its tiles, the hoist in the gable; below it is a shop now, glass where the boats' gear once went in
     x0, x1, y0, y1 = -22.0, -10.6, 10.4, 23.4; sd = 5.7
@@ -328,7 +328,7 @@ def bygg_s():
     # the workshop: light steel, two doors, the one open with a boat in it
     a0, a1, b0, b1 = x1, 6.6, 11.6, 23.4; ds = 3.6; Vw, zw = M.hus(a0, a1, b0, b1, 5.8, 0, 'x', 'staal', [st], None, None, {'f': [('x', ds, 0.0, 4.4, 4.2), ('l', 9.3, 0.0, 3.6, 4.2, pd)], 'h': [('v', 2.6, 1.2, 2.4, 1.1, (2, 1)), ('v', 6.4, 1.2, 2.4, 1.1, (2, 1)), ('d', 9.8, 0.05, 1.0, 2.1, pd)], 'b': [('v', 6.0, 3.6, 3.2, 1.0, (3, 1))]}, vegger='fhb', seed=93, sokkel=(0.35, C['sokkelgraa']), damp=0.82, lys=1.03, moss=0.0, hjorne=ak); w_ = Vw['f']; rom(A, w_, ds, 4.4, 4.2, 9.0, ak); w_.box(A, ds - 2.36, ds + 2.36, Q + 4.2, Q + 4.4, -0.3, 0.12, ak); M.flattak(a0, a1, b0, b1, Q + 5.8, tk, st, 0.4, 0.2, 94)
     H = Acc('s_inne'); R_, _ = skrog(H, 7.0, 2.5, 1.35, 0.5, (C['bunnblaa'], C['hvit'], C['gelhvit'], C['gummi']), 12, 0.4, 0.84, 0.12, 0.18, (0.34, 0.04), 2.7, C['gelgraa']); styrhus(H, -0.6, 1.2, 0.85, 0.95, 1.7, C['gelhvit'], C['hvit'], mast=0.6); paahengs(H, (-3.52, 0, 1.3), (1, 0, 0), C['motorsv'], 1.1, C['vare0']); utM(H, sted(a0 + ds, 16.9, Q + 0.75, math.pi / 2)); paa_stotter(A, R_, sted(a0 + ds, 16.9, Q + 0.75, math.pi / 2), (0.2, 0.7))
-    lystavle(A, w_, 6.1, 4.55, 8.6, 0.8, 'BÅTSALG · VERKSTED', 0.62, st, ak, 0.04); [lampe(A, w_, s, Q + 4.35, C['svart'], C['lampe']) for s in (0.7, 11.6)]; [acyl(A, w_.P(s, Q, 0.4), w_.P(s, Q + 1.0, 0.4), 0.08, lambda z: C['gul'], 9) for s in (ds - 2.6, ds + 2.6, 7.2, 11.4)]; nedlop(A, w_, 12.0, Q + 5.8, Q, C['galv'], 0.12, 0.12)
+    lystavle(A, w_, 6.1, 4.55, 8.6, 0.8, 'BÅTSALG · VERKSTED', 0.62, m('skiltmork', (0.10, 0.12, 0.14), 0.3), C['hvit'], 0.04); [lampe(A, w_, s, Q + 4.35, C['svart'], C['lampe']) for s in (0.7, 11.6)]; [acyl(A, w_.P(s, Q, 0.4), w_.P(s, Q + 1.0, 0.4), 0.08, lambda z: C['gul'], 9) for s in (ds - 2.6, ds + 2.6, 7.2, 11.4)]; nedlop(A, w_, 12.0, Q + 5.8, Q, C['galv'], 0.12, 0.12)
     # outside: the row of boats to the east, goods on pallets by the wall, a rack of rope, gas in its cage
     for k, (x, l_, bm, sd_, stp, mo_, sl) in enumerate(((10.2, 6.6, 2.4, 'gelhvit', 'vare6', ('motorsv', 'vare0'), 'hytte'), (13.7, 5.6, 2.1, 'gelhvit', 'vare0', ('motorhv', 'vare2'), 'konsoll'), (17.1, 5.9, 2.2, 'gelblaa', 'hvit', ('motorsv', 'vare5'), 'konsoll'), (20.4, 4.7, 1.8, 'alu', 'alu', ('motorsv', None), 'pram'), (23.5, 5.4, 2.0, 'gelgraa', 'vare5', ('motorgr', 'vare0'), 'konsoll'))): baathenger(x, 13.4 + 0.15 * (k % 2), -math.pi / 2 + 0.05 * (k % 3 - 1), rr, l_, bm, sd_, stp, mo_, sl, k)
     motorstativ(T, -7.9, 9.3, -math.pi / 2, [('motorsv', 1.0, 'vare0'), ('motorhv', 1.1, 'vare2'), ('motorgr', 0.9, 'vare5')]); [tautrommel(T, x, 9.2, r_, 0.74, a_, C[c_]) for x, r_, a_, c_ in ((-23.8, 0.66, 0.1, 'nytau0'), (-22.4, 0.66, -0.1, 'nytau2'), (-21.0, 0.5, 0.2, 'nytau1'))]; pall(T, (-19.2, 9.1, Q), 0.03, C['paller']); [garnballe(T, -19.5 + 0.62 * (k % 2), 9.1, math.pi / 2, rr, Q + 0.145 + 0.43 * (k // 2)) for k in range(4)]; M.kassestabel(T, -17.2, 9.2, 0.03, 6, [C['kasseb'], C['kasseg']], rr)
@@ -395,14 +395,15 @@ HVIT, ROD, OKER, GRAA, GRONN = M.HVIT, M.ROD, M.OKER, M.GRAA, M.GRONN
 M.SONER.update({'t': {4: ('hvitbord', 'e_hvit'), 5: ('rodbord', 'e_rod')}, 'u': {4: ('rodbord', 'e_rod')}, 's': {4: ('elementmork', 'e_mork'), 5: ('aksent', 'e_aks')}, 'n': {}})
 M.BYGD.update({'t': [(0.87, 0.865, 0.82), (0.49, 0.135, 0.095)], 'u': [(0.52, 0.125, 0.085)], 's': [(0.20, 0.225, 0.245), (0.90, 0.36, 0.07)], 'n': []})
 M.FARGEVALG.update({'t': [[None, None], [OKER, ROD], [(0.62, 0.69, 0.66), ROD], [(0.80, 0.72, 0.52), GRAA]], 'u': [[None], [OKER], [HVIT], [(0.30, 0.38, 0.34)]], 's': [[None, None], [(0.13, 0.23, 0.36), (0.88, 0.66, 0.12)], [(0.34, 0.36, 0.36), (0.62, 0.14, 0.11)], [(0.16, 0.29, 0.25), (0.86, 0.86, 0.82)]], 'n': []})
-LP = [(-10.6, 9.9), (8.0, 9.9), (18.4, 11.0)] if BY else [(-24.0, 1.4), (0.0, 1.4), (24.0, 1.4), (-4.0, 23.6), (15.6, 23.6)] if LOOK != 's' else [(-24.0, 1.4), (0.0, 1.4), (24.0, 1.4), (7.4, 23.6), (26.4, 23.6)]
+VL = {'t': ((-20.2, 10.55, 3.9), (9.9, 10.55, 4.1)), 'u': ((-21.5, 10.35, 4.1), (11.9, 12.55, 3.6))}.get(LOOK, ())
+LP = [(-10.6, 9.9), (8.0, 9.9), (18.4, 11.0)] if BY else [(-27.0, 23.9), (-2.3, 23.9), (15.6, 23.6), (26.9, 12.5)] if LOOK != 's' else [(-24.0, 1.4), (0.0, 1.4), (24.0, 1.4), (7.4, 23.6), (26.4, 23.6)]
 KAI = {'t': ('pel', 'tre'), 'u': ('pel', 'tre'), 's': ('spunt', 'asf')}
 
 def build(fine=True):
     M.S = M.Sett(); tun_n(fine) if BY else M.kai(*KAI[LOOK], fine)
     if fine:
         M.INFO = {'t': bygg_t, 'u': bygg_u, 's': bygg_s, 'n': bygg_n}[LOOK]()
-        if not BY: M.stolper(LOOK != 's', LP, ((0, 1), (1, 2), (3, 4)), 3.0)
+        if not BY: M.stolper(LOOK != 's', LP, ((0, 1), (1, 2), (2, 3)), 3.0, VL)
         ut(M.S.T); M.INFO['sol'] = M.S.sol; M.soner(M.S.o)
     else: enkel(); M.soner(M.S.o); return M.S.o, [box('noglass', 0, 0.01, 0, 0.01, -50, -49.99, C['ruteglass'])]
     return M.S.o, [M.S.Gl.done()]
@@ -413,7 +414,7 @@ def anchors():
         ax0, ax1, ay0, ay1 = APRON
         return {'apron': [ax0, ax1, ay0, ay1], 'solids': M.INFO['sol'], 'clear': [[ax0, -ay0, ax1, -ay1]], 'lamps': [G(x, y, Q + 4.95) for x, y in LP] + [G(-6.4, 10.75, Q + 2.9)], 'door': G(-6.4, 10.0), 'roller': G(10.6, 11.0), 'sign': [round(v, 3) for v in M.INFO['sign']]}
     K.HL, K.DEPTH, K.WALL_BOT = E - 0.4, B - 0.4, BOT; A = K.anchors(); [A.pop(k, None) for k in ('crane', 'truck', 'silo', 'workers', 'rounds', 'stacks', 'drop', 'door', 'pump', 'tank', 'bunker')]
-    A['solids'] = [A['solids'][0]] + M.INFO['sol']; A['sign'] = [round(v, 3) for v in M.INFO['sign']]; A['lamps'] = [G(x, y, Q + 8.85) for x, y in LP]
+    A['solids'] = [A['solids'][0]] + M.INFO['sol']; A['sign'] = [round(v, 3) for v in M.INFO['sign']]; A['lamps'] = [G(*q) for q in M.lampepos(LP, VL)]
     A['farger'] = [[None if c is None else [round(c[i] / M.BYGD[LOOK][k][i], 3) for i in range(3)] for k, c in enumerate(v)] for v in M.FARGEVALG[LOOK]]; return A
 
 SHOTS = {'t': {'sjo': ((24.0, -36.0, 9.0), (-3.0, 10.0, 4.0), 30), 'sjo15': ((-10.0, -17.0, 3.6), (-10.0, 10.0, 5.6), 24), 'front': ((-3.0, -46.0, 5.0), (-3.0, 8.0, 5.0), 34), 'vindu': ((-9.0, 3.0, Q + 1.7), (-14.5, 10.6, Q + 2.0), 26), 'kaia': ((12.0, 2.2, Q + 1.7), (-9.0, 11.0, Q + 3.4), 24), 'ost': ((26.0, 4.0, Q + 1.8), (6.0, 14.0, Q + 2.6), 24), 'vest': ((-40.0, -16.0, 7.0), (-12.0, 12.0, 4.0), 30), 'over': ((24.0, -18.0, 30.0), (-3.0, 12.0, 0.0), 28)},

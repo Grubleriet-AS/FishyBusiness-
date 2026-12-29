@@ -26,9 +26,13 @@ BENTS = [-6.75 + 2.25 * k for k in range(7)]; PILE_Y = (0.3, 1.75, 3.2); BOLL = 
 # the shore the game's rorbuer stand on, about (their site is chosen where the shore is straight): how far down the posts reach
 BANK = [(-3.0, -2.9), (0.0, -2.6), (1.5, -1.6), (3.4, -0.45), (5.2, 0.55), (7.4, 1.3), (9.6, 1.8), (12.0, 2.15), (14.0, 2.5), (16.5, 3.0), (21.0, 3.8)]
 def bankz(y): return next((va + (vb - va) * (y - a) / (b - a) for (a, va), (b, vb) in zip(BANK, BANK[1:]) if a <= y <= b), BANK[0][1] if y < 0 else BANK[-1][1])
-def foot(y): return bankz(y) - 1.5
+def foot(y): return bankz(y) - 2.8                                  # (deep enough where the whole house is lifted over the slope behind it)
+def skraa(x0, x1, y0, y1, u): return [[x0, x1, y0, y0 + 2.2, u], [x0, x1, y0 + 2.2, y1, u, u + 1.5]]   # a house on a slope stands into it at the back, to under the sills of its windows
 TIDE = lambda z: C['dyp'] if z < -0.9 else C['tang_'] if z < 0.45 else C['pelr'] if z < 1.2 else C['pel']
 CUT = (-0.9, 0.45, 1.2)
+def pel(A, p, q, r, rr, seg=8):
+    """a pile standing in the sea: the weed and the barnacles end a little higher on one than on the next"""
+    d = rr.uniform(-0.22, 0.18); acyl(A, p, q, r, lambda z: TIDE(z - d), seg, cuts=tuple(c + d for c in CUT))
 
 # the walls are made white and painted down by the game: [red, ochre, white, ...] over what they were built in
 HVITT = (0.86, 0.855, 0.81); GRAATT = (0.50, 0.47, 0.42)
@@ -38,7 +42,7 @@ BUILT = GRAATT if LOOK == 'gammel' else HVITT
 M.SONER[LOOK] = {4: ('kledd', 'e_kledd')}; HVIT = BU.HVIT
 
 def farger2():
-    farger(); c = (FARGER[FARGE] or BUILT) if SE else BUILT; C['_kledd'] = M.toner('kledd', c, 5, 0.09 if LOOK == 'gammel' else 0.05, 0.10, 'tre' if LOOK == 'gammel' else 'malt', 0.0 if LOOK == 'gammel' else 0.08)
+    farger(); c = (FARGER[FARGE] or BUILT) if SE else BUILT; C['_kledd'] = M.toner('kledd', c, 5, 0.09 if LOOK == 'gammel' else 0.07, 0.10, 'tre' if LOOK == 'gammel' else 'malt', 0.0 if LOOK == 'gammel' else 0.13)
     m('torv0', (0.29, 0.33, 0.14), 0.05, 'begrodd', 0.35, zone=3); m('torv1', (0.37, 0.40, 0.17), 0.05, zone=3); m('torv2', (0.24, 0.31, 0.12), 0.05, zone=3); m('torv3', (0.42, 0.38, 0.20), 0.05, zone=3); m('strae', (0.55, 0.51, 0.28), 0.05, zone=3); m('jord', (0.19, 0.14, 0.09), 0.05, 'grus', 0.0); m('never', (0.76, 0.70, 0.60), 0.15)
     m('fisk', (0.62, 0.54, 0.39), 0.2); m('blomst', (0.90, 0.90, 0.84), 0.1); m('stovel', (0.12, 0.22, 0.14), 0.4); m('glassk', (0.24, 0.42, 0.34), 0.9); m('tegl', (0.41, 0.20, 0.15), 0.1, 'betong', 0.10); m('svalg', (0.50, 0.455, 0.39), 0.08, 'tre', 0.0); m('kvitm', (0.80, 0.80, 0.77), 0.1, 'betong', 0.2)
 
@@ -52,13 +56,13 @@ def kaia(fine, rr):
     for a, b in ((-QX - 0.04, -1.2), (-1.18, LADDER - 0.42), (LADDER + 0.42, QX + 0.04)): beam(A, (a, 0.13, Q + 0.05), (b, 0.13, Q + 0.05 + rr.uniform(-0.01, 0.01)), 0.27, 0.25, bj)
     for y in (0.3, 1.3, 2.3, 3.25): abox(A, -QX, QX, y - 0.08, y + 0.08, Q - 0.27, Q - 0.055, bj, ('+z',))
     for i, x in enumerate(BENTS):
-        abox(A, x - 0.12, x + 0.12, -0.05, QY - 0.05, Q - 0.52, Q - 0.27, bj); [acyl(A, (x + rr.uniform(-0.05, 0.05), y + rr.uniform(-0.04, 0.04), foot(y)), (x, y, Q - 0.52), rr.uniform(0.135, 0.165), TIDE, 8, cuts=CUT) for y in PILE_Y]
+        abox(A, x - 0.12, x + 0.12, -0.05, QY - 0.05, Q - 0.52, Q - 0.27, bj); [pel(A, (x + rr.uniform(-0.05, 0.05), y + rr.uniform(-0.04, 0.04), foot(y)), (x, y, Q - 0.52), rr.uniform(0.135, 0.165), rr, 8) for y in PILE_Y]
         if i % 2: [beam(A, (x + 0.17 + 0.05 * k, PILE_Y[0 if k else 2], -0.6), (x + 0.17 + 0.05 * k, PILE_Y[2 if k else 0], Q - 0.6), 0.05, 0.17, bj) for k in (0, 1)]
-        if abs(x - LADDER) > 0.6: acyl(A, (x + rr.uniform(-0.03, 0.03), -0.16, foot(0)), (x, -0.16, Q + rr.uniform(0.18, 0.32)), 0.135, TIDE, 8, cuts=CUT)
+        if abs(x - LADDER) > 0.6: pel(A, (x + rr.uniform(-0.03, 0.03), -0.16, foot(0)), (x, -0.16, Q + rr.uniform(0.18, 0.32)), 0.135, rr, 8)
         if i % 2 == 0: tang(A, (x, 0.3), 0.15, rr, C['tang_'], C['dyp'], -0.5, 0.45, 6)
     beam(A, (-QX, -0.02, 0.75), (QX, -0.02, 0.75), 0.10, 0.2, C['pelr'])
     for x, y in BOLL: acyl(A, (x, y, Q - 0.3), (x, y, Q + 0.68), 0.155, lambda z: bj if z > Q + 0.42 else C['pel'], 11, cuts=(Q + 0.42,)); acyl(A, (x, y, Q + 0.68), (x, y, Q + 0.72), 0.13, lambda z: C['trev'], 11); acyl(A, (x, y, Q + 0.30), (x, y, Q + 0.38), 0.163, lambda z: C['tau_'], 11)
-    stige(A, LADDER, Q, -1.8, C['galvd']); [(dekklett(A, (x, -0.38, Q - 1.0), C['dekk_'], 0.36, 0.11), tau(A, [(x - 0.07, -0.3, Q - 0.70), (x, -0.02, Q + 0.18), (x, 0.24, Q + 0.18)], 0.016, C['tau_'], 4)) for x in (-3.4, 1.15, 5.6)]
+    stige(A, LADDER, Q, -3.0, C['galvd']); [(dekklett(A, (x, -0.38, Q - 1.0), C['dekk_'], 0.36, 0.11), tau(A, [(x - 0.07, -0.3, Q - 0.70), (x, -0.02, Q + 0.18), (x, 0.24, Q + 0.18)], 0.016, C['tau_'], 4)) for x in (-3.4, 1.15, 5.6)]
     ut(A, lambda p, mt, n: M.dekkvaer(p, mt, n) if p.z > Q - 0.02 else None)
 
 dekklett = M.D.dekklett
@@ -73,7 +77,7 @@ def under(A, x0, x1, y0, y1, z, nx, ny, rr, stein=False):
         for x in X:
             if stein and y > Y[0] + 0.1:
                 zf = foot(y); n = max(2, round((zt - 0.22 - zf) / 0.34)); [obox(A, (x + rr.uniform(-0.05, 0.05), y + rr.uniform(-0.05, 0.05), zf + (zt - 0.22 - zf) * (k + 0.5) / n), (0.34 - 0.02 * k * rr.random(), 0.05 * rr.uniform(-1, 1), 0), (0, 0.30, 0), (0, 0, (zt - 0.22 - zf) / n / 2 - 0.006), C['steinv' if k < n / 2 else 'steinm']) for k in range(n)]
-            else: acyl(A, (x + rr.uniform(-0.05, 0.05), y + rr.uniform(-0.05, 0.05), foot(y)), (x, y, zt - 0.2), 0.135, TIDE, 8, cuts=CUT)
+            else: pel(A, (x + rr.uniform(-0.05, 0.05), y + rr.uniform(-0.05, 0.05), foot(y)), (x, y, zt - 0.2), 0.135, rr, 8)
     A.poly([(x0, y0, zt), (x1, y0, zt), (x1, y1, zt), (x0, y1, zt)], C['mork'], (0, 0, -1))
     for a, b in zip(X, X[1:]): beam(A, (a, Y[0] - 0.16, zt - 1.7), (b, Y[0] - 0.16, zt - 0.25), 0.045, 0.15, C['bjelke']); beam(A, (a, Y[0] - 0.21, zt - 0.25), (b, Y[0] - 0.21, zt - 1.7), 0.045, 0.15, C['bjelke'])
     for x, g in ((X[0], -1), (X[-1], 1)): beam(A, (x + g * 0.16, Y[0], zt - 1.6), (x + g * 0.16, Y[1], zt - 0.25), 0.045, 0.15, C['bjelke'])
@@ -81,7 +85,7 @@ def under(A, x0, x1, y0, y1, z, nx, ny, rr, stein=False):
 def sval(A, x0, x1, y0, y1, z, rr, bein=True, langs='x', kant='hvitk'):
     """a gallery's floor of planks, its rim and its posts"""
     planker(A, x0, x1, y0, y1, Q + z, [C['svalg'], C['trev'], C['paller']], rr, 0.14, 0.012, langs, 0.035); abox(A, x0 + 0.02, x1 - 0.02, y0 + 0.02, y1, Q + z - 0.22, Q + z - 0.036, C['bjelke']); [abox(A, *q, Q + z - 0.2, Q + z + 0.004, C[kant]) for q in ((x0 - 0.03, x1 + 0.03, y0 - 0.03, y0), (x0 - 0.03, x0, y0, y1), (x1, x1 + 0.03, y0, y1))]
-    if bein: n = max(2, round((x1 - x0) / 2.6) + 1); [acyl(A, (x + rr.uniform(-0.04, 0.04), y0 + 0.14, foot(y0)), (x, y0 + 0.14, Q + z - 0.2), 0.11, TIDE, 7, cuts=CUT) for x in [x0 + 0.15 + (x1 - x0 - 0.3) * k / (n - 1) for k in range(n)]]
+    if bein: n = max(2, round((x1 - x0) / 2.6) + 1); [pel(A, (x + rr.uniform(-0.04, 0.04), y0 + 0.14, foot(y0)), (x, y0 + 0.14, Q + z - 0.2), 0.11, rr, 7) for x in [x0 + 0.15 + (x1 - x0 - 0.3) * k / (n - 1) for k in range(n)]]
 
 def rekkverk(A, P, z, mt, slag='bord', h=0.98):
     """a railing along the points P (x, y): its posts, its top, and two boards, or balusters ('spiler'), or a cross in each bay ('kryss')"""
@@ -126,13 +130,13 @@ W6 = (2, 3)
 def bygg_enkel(rr):
     A = Acc('del'); kl = C['_kledd']; hk = C['hvitk']; bl = m('taksink', (0.36, 0.375, 0.38), 0.25, 'blikk', 0.16); d1 = m('dorfarge', (0.17, 0.25, 0.30), 0.3, 'malt', 0.06); x0, x1, y0, y1 = -3.3, 3.3, 5.2, 13.2; F = 0.8; z = F + 0.85
     under(A, x0, x1, y0, y1, F - 0.36, 3, 4, rr); Vm, zr = M.hus(x0, x1, y0, y1, F + 2.75, 2.65, 'y', 'staa', kl, ('bolge', bl), hk, {'f': [('v', 1.35, z, 0.88, 1.2, W6), ('v', 5.25, z, 0.88, 1.2, W6), ('d', 3.3, F, 0.92, 2.0, d1, (0.42, 0.55, 1.15)), ('v', 3.3, F + 3.05, 0.72, 0.92, (2, 2))], 'h': [('v', s, z, 0.88, 1.2, W6) for s in (1.6, 4.4)] + [('v', 6.8, z + 0.3, 0.7, 0.9, (2, 2))], 'v': [('v', s, z, 0.88, 1.2, W6) for s in (1.6, 6.4)] + [('v', 4.0, z + 0.3, 0.7, 0.9, (2, 2))], 'b': [('v', 1.6, z + 0.1, 0.7, 0.9, (2, 2)), ('v', 3.3, F + 3.05, 0.72, 0.92, (2, 2))]}, zb=F - 0.36, renne=C['galvd'], monne=m('moneblikk', (0.32, 0.33, 0.33), 0.25, 'jern', 0.12), seed=101, damp=0.84, rows=4, moss=0.1)
-    f, h = Vm['f'], Vm['h']; sx0, sx1 = x0 - 0.15, x1 + 1.45; sval(A, sx0, sx1, QY, y0, F - 0.05, rr); sval(A, x1, sx1, y0, 8.6, F - 0.05, rr, False, 'y'); [acyl(A, (sx1 - 0.14, y, foot(y)), (sx1 - 0.14, y, Q + F - 0.25), 0.11, TIDE, 7, cuts=CUT) for y in (6.3, 8.45)]
+    f, h = Vm['f'], Vm['h']; sx0, sx1 = x0 - 0.15, x1 + 1.45; sval(A, sx0, sx1, QY, y0, F - 0.05, rr); sval(A, x1, sx1, y0, 8.6, F - 0.05, rr, False, 'y'); [pel(A, (sx1 - 0.14, y, foot(y)), (sx1 - 0.14, y, Q + F - 0.25), 0.11, rr, 7) for y in (6.3, 8.45)]
     tx = -0.0; yf = QY + 0.08; rekkverk(A, [(sx0 + 0.06, y0 - 0.05), (sx0 + 0.06, yf), (tx - 0.62, yf)], F - 0.05, hk); rekkverk(A, [(tx + 0.62, yf), (sx1 - 0.06, yf), (sx1 - 0.06, 8.52), (x1 + 0.08, 8.52)], F - 0.05, hk); trinn(A, tx, 1.05, QY, F - 0.05, hk)
     lampe(A, f, 4.2, Q + F + 2.05, C['svart'], C['lampe']); pipe(A, x0 + 2.3, 10.2, zr - 1.3, zr + 0.75, 0.55, C['tegl'], C['svart']); nedlop(A, h, 7.8, Q + F + 2.65, Q + F - 0.4, C['galvd'], 0.1, 0.42); f.box(A, 2.2, 4.4, Q + F + 2.35, Q + F + 2.62, 0.0, 0.05, hk, ('+y',)); tekst('RORBU', 0.2, d1, tuple(f.P(3.3, Q + F + 2.485, 0.06)))
     # the pole on its two high posts at the gallery's corner, with the stockfish; the bench, the table, the boots, buoys on the wall
     for y in (QY + 0.14, 8.45): acyl(A, (sx1 - 0.14, y, Q + F - 0.1), (sx1 - 0.14, y, Q + F + 2.65), 0.07, lambda q: C['trev'], 8, r1=0.055)
     fisk(A, (sx1 - 0.14, QY + 0.45, Q + F + 2.5), (sx1 - 0.14, 8.1, Q + F + 2.5), rr); benkA(A, x1 + 0.32, 6.6, F - 0.05); stovler(A, 0.72, y0 - 0.16, Q + F - 0.05); BU.blaaseklase(A, h.P(3.0, Q + F + 2.45, 0.1), 4, rr); blomkasse(A, f, 5.25, z, 0.9, rr); blomkasse(A, f, 1.35, z, 0.9, rr)
-    ut(A); return dict(foot=[[x0, x1, y0, y1, Q + F - 0.58], [sx0, sx1, QY, y0, Q + F - 0.27], [x1, sx1, y0, 8.6, Q + F - 0.27]], hus=(x0, x1, y0, y1, zr), door=(0.0, y0 - 0.6, Q + F - 0.05), lamps=[(0.9, y0 - 0.12, Q + F + 2.05)], sval=(sx0, sx1, QY, 8.6, Q + F + 1.0))
+    ut(A); return dict(foot=skraa(x0, x1, y0, y1, Q + F - 0.58) + [[sx0, sx1, QY, y0, Q + F - 0.27], [x1, sx1, y0, 8.6, Q + F - 0.27]], hus=(x0, x1, y0, y1, zr), door=(0.0, y0 - 0.6, Q + F - 0.05), lamps=[(0.9, y0 - 0.12, Q + F + 2.05)], sval=(sx0, sx1, QY, 8.6, Q + F + 1.0))
 
 def benkA(A, x, y, z, a=math.pi / 2, l=1.5):
     """a bench along the wall, its back to it (a: the way it runs)"""
@@ -150,7 +154,7 @@ def bygg_dobbel(rr):
         takflate(A, (x - 0.95, y0 - 0.95, Q + F + 2.14), (x + 0.95, y0 - 0.95, Q + F + 2.14), (x - 0.95, y0, Q + F + 2.40), (x + 0.95, y0, Q + F + 2.40), 'plan', sk, rr, hk, rows=1); [beam(A, (x + g * 0.82, y0 - 0.03, Q + F + 1.55), (x + g * 0.82, y0 - 0.8, Q + F + 2.16), 0.06, 0.06, hk) for g in (-1, 1)]; beam(A, (x - 0.97, y0 - 0.94, Q + F + 2.15), (x + 0.97, y0 - 0.94, Q + F + 2.15), 0.03, 0.12, hk)
     for x in (x0 + 3.9, x1 - 3.9): pipe(A, x, (y0 + y1) / 2 + 0.45, zr - 0.9, zr + 0.75, 0.6, C['tegl'], C['svart'])
     [nedlop(A, f, s, Q + F + 2.6, Q + F - 0.4, C['galvd'], 0.1, 0.42) for s in (0.14, f.L - 0.14)]; benkA(A, -0.55, y0 - 0.32, F - 0.05, 0.0, 1.3); benkA(A, 5.35, y0 - 0.32, F - 0.05, 0.0, 1.2); stovler(A, xs[0] + 0.62, y0 - 0.16, Q + F - 0.05); BU.blaaseklase(A, f.P(6.4, Q + F + 2.5, 0.12), 5, rr); BU.hyre(A, f.P(8.95, Q + F + 1.75, 0.16), (1, 0.15, 0), C['hyrea'], C['hyrea'], False); [blomkasse(A, f, s, z, 0.95, rr) for s in (1.15, 11.65)]
-    ut(A); return dict(foot=[[x0, x1, y0, y1, Q + F - 0.58], [x0, x1, QY, y0, Q + F - 0.27]], hus=(x0, x1, y0, y1, zr), door=(xs[0], y0 - 0.6, Q + F - 0.05), lamps=[(x + 0.75, y0 - 0.12, Q + F + 1.95) for x in xs], sval=(x0, x1, QY, y0, Q + F + 1.0))
+    ut(A); return dict(foot=skraa(x0, x1, y0, y1, Q + F - 0.58) + [[x0, x1, QY, y0, Q + F - 0.27]], hus=(x0, x1, y0, y1, zr), door=(xs[0], y0 - 0.6, Q + F - 0.05), lamps=[(x + 0.75, y0 - 0.12, Q + F + 1.95) for x in xs], sval=(x0, x1, QY, y0, Q + F + 1.0))
 
 
 # ---------- the old one, its roof of turf ----------
@@ -186,8 +190,8 @@ def bygg_gammel(rr):
     zr = torvtak(x0, x1, y0, y1, F + 2.2, 2.15, rr); f, h = Vm['f'], Vm['h']
     # the store at the east end: a wide door of planks, open a hand's breadth
     a, b = 6.75, 8.35; f.pl(A, a, b, Q + F, Q + F + 1.85, 0.03, C['mork']); [f.box(A, a + (b - a) * k / 11 + 0.004, a + (b - a) * (k + 1) / 11 - 0.004, Q + F + 0.03, Q + F + 1.83, 0.032, 0.06 + 0.005 * (k % 2), pd, ('+y',)) for k in range(11) if k != 5]; [f.box(A, *q, Q + F + 0.35 + 1.05 * i, Q + F + 0.47 + 1.05 * i, 0.066, 0.095, pd, ('+y',)) for q in ((a + 0.05, a + 0.7), (b - 0.7, b - 0.05)) for i in (0, 1)]; [f.box(A, c - 0.05, c + 0.05, Q + F, Q + F + 1.95, 0.0, 0.07, he, ('+y',)) for c in (a - 0.05, b + 0.05)]; f.box(A, a - 0.1, b + 0.1, Q + F + 1.85, Q + F + 1.97, 0.0, 0.07, he, ('+y',))
-    # the walk in front of it, no rail; two flat stones for a step
-    sval(A, x0, x1 + 0.3, QY, y0, F - 0.06, rr, kant='trev'); [abox(A, 2.55 + x0 - 0.7, 2.55 + x0 + 0.7, QY - 0.62 + 0.3 * k, QY - 0.02, Q, Q + 0.17 * (k + 1), C['steinm']) for k in (0, 1)]; [abox(A, 2.35 - 0.6, 2.35 + 0.6, QY - 0.62 + 0.3 * k, QY - 0.02, Q, Q + 0.17 * (k + 1), C['steinm']) for k in (0, 1)]
+    # the walk in front of it, no rail; two steps of old planks at each door
+    sval(A, x0, x1 + 0.3, QY, y0, F - 0.06, rr, kant='trev'); [abox(A, 2.55 + x0 - 0.7, 2.55 + x0 + 0.7, QY - 0.62 + 0.3 * k, QY - 0.02, Q, Q + 0.17 * (k + 1), C['svalg']) for k in (0, 1)]; [abox(A, 2.35 - 0.6, 2.35 + 0.6, QY - 0.62 + 0.3 * k, QY - 0.02, Q, Q + 0.17 * (k + 1), C['trev']) for k in (0, 1)]
     pipe(A, x0 + 3.2, (y0 + y1) / 2 + 0.1, zr - 0.5, zr + 0.95, 0.66, C['kvitm'], C['svart']); lampe(A, f, 3.3, Q + F + 1.72, C['svart'], C['lampe'])
     # along the wall: stockfish under the eave, glass floats, a net to dry, the oars, a tub
     fisk(A, (x0 + 4.9, y0 - 0.32, Q + F + 1.98), (x0 + 6.5, y0 - 0.32, Q + F + 1.98), rr); [beam(A, (x, y0 + 0.02, Q + F + 2.06), (x, y0 - 0.42, Q + F + 2.0), 0.05, 0.07, he) for x in (x0 + 4.75, x0 + 6.65)]
@@ -198,7 +202,7 @@ def bygg_gammel(rr):
     for x in (4.75, 6.75): [beam(A, (x, 2.55 + g * 0.55, Q), (x, 2.55 - g * 0.06, Q + 2.15), 0.07, 0.07, C['trev'], (1, 0, 0)) for g in (-1, 1)]
     for y, zz in ((2.55, 2.1), (2.25, 1.62), (2.85, 1.62)): fisk(A, (4.85, y, Q + zz), (6.65, y, Q + zz), rr, 0.18)
     [beam(A, (x, 2.2, Q + 1.58), (x, 2.9, Q + 1.58), 0.05, 0.05, C['trev']) for x in (4.75, 6.75)]
-    ut(A); return dict(foot=[[x0, x1, y0, y1, Q + F - 0.55], [x0, x1 + 0.3, QY, y0, Q + F - 0.28]], hus=(x0, x1, y0, y1, zr + 0.3), door=(x0 + 2.55, y0 - 0.6, Q + F - 0.06), lamps=[(x0 + 3.3, y0 - 0.12, Q + F + 1.72)], sval=(4.6, 6.9, 1.9, 3.2, Q + 2.2))
+    ut(A); return dict(foot=skraa(x0, x1, y0, y1, Q + F - 0.55) + [[x0, x1 + 0.3, QY, y0, Q + F - 0.28]], hus=(x0, x1, y0, y1, zr + 0.3), door=(x0 + 2.55, y0 - 0.6, Q + F - 0.06), lamps=[(x0 + 3.3, y0 - 0.12, Q + F + 1.72)], sval=(4.6, 6.9, 1.9, 3.2, Q + 2.2))
 
 
 # ---------- the sea house ----------
@@ -224,7 +228,7 @@ def bygg_sjohus(rr):
     benkA(A, x0 + 1.2, y0 - 0.32, F - 0.05, 0.0, 1.4); BU.blaaseklase(A, f.P(8.3, Q + F + 2.5, 0.12), 5, rr); tonne(A, (x1 - 0.55, y0 - 0.5, Q + F - 0.05), C['tonne_'], C['tonnej'], 0.8, 0.29, 14); BU.taukveil(A, (x1 - 1.25, y0 - 0.45, Q + F - 0.05), 0.27, 0.2, C['nytau4'], n=3); [blomkasse(A, f, s, z2, 0.95, rr) for s in (1.5, 7.1)]
     # two chairs and a small table up there
     for x in (x0 + 1.4, x1 - 1.4): obox(A, (x, y0 - 0.55, Q + bz + 0.42), (0.22, 0, 0), (0, 0.22, 0), (0, 0, 0.02), C['hylle']); obox(A, (x, y0 - 0.33, Q + bz + 0.68), (0.22, 0, 0), (0, 0.015, 0), (0, 0, 0.2), C['hylle']); [obox(A, (x + p * 0.19, y0 - 0.55 + q * 0.19, Q + bz + 0.2), (0.02, 0, 0), (0, 0.02, 0), (0, 0, 0.2), C['hylle']) for p in (-1, 1) for q in (-1, 1)]
-    ut(A); return dict(foot=[[x0, x1, y0, y1, Q + F - 0.58], [x0 - 0.1, x1 + 0.1, QY, y0, Q + F - 0.27]], hus=(x0, x1, y0, y1, zr), door=(X, y0 - 0.6, Q + F - 0.05), lamps=[(x0 + 2.55, y0 - 0.12, Q + F + 2.45), (x0 + 6.05, y0 - 0.12, Q + F + 2.45)], sval=(x0, x1, QY, y0, Q + bz + 1.0))
+    ut(A); return dict(foot=skraa(x0, x1, y0, y1, Q + F - 0.58) + [[x0 - 0.1, x1 + 0.1, QY, y0, Q + F - 0.27]], hus=(x0, x1, y0, y1, zr), door=(X, y0 - 0.6, Q + F - 0.05), lamps=[(x0 + 2.55, y0 - 0.12, Q + F + 2.45), (x0 + 6.05, y0 - 0.12, Q + F + 2.45)], sval=(x0, x1, QY, y0, Q + bz + 1.0))
 
 
 # ---------- the quay's own things, a little different at each ----------
@@ -259,7 +263,7 @@ def anchors():
     return {'face': {'x0': -QX, 'x1': QX, 'deck': Q}, 'bollards': [G(x, y, Q + 0.7) for x, y in BOLL], 'ladder': G(LADDER, -0.14), 'door': G(*I['door']), 'lamps': [G(*p) for p in I['lamps']],
             # [cx, cz, sx, sz, y0, y1] for the camera to stay out of; where the map's houses go
             'solids': [[round(v, 3) for v in ((p + q) / 2, -(r + s) / 2, q - p, s - r, -1.0, z)] for p, q, r, s, z in ((x0 - 0.45, x1 + 0.45, y0 - 0.4, y1 + 0.4, zr + 0.9), (a, b, c, d, t))], 'clear': [[-15.0, 1.0, 15.0, -21.0]],
-            # what must clear the map's ground: [x0, x1, y0, y1 inland, its underside] (03-berths-naust.js siteLift); the colours, over what it is built in
+            # what must clear the map's ground: [x0, x1, y0, y1 inland, its underside, and where it slopes the underside at y1] (03-berths-naust.js siteLift); the colours, over what it is built in
             'foot': [[-QX, QX, 0.4, QY, Q - 0.5]] + [[round(v, 3) for v in q] for q in I['foot']], 'farger': [[None if q is None else [round(q[i] / BUILT[i], 3) for i in range(3)]] for q in FARGER]}
 
 SHOTS = {'sjo15': ((-4.0, -15.0, 3.6), (0.2, 7.0, 4.6), 26), 'sjo': ((17.0, -17.0, 7.0), (0.0, 6.5, 4.0), 32), 'kaia': ((6.2, 0.7, Q + 1.7), (-2.0, 5.4, Q + 1.9), 22), 'dor': ((-3.6, 1.0, Q + 1.7), (0.6, 5.4, Q + 2.2), 24), 'ost': ((15.0, 6.0, 5.4), (0.0, 8.0, 4.4), 28), 'vest': ((-13.0, -6.0, 5.0), (0.0, 7.0, 4.2), 28), 'over': ((14.0, -13.0, 18.0), (0.0, 7.0, 2.0), 30), 'bak': ((-9.0, 25.0, 7.0), (0.0, 9.0, 4.5), 28)}
