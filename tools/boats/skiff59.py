@@ -834,7 +834,7 @@ def cushion(A, x0, x1, y0, y1, z, h, r=0.02, m='cush'):
 CX0 = 1.88; CX1 = 2.48; CW = 0.33; CTOP = 1.30; CCH = 0.11            # the console's back (at the floor), its front, half width, top, and its bent front corners
 def x_aft(z): return CX0 + (z - Z_SOLE) / (CTOP - Z_SOLE) * 0.20       # the console's back slopes forward to the dash
 SCR_X = 2.19                                                           # the screens' bottom edge on the binnacle
-SCR = {'plot': (0.03, 0.25, 0.15), 'gauge': (-0.16, -0.01, 0.12), 'vhf': (-0.25, -0.18, 0.07)}   # the dash's screens (the game's live ones): y from, y to, height
+SCR = {'plot': (0.02, 0.225, 0.15), 'gauge': (-0.165, -0.02, 0.12), 'vhf': (-0.255, -0.185, 0.07)}   # the dash's screens (the game's live ones): y from, y to, height; clear of the windscreen's port pane (28.12.2026)
 
 def console(fine=True):
     """a box of bent and welded plate: the front and the slanting corners one sheet, the sides welded to it; a black dash screwed to the
@@ -870,7 +870,7 @@ def console(fine=True):
         objs.append(plate(nm, (SCR_X, 0, CTOP + 0.05), (0, 1, 0), (0.35, 0, 1), [(y0, 0.0), (y1, 0.0), (y1, h), (y0, h)], C['screen'], 0.004, 0.0, nrm=(-1, 0, 0.35)))
         objs.append(plate(nm + 'f', (SCR_X, 0, CTOP + 0.05), (0, 1, 0), (0.35, 0, 1), [(y0 - 0.02, -0.02), (y1 + 0.02, -0.02), (y1 + 0.02, h + 0.02), (y0 - 0.02, h + 0.02)], C['frame'], 0.001, 0.0, nrm=(-1, 0, 0.35)))
         u = V((0.35, 0, 1)); o = V((SCR_X, 0, CTOP + 0.05)); q = [o + V((0, y0 - 0.02, 0)) - u * 0.02, o + V((0, y1 + 0.02, 0)) - u * 0.02, o + V((0, y1 + 0.02, 0)) + u * (h + 0.02), o + V((0, y0 - 0.02, 0)) + u * (h + 0.02)]      # the units behind the screens
-        b = [p + V((0.05, 0, -0.006)) for p in q]; A.poly(b, C['frame'], (1, 0, 0))
+        b = [p + V((0.030, 0, -0.004)) for p in q]; A.poly(b, C['frame'], (1, 0, 0))
         for i, d in ((0, (0, 0, -1)), (1, (0, 1, 0)), (2, (0, 0, 1)), (3, (0, -1, 0))): A.poly([q[i], q[(i + 1) % 4], b[(i + 1) % 4], b[i]], C['frame'], d)
     acyl(A, (2.13, 0.0, CTOP + 0.045), (2.13, 0.0, CTOP + 0.075), 0.045, lambda z: C['dark'], seg=16 if Q == 2 else 7); objs.append(sphere('compass', (2.13, 0.0, CTOP + 0.105), 0.042, C['screen'], (1, 1, 0.8), *((16, 8) if Q == 2 else (8, 5))))
     # the door on the back under the wheel: a plate in its raised frame, the hinges and the latch
@@ -1269,7 +1269,7 @@ def main():
             {'name': 'wheel', 'obj': wh, 'xf_p': lambda p: (-p[1], p[2], -p[0]), 'ao': False, 'show': False}]
     ro.hide_render = False
     export_boat(build, to_game, to_game_n, OUT, 'skiff59.glb', os.path.join(ROOT, 'src', 'data', 'boat-skiff59.b64'), ex,
-                side=(os.path.join(ROOT, 'src', 'data', 'boat-skiff59-side.b64'), 2.9, 1.0, 7.0), dry='dry' in sys.argv, more=more, mid=middle)
+                side=(os.path.join(ROOT, 'src', 'data', 'boat-skiff59-side.b64'), 2.9, 1.0, 7.0), dry='dry' in sys.argv, more=more, mid=middle, samples=128, shade_fix=even_shade)
 
 
 if __name__ == '__main__':

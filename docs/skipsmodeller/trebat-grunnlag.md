@@ -279,7 +279,7 @@ Jonas 28.12.2026: «Jeg vil at vi lager reviderte versjoner av alle båtene i sp
 | Motoren var grå og enkel | Grønn sylinder med skilt, glødehode som en klokke på en flens, smøreapparat med tre kobberrør, kran, kjølevannsrør, eksosrør med asbestsnor nederst, svinghjul med blank ring og startpinne; blåselampe og oljekanne på lokket; bronseutløp for kjølevannet i sida |
 | Ingenting var brukt | Spor etter liner over ripa og karmen der redskapet dras, slitt trinn der skipperen sitter, knivmerker og flekker i sløyebordet, lær på årene, surring rundt dem, trosse på pullerten og kveil akter, tauløkker på tollepinnene, halegatt av jern ved stevnen |
 
-Trekantene: 71 800 nær (før 81 616), 12 500 i mellomavstand, 1 900 langt unna; fila er 3,6 MB (før 5,4 MB).
+Trekantene: 71 800 nær (før 81 616), 12 500 i mellomavstand, 1 900 langt unna; fila er 3,1 MB (før 5,4 MB; 29.12.2026: jevnere skygge deler færre punkter, og navet, rørenden og hanken på lanterna er lukket).
 
 ### 9.3 Malingen
 

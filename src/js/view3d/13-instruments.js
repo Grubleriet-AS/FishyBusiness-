@@ -625,6 +625,15 @@
     }
   }
   function drawSkiffGlass(BMrel, VP){ if (SK) drawGlass(SK.glass, BMrel, VP); }
+  // the plotter and the VHF at the wheel of the other boats (geo.scr {plot, vhf}: four corners each as the skipper reads them, bottom left
+  // first; the snekke, 28.12.2026): the skiff's own pictures, painted and drawn only while one stands at the wheel
+  const SCRQ = new WeakMap();
+  function drawScreens(G, M, VP){
+    const A = G && G.scr; if (!SK || !A || !cam.helm) return; let q = SCRQ.get(A);
+    if (!q) SCRQ.set(A, q = {plot:A.plot && texQuad(...A.plot), vhf:A.vhf && texQuad(...A.vhf)});
+    const v = q.vhf && S.equip.vhf, now = performance.now(); if (now - SK.tP > 500){ SK.tP = now; if (q.plot) paintPlotter(); if (v) paintVhf(); }
+    if (q.plot) drawTexQuad(q.plot, SK.tPlot, M, VP, false); if (v) drawTexQuad(q.vhf, SK.tVhf, M, VP, false);
+  }
   // the jigging machines on a boat with a wheelhouse (Jonas 13.10.2026: «alle båter utenom havflåten skal ha anledning til å bruke
   // juksamaskin»): on the rails by the working deck (starboard first, then port), clear of the hauler. Where the rail is, is read off the
   // boat's own model once per type: in a slice across her at each place, the top of the outermost part of her side.

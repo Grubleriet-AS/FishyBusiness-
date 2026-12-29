@@ -307,10 +307,10 @@ Jonas: «Kan du også se hvordan skitt og renninger og sånt lages i dag og om d
 
 | | Før | Nå |
 |---|---|---|
-| Nær (`lod0`), trekanter / punkter | 55 035 / 90 685 | 76 998 / 107 791 |
-| Mellom (`lodm`) | 36 499 / 71 851 | 20 036 / 26 602 (bygd av skriptet, ikke klemt sammen) |
-| Fjern (`lod1`) | 2 507 / 3 286 | 2 547 / 3 451 |
-| Fila | 4,66 MB (GLB) | 4,04 MB |
+| Nær (`lod0`), trekanter / punkter | 55 035 / 90 685 | 76 998 / 82 822 |
+| Mellom (`lodm`) | 36 499 / 71 851 | 20 036 / 20 901 (bygd av skriptet, ikke klemt sammen) |
+| Fjern (`lod1`) | 2 507 / 3 286 | 2 547 / 2 813 |
+| Fila | 4,66 MB (GLB) | 3,42 MB |
 | Deplasement ved 0,23 m mot `VESSELS` | 0,96 mot 1,0 t | 0,96 mot 1,0 t (grensen i `check()` er strammet fra 10 til 5 %) |
 
 Rennene er en film for seg selv til skyggen er bakt: da var plata under dem i skyggen av dem, og hver renne fikk en mørk sky og en takkete kant. Nå tar hvert hjørne i filmen fargen, malingsskyggen og den bakte skyggen fra trekanten den ligger på (`skitt.lay`), blandet mot skitten etter hvor sterk den er der, så en kant med styrke null ikke kan skilles fra plata.

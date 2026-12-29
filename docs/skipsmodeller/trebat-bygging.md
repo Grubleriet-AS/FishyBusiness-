@@ -90,7 +90,7 @@ Vil vi ha den ned, er det første å ta antallet stasjoner midtskips, der skroge
 - **Rekkefølgen i fila:** tabellene fra tegningen og `check()`-målene, bordene og landene, materialene med tone og slitasje, motoren, roret og rorkulten, innredningen, ankrene, `check()`, `build()` og eksporten.
 - **Tre modeller fra samme kode:** `Q` 2 nær, 1 mellomavstand, 0 langt unna. Naglene, sprekkene og beslagene finnes bare nær.
 - **Kjøring:** `python3 tools/boats/qa/stubcheck.py tools/boats/snekke23.py` (sekunder, uten Blender), `python3.11 tools/boats/snekke23.py export` (rundt halvannet minutt), `QA_FAST=1 QA_EXP=0.3 python3.11 tools/boats/qa/shots.py tools/boats/snekke23.py <navn> c_bow c_in …` (rundt åtte sekunder per bilde), `python3.11 tools/boats/qa/clip_snekke23.py` (deler i hverandre; med `prov` legger den inn feil og viser at den finner dem).
-- **Tall:** 71 938 trekanter nær, 12 484 i mellomavstand, 1 921 langt unna, GLB 3,6 MB.
+- **Tall:** 71 938 trekanter nær, 12 484 i mellomavstand, 1 921 langt unna, GLB 3,1 MB.
 
 ## Endringslogg
 

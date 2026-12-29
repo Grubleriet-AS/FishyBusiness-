@@ -824,7 +824,64 @@ mannskapet går og sitter (`CREW3D.visible()` i noen tusen tikk mot plassen til 
 
 **Et malingsmønster spillet skjærer til, følger platens topp.** En pode, en platting eller et brudd i ripa flytter linja. Se båten i to farger fra låringen.
 
+## 28. Snekka på nytt (28.12.2026): én båt i foto, skriftens form og det spillet selv legger der
+
+**Velg én ekte båt og bygg den.** Den gamle snekka hadde et nesten flatt speil, teakkapp på en skarp kant og et lyst dashbord, og målene stemte likevel. To fotoserier av ekte 26-fotere (alle sider, cockpiten, dashbordet, kjølen på land) ga lista over det som manglet: sytten punkter før skriptet ble rørt.
+
+**Rund hekk: la bordene gå rundt i ett.** Halvbredden akter følger en superellipse, og hvert bord er samme rad i nettet fra stevnen til den andre stevnen. Rekka, gummilista og dekkskanten går over de samme punktene, så ingenting må skjøtes i hjørnet.
+
+**Skriften har en form.** Merket og kallesignalet tegnes på et bilde som er fire ganger så langt som det er høyt; feltet i `marks` og `calls` må ha samme form, ellers klemmes bokstavene. Høyden på bokstavene er 0,74 av feltets. `vessel3d.test.mjs` måler det på alle typene.
+
+**Se hvor spillet setter navnet før leideren, flagget og avløpene plasseres.** Navnet og hjemmehavnen står midt på hekken innenfor ±0,56 m på en båt i denne størrelsen. Skriv ut `namePlaces(type)` og hold beslagene utenfor.
+
+**Levende skjermer koster ett anker.** `scr: {plot, vhf}` med fire hjørner hver, slik skipperen leser dem (nede til babord, nede til styrbord, oppe til styrbord, oppe til babord), rundt 2 mm utenfor glasset. Hjørnene regnes av de samme tallene som bygger skjermen (`plot_face`).
+
+**Kjør dekkskartet før bildene.** `dekkplan.test.mjs` tar sekunder og sa at karene sto for nær haleren og at bløggekaret ikke hadde noe å stå inntil. En stolkasse eller en luke som flyttes 10 cm, avgjør om folkene kommer til.
+
+**Se hekken på nært hold i spillet, i navnehøyde.** Der fant vi tre feil som ingen kontroll og ingen rendring på avstand viste: flater som vendte feil vei (prikker i feil tone, for lyset og den bakte skyggen regnes fra den siden flata vender), bordkanter som skar navnet i to, og skyggen ved eksosen som rant en halv planke ut til siden. Skrogets `done(30, True)` retter det første (`Mesh.agree`), `qa/snudd.py <fil>` teller det i alle GLB-er på sekunder, og stasjoner tett på begge sider av et hull holder skyggen på plass.
+
+**En flekk hører til en kilde og en retning.** En sotflekk lagt oppå eksosen dekket hullet, så røret så tettet ut. Sot fra en våt eksos er striper ned og ut fra ringen (`Skitt.run`), aldri en rund flekk (`patch`) over den. Skittstriper som går ned over vannlinja, må få bunnstoffets farge under den (`mk` med begge linjene).
+
+**Vegger med åpninger i mellomversjonen:** hjørnene i en vegg rundt et vindu må ha like mange ledd som vinduets karm, ellers står hjørnene åpne (`hullkit.windows`).
+
+## 29. Plastsjarken på nytt og den strengere selvsjekken (29.12.2026)
+
+Jonas så på bildet av den nye snekka at treluka gikk gjennom vindskjermen. Ingen kontroll, ingen rendring og ikke Gemini hadde sett det. Etter det ble de fire nye båtene gått gjennom på nytt, og dette kapitlet er det som kom fram.
+
+**Se nærmere enn fire meter.** Feilene som gjør en modell uekte, er synlige på en til to meters hold: en luke gjennom ruta, et håndtak som svever over hatten, en åpen rørende, en sprekk i midtlinja på hekken og i stevnen, en skittrand som renner over en lenseport. Ta nærbilder av hvert beslag, også det som ser riktig ut på avstand, før noe kalles ferdig.
+
+**`tools/boats/qa/glass.py <fil>`** sier hvor en kant går gjennom et glass. 0 er kravet. Den fant også et gripehåndtak på snekka og et hjørne av skjermen på aluminiumsbåten. En luke, en rekke eller en skjerm nær en skrå rute regnes mot rutens flate i `check()`.
+
+**`tools/boats/qa/bakside.mjs <fil>`** tegner GLB-en fra 49 retninger og sier hvor en ser baksiden av en flate. Spillet tegner begge sider, så det er ikke et hull, men lyset og den bakte skyggen regnes fra den siden flata vender. `turn_out` i `bpyutil.py` snur dem før skyggen bakes, i hver eksport. Det som er igjen etterpå, er innsiden av åpne ting, og en åpen rørende blant dem er en feil i modellen. `bpyutil.acyl` lukker bare enden `p1`: legg den synlige enden sist.
+
+**Skyggen er glatt først når flatene som er glatte, deler den.** Med 128 prøver, `calm_shade` på store jevne flater og `even_shade` etterpå forsvinner kornet i skyggen, og punktene kan deles: fila til snekka gikk fra 4,31 til 3,65 MB med flere trekanter.
+
+**Mellomversjonen må ha gulvet.** Spillet leser dekkskartet, plassene og treffene fra `lodm`, ikke fra nærmodellen. Plastsjarkens mellomversjon hadde ingen dørk i styrhuset, og skipperen sto 0,6 m for lavt. Dørk, konsoll, benk, sete, kasse og skott bygges også når `Q == 1`. `vessel3d.test.mjs` sjekker gulvet ved rattet på båtene som sier hvor skipperen står.
+
+**Glass er aldri gulv.** En skrå vindskjerm er flat nok (|ny| 0,58) til at dekkskartet tok den for dekk og koblet dekket til taket. Det er rettet i `deckMap` for alle båter.
+
+**Mørk lugar bak skrå vinduer:** panelet som skjuler tomrommet, må være halve hellingen bredere enn ruta oppe og nede, ellers ser en himmelen forbi kanten.
+
+**Skarpe hushjørner når folk.** Den som står ved rekka i sjøgang, lener seg, og et skarpt akterhjørne på styrhuset gikk gjennom skulderen (`sjobeinrom.test.mjs`). Avrundet 6 cm løste det, og er slik støpte hus er.
+
+**Skroget bak en påsatt plate skjæres bort** (`under_plates` i `plast31.py`): merket på den svarte plata fikk halve skrogfargen, fordi spillet leser fargen under bokstavene fra begge flatene.
+
+**Ingen plate uten noe på.** Kallesignal kreves først fra 10,67 m (`callNeeded`), så en mindre båt får bare plate til merket. Det sto en tom svart plate på skutesida helt til bildene fra spillet.
+
+**Bokstaver på en plate** må ligge 12 mm utenfor plata og følge skroget med rundt 49 snitt (`letters(G, H, R, o, n)` i `sjarkkit.py`), ellers regner spillet (`stripProud`) plata som noe som stikker ut gjennom merket.
+
+**Navnet på bremmen over frontrutene** (`anchors.nameHouse`, nederste og øverste rad fra styrbord) når husveggen under er full av viskermotorer og lanterner, slik Jonas valgte på breisjarken.
+
+**Folk må få plass der de skal stå.** Dekkskartet har ruter på 0,2 m og tar en rute bare når naboene er gulv, så 7–10 cm avgjør. En smal hardtop gir stolper som heller inn over cockpiten, og en trang cockpitkant tar to ståplasser. Kjør `crewclip` på båten tidlig, og mål mot den gamle modellen: samme antall ved maten, samme mann ved isen.
+
+**Skitten stopper over åpningene.** En renne eller vannlinjerand som går over en lenseport, et vindu eller en ventil, ser ut som en feil i flata. Start den ved kanten og la den gå rundt.
+
+**Hva som gjør en arbeidsbåt ekte** er det arbeidet har satt der: spaken ute ved haleren, tauhanken på rekka, slangen på kroken, båtshaken på taket, en slitt sti i den røde sklilakken, sagtanna rust under pullerten. Ta det fra foto av båter i drift, ikke fra salgsbilder av nye.
+
 ## Endringslogg
+
+- 29.12.2026: kap. 29, det plastsjarken og den strengere selvsjekken lærte (nærbilder, `glass.py`, `bakside.mjs` og `turn_out`, jevn skygge, gulvet i mellomversjonen, glass er aldri gulv, avrundede hjørner, skitten rundt åpningene, plater og bokstaver, navnet på bremmen, plass til folkene).
+- 28.12.2026: kap. 28, det tredje utgave av snekka lærte (én ekte båt i foto, den runde hekken, skriftens form 4:1, navnets plass på hekken, levende skjermer, dekkskartet først, hekken på nært hold, snudde flater).
 
 - 28.12.2026: kap. 27, det tredje utgave av aluminiumsbåten lærte (bart metall, trekanter per ting, mellomversjonen av skriptet, hull som telles, skitt med en kilde, malingslinja over podene).
 

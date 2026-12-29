@@ -544,15 +544,14 @@ const KITADD = {};
 // håndrekker. Leiderens nederste trinn skal nå minst 300 millimeter under vannlinjen», every boat under 15 m; Ø11.5). Checked on each model
 // with rays: the plastic snekke's meets it (its lowest rung 0.32 m under, the stiles hooked over the transom's top to hold); the fast
 // sjarks' lowest rung is 0.25 m under and the 15 m boat's 0.17 m (and she has no handrails), so they get a rung more under it; the skiff's
-// folded one on the port pod a rung more and a handrail up to the transom's top; the plastic sjark, the havsjark and the breisjark have
-// none, so they get a whole one on the transom to starboard. The double-ended wooden boat has none (Jonas 09.11.2026: a bare boat,
+// folded one on the port pod a rung more and a handrail up to the transom's top; the havsjark and the breisjark have none, so they get a
+// whole one on the transom to starboard (the plastic sjark's stands in the model since 28.12.2026, plast31.py stern_gear, anchors.ladder). The double-ended wooden boat has none (Jonas 09.11.2026: a bare boat,
 // VESSELS.trebat.bare; the one in the water comes in over her low gunwale, 14b-sikkerhet.js mobLiftOpts). Until Ø4
 // gives the models their own: each piece is the stiles' centre line (top down, the game's frame), the way across it (a), the stiles'
 // spacing (w) and the rungs' heights (r, over the waterline). Drawn in stainless tube by the deck kit (view3d drawSafety)
 const LADDERS = {
   skiff:[{c:[[-0.74, -0.24, 3.03], [-0.74, -0.42, 3.03]], a:[1, 0, 0], w:0.24, r:[-0.36], ext:1},
     {c:[[-0.74, 0.32, 2.45], [-0.74, 1.05, 2.45], [-0.74, 1.05, 2.3], [-0.74, 0.79, 2.3]], a:[1, 0, 0], w:0.24, r:[]}],
-  plastsjark:[{c:[[0.8, 1.49, 4.55], [0.8, 1.49, 4.79], [0.8, 1.08, 4.77], [0.8, -0.42, 4.656]], a:[1, 0, 0], w:0.4, r:[-0.35, -0.07, 0.21, 0.49, 0.77]}],
   sjark:[{c:[[1.23, 1.46, 5.2], [1.23, 1.46, 5.44], [1.23, 1.03, 5.354], [1.23, -0.42, 4.94]], a:[1, 0, 0], w:0.4, r:[-0.35, -0.07, 0.21, 0.49, 0.77]}],
   breisjark:[{c:[[1.26, 1.66, 5.45], [1.26, 1.66, 5.7], [1.26, 1.22, 5.628], [1.26, -0.42, 5.55]], a:[1, 0, 0], w:0.4, r:[-0.35, -0.07, 0.21, 0.49, 0.77, 1.05]}],
   hurtigsjark:[{c:[[1.0, -0.25, 5.545], [1.0, -0.57, 5.545]], a:[1, 0, 0], w:0.3, r:[-0.5], ext:1}],   // (OB9: 5 cm up with the empty boat's waterline, hurtig11.py WLE)
@@ -572,7 +571,6 @@ for (const k in LADDERS){ (KITADD[k] = KITADD[k] || {}).ladder = LADDERS[k]; }
 const SETTERS = {
   skiff:[0.62, 0.84, 2.40, 0, 0],            // (the transom to starboard of the outboard, out over the pod)
   snekke:[0.01, 1.04, 3.95, 0, 0],           // (between the pulpit rail to port and the flagstaff to starboard: the net chute just fits)
-  plastsjark:[0, 1.18, 4.72, 0, 1],
   sjark:[-0.85, 1.78, 5.10, 0, 1],          // (on the guard rail over the low bulwark: its panels lean in from the bulwark's top)
   hurtigsjark:[-0.75, 1.93, 5.50, 0, 1],
   sjarkny:[-0.75, 2.36, 5.50, 0, 1],
@@ -580,7 +578,8 @@ const SETTERS = {
   teinekat:[0, 1.03, 3.21, 0, 1], juksebat:[0, 1.2, 4.775, 0, 1], garnsjark:[0, 1.33, 5.38, 0, 1],
   // (the 15 m boat carries the place herself, kyst15.py kit.setter: the sill of the setting port in her stern, OB12 11.11.2026; and
   // the 21 m one, kyst21.py kit.setter: the roller in her round stern's bulwark, OB13 11.11.2026; and the wooden boat, snekke23.py
-  // setter_place(): double-ended, over the starboard quarter, 28.12.2026)
+  // setter_place(): double-ended, over the starboard quarter, 28.12.2026; and the plastic sjark, plast31.py kit_places(): the middle of her
+  // round stern, 28.12.2026)
   breisjark:[0.05, 1.62, 5.58, 0, 1]};       // (the low middle of her stern bulwark, OB11 valg 32, between the high corners)
 for (const k in SETTERS){ (KITADD[k] = KITADD[k] || {}).setter = SETTERS[k]; }
 // a model for a type: the hull with its fittings (near: lod 1, a detailed model's own near version at 2), the glass, the depth cap for open hulls, and where things are
@@ -1046,10 +1045,15 @@ function sideStrip(type, frac, hMax, aspect, drop, band){
   // the stations cut only the triangles along the strip (the same segments in the same order, in a fraction of the time: the name's and
   // the logo's searches cut hundreds of strips)
   const Ts = T.filter(t => Math.max(t[2], t[5], t[8]) >= mid - len / 2 - 1e-3 && Math.min(t[2], t[5], t[8]) <= mid + len / 2 + 1e-3);
-  for (let i = 0; i <= N; i++){
-    const z = mid - len / 2 + len * i / N, sg = cut(z, Ts); if (!sg.length) return null; const l = lim(sg); if (!l) return null;
-    const yT = l[1] - h * 0.25 - (drop || 0), yB = yT - h, xT = xAt(sg, yT), xB = xAt(sg, yB); if (xT < 0 || xB < 0 || yB < l[0] - 1e-3) return null;
-    B.push([xB + off, yB, z]); Tp.push([xT + off, yT, z]);
+  const S = [];
+  for (let i = 0; i <= N; i++){ const z = mid - len / 2 + len * i / N, sg = cut(z, Ts); if (!sg.length) return null; const l = lim(sg); if (!l) return null; S.push({z, sg, bot:l[0], top:l[1]}); }
+  // where the side's top leaps between two stations, at a shelter's or a wheelhouse's end, letters go on along the lower rail: the aft end of
+  // the mark was drawn three metres up the wall on the 15 m coastal boat and the new fast sjark (28.12.2026)
+  if (aspect > 1) for (const d of [1, -1]) for (let i = d > 0 ? 1 : N - 1; i >= 0 && i <= N; i += d){
+    const a = S[i - d].top, b = S[i - 2 * d]; if (S[i].top - a > len / N + 0.02) S[i].top = a + (b ? a - b.top : 0); }
+  for (const s of S){
+    const yT = s.top - h * 0.25 - (drop || 0), yB = yT - h, xT = xAt(s.sg, yT), xB = xAt(s.sg, yB); if (xT < 0 || xB < 0 || yB < s.bot - 1e-3) return null;
+    B.push([xB + off, yB, s.z]); Tp.push([xT + off, yT, s.z]);
   }
   // the bow is at -z and starboard at +x: seen from starboard the bow is on the right, so the text runs stern to bow there and bow to
   // stern on port (the rows ran the other way, and the mark, the name and the logo read mirrored on both sides: tilbakemelding #26)
@@ -1118,17 +1122,20 @@ function stripProud(type, st){
 function stripPaint(type, st){
   const G = glbHas(type) ? glbLoad(type) : null, P = G && G.parts.lod0; if (!P || !P.zone || !P.c) return null;
   const port = st[0][0][0] < 0, [B, T] = port ? st.map(r => r.map(p => [-p[0], p[1], p[2]])) : st, N = B.length - 1, za = B[0][2], zb = B[N][2], z0 = Math.min(za, zb), z1 = Math.max(za, zb);
-  const L = [], a = [0, 0, 0]; let z1n = 0, z3n = 0;
+  // each face counts by its area (28.12.2026): four screw heads have as many triangles as the plate they hold, and the plastic sjark's black
+  // plate read as half grey
+  const L = [], a = [0, 0, 0], E = (q, i, j) => P.p[q + i + 3 * j] - P.p[q + i]; let z1n = 0, z3n = 0, W = 0;
   for (let v = 0; v * 3 + 9 <= P.p.length; v += 3){
     const q = v * 3, sx = port ? -1 : 1, x = sx * (P.p[q] + P.p[q + 3] + P.p[q + 6]) / 3, nx = sx * (P.n[q] + P.n[q + 3] + P.n[q + 6]) / 3; if (x <= 0 || nx < 0.4) continue;
     const y = (P.p[q + 1] + P.p[q + 4] + P.p[q + 7]) / 3, z = (P.p[q + 2] + P.p[q + 5] + P.p[q + 8]) / 3; if (z < z0 || z > z1) continue;
     const i = Math.round((z - za) / (zb - za) * N), b = B[i], t = T[i]; if (y < b[1] || y > t[1] || x < b[0] - 0.2) continue;
     const ao = Math.max(0.05, P.ao[v]), c = [0, 1, 2].map(k => P.c[v * 4 + k] / ao), lum = 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2];
-    for (let k = 0; k < 3; k++) a[k] += c[k]; L.push(lum); if (P.zone[v] === 1) z1n++; else if (P.zone[v] === 3) z3n++;
+    const w = Math.hypot(E(q, 1, 1) * E(q, 2, 2) - E(q, 2, 1) * E(q, 1, 2), E(q, 2, 1) * E(q, 0, 2) - E(q, 0, 1) * E(q, 2, 2), E(q, 0, 1) * E(q, 1, 2) - E(q, 1, 1) * E(q, 0, 2)) / 2;
+    for (let k = 0; k < 3; k++) a[k] += c[k] * w; W += w; L.push([lum, w]); if (P.zone[v] === 1) z1n += w; else if (P.zone[v] === 3) z3n += w;
   }
-  if (L.length < 3) return null;
-  const rgb = a.map(v => v / L.length), m = 0.3 * rgb[0] + 0.59 * rgb[1] + 0.11 * rgb[2], even = L.filter(l => (l < 0.5) === (m < 0.5)).length / L.length;
-  return {rgb, zone1:z1n / L.length, zone3:z3n / L.length, even, n:L.length};
+  if (L.length < 3 || !(W > 0)) return null;
+  const rgb = a.map(v => v / W), m = 0.3 * rgb[0] + 0.59 * rgb[1] + 0.11 * rgb[2], even = L.reduce((e, [l, w]) => (l < 0.5) === (m < 0.5) ? e + w : e, 0) / W;
+  return {rgb, zone1:z1n / W, zone3:z3n / W, even, n:L.length};
 }
 // the registration mark's strip near the stem: the letters as tall as § 23 asks by the boat's length (45 cm from 15 m, 25 cm from 9 m,
 // else 15 cm), the strip a little taller round them; a tenth of the length from the stem, ahead of the name. It finds a place of its own
@@ -1182,7 +1189,7 @@ function callStrips(type){
   return CALLSTRIP[type] = stripSearch(type, V.len >= 15 ? 0.3 : 0.12, [0.26, 0.3], [0.26, 0.29, 0.23, 0.32, 0.21, 0.35], CALLPAINT, markStrips(type));
 }
 // the colour under the call sign, as markRGB has it for the mark
-function callRGB(type, liv){ callStrips(type); const P = CALLPAINT[type], p = P && (P[0] || P[1]); if (!p || (p.zone1 >= 0.6 && liv && liv.hull)) return hullRGB(type, liv); return p.rgb; }
+function callRGB(type, liv){ callStrips(type); const P = CALLPAINT[type], p = P && (P[0] || P[1]); if (!p || (p.zone1 >= 0.5 && liv && liv.hull)) return hullRGB(type, liv); return p.rgb; }
 // the anchor's length over all from its kind and mass (tools/deck/anker.py: the plough 1.00 m for 20 kg, the Hall 1.49 m for 1000 kg,
 // the grapnel 0.56 m), by the cube root of the mass
 function anchorLen(bw){ const kg = bw.kg || 10; return bw.kind === 'hall' ? 1.49 * Math.cbrt(kg / 1000) : bw.kind === 'dregg' ? 0.56 : 1.0 * Math.cbrt(kg / 20); }
@@ -1190,8 +1197,8 @@ function anchorLen(bw){ const kg = bw.kg || 10; return bw.kind === 'hall' ? 1.49
 // there (a stripe, a band that is not the player's to paint)
 function markRGB(type, liv){
   markStrips(type); const P = MARKPAINT[type], p = P && (P[0] || P[1]);
-  if (!p || (p.zone1 >= 0.6 && liv && liv.hull)) return hullRGB(type, liv);
-  if (p.zone3 >= 0.6 && liv && liv.house) return liv.house.slice(0, 3);   // (a mark on the superstructure's paint, the breisjark's white bulwark: as the player has painted it, like placeRGB)
+  if (!p || (p.zone1 >= 0.5 && liv && liv.hull)) return hullRGB(type, liv);
+  if (p.zone3 >= 0.5 && liv && liv.house) return liv.house.slice(0, 3);   // (a mark on the superstructure's paint, the breisjark's white bulwark: as the player has painted it, like placeRGB)
   return p.rgb;
 }
 // the hull's colour as it is painted (liv) or as she came (a detailed model's paint zone 1 on average, a kit's hull colour): the name
@@ -1256,6 +1263,13 @@ function crossStrip(T, xa, xb, y0, y1, z0, zw, dir, off){
     B.push(row[0]); Tp.push(row[1]);
   }
   return [B, Tp];
+}
+// a strip's two rows moved out together until nothing between them stands through it (planks with laps: the lower edge of each cut through the
+// name on the snekke's round stern, 28.12.2026). More than 4 cm is not a lap, and the strip stays where it was
+function clearStrip(T, B, Tp, z0, zw, dir){
+  let d = 0; B.forEach((p, i) => { const q = Tp[i], n = Math.max(2, Math.ceil((q[1] - p[1]) / 0.003));
+    for (let j = 1; j < n; j++){ const y = p[1] + (q[1] - p[1]) * j / n, h = rayZ(T, p[0], y, dir, z0 - zw, z0 + zw); if (h) d = Math.max(d, dir * (h.z - p[2] - (q[2] - p[2]) * j / n) + 0.004); } });
+  if (d < 0.04) for (const r of [B, Tp]) for (const p of r) p[2] += dir * d;
 }
 // the paint under a strip: the colours the rays meet on a grid over it, the share on the hull's paint (zone 1) and the house's (3), and
 // how even it is (the share on the same side of mid-grey as the mean)
@@ -1347,8 +1361,9 @@ function transom(type, P, V){
         out.push({kind:'stern', line, B:st[0], T:st[1], aspect:2 * w / (b - a), paint:crossPaint(T, -w, w, a, b, 1, zm.z - 0.5, zm.z + 0.5)}); }
       if (out.length < ln.length) continue;
       if (!first) first = out;
-      if (out.every(o => o.paint && o.paint.even >= 0.88)) return out;
+      if (out.every(o => o.paint && o.paint.even >= 0.88)){ first = out; break; }
     }
+    if (first) for (const o of first) clearStrip(T, o.B, o.T, z0, 0.6, 1);
     return first;
   };
   // (the marking rules, FOR-2002-06-27-754 § 9, Ø11.5: from 15 m the name aft and the home port under it in letters of at least 15 cm,
@@ -1388,8 +1403,8 @@ function namePlaces(type){
 function placeRGB(type, p, liv){
   const pt = p.paint;
   if (!pt) return hullRGB(type, liv);
-  if (pt.zone1 >= 0.6 && liv && liv.hull) return liv.hull.slice(0, 3);   // (as she came: the paint that is there, not the hull's mean, 28.12.2026)
-  if (pt.zone3 >= 0.6 && liv && liv.house) return liv.house.slice(0, 3);
+  if (pt.zone1 >= 0.5 && liv && liv.hull) return liv.hull.slice(0, 3);   // (as she came: the paint that is there, not the hull's mean, 28.12.2026)
+  if (pt.zone3 >= 0.5 && liv && liv.house) return liv.house.slice(0, 3);
   return pt.rgb;
 }
 // white or black letters, whichever has the higher contrast against the paint (WCAG's relative luminance; the colours are sRGB)
@@ -1611,7 +1626,7 @@ const DM_C = 0.2, DM_STEP = 0.45, DM_HEAD = 1.85, DM_BODY = [0.25, 1.7], DECKMAP
 function deckMap(type){
   if (type in DECKMAP) return DECKMAP[type];
   const m = vesselModel(type), G = m && m.geo; if (!m || !G){ DECKMAP[type] = null; return null; }
-  const P = Array.from(m.o.p), NN = Array.from(m.o.n), gl = m.glass && m.glass.p ? m.glass.p : [], gn = m.glass && m.glass.n ? m.glass.n : [];
+  const P = Array.from(m.o.p), NN = Array.from(m.o.n), nSolid = P.length / 9, gl = m.glass && m.glass.p ? m.glass.p : [], gn = m.glass && m.glass.n ? m.glass.n : [];
   for (let i = 0; i < gl.length; i++){ P.push(gl[i]); NN.push(gn[i] != null ? gn[i] : 0); }
   let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = 0; i < P.length; i += 3){ if (P[i] < x0) x0 = P[i]; if (P[i] > x1) x1 = P[i]; if (P[i + 2] < z0) z0 = P[i + 2]; if (P[i + 2] > z1) z1 = P[i + 2]; }
   x0 = Math.floor(x0 / DM_C) * DM_C; z0 = Math.floor(z0 / DM_C) * DM_C; const nx = Math.ceil((x1 - x0) / DM_C) + 1, nz = Math.ceil((z1 - z0) / DM_C) + 1, N = nx * nz;
@@ -1643,7 +1658,7 @@ function deckMap(type){
   // every cell: its candidate floors (upward faces with head room), and the floors barred by something in the body
   const floors = new Array(N), H = new Float32Array(N).fill(NaN), bar = new Uint8Array(N);
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++){ const k = j * nx + i, B = bins[k]; if (!B) continue; const x = x0 + (i + 0.5) * DM_C, z = z0 + (j + 0.5) * DM_C, hits = [];
-    for (const t of B){ const y = yAt(t, x, z); if (y === y) hits.push([y, tri[t * 12 + 9]]); }
+    for (const t of B){ const y = yAt(t, x, z); if (y === y) hits.push([y, t < nSolid ? tri[t * 12 + 9] : 0]); }   // (glass bars, but is never a floor: the new snekke's raked windscreen joined the deck to the coach roof and the hard top, 29.12.2026)
     hits.sort((a, b) => a[0] - b[0]); const F = [];
     for (let h = 0; h < hits.length; h++){ if (Math.abs(hits[h][1]) < 0.55) continue; const y = hits[h][0]; let clear = true;   // |n|: the kit's deck grids carry their normals turned down
       for (let q = h + 1; q < hits.length; q++){ if (hits[q][0] > y + DM_HEAD) break; if (hits[q][0] > y + 0.05){ clear = false; break; } }
@@ -1989,7 +2004,31 @@ function deckPoints(type){
   // (steg 125d: not by the fish hold's hatch, open while she fishes: on the kyst15 it lies at the side under the opening)
   const Hh = G.hatch && (Array.isArray(G.hatch) ? G.hatch : G.hatch.at), HS = W && W.nopack && Hh && G.hatchSize, byHatch = l => { if (!HS) return false; const p = M.at(l.k); return Math.abs(p[0] - Hh[0]) < HS[0] / 2 + 0.35 && Math.abs(p[2] - Hh[2]) < HS[1] / 2 + 0.35; };
   const ly = typeof G.leanY === 'number' ? G.leanY : d.y, low = lean.filter(l => Math.abs(M.at(l.k)[1] - ly) < 0.6), rail = low.length >= 4 ? low : lean;
-  rail.sort((a, b) => M.at(a.k)[2] - M.at(b.k)[2]); const step = Math.max(1, Math.floor(rail.length / 10)); pt.lean = rail.filter((_, i) => i % step === 0).slice(0, 10).filter(l => !byHatch(l));
+  // ten of them, evenly round her: aft along the port rail, across the stern, forward along the starboard one (29.12.2026: every second or
+  // third of a list from forward to aft, in which port and starboard stand by turns, put them on one side: all ten to port on the teinekat,
+  // and on the new snekke by the fish tubs, where nobody can stand and eat). Not where her own fish tubs stand (anchors.kit.tubs [x, y, z,
+  // turned]: 1.2 x 1.0 m, and a body beside them), not at her ice box, which is his who takes the ice, and not where the gear goes over
+  // the stern (kit.setter, and 0.45 m to starboard of the middle: deckcrew.js setOver): the tub it is set from stands there. In each tenth
+  // of the way round the place with the most room for him as she rolls (M.hit: the head and the shoulders 0.42 m to every side from the hip, nothing
+  // within 0.34 m of his legs beside or behind him), the nearest to the middle of it among equals
+  const KT = (G.kit && G.kit.tubs) || [], IB = G.kit && G.kit.iskasse, rim = l => { const p = M.at(l.k); return l.h > 3 ? 1000 + p[0] : l.h < 0 ? p[2] : 2000 - p[2]; };
+  const SO = [[0.45, 0, G.stern || 4]].concat(G.kit && G.kit.setter ? [G.kit.setter] : []), byKit = l => { const p = M.at(l.k); return (IB && Math.hypot(p[0] - IB[0], p[2] - IB[2]) < 0.5) || SO.some(q => Math.hypot(p[0] - q[0], p[2] - q[2]) < 0.9) || KT.some(q => { const dx = p[0] - q[0], dz = p[2] - q[2], c = Math.cos(q[3] || 0), n = Math.sin(q[3] || 0); return Math.abs(dx * c - dz * n) < 0.7 && Math.abs(dx * n + dz * c) < 0.8; }); };
+  const tight = l => { const p = M.at(l.k), F = [Math.sin(l.h), -Math.cos(l.h)], W = (y, a, s) => [p[0] + F[0] * a - F[1] * s, p[1] + y, p[2] + F[1] * a + F[0] * s]; let n = 0;
+    for (const d of [0, 0.12, 0.25]) for (const [a, s] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (M.hit(W(0.95, d, 0), W(1.65, d + a * 0.42, s * 0.42)) >= 0) n++;
+    for (const [a, s] of [[-1, 0], [0, 1], [0, -1], [-0.7, 0.7], [-0.7, -0.7]]) for (const y of [0.08, 0.3, 0.6, 0.92]) if (M.hit(W(y, 0, 0), W(y, a * 0.34, s * 0.34)) >= 0) n++;
+    return n; };
+  const ring = rail.filter(l => !byHatch(l) && !byKit(l)).sort((a, b) => rim(a) - rim(b)), nl = Math.min(10, ring.length), T = ring.map(tight), pick = [], apart = j => { const p = M.at(ring[j].k); let d = 9; for (const q of pick){ const o = M.at(ring[q].k); d = Math.min(d, Math.hypot(p[0] - o[0], p[2] - o[2])); } return d; };
+  for (let i = 0; i < nl; i++){ const a = Math.floor(i * ring.length / nl), b = Math.floor((i + 1) * ring.length / nl), m = (a + b - 1) / 2; let best = a; for (let j = a; j < b; j++) if (T[j] + Math.abs(j - m) / 1000 < T[best] + Math.abs(best - m) / 1000) best = j; pick.push(best); }
+  // (a tenth with no room anywhere in it, a narrow side deck past a house: the place with room furthest from the others instead)
+  for (let i = 0; i < nl; i++) if (T[pick[i]] >= 4){ let best = -1, bd = 0.7; for (let j = 0; j < ring.length; j++) if (T[j] < 4 && !pick.includes(j)){ const d = apart(j); if (d > bd){ bd = d; best = j; } } if (best >= 0) pick[i] = best; }
+  // (and never two closer than two people can stand, 0.55 m: on a small boat the second of them is nobody's place, and an idle man there
+  // stood in the way of the one who takes the ice)
+  pt.lean = []; for (const j of pick.sort((a, b) => a - b)){ const p = M.at(ring[j].k); if (!pt.lean.some(l => { const o = M.at(l.k); return Math.hypot(p[0] - o[0], p[2] - o[2]) < 0.55; })) pt.lean.push(ring[j]); }
+  // (the first of them, where the idle man goes, the furthest from her ice box: the one at rest stood where the signals to the quay are
+  // given, the one with the signals then stood at the ice, and nobody took it: the new snekke with her port side to, 29.12.2026)
+  if (IB){ const far = l => { const p = M.at(l.k); return -Math.hypot(p[0] - IB[0], p[2] - IB[2]); }; pt.lean.sort((a, b) => far(a) - far(b)); }
+  rail.sort((a, b) => M.at(a.k)[2] - M.at(b.k)[2]);
+  Object.defineProperty(pt, 'leanFree', {value:ring, enumerable:false});   // (every place on the rail a break may be had at, in order round her: what the ten are chosen from)
   Object.defineProperty(pt, 'leanAll', {value:rail, enumerable:false});   // (not among the places others go through; every place along her rail: the one who gives the crane signs looks for a free one there, steg 125d: on the breisjark the ten were all by the tub, the hauler and the table)
   DECKPTS[type] = pt; return pt;
 }

@@ -291,9 +291,9 @@ def n3(x, y, z=0.0): return noise.noise(V((x, y, z)))
 def hsh(k): v = math.sin(k * 12.9898 + 4.1) * 43758.5453; return v - math.floor(v)
 
 HULLW = ('hull', 'hull2', 'hull3', 'hull4')
-# the black fields on the sheer strake, one for the name on each quarter and one for the registration mark on each bow (white on black, as the marking rules have it:
+# the black fields on the sheer strake, one for the name on each quarter and one for the call sign and the registration mark on each bow (white on black, as the marking rules have it:
 # view3d/13-instruments.js, § 23; on the bare wood the letters could not be read in the sun, 28.12.2026). Painted with the hull (zone 1)
-FIELDS = ((1.205, 2.015), (4.975, 5.875))
+FIELDS = ((1.205, 2.015), (4.085, 5.875))
 OUTER = HULLW + ('hull_new', 'hull_e', 'post', 'seam', 'field')
 MARKS = {'knot': 0.80, 'weep': 0.84, 'crack1': 0.58, 'knot3': 0.84, 'crack3': 0.60, 'crack4': 0.60, 'rivet': 0.86}      # their shade under paint
 OPEN = ('list', 'box', 'box2', 'box_dk', 'coam', 'deck', 'deck2', 'deck_e', 'wood_in', 'wood_in2', 'wood_dk', 'bilge', 'rud', 'spar', 'table')
@@ -569,7 +569,7 @@ def backbone():
 def underwater(A):
     """the shaft from the deadwood to the propeller with the stern tube's bronze boss"""
     hx, hy, hz = PROP; xa = 0.722
-    acyl(A, (hx + 0.03, 0, hz), (xa + 0.03, 0, hz + 0.005), 0.018, lambda z: C['bronze'], 10); acyl(A, (xa - 0.05, 0, hz + 0.003), (xa + 0.01, 0, hz + 0.004), 0.040, lambda z: C['bronze'], 12)
+    acyl(A, (hx + 0.03, 0, hz), (xa + 0.03, 0, hz + 0.005), 0.018, lambda z: C['bronze'], 10); acyl(A, (xa + 0.01, 0, hz + 0.004), (xa - 0.05, 0, hz + 0.003), 0.040, lambda z: C['bronze'], 12)
 
 
 # ---------- the sheer: the fender list, the washboard, its coaming ----------
@@ -824,7 +824,7 @@ def engine(A):
     # the flywheel aft of the box (its own guard rail), the gear lever and the throttle beside the skipper
     fx, fz = x0 - 0.08, Z_FLOOR + 0.31
     atorus(A, (fx, 0, fz), (1, 0, 0), 0.25, 0.035, lambda a: C['steel_w'], 40 if fine else 18, 8 if fine else 5)
-    acyl(A, (fx - 0.05, 0, fz), (x0, 0, fz), 0.055, lambda zz: C['eng'], 14); acyl(A, (fx - 0.066, 0, fz), (fx - 0.05, 0, fz), 0.022, lambda zz: C['steel_w'], 6)
+    acyl(A, (x0, 0, fz), (fx - 0.05, 0, fz), 0.055, lambda zz: C['eng'], 14); acyl(A, (fx - 0.066, 0, fz), (fx - 0.05, 0, fz), 0.022, lambda zz: C['steel_w'], 6)
     for k in range(6):
         e = V((0, math.cos(k * math.pi / 3), math.sin(k * math.pi / 3))); beam(A, V((fx, 0, fz)) + e * 0.05, V((fx, 0, fz)) + e * 0.225, 0.03, 0.05, C['eng'], up=(1, 0, 0))
     if fine: q = V((fx - 0.033, 0.25 * math.cos(0.9), fz + 0.25 * math.sin(0.9))); acyl(A, q, q + V((-0.055, 0, 0)), 0.013, lambda z: C['steel_w'], 10)      # the pin she is swung by
@@ -926,7 +926,7 @@ def lantern_geo(A):
     acyl(A, (sx, sy, zt + 0.055), (sx, sy, zt + 0.075), 0.045, lambda zz: C['iron'], 12 if Q else 6, r1=0.02)                         # its cap
     if fine:
         for k in range(3): a = 2 * math.pi * k / 3; acyl(A, (sx + 0.038 * math.cos(a), sy + 0.038 * math.sin(a), zt - 0.065), (sx + 0.038 * math.cos(a), sy + 0.038 * math.sin(a), zt + 0.055), 0.004, lambda zz: C['iron'], 4)
-        atorus(A, (sx, sy, zt + 0.10), (1, 0, 0), 0.025, 0.004, lambda a: C['iron'], 10, 4, 0, math.pi)
+        atorus(A, (sx, sy, zt + 0.068), (1, 0, 0), 0.027, 0.004, lambda a: C['iron'], 10, 4, 0, math.pi)
         acyl(A, (sx, sy, zb - 0.03), (sx, sy, zb + 0.022), 0.034, lambda zz: C['iron'], 10)                                             # the flange on the washboard
 def lantern_anchors(G):
     z = lamp_z(); sx, sy = LAMP_W; y = lamp_y() + 0.045
@@ -1215,7 +1215,7 @@ def bower(G):
 # the lettering stands on whole planks, never over a lap (the lap's edge cut the letters, 28.12.2026): the registration mark on the bows
 # on the sheer strake (15 cm letters), the boat's name on the same strake aft, on her quarters (10 cm; vessel3d.js namePlaces), the call sign on the strake below the mark.
 # (station aft, station forward, strake, the strip's height; the letters take three quarters of it)
-STRIPS = {'marks': (5.02, 5.83, 7, 0.2025), 'names': (1.25, 1.97, 7, 0.135), 'calls': (5.12, 5.76, 6, 0.160)}
+STRIPS = {'marks': (5.02, 5.83, 7, 0.2025), 'names': (1.25, 1.97, 7, 0.135), 'calls': (4.16, 4.80, 7, 0.160)}         # the call sign on the black field abaft the mark (it stood on the pale one under it, where neither light nor dark letters read, 28.12.2026)
 def clear_of(x, k):
     """the free breadth of strake k at station x: from its lower edge to the fender list or the next plank's lap"""
     A_, B_, u, n = strake(x, k); w = math.dist(A_, B_); return 0.004, w - (LISTC + 0.025 if k == 7 else 0.004)
@@ -1348,7 +1348,7 @@ def main():
     # the middle version is built, not collapsed: the laps would tear in a Decimate. With the tiller, the rudder and the propeller drawn on
     # top of it the game must stay within 120 000 points (vessel3d)
     export_boat(build, to_game, to_game_n, OUT, 'snekke23.glb', os.path.join(ROOT, 'src', 'data', 'boat-snekke23.b64'), ex,
-                side=(os.path.join(ROOT, 'src', 'data', 'boat-snekke23-side.b64'), 3.4, 0.9, 8.2), dry='dry' in sys.argv, more=more, mid=lambda: middle())
+                side=(os.path.join(ROOT, 'src', 'data', 'boat-snekke23-side.b64'), 3.4, 0.9, 8.2), dry='dry' in sys.argv, more=more, mid=lambda: middle(), samples=128, shade_fix=even_shade)
 
 def middle():
     s, g = build(1)

@@ -285,8 +285,112 @@ Etter Jonas' skala (valg 17, `om-bord.md` kap. 2). Forslaget i OB0 var 63 etter 
 
 Jonas setter karakteren.
 
+## 11. Tredje utgave: rund hekk, hevet fordekk og arbeidsbåten slik den er (28.12.2026, steg 302)
+
+Jonas: «lage reviderte versjoner av alle båtene i spillet», med tilpasning til arbeidet, lett å male om og minst 50 % mer realistisk. Lista under
+er skrevet før skriptet.
+
+### 11.1 Kildene
+
+Bildene ligger ikke i repoet. Lest 28.12.2026:
+
+- 35 bilder av en 9,26 m arbeidsbåt fra 1982, på land og i drift (hovedkilden): https://www.finn.no/mobility/item/446875795
+- 27 bilder av samme skrogtype som fritidsbåt, med dør, dashbord og ruff: https://www.finn.no/mobility/item/468288569
+- 13 bilder av en arbeidsbåt med farget skrog, svart fenderlist og hvit skansekledning: https://www.finn.no/437307963
+- 7 bilder av en fjerde: https://www.finn.no/mobility/item/455664021
+
+### 11.2 Det den gamle modellen mangler
+
+| # | På ekte båter | Den gamle modellen | Tiltak |
+|---|---|---|---|
+| 1 | Hekken er rund og høy, i ett med sidene | Smalt speil med rundede hjørner | Rund hekk i samme flate |
+| 2 | Skrogskjøten ligger i dekkshøyde: svart gummifender hele veien rundt, malt stripe over den, hvit skansekledning over stripa | Teaklist og blå stripe oppe ved ripa | Fender, stripe og hvit skansekledning; skroget under fenderen er sonen spilleren maler |
+| 3 | Støpt knekk i skutesida fra stevnen og akterover, synkende mot vannlinja | Glatt side | Knekken støpt inn |
+| 4 | Fordekket er hevet til like under ripa, med rørrekke rundt; sidedekket går opp et trinn ved styrhuset | Lav ruff på et dypt fordekk | Hevet fordekk, trinnet, rekka |
+| 5 | Styrhuset lavt over fordekket, tre frontruter og skrå hjørneruter med runde hjørner i gummi, store sideruter | Vinduer som mørkt bånd med firkantet ramme | Ekte åpninger, gummi, viskere; bremmen (Jonas' valg) beholdes |
+| 6 | Bremmen har samme farge som stripa | Fast blå | Samme sone som stripa, så de males sammen |
+| 7 | Døra akter i aluminium, halvt glass og halvt plate, vindu og rist ved siden av | Skyvedør i bare glass | Skyvedøra beholdes (teksten i spillet), med ramme, plate og skinne; rist |
+| 8 | Mast på taket med radarplate, tverrtre, skrå støtter, stag, dekkslys, antenner; bom til lasting | Mast med plate | Ny mast og lossebom over luka |
+| 9 | Stor lyskaster på bøyle, horn, tåkelys, rør rundt taket, skorstein fra ovnen | Lyskaster og eksosrør | Alle |
+| 10 | Merket i hvitt på svart plate på skansekledningen | Bokstaver rett på skroget | Plata støpt inn; alltid lesbar uansett maling |
+| 11 | Ventil (rundt vindu) i skansekledningen, slisser i stripa der dekket lenses | Større lenseporter midt i skansekledningen | Slissene, åpne uten klaff (Jonas), ventilen |
+| 12 | Rødt, sklisikkert dekk, slitt; dekksluker i dørkplate; hylle støpt inn i skansekledningen | Lyst dekk, glatt innside | Alle |
+| 13 | Styring ute ved haleren: aluminiumskasse med spak og bryter | Ingen | Kassa på husets akterhjørne til styrbord |
+| 14 | Rattet er et trehjul med eiker, rødt panel med sikringer og ur, to skjermer på skrå, autopilot, VHF med krøllkabel | Enkelt ratt, tomme skjermer | Ny styreplass med levende kartplotter og VHF (som snekka) |
+| 15 | Svart bunnstoff, hel kjøl med sålejern og plate, slingrekjøler, sinkanoder, propell i egen åpning | Kjøl, ror, propell, anoder | Slingrekjølene og sålen i tillegg; bulb bygges ikke (den er ettermontert på den ene båten) |
+| 16 | Tauhank på rekka, fendere, slange på krok, båtshake på taket | Slange og fendere | Alle |
+| 17 | Redningsflåte, bøyer, haler, garnrenser, kar, sløyekar | Plasser | Bare plassene: spillet setter det spilleren har kjøpt |
+| 18 | Mesanmast med garnrenser i bom | Ingen | **Bygges ikke:** den ville stått der haleren, bøyene og juksaplassene er; lossebommen på hovedmasta gjør samme inntrykk |
+
+### 11.3 Det som ikke endres
+
+Målene (9,45 × 3,30 m, 1,35 m, 6,0 t), linjetabellene under vannet, vannlinjene, styrhusets plass (Jonas: «Forut»), dørken senket 0,30 m, bremmen, ingen
+teiner, og alle plassene arbeidet bruker: haleren, blødekaret, sløyebordet, luka, juksaplassene, garnkaret og stampene. `STAB_AT.plastsjark` i
+`src/js/core/03c-stability.js` leser de samme tallene.
+
+### 11.4 Det som er bygd
+
+Alle radene i 11.2 er bygd som tiltaket sier, unntatt 18 (begrunnet der). Dette ble annerledes underveis:
+
+| Rad | Det som er bygd |
+|---|---|
+| 10 | Bare merket har plate. Kallesignalplata ved siden av sto tom: kallesignal kreves først fra 10,67 m (`callNeeded` i `core/06b-coastports.js`), og båten er 9,45. Den er tatt bort |
+| 14 | Skjermene er levende: `anchors.scr = {plot, vhf}`, som på snekka |
+| Navnet | Står på bremmen over frontrutene (`anchors.nameHouse`) og på hekken. På husveggen lå det gjemt mellom viskermotorene |
+| 5 | Husets akterhjørner er rundet med 6 cm radius; skarpe hjørner så ut som papp på nærbilde |
+| Nytt | Luka, lossebommen med blokk og løpere, skorsteinen med rist, slitt dekk der folk går, rust og renner bare under det de kommer fra (`tools/boats/skitt.py`) |
+
+**Å gjøre den til sin egen:** fire soner males hver for seg: skroget under fenderen, stripa med bremmen, styrhuset med skansekledningen, og dekket. Merket står på svart plate og er lesbart uansett farge på skroget.
+
+### 11.5 Tallene
+
+| | Før | Nå |
+|---|---|---|
+| Nær (`lod0`) | 76 615 trekanter | 119 043 trekanter, 122 911 punkter |
+| Middels (`lodm`) | 39 999 trekanter | 10 845 trekanter |
+| Langt unna (`lod1`) | 3 737 trekanter | 2 463 trekanter, 2 565 punkter |
+| Fila | 4,27 MB | 4,25 MB |
+| Vekt ved spillets vannlinje | 6,01 t | 6,04 t (krav 6,0 ± 5 %) |
+
+`check()` er grønn på alle linjene: lengde, bredde, dypgang, lanternene, propellens klaring, takhøyden og øyet ved rattet, sløyebordet, leideren og bokstavene.
+
+### 11.6 Det kontrollen underveis fant
+
+Rettet før levering: sprekker i hekken og stevnen, skitt over lenseslissene, merket i feil farge, et kart som sto ut gjennom veggen, et skarpt hushjørne, mellommodellen uten dørk i styrhuset (skipperen sto uten gulv på middels avstand), den tomme kallesignalplata, navnet mellom viskermotorene, og merkets bokstaver 8 mm fra plata (`regmarktest`; nå 20 mm fra skroget på 49 snitt), sot som sto ut over takkanten ved eksosen, festeplata til en bardun som svevde 2 cm, pauseplasser rett ved stampen til den som setter, og nåletynne flater i rennene som fikk feil skygge (`skitt.py`, `_f`; `glbm` rød på 1,2e-4 mot grensen 1e-4). `qa/glass.py`: 0 kanter gjennom glass.
+
+### 11.7 Arbeidet om bord, før og etter
+
+`tests/ombord.py plastsjark` på den gamle og den nye modellen, liggende, samme mannskap. Klippsjekken (folk mot båt og redskap) er tom i alle 22 klippene på den nye; den gamle hadde ett treff ved lossingen.
+
+| Oppgave | Sett | Merknad |
+|---|---|---|
+| Ved kai: fortøye, kaste loss, losse, ise, hvile | ja | Samme plasser som før |
+| Til feltet | ja | Skipperen ved rattet, resten inne |
+| Juksa for hånd og med to maskiner | ja | Den ene ved styrbord ripe bak huset, den andre akter; tredjemann ser på med hendene fri |
+| Sløying og ising | ja | Bordet over styrbord ripe akter for karet; den som iser, står ved romluka |
+| Line: sette og trekke, med linesetter | ja | Haleren ved utskjæringen, lina går klar av huset |
+| Garn: sette og trekke, med garnrenne | ja | Karet til babord, renna over hekken |
+| Teiner | nei | Får ikke plass, som før (kap. 10) |
+
+### 11.8 Gemini som andre øyne
+
+Ett kall, med før- og etterbilder fra spillet. **Fant, og rettet:** stagene manglet strekkfisker og øyeplater, den midterste viskeren sto i sikten, det var ingen sot ved eksosen, og rennene i baugen var for jevne. **Avvist etter måling:** størrelsen på lyskasteren, taukveilen og pullertene; at båtshaken manglet klemmer, antennene føtter og sidelanternene var borte (de er der); rust ved pullertene (de er av aluminium).
+
+### 11.9 Selvvurdering (samme skala som i kap. 10; Jonas setter karakteren)
+
+| Punkt | Vekt | Kap. 10 | Nå | Begrunnelse |
+|---|---|---|---|---|
+| Skrogutforming | 20 | 14 | 16 | Rund hekk, hevet fordekk og skansekledning etter foto fra alle sider; vekta 6,04 t. Trekk: ingen linjetegning, bunnen er antatt mellom bildene |
+| Detaljer | 20 | 15 | 18 | Lista i 11.2 er bygd eller begrunnet. Trekk: materialene er farge og skygge, ikke tekstur |
+| Lanterner | 5 | 4 | 4 | Lovlige etter `check()`, `lanterntest` grønn; ikke sett om natta i denne økta |
+| Styrhus | 10 | 8 | 9 | Innredet konsoll med levende plotter og VHF, viskere utenfor sikten |
+| Arbeidsflyt | 25 | 20 | 20 | De samme plassene (11.7) |
+| Utforming av dekk | 20 | 17 | 17 | Uendret plan: haler, kar, bord og luke samlet |
+| **Sum** | **100** | **78** | **84** | |
+
 ## Endringslogg
 
+- 29.12.2026: kap. 11.4–11.9: tredje utgave bygd (steg 302): rund hekk, hevet fordekk, skansekledning, mast med lossebom, levende skjermer; navnet på bremmen, merket på plate.
 - 09.11.2026: OB7 (kap. 10): styrhuset forut etter bildene av typen (Jonas: «Forut»), arbeidsdekket akter, bremmen på taket, spygattene åpne, den tomme vannlinja; ingen teiner (Jonas); forslag 78.
 - 01.11.2026: kap. 9, selvvurderingen; `check()` regner nå også takets høyde over dekket og navnefeltet mot registreringsmerket.
 
