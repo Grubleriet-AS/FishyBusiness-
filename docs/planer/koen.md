@@ -24,6 +24,7 @@ Spillet er live. Porten for de første brukerne og lanseringslinja er arkivert (
 ## Øktene som kjører
 
 - `ccr-013bxxie-121` (Jonas' økt 16.11.2026): steg 121 FB3, føttene i gange. Eier `src/js/deckcrew.js`, `src/js/view3d/08-plants.js` (`drawWorker` og sjøbein-hjelperne over den), i `src/js/view3d/20-trawl-seine.js` bare `drawDeckCrew` og `npcCrewDraw`, `tests/crewwalk.py`, `tests/sjobein.py`, ny `tests/unit/fotgli.test.mjs` og ny `tests/fotgli.py`. Ikke `ui/phone/07-patch.js` (118 eier den; patchnotatet står i raden). **Endret av steg 309 med Jonas' ja (28.12.2026, PR #1125):** `seaLines`, `seaLegs`, `unclip` og `footOk` i `deckcrew.js` og hofta i `drawWorker` (`folk-om-bord.md`, «Målene langs dekket» og «Trangt trinn og fot i stamp»); foten som lander for lavt ned et høyt trinn (`crewclip`, sak #142), hører til denne økta.
+- `claude/zen-lamport-jynx26` (Jonas' økt 29.12.2026): firkanten rundt teinene (sak #1137; ikke et køsteg). Kongekrabbe, taskekrabbe, sjøkreps, hummer og leppefisk trekkes og leses mellom de fire nærmeste rutene, siger inn fra sidene, og fangstfarten per teine stilles så ukefangsten blir som før. Eier `src/js/core/03-simulation.js` (bestandslaget for skalldyr), `src/js/core/10-gear.js` (`KC`, `TK`, `KR`, `HU`, `LPQ`), `tests/unit/blakveiteruter.test.mjs` og ny `tests/unit/teineruter.test.mjs`.
 
 
 
