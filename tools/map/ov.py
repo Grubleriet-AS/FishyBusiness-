@@ -5,7 +5,13 @@
 import io, os, re, sys, json, struct, requests, concurrent.futures as cf
 import pyarrow as pa, pyarrow.parquet as pq, pyarrow.compute as pc
 
-RELEASE = '2026-09-23.1'
+# The release a build reads. Overture keeps only its two newest releases, so Norway's (kart-31, pinned in kart-release.json) is gone from
+# the bucket since the autumn of 2026: the coasts and their releases are in kyster.json, and a new coast's extract is kept in a release of
+# our own (overture.yml, arkiv() below). KYST_OV names another release than Norway's, KYST_KYST a coast of kyster.json (its release and
+# its archive). VK1, 29.12.2026, docs/planer/verden.md
+COASTS = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'kyster.json'), encoding='utf-8'))['kyster']
+COAST = os.environ.get('KYST_KYST') or 'norge'
+RELEASE = os.environ.get('KYST_OV') or COASTS[COAST]['overture']
 BASE = 'https://overturemaps-us-west-2.s3.us-west-2.amazonaws.com/'
 NOR = (4.0, 57.7, 32.0, 71.5)   # lon/lat box round Norway with Jutland and Kola
 # the wide frame of H1b (frame.WIDE: East Greenland to Novaya Zemlya, Svalbard to Shetland) has its own index, of the types it needs,
@@ -38,6 +44,8 @@ def ls(prefix):
         if not m: return out
         tok = m.group(1)
 
+def releases(): return re.findall(r'<Prefix>release/([^/<]+)/</Prefix>', S.get(BASE, params={'list-type': '2', 'prefix': 'release/', 'delimiter': '/'}, timeout=60).text)
+
 # a file of which only some byte ranges are fetched; pyarrow reads the footer and the row groups' columns from it
 class Sparse(io.RawIOBase):
     def __init__(s, size): s.size, s.pos, s.seg = size, 0, []
@@ -59,18 +67,21 @@ def footer(key, size):
     a = max(0, size - max(8 + n, 1 << 17)); sp = Sparse(size); sp.add(a, rng(key, a, size - 1))   # pyarrow reads the last 64 kB at once
     return sp, pq.read_metadata(pa.PythonFile(sp, mode='r'))
 
-def files():
-    f = os.path.join(CACHE, f'files-{RELEASE}.json')
+def files(types=None):
+    f = os.path.join(CACHE, f'files-{RELEASE}.json'); types = types or TYPES
     if not os.path.exists(f):
         res = {}
-        for t in TYPES:
+        for t in types:
             th, ty = t.split('/'); res[t] = ls(f'release/{RELEASE}/theme={th}/type={ty}/')
+        if not all(res.values()):   # a deleted release lists as nothing, and the tiles would be built as open sea without a word (VK1)
+            raise RuntimeError(f'Overture has no files for {RELEASE} ({", ".join(t for t, v in res.items() if not v)}): the bucket keeps only the newest releases (now {", ".join(releases())}). '
+                             'Norway stays on the kart- release in kart-release.json; a coast with an archive is read with KYST_KYST (tools/map/kyster.json)')
         json.dump(res, open(f, 'w'))
     return json.load(open(f))
 
 def index(wide=False):
-    box, types = (WIDE, WIDE_TYPES) if wide is True else (POLAR, TYPES) if wide == 'polar' else (NOR, TYPES)
-    f = os.path.join(CACHE, f'index-{RELEASE}' + ('-wide' if wide is True else '-polar' if wide == 'polar' else '') + '.json')
+    box, types = (WIDE, WIDE_TYPES) if wide is True else (POLAR, TYPES) if wide == 'polar' else (NOR, TYPES) if wide is False else (tuple(COASTS[wide]['boks']), TYPES + ['places/place'])
+    f = os.path.join(CACHE, f'index-{RELEASE}' + ('-wide' if wide is True else '' if wide is False else f'-{wide}') + '.json')
     idx = json.load(open(f)) if os.path.exists(f) else {}
     if all(t in idx for t in types): return idx
     def rgs(key, size):
@@ -83,8 +94,8 @@ def index(wide=False):
             bb = (st['xmin'].min, st['ymin'].min, st['xmax'].max, st['ymax'].max)
             if bb[2] >= box[0] and bb[0] <= box[2] and bb[3] >= box[1] and bb[1] <= box[3]: out.append([g, rg.num_rows, rg.total_byte_size, *[round(v, 4) for v in bb]])
         return out
-    fs = files()
-    if any(t not in fs for t in TYPES): os.remove(os.path.join(CACHE, f'files-{RELEASE}.json')); fs = files()
+    fs = files(types)
+    if any(t not in fs for t in types): os.remove(os.path.join(CACHE, f'files-{RELEASE}.json')); fs = files(types)
     for t, fl in fs.items():
         if t in idx or t not in types: continue
         with cf.ThreadPoolExecutor(16) as ex: res = list(ex.map(lambda x: (x[0], x[1], rgs(*x)), fl))
@@ -93,7 +104,7 @@ def index(wide=False):
     json.dump(idx, open(f, 'w'))
     return idx
 
-def fetch_rg(key, size, g, cols):
+def fetch_rg(key, size, g, cols, keep=True):   # keep=False: not into the cache (the archive reads each once)
     cf_ = os.path.join(CACHE, 'rg', re.sub(r'[^A-Za-z0-9]+', '_', key)[-120:] + f'_{g}_' + '-'.join(sorted(cols)) + '.parquet')
     if os.path.exists(cf_): return pq.read_table(cf_)
     sp, md = footer(key, size); rg = md.row_group(g)
@@ -102,14 +113,18 @@ def fetch_rg(key, size, g, cols):
     b = max((rg.column(i).dictionary_page_offset or rg.column(i).data_page_offset) + rg.column(i).total_compressed_size for i in sel)
     sp.add(a, rng(key, a, b - 1)); sp.pos = 0
     t = pq.ParquetFile(pa.PythonFile(sp, mode='r'), pre_buffer=False).read_row_group(g, columns=cols)
-    os.makedirs(os.path.dirname(cf_), exist_ok=True); pq.write_table(t, cf_)
+    if keep: os.makedirs(os.path.dirname(cf_), exist_ok=True); pq.write_table(t, cf_)
     return t
 
 # the features of a type whose bbox touches a lon/lat box (the row groups are cached, so a second region costs nothing). The index:
 # wide=True the wide frame's (base/land only), False the coast's; None (the default) the polar one when the box's centre lies off the
 # old frame (x or y below 0 in the national frame: Svalbard, Bjørnøya, Hopen, Jan Mayen), else the coast's, so the coast's tiles and
 # the national stages read what they read before
+# a coast of kyster.json (KYST_KYST) is read from its archive when it has one, else through its own index
 def features(typ, box, cols, workers=8, wide=None):
+    if COAST != 'norge':
+        if COASTS[COAST].get('arkiv') and not os.environ.get('KYST_OV'): import ovarkiv; return ovarkiv.features(typ, box, cols)
+        wide = COAST
     if wide is None:
         from pyproj import Transformer
         global _TN

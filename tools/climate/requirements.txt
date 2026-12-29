@@ -1,0 +1,6 @@
+fsspec==2026.9.0
+netCDF4==1.7.6
+numpy==2.5.3
+omfiles==1.2.0
+requests==2.34.2
+s3fs==2026.9.0
