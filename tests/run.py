@@ -975,6 +975,8 @@ D3 += ['rombilder']
 # (four tests of the same two rooms that were in no list: «changed» and the nightly never ran them, and by name they ran without 3D, where the rooms do not open)
 D3 += ['naustgltap', 'pubgltap', 'pubdpr', 'pubheng']; COVER['src/js/ui/09c-naust3d.js'] = COVER.get('src/js/ui/09c-naust3d.js', []) + ['naustgltap']; COVER['src/js/ui/09b-pub.js'] = COVER.get('src/js/ui/09b-pub.js', []) + ['pubgltap', 'pubdpr', 'pubheng']
 for _f in ('src/js/ui/09a-rom.js', 'src/js/ui/09b-pub.js', 'src/js/ui/09c-naust3d.js', 'src/js/core/07c-naust.js', 'tests/rombilder.py'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['rombilder']))
+D3 += ['romminne']   # (klynge:161ab007, 29.12.2026: it came in no list too, and by name it was red without 3D)
+for _f in ('src/js/ui/09a-rom.js', 'src/js/ui/09b-pub.js', 'src/js/ui/09c-naust3d.js', 'tests/romminne.py'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['romminne']))
 D3 += ['pubchatstille']   # the pub's chat writes only on a change (issue #1085)
 # an answer in the background that changes nothing writes nothing in the phone (PHONE.renderQuiet; issue #1085)
 for _f in ('src/js/ui/phone/06-render.js', 'src/js/ui/phone/14-act.js', 'src/js/ui/10x-lag.js', 'src/js/ui/10k-friends.js', 'tests/stilletegning.py'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['stilletegning']))

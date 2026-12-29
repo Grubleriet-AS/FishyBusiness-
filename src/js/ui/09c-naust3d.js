@@ -145,7 +145,7 @@ const NAUST3D = (() => {
     gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND); gl.depthMask(true);
     const p = P.pr; gl.useProgram(p.p); gl.uniformMatrix4fv(p.u.uVP, false, VP); gl.uniform1f(p.u.uT, t); gl.uniform1f(p.u.uFl, naustHas('ovn') ? flick : 1);
     for (let i = 0; i < 3; i++) gl.enableVertexAttribArray(i);
-    const vent = P.rom && P.rom.venter();   // (dark while the pictures are on their way, two seconds at most, so the old room does not flash by)
+    if (P.rom) P.rom.vil(naustRom(naustHas)); const vent = P.rom && P.rom.venter();   // (dark while the pictures are on their way, two seconds at most, so the old room does not flash by)
     if (!vent && !(P.rom && P.rom.klar() && (P.rom.a >= 1 || !P.gml))){
       P.gml = true;
       part('room'); part(naustHas('tak') ? 'roofnew' : 'roofold'); part(naustHas('benk') ? 'benk' : 'benkold');
@@ -153,7 +153,6 @@ const NAUST3D = (() => {
       if (naustHas('vegg')) part('vegg');
     }
     if (P.rom){
-      P.rom.vil(naustRom(naustHas));
       if (P.rom.tegn(VP, E, naustHas('ovn') ? flick : 1, t, dt)){ if (P.rom.a >= 1) P.gml = false; gl.clear(gl.DEPTH_BUFFER_BIT); fiskINaustet(E); labels(); if (now - (frame.chk || 0) > 1000){ frame.chk = now; tick(); } return; }
       if (vent) return;
       gl.useProgram(p.p); for (let i = 0; i < 3; i++) gl.enableVertexAttribArray(i);
@@ -333,7 +332,7 @@ const NAUST3D = (() => {
   }
   function close(){
     if (!on) return; on = false; sound(); if (el) el.hidden = true; document.body.classList.remove('in-pub'); panel(null); try { if (window.DSB_ERRTRAP) DSB_ERRTRAP.spor('naust-lukk'); } catch (e){}
-    if (cv) cv.width = cv.height = 1;   // (the picture's memory given back, as G3.show does: at the screen's size and multisampled it lay on top of the sea's for as long as the page lived; frame() sizes it again. klynge:161ab007, tests/romminne.py)
+    if (P && P.rom) P.rom.slipp(); if (cv) cv.width = cv.height = 1;   // (the picture's memory given back, as G3.show does: at the screen's size and multisampled it lay on top of the sea's for as long as the page lived; frame() sizes it again. klynge:161ab007, tests/romminne.py)
     if (typeof G3 !== 'undefined' && G3.hold) G3.hold(false);
     if (typeof renderActs === 'function') renderActs();
   }

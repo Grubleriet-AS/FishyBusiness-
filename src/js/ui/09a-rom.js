@@ -21,27 +21,28 @@ const ROM = (() => {
     for (let t = 0; ; t++) try { const r = await fetch(u, t ? {cache:'reload'} : {}); if (!r.ok) throw new Error('HTTP ' + r.status); return await r.arrayBuffer(); } catch (e){ if (t >= 2) throw e; await new Promise(k => setTimeout(k, 600 * (t + 1))); }
   }
   // a picture as a texture's source; px: the most it is wide on this device (smaller on the lowest 3D level: 9 MB on the GPU in place of 33)
-  async function hent(n, px){
-    const b = await createImageBitmap(new Blob([await raa(n)], {type:'image/webp'}), {premultiplyAlpha:'none', colorSpaceConversion:'none'}); if (!px || b.width <= px) return b;
+  async function hent(n, px, gem){
+    const f = gem && gem[n] || new Blob([await raa(n)], {type:'image/webp'}); if (gem) gem[n] = f;
+    const b = await createImageBitmap(f, {premultiplyAlpha:'none', colorSpaceConversion:'none'}); if (!px || b.width <= px) return b;
     try { const c = await createImageBitmap(b, {resizeWidth:px, resizeHeight:Math.round(b.height * px / b.width), resizeQuality:'high'}); b.close(); return c; } catch (e){ return b; }
   }
   // a room on a WebGL context: prog(vs, fs) is the room's own compiler, with the attributes at 0 and 1; px as above; hold: how many sets of
   // faces stay in the GPU (the pub: the stool's and a chair's at the cards)
   function ny(gl, prog, px, hold = 1){
-    const R = {T:{}, now:null, want:null, busy:false, a:0, bad:false, t0:0, sett:[], nei:{}}, P = prog(VS, FS), v = [];
+    const R = {T:{}, B:{}, now:null, want:null, busy:false, a:0, bad:false, t0:0, sett:[], nei:{}, lukket:false}, P = prog(VS, FS), v = [];
     for (const k of K){ const [a, b, c, d, e, f, g, h, i] = F[k]; for (const [x, y] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) v.push(a + d * x + g * y, b + e * x + h * y, c + f * x + i * y, x * 0.5 + 0.5, 0.5 - y * 0.5); }
     const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW);
     const tex = b => { const t = gl.createTexture(), S = gl.TEXTURE_2D; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(S, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(S, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, b); b.close();
       gl.texParameteri(S, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(S, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(S, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(S, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; };
     // the faces for the room as it is now: names {f, r, b, l, u, d} and ild. The ones already in are kept, and nothing is swapped before all are in
     async function vil(N){
-      if (R.bad || typeof createImageBitmap !== 'function' || !ROMBILDER) return; const id = K.map(k => N[k]).join(); if (R.id === id || performance.now() < (R.nei[id] || 0)) return; R.id = id; R.t0 = performance.now(); R.want = N; if (R.busy) return; R.busy = true;
+      if (R.bad || typeof createImageBitmap !== 'function' || !ROMBILDER) return; R.lukket = false; const id = K.map(k => N[k]).join(); if (R.id === id || performance.now() < (R.nei[id] || 0)) return; R.id = id; R.t0 = performance.now(); R.want = N; if (R.busy) return; R.busy = true;
       try {
-        while (R.want){ const W = R.want; R.want = null; const names = K.map(k => W[k]).concat(W.ild ? [W.ild] : []).filter(n => !R.T[n]), B = await Promise.all(names.map(n => hent(n, px)));
-          if (gl.isContextLost()){ R.bad = true; return; } names.forEach((n, i) => { R.T[n] = tex(B[i]); });
+        while (R.want){ const W = R.want; R.want = null; const names = K.map(k => W[k]).concat(W.ild ? [W.ild] : []).filter(n => !R.T[n]), B = await Promise.all(names.map(n => hent(n, px, R.B)));
+          if (gl.isContextLost()){ R.bad = true; return; } if (R.lukket){ B.forEach(b => b.close()); return; } names.forEach((n, i) => { R.T[n] = tex(B[i]); });
           if (R.want) continue; if (R.now && R.now.sted !== W.sted) R.a = 0; R.now = W; R.sett = [W].concat(R.sett.filter(s => s !== W && K.some(k => s[k] !== W[k]))).slice(0, hold);
-          for (const n of Object.keys(R.T)) if (!R.sett.some(s => s.ild === n || K.some(k => s[k] === n))){ gl.deleteTexture(R.T[n]); delete R.T[n]; } }
-      } catch (e){ R.nei[R.id] = performance.now() + 30000; R.id = ''; R.bad = !R.now;   // (asked for again after half a minute, not every frame)
+          for (const n of Object.keys(R.T)) if (!R.sett.some(s => s.ild === n || K.some(k => s[k] === n))){ gl.deleteTexture(R.T[n]); delete R.T[n]; delete R.B[n]; } }
+      } catch (e){ if (R.lukket) return; R.nei[R.id] = performance.now() + 30000; R.id = ''; R.bad = !R.now;   // (asked for again after half a minute, not every frame)
         const w = String(e && e.message || e); if (!warned[w]){ warned[w] = 1; console.warn('rommet: bildene kom ikke, den enkle modellen vises', w); if (!/HTTP|fetch|Load failed|network/i.test(w) && typeof cloudErr === 'function') cloudErr('rommet: bildene virket ikke, den enkle modellen vises', 'rom', w.slice(0, 300)); } }
       finally { R.busy = false; }
     }
@@ -57,9 +58,12 @@ const ROM = (() => {
       K.forEach((k, i) => { gl.bindTexture(gl.TEXTURE_2D, R.T[W[k]]); gl.uniform1f(u.uK, i); gl.drawArrays(gl.TRIANGLE_STRIP, i * 4, 4); });
       gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.disable(gl.BLEND); return R.a;
     }
+    // the room is closed: the faces are given back (33 MB of the GPU's memory in the naust, up to 60 in the pub, on top of the sea's for as long as
+    // the page lived; the same as the canvas', klynge:161ab007). The files themselves, 1 to 2.5 MB, are kept, so the next vil() asks no network
+    function slipp(){ R.lukket = true; R.want = R.now = null; R.id = ''; R.a = 0; R.sett = []; for (const n of Object.keys(R.T)){ gl.deleteTexture(R.T[n]); delete R.T[n]; } }
     // one more picture on this context (a square one, a power of two wide), as a texture with its smaller sizes, or null
     async function bilde(n){ const b = await hent(n, 0); if (gl.isContextLost()) return null; const t = tex(b), S = gl.TEXTURE_2D; gl.bindTexture(S, t); gl.generateMipmap(S); gl.texParameteri(S, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); return t; }
-    return {vil, tegn, klar, venter, bilde, get a(){ return R.a; }, get st(){ return {inne:!!R.now, a:+R.a.toFixed(2), sted:R.now ? R.now.sted : null, navn:R.now ? K.map(k => R.now[k]) : [], bad:R.bad, busy:R.busy}; }};
+    return {vil, slipp, tegn, klar, venter, bilde, get a(){ return R.a; }, get st(){ return {inne:!!R.now, a:+R.a.toFixed(2), sted:R.now ? R.now.sted : null, navn:R.now ? K.map(k => R.now[k]) : [], bad:R.bad, busy:R.busy}; }};
   }
   return {ny, raa, finnes:n => !!file(n)};
 })();
