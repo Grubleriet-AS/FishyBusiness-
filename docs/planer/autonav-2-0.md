@@ -1502,7 +1502,21 @@ Samme vei fra området ved Bodø til området nord for Senja, i nautiske mil (21
 
 18 av de 22 er Halden verft (4.12å i systemdokumentet, og steg 290). De fire andre var kystbåten på 21 m Vega–Brønnøysund verft, begge veier (ikke ferdig på ti minutter), autolineren Kopervik verft–Bokn verft og ringnotbåten Lebesby verft–Tana. Målingen viste også 66 ruter som var over 4 % lengre enn en kjent vei mellom de samme stedene, den verste 9,8 nautiske mil. Årsaken var den samme for alle: nettet manglet en vei der. 82 par har nå fått sin egen (`kaipar`, 362 strekk, 1 434 km), og nettet er bygget og sveipt på nytt.
 
-@@ETTER@@
+Etter det er hele målingen kjørt på nytt med nettet dagen etter (80 par hadde da egen vei), og så en stikkprøve på det ferdige nettet og den ferdige koden:
+
+| Hva | Hele målingen, 28.12.2026 | Stikkprøven, 29.12.2026 |
+|---|---|---|
+| Spørsmål | 8 916 | 704 (176 par) |
+| Rute | 5 575 | 537, av dem 424 over nettet |
+| **Uten vei** | **2** | **0** |
+| Tid ustrupet: median / 90 % / lengst | 5–8 s / 32–52 s / 364 s | 8 s / 41 s / 229 s |
+
+Stikkprøven er alle parene som var uten vei eller for lange i den hele målingen (16), og 160 tilfeldige av de 655 som går over nettet. Hele målingen er ikke kjørt på nytt på den siste utgaven (den tar et halvt døgn på en maskin).
+
+- **De to uten vei** er løst: autolineren Kopervik verft–Bokn verft (14,2 nautiske mil) og ringnotbåten Lebesby verft–Tana (108,2). Søket ga opp fra den ene enden; nå prøves det til sist fra målet og ut, og med en kaimanøver til. De tar lang tid: 123 s for Kopervik–Bokn alene på maskinen.
+- **Ingen rute er mistet.** 63 av de 537 er klart kortere enn dagen før, den mest med 12,4 nautiske mil (60,2 til 47,8), og én er 0,3 lengre.
+- **Det som fortsatt er lengre enn en kjent vei:** noen få par på korte, trange strekk ligger 5–20 % over en kortere vei en annen båt eller den andre retningen har. Den verste er ringnotbåten på 38 m på 22,3 mot 18,7 nautiske mil. Alle er trygge veier.
+- **Ventetiden** er planleggerens egne søk i havnene, ikke nettet. Den er punkt 6 i steg 142.
 
 ### Vekten
 

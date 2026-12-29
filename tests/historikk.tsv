@@ -9487,3 +9487,8 @@
 2026-12-28 13:06	claude/ferdig-naa-faner	81094ff+	bwtest	OK	67	lite	samtidig	
 2026-12-28 13:09	claude/ferdig-naa-faner	81094ff+	romjultest	OK	156	lite	samtidig	
 2026-12-28 13:09	claude/ferdig-naa-faner	81094ff+	hoppskytest	OK	28	lite	samtidig	
+2026-12-29 01:32	claude/wizardly-edison-pyxzuc	20d1b82	autonavtest	OK	28	lite	samtidig	
+2026-12-29 01:32	claude/wizardly-edison-pyxzuc	20d1b82	autonav2	OK	22	lite	samtidig	
+2026-12-29 01:32	claude/wizardly-edison-pyxzuc	20d1b82	boottest	OK	13	lite	samtidig	
+2026-12-29 01:32	claude/wizardly-edison-pyxzuc	20d1b82	trip2	OK	13	lite	samtidig	
+2026-12-29 01:33	claude/wizardly-edison-pyxzuc	20d1b82	routetest	OK	49	lite	alene	
