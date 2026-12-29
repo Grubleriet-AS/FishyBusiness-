@@ -5,12 +5,5 @@
     "navn": "spill",
     "skrevet": "2026-12-21",
     "til": "23d4a91e611059f7cbc7eec27ba7c545"
-  },
-  {
-    "fra": "3d1e263e6d8450dfe1c7a667bc2d0dfe",
-    "grunn": "serverens gamle migrer.py finner migreringene i et slipp med under 300 endrede filer som før; i et større sier den at den ikke kjørte noen, og «Slipp» stopper da før main flyttes (steget «Migreringene» i slipp.yml). Den nye finner dem i alle slipp, og gjelder når gate/setup.sh er kjørt",
-    "navn": "port",
-    "skrevet": "2026-12-29",
-    "til": "eb00a64e9dab81dfe4b84c9f10b8e28a"
   }
 ]
