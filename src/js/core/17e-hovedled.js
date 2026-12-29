@@ -12,7 +12,7 @@
 // her hull has room to swing (hledTurn). So one net serves the skiff and the 75 m ship, and nothing of the coast between is read.
 // The file is not in the page: it is fetched the first time a long way is asked for (hledGet), and only the new Autonav asks (planOn).
 const HLED = {net:null, q:null, v:'', min:30, least:1, exp:1.5e6, direct:60, round:[1.1, 1.2, 1.3], most:1.6, near:6000, start:1500, sample:400, join:400, snar:[[16000, 24000], 100, 500], tries:4, far:20000, grow:[1, 2], pond:[300, 1000, 2500], rMin:16, uTurn:2.3, swept:700, warm:'', warmR:3,
-  deep:6, sea:{r:15000, cell:4000, few:40, step:1000, end:2500, tries:12}, long:[1.15, 300, 1.1]};   // (hledSeaEnds, hledReady: m, and how many ways are tried)
+  deep:6, sea:{r:15000, cell:4000, few:40, step:1000, far:12000, end:2500, tries:12}, long:[1.15, 300, 1.1]};   // (hledSeaEnds, hledReady: m, and how many ways are tried)
 // (min: km as the crow flies before the net is asked first; least: km before it is asked at all, where the planner's own search has looked
 // at exp places and is not there (two places 4 km apart by Hitra are 12 km apart by sea); direct: km up to which the planner searches the whole way itself where the net has
 // none, or only a clear detour, held against the way by the chart's cells, round times as long: the second where the planner's search has already given up once, the third for a search with no limit of its own on the places it looks at; most: that search is over when all it has left costs so many times the length of the net's way (a metre in a narrow place costs up to two, and the rest of the way is weighed a little up); near: m from an end to where she comes on to the net, about; start: at least; join: m of the net on each
@@ -251,7 +251,11 @@ function hledSeaEnds(N, open, x, z){ const O = N.sea, H = HLED.sea, G = N.grid |
     for (const e of [0, 1]) if (k < 1 - e && !e || e && k > 0) out.push({i, d:e, x:X, z:Z, c:d, sw, sea:true}); };
   for (let r = 0, R = H.r; r <= 40; r++){ for (let j = -r; j <= r; j++) for (let k = -r; k <= r; k += Math.abs(j) === r ? 1 : 2 * r || 1) for (const i of G.get((i0 + k) * 4096 + j0 + j) || []) if (open[i]){ const n = Math.max(1, Math.ceil(N.len[i] / H.step)); for (let e = 0; e <= n; e++) one(i, e / n); }
     if ((r + 0.5) * c > R){ if (out.length >= H.few || R > 150000) break; R *= 2; } }
+  // (farther out than that, the banks and the shelf's edge: the net's outer places she sees over open water, one for every HLED.sea.far m; hledPull draws the way tight after)
+  if (in0 && !out.length) for (const L of N.outer || (N.outer = hledOuter(N, H.far))) for (const [i, k] of L) if (open[i]){ const n = out.length; one(i, k); if (out.length > n) break; }
   return out; }
+// the net's ends of legs in open water by squares of c m: [[leg, 0 its A or 1 its B], ...] for each square, at most eight
+function hledOuter(N, c){ const M = new Map(); for (let i = 0; i < N.m; i++) for (const k of [0, 1]){ const p = k ? N.B[i] : N.A[i]; if (!hledSeaAt(N.sea, N.X[p], N.Y[p])) continue; const q = Math.floor(N.X[p] / c) * 4096 + Math.floor(N.Y[p] / c), a = M.get(q); if (!a) M.set(q, [[i, k]]); else if (a.length < 8) a.push([i, k]); } return [...M.values()]; }
 // the legs by squares of c m, each where its middle lies
 function hledGrid(N, c){ const M = new Map(); for (let i = 0; i < N.m; i++){ const k = Math.floor((N.X[N.A[i]] + N.X[N.B[i]]) / 2 / c) * 4096 + Math.floor((N.Y[N.A[i]] + N.Y[N.B[i]]) / 2 / c), a = M.get(k); if (a) a.push(i); else M.set(k, [i]); } return M; }
 // The way over the net drawn tight: from each of its points on to the farthest of those after it that lies straight ahead over open water

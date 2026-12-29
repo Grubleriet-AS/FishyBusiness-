@@ -74,6 +74,11 @@ LED.havn = async (id, types) => { const out = []; let todo = types.slice().sort(
     for (const g of G) for (const t of of) for (const d of [0, 1]){ if (t !== type) n++; const v = t === type ? g.m[d] : await LED.try(id, t, LED.lowAt(r.e.x * 1000, r.e.y * 1000), g.p, d); if (v) m.push([t, g.n, d, v.k, v.mv.join('')]); }
     const w = (r.w || []).filter(s => s.g >= 0), had = new Set(m.map(q => q[0])); out.push({type, w, m, n, why:r.why}); todo = todo.filter(t => t !== type && !(w.length && had.has(t))); }
   return out; };
+// ---- the sea the coast's tiles do not reach ----
+// The whole frame of the sea floor's layer by its own squares of 1 km, for havn.py aapent: 50 rows from ty * 50 km, in each the runs of squares outside the coast's tiles where the game has water of 12 m or
+// more ([from, how many, ...] from the frame's west side), and of those a tile has (the chart's cells say what is there)
+LED.hav = async ty => { await mapNeed({x:300, y:900}, 1); const L = MAPD.L.deep, wet = [], til = []; for (let j = ty * 50; j < ty * 50 + 50; j++){ const W = [], T = []; for (let k = 0; k < L.nx; k++){ const p = {x:(L.ix0 + k + 0.5) * L.c, y:(L.iy0 + j + 0.5) * L.c}, t = mapSimAt(p), Q = t ? T : j < L.ny && !isLand(p) && depthF(p) >= 12 ? W : null; if (Q){ const n = Q.length; if (n && Q[n - 2] + Q[n - 1] === k) Q[n - 1]++; else Q.push(k, 1); } } wet.push(W); til.push(T); await farbBreath(); }
+  return {wet, til, x0:L.ix0 * L.c, y0:L.iy0 * L.c, w:L.nx, h:L.ny}; };
 // ---- what the chart's cells do not show ----
 // The squares of LED.sk.c m in a tile of the map where the planner's quick rule for open water (17e-hovedled.js hledDeep: the chart's depth cells in the square and
 // half a square round it all deep enough, and no land there in the coast's mask) would be wrong, for havn.py skjult: something she cannot pass within LED.sk.r m of the square's middle (an islet, a rock, a pier, a sea mark, a bridge's

@@ -2,6 +2,7 @@
 """The ready ways between every place's berth and the fairway net (Autonav 2.0, steg 142, the waiting time): havn.js finds them with the planner's own search and
 check, and they are put last in src/data/hovedled.b64, which 17e-hovedled.js reads (hledReady). To be run again when the net is (led.py bygg, sveip), for they
 name its legs, and when a place, a quay or the depths by one have changed; a way that no longer holds is found out by the game, which then searches as before.
+The mooring buoys of the harbour stand in the way when they are laid; the boats that lie there do not, for they come and go (the game goes round them, planAside).
 
     KYST_VEC=1 KYST_DIST=dist-vec node build.mjs, and then, taken up where it stopped (tools/leia/out/havn-<net>.jsonl):
     python3 tools/leia/havn.py lag [--sted id,id] [--del 1/2]     the ways
@@ -47,16 +48,37 @@ def skjult(a, N):
     G[P[:, 1] - k['y0'] // c, P[:, 0] - k['x0'] // c] = True; return H, G
 
 
+def hav(a):
+    """The sea outside the coast's tiles, on the sea floor's own squares of 1 km (havn.js LED.hav): (x0, y0 (km), the squares with 12 m of water or more and none less beside them, those that
+    lie in a tile). There is no finer chart there in the game, and nothing stands in it"""
+    L = {l['k']: l['r'] for l in work('ty => LED.hav(ty)', [(str(k), k) for k in range(62)], os.path.join(OUT, 'hav.jsonl'), a.par, setup=setup)}; r0 = L['0']; W = np.zeros((r0['h'], r0['w']), bool); T = W.copy()
+    for k in range(62):
+        for G, rows in ((W, L[str(k)]['wet']), (T, L[str(k)]['til'])):
+            for d, q in enumerate(rows):
+                for u, n in zip(q[::2], q[1::2]):
+                    if k * 50 + d < len(G): G[k * 50 + d, u:u + n] = True
+    P = np.pad(W | T, 1); O = W.copy()
+    for b in (-1, 0, 1):
+        for u in (-1, 0, 1): O &= P[1 + b:P.shape[0] - 1 + b, 1 + u:P.shape[1] - 1 + u]
+    return r0['x0'], r0['y0'], O, T
+
+
 def aapent(a, N):
-    """Open water for every boat: cells of 400 m where all the water within them and `K` m to every side is 12 m or more (out/kart.bin, ledkart.mjs) and nothing
-    stands that the chart's cells do not show (skjult). {x0, y0, c, w, h} and the cells as a grid of bools"""
+    """Open water for every boat: cells of 400 m where all the water within them and `K` m to every side is 12 m or more (out/kart.bin, ledkart.mjs, and outside the coast's tiles hav) and
+    nothing stands that the chart's cells do not show (skjult). {x0, y0, c, w, h} and the cells as a grid of bools, the sea floor's whole frame"""
     k = json.load(open(os.path.join(OUT, 'kart.json'))); A = np.fromfile(os.path.join(OUT, 'kart.bin'), 'u1').reshape(k['h'], k['w']) >= 4; c = k['c']; assert A.any(), 'kart.bin er fra før klassen 4: node tools/leia/ledkart.mjs'
-    A &= ~skjult(a, N)[1]; P = np.pad(A, K // c)
+    hx, hy, O, T = hav(a); f = 1000 // c; e = CELL // c * 5 // f   # (2 km more on every side than kart.bin has, so its edge is no edge)
+    i0, j0 = k['x0'] // 1000 - round(hx) - e, k['y0'] // 1000 - round(hy) - e; big = lambda G: G[j0:j0 + k['h'] // f + 2 * e, i0:i0 + k['w'] // f + 2 * e].repeat(f, 0).repeat(f, 1)
+    A = np.where(big(T), np.pad(A & ~skjult(a, N)[1], e * f), big(O)); P = np.pad(A, K // c)
     for ax in (0, 1):   # (the least of the cells K m to each side, one axis at a time)
         Q = P.copy()
         for d in range(1, K // c + 1): Q &= np.roll(P, d, ax) & np.roll(P, -d, ax)
         P = Q
-    A = P[K // c:-(K // c), K // c:-(K // c)]; m = CELL // c; h, w = A.shape[0] // m, A.shape[1] // m; return {'x0': k['x0'], 'y0': k['y0'], 'c': CELL, 'w': w, 'h': h}, A[:h * m, :w * m].reshape(h, m, w, m).all((1, 3))
+    A = P[K // c:-(K // c), K // c:-(K // c)]; m = CELL // c; h, w = A.shape[0] // m, A.shape[1] // m; A = A[:h * m, :w * m].reshape(h, m, w, m).all((1, 3))
+    # (and the rest of the frame, whose squares are of 1 km: a cell where each of them it lies over is open)
+    H, W = O.shape[0] * 1000 // CELL, O.shape[1] * 1000 // CELL; at = lambda n: (np.arange(n) * CELL // 1000, (np.arange(n) * CELL + CELL - 1) // 1000); (v0, v1), (u0, u1) = at(H), at(W)
+    G = O[np.ix_(v0, u0)] & O[np.ix_(v0, u1)] & O[np.ix_(v1, u0)] & O[np.ix_(v1, u1)]; y, x = j0 * 1000 // CELL, i0 * 1000 // CELL; assert j0 * 1000 % CELL == 0 == i0 * 1000 % CELL
+    n = e * 1000 // CELL - 1; G[y + n:y + h - n, x + n:x + w - n] = A[n:h - n, n:w - n]; return {'x0': round(hx * 1000), 'y0': round(hy * 1000), 'c': CELL, 'w': W, 'h': H}, G
 
 
 def runs(G):
@@ -79,12 +101,13 @@ def pakk(a, N):
     for s in P:
         g0 = 0
         for e in places[s]:
-            gone = set()
+            kept = set()
             for w in e['w']:
                 x0, y0 = int(X[A[w['i']]]), int(Y[A[w['i']]]); p = w['p']
                 if len(p) > 255 or w['len'] > 65535 or any(abs(v[0] - x0) > 8190 or abs(v[1] - y0) > 8190 for v in p): print('for lang:', s, e['type'], w['len'], len(p)); continue
-                ways += struct.pack('<HBBHHBBB', P.index(s), B.index(e['type']), len(p), w['i'], w['len'], *w['r'], g0 + w['g']) + b''.join(struct.pack('<hhBB', round((v[0] - x0) * 4), round((v[1] - y0) * 4), min(255, int(v[2])), min(255, round(v[3] * 10))) for v in p); n += 1
+                kept.add(w['g']); ways += struct.pack('<HBBHHBBB', P.index(s), B.index(e['type']), len(p), w['i'], w['len'], *w['r'], g0 + w['g']) + b''.join(struct.pack('<hhBB', round((v[0] - x0) * 4), round((v[1] - y0) * 4), min(255, int(v[2])), min(255, round(v[3] * 10))) for v in p); n += 1
             for t, g, d, k, mv in e['m']:
+                if g not in kept: continue
                 bits = sum(int(c) << 3 * i for i, c in enumerate(mv)); man += struct.pack('<HBBBB', P.index(s), T.index(t), g0 + g + 128 * d, k, len(mv)) + bits.to_bytes(-(-3 * len(mv) // 8), 'little'); q += 1
             g0 += 1 + max((w['g'] for w in e['w']), default=-1)
         assert g0 < 128, s
