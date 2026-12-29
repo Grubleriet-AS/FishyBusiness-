@@ -109,6 +109,15 @@ if (!ONE){
       writeFileSync(join(DATAOUT, file + '.gz'), gzipSync(bytes, {level:9})); hashTime(join(DATAOUT, file + '.br')); hashTime(join(DATAOUT, file + '.gz')); }
     return `<script id="${id}" type="application/octet-stream"${attrs} data-src="data/${file}" data-b="${bytes.length}"></script>`;
   });
+  // the rooms as photographs (src/data/rom/*.webp, tools/harbour/rom.py): pictures as they are, listed in the page (ui/09a-rom.js) and fetched
+  // only by the one who opens the room. KYST_ONE has none of them, and shows the rooms' models
+  const ROMD = join(SRC, 'data', 'rom'), rom = {};
+  for (const f of existsSync(ROMD) ? readdirSync(ROMD).filter(f => /\.webp$/.test(f)).sort() : []){
+    const bytes = readFileSync(join(ROMD, f)), id = 'rom-' + f.slice(0, -5), file = id + '-' + createHash('sha256').update(bytes).digest('hex').slice(0, 12) + '.bin';   // (.bin as the others: the service worker and the server keep those)
+    writeFileSync(join(DATAOUT, file), bytes); hashTime(join(DATAOUT, file)); dataFiles.push({id, file, bytes:bytes.length, ask:1}); dataBytes += bytes.length; rom[f.slice(0, -5)] = file;
+  }
+  if (!page.includes('/*@rombilder*/null')){ console.error('build: /*@rombilder*/null is gone from ui/09a-rom.js'); process.exit(1); }
+  page = page.replace('/*@rombilder*/null', JSON.stringify(rom));
   writeFileSync(join(DATAOUT, 'manifest.json'), JSON.stringify({v:1, files:dataFiles}));
 }
 // the manifest and the icon in the head of the app; the service worker registered once the page has loaded, and the storage asked to be kept.

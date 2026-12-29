@@ -377,7 +377,7 @@ function ldBarAt(){
 function ldBar(){
   const ld = document.getElementById('loader'); if (!ld) return;
   if (ld.classList.contains('gone')){ clearInterval(LDBAR.timer); LDBAR.timer = 0; return; }
-  if (CATCHS.on) return;   // (the time away played in behind it writes the bar and the status, O5)
+  if (CATCHS.on || OWNW.on) return;   // (the time away played in behind it writes the bar and the status, O5; and «Henter båten …» is ldCover's own)
   let [a, b, f] = ldBarAt(); const now = performance.now();
   if (a < LDBAR.a){ [a, b, f] = [LDBAR.a, LDBAR.b, 0]; } else { LDBAR.a = a; LDBAR.b = b; }   // (a part never goes back: a pack asked for late does not turn the status back)
   const want = a + (b - a) * Math.min(1, Math.max(0, f));

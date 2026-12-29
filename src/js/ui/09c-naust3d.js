@@ -30,9 +30,16 @@ const NAUST3D = (() => {
   // the fish: the game's colours with a simple light from the lamp over the wall
   const VF = 'attribute vec3 aP;attribute vec3 aN;attribute vec3 aC;uniform mat4 uVP,uM;uniform vec3 uL;uniform float uK;varying vec3 vC;' +
     'void main(){vec4 w=uM*vec4(aP,1.0);vec3 n=normalize((uM*vec4(aN,0.0)).xyz);float d=max(dot(n,uL),0.0);vC=aC*(0.34+0.66*d)*uK*vec3(1.0,0.9,0.76);gl_Position=uVP*w;}';
+  // the fish in the room of pictures (ui/09a-rom.js): lit by the lamp over the wall and by the room, with a wet shine
+  const VF2 = 'attribute vec3 aP;attribute vec3 aN;attribute vec3 aC;uniform mat4 uVP,uM;varying vec3 vC,vN,vW;void main(){vec4 w=uM*vec4(aP,1.0);vW=w.xyz;vN=(uM*vec4(aN,0.0)).xyz;vC=aC;gl_Position=uVP*w;}';
+  const FF2 = 'precision mediump float;varying vec3 vC,vN,vW;uniform vec3 uLp,uE;uniform float uK;void main(){vec3 n=normalize(vN),l=uLp-vW,v=normalize(uE-vW);float d2=dot(l,l);l/=sqrt(d2);if(dot(n,v)<0.0)n=-n;' +
+    'float dif=max(dot(n,l),0.0)*min(1.5,1.35/(d2+0.35)),amb=0.23+0.15*n.y+0.13*max(n.z,0.0),sp=pow(max(dot(n,normalize(l+v)),0.0),34.0)*0.34*min(1.2,1.2/(d2+0.4));' +
+    'vec3 c=vC*(dif*vec3(1.16,0.86,0.58)+amb*vec3(1.02,0.90,0.76))*uK+sp*vec3(1.0,0.80,0.56);gl_FragColor=vec4(c/(1.0+max(max(c.r,c.g),c.b)*0.14),1.0);}';
+  // its shadow on the wall behind it: soft, a little below it (the lamp hangs above)
+  const VSK = 'attribute vec3 aP;uniform mat4 uVP,uM;varying vec2 vQ;void main(){vQ=aP.xy;gl_Position=uVP*(uM*vec4(aP,1.0));}', FSK = 'precision mediump float;varying vec2 vQ;uniform float uA;void main(){float r=dot(vQ,vQ);float a=max(0.0,1.0-r);gl_FragColor=vec4(0.02,0.012,0.006,a*a*uA);}';
   function prog(vs, fs){
     const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
-    const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs)); gl.bindAttribLocation(p, 0, 'aP'); gl.bindAttribLocation(p, 1, vs === VF ? 'aN' : 'aC'); gl.bindAttribLocation(p, 2, vs === VF ? 'aC' : 'aQ'); gl.linkProgram(p);
+    const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs)); gl.bindAttribLocation(p, 0, 'aP'); const fi = vs === VF || vs === VF2; if (vs !== VSK) gl.bindAttribLocation(p, 1, fi ? 'aN' : vs === VS ? 'aC' : 'aU'); if (fi || vs === VS) gl.bindAttribLocation(p, 2, fi ? 'aC' : 'aQ'); gl.linkProgram(p);
     if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
     const u = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); for (let i = 0; i < n; i++){ const a = gl.getActiveUniform(p, i); u[a.name] = gl.getUniformLocation(p, a.name); }
     return {p, u};
@@ -85,8 +92,17 @@ const NAUST3D = (() => {
       if (!gl) throw new Error('no webgl');
       const pr = prog(VS, FS), pf = prog(VF, 'precision mediump float;varying vec3 vC;void main(){gl_FragColor=vec4(vC,1.0);}'), M = load(); if (!M) throw new Error('no model');
       P = Object.assign(M, {pr, pf, fish:loadFish()}); P.board = boardBuf(1.18, 0.4, 0.035);
+      romKlar();
       return true;
     } catch (e){ failed = true; gl = null; console.error('naust 3d', e); return false; }   // (the error trap sends it: the page falls back to the flat picture)
+  }
+
+  // the room of pictures: its programs and the faces of the naust as it stands. What fails here leaves the model as it was
+  function romKlar(){
+    if (/romav/.test(location.hash)) return;
+    try { P.p2 = prog(VF2, FF2); P.ps = prog(VSK, FSK); P.sq = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, P.sq); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0]), gl.STATIC_DRAW);
+      P.rom = ROM.ny(gl, prog, typeof G3 !== 'undefined' && G3.quality && G3.quality().lvl === 0 ? 1024 : 0); P.rom.vil(naustRom(naustHas)); }
+    catch (e){ P.rom = null; console.warn('naustet: rommet av bilder virket ikke', e); }
   }
 
   // ---------- matrices (column-major) ----------
@@ -129,9 +145,17 @@ const NAUST3D = (() => {
     gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND); gl.depthMask(true);
     const p = P.pr; gl.useProgram(p.p); gl.uniformMatrix4fv(p.u.uVP, false, VP); gl.uniform1f(p.u.uT, t); gl.uniform1f(p.u.uFl, naustHas('ovn') ? flick : 1);
     for (let i = 0; i < 3; i++) gl.enableVertexAttribArray(i);
-    part('room'); part(naustHas('tak') ? 'roofnew' : 'roofold'); part(naustHas('benk') ? 'benk' : 'benkold');
-    if (naustHas('ovn')) part('ovn');
-    if (naustHas('vegg')) part('vegg');
+    const inn = P.rom ? P.rom.st.a : 0;
+    if (inn < 1){
+      part('room'); part(naustHas('tak') ? 'roofnew' : 'roofold'); part(naustHas('benk') ? 'benk' : 'benkold');
+      if (naustHas('ovn')) part('ovn');
+      if (naustHas('vegg')) part('vegg');
+    }
+    if (P.rom){
+      P.rom.vil(naustRom(naustHas));
+      if (P.rom.tegn(VP, E, naustHas('ovn') ? flick : 1, t, dt)){ gl.clear(gl.DEPTH_BUFFER_BIT); fiskINaustet(E); labels(); if (now - (frame.chk || 0) > 1000){ frame.chk = now; tick(); } return; }
+      gl.useProgram(p.p); for (let i = 0; i < 3; i++) gl.enableVertexAttribArray(i);
+    }
     // Father's cod on its board, there from the start whatever the wall is like; the player's fish on the wall below
     const F0 = FAR_AT(), fishOn = () => { const f = P.pf; gl.useProgram(f.p); gl.uniformMatrix4fv(f.u.uVP, false, VP); gl.uniform3f(f.u.uL, 0.0, 0.62, 0.78); gl.uniform1f(f.u.uK, 0.96 + 0.05 * flick);
       gl.enableVertexAttribArray(0); gl.enableVertexAttribArray(1); gl.enableVertexAttribArray(2); };
@@ -158,6 +182,19 @@ const NAUST3D = (() => {
     gl.depthMask(true); gl.disable(gl.BLEND);
     labels();
     if (now - (frame.chk || 0) > 1000){ frame.chk = now; tick(); }
+  }
+
+  // the fish over the pictures: Father's cod on its board (the board is in the picture) and the player's on the trophy wall, with their shadows
+  function fiskINaustet(E){
+    const F0 = FAR_AT(), L = []; if (F0 && P.fish[FAR_REC.sp]){ const len = lenOf(FAR_REC.sp, FAR_REC.kg); L.push([P.fish[FAR_REC.sp], mul(mul(TS([F0[0], F0[1], F0[2] + 0.2], [len, len, len]), RZ(0.05)), RY(-Math.PI / 2)), F0[0], F0[1] - 0.035, F0[2] + 0.108, len, 1.12]); }
+    if (naustHas('vegg') && P.A.slots) recList().forEach(({sp, rec}, i) => { const m = P.fish[sp], s = P.A.slots[i]; if (rec && m && s) L.push([m, fishM(i, rec), s[0], s[1] - 0.27, s[2] + 0.062, lenOf(sp, rec.kg), 1]); });
+    const q = P.ps, f = P.p2; for (const i of [1, 2]) gl.disableVertexAttribArray(i); gl.enableVertexAttribArray(0);
+    gl.useProgram(q.p); gl.uniformMatrix4fv(q.u.uVP, false, VP); gl.uniform1f(q.u.uA, 0.62); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.bindBuffer(gl.ARRAY_BUFFER, P.sq); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 12, 0);
+    for (const [, , x, y, z, len] of L){ gl.uniformMatrix4fv(q.u.uM, false, TS([x, y, z], [len * 0.56, len * 0.21, 1])); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
+    gl.disable(gl.BLEND); gl.depthMask(true); gl.enableVertexAttribArray(1); gl.enableVertexAttribArray(2);
+    gl.useProgram(f.p); gl.uniformMatrix4fv(f.u.uVP, false, VP); gl.uniform3f(f.u.uLp, 0, 3.0, -5.5); gl.uniform3f(f.u.uE, E[0], E[1], E[2]);
+    for (const [m, M, , , , , k] of L){ gl.uniform1f(f.u.uK, k * (0.97 + 0.03 * flick)); gl.uniformMatrix4fv(f.u.uM, false, M); gl.bindBuffer(gl.ARRAY_BUFFER, m.b);
+      gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 36, 0); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 36, 12); gl.vertexAttribPointer(2, 3, gl.FLOAT, false, 36, 24); gl.drawArrays(gl.TRIANGLES, 0, m.n); }
   }
 
   // ---------- what can be tapped ----------
@@ -304,5 +341,5 @@ const NAUST3D = (() => {
     const xs = pts.map(q => q[0] + r.left), ys = pts.map(q => q[1] + r.top), x0 = Math.min(...xs), y0 = Math.min(...ys);
     return {x:x0, y:y0, w:Math.max(...xs) - x0, h:Math.max(...ys) - y0};
   }
-  return {open, close, isOpen:() => on, ready(){ if (!el) build(); return init(); }, farRect, get panel(){ return panelKey; }, openSpot, look(y, p){ cam.yaw = y; cam.pitch = p; }, get anchors(){ return P ? P.A : null; }, get cam(){ return cam; }, project:c => VP ? project(c) : null, lenOf};
+  return {open, close, isOpen:() => on, ready(){ if (!el) build(); return init(); }, farRect, get panel(){ return panelKey; }, openSpot, look(y, p){ cam.yaw = y; cam.pitch = p; }, get anchors(){ return P ? P.A : null; }, get cam(){ return cam; }, get rom(){ return P && P.rom ? P.rom.st : null; }, project:c => VP ? project(c) : null, lenOf};
 })();

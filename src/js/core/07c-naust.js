@@ -297,6 +297,12 @@ const NAUST_UP = [
   {k:'vegg', kr:3000, no:'Trofévegg', en:'Trophy wall', d:['Storfisken din henger på veggen i naustet.', 'Your big fish hang on the wall in the boathouse.']}
 ];
 const naustHas = k => !!(S.naustUp && S.naustUp[k]);
+// the pictures of the room as the upgrades leave it (tools/harbour/naustrom.py, ui/09a-rom.js): a the leaking roof, b a tight one, c with
+// the stove; the bench is in the left face and the front one, the trophy wall in the front one
+function naustRom(has){
+  const t = has('ovn') ? 'c' : has('tak') ? 'b' : 'a', b = has('benk') ? 1 : 0, v = has('vegg') ? 1 : 0, N = {f:'naust-f-' + t + b + v, l:'naust-l-' + t + b};
+  for (const k of ['r', 'b', 'u', 'd']) N[k] = 'naust-' + k + '-' + t; if (has('ovn')) N.ild = 'naust-ild'; return N;
+}
 const atHome = b => !!(b && b.status === 'port' && b.port === (S.home || HOME0));
 // how much faster you rest in the home harbour
 function naustRest(b){ return atHome(b) ? 1 + (naustHas('tak') ? 0.25 : 0) + (naustHas('ovn') ? 0.25 : 0) : 1; }
