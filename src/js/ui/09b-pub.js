@@ -242,7 +242,9 @@ const PUB3 = (() => {
       gl = cv.getContext('webgl', {antialias:!low(), alpha:false, powerPreference:'high-performance'}) || cv.getContext('experimental-webgl');
       if (gl && gl.isContextLost()){ gl = null; return false; }      // still lost (klynge:b26b3468): the flat picture this time, the room when it is back
       if (!gl) throw new Error('no webgl');
-      const pr = prog(VS, FS), pt = prog(VT, FT), M = load(); if (!M) throw new Error('no model');
+      // (the inputs numbered here, as drawPart sends them: a driver left to number them itself may swap the colour and the paint data, and
+      // the room was bright green and black, tilbakemelding #1802)
+      const pr = prog(VS, FS, ['aP', 'aC', 'aQ']), pt = prog(VT, FT, ['aP', 'aU']), M = load(); if (!M) throw new Error('no model');
       P = Object.assign(M, {pr, pt, sq:M.A.sign && {b:gl.createBuffer(), u:gl.createBuffer()}, stex:null, sname:''});
       if (P.A.spots && !P.A.spots.some(q => q[0] === 'brag')) P.A.spots.push(['brag', pg((BRAG_Q.x0 + BRAG_Q.x1) / 2, BRAG_Q.y, (BRAG_Q.z0 + BRAG_Q.z1) / 2), 0.7]);   // (Puben 2 P5: the wall's tall tale)
       if (P.A.spots && !P.A.spots.some(q => q[0] === 'slate')) P.A.spots.push(['slate', pg((SLATE_Q.x0 + SLATE_Q.x1) / 2, SLATE_Q.y, (SLATE_Q.z0 + SLATE_Q.z1) / 2), 0.7]);   // (the quiz night's slate: only while it runs)
@@ -1084,6 +1086,7 @@ const PUB3 = (() => {
   }
   function close(){
     if (!on) return; on = false; svBeat(false); if (typeof PKR !== 'undefined' && PKR.isOn()) PKR.leave(); seatEye = null; if (el) el.hidden = true; document.body.classList.remove('in-pub'); panel(null); try { if (window.DSB_ERRTRAP) DSB_ERRTRAP.spor('pub-lukk'); } catch (e){}
+    if (cv) cv.width = cv.height = 1;   // (the picture's memory given back, as G3.show does: at the screen's size and multisampled it lay on top of the sea's for as long as the page lived; frame() sizes it again. klynge:161ab007, tests/romminne.py)
     if (typeof G3 !== 'undefined' && G3.hold) G3.hold(false);
     if (typeof renderActs === 'function') renderActs();
   }
