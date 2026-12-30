@@ -1128,6 +1128,9 @@ function dynAuto(d, dtG){
     // (away from a stop never under the speed her rudder bites at, vTmin: in a following stream stronger than a corner's speed
     // she would else be told to go astern through it; into a stop she may, to stand on the point)
     vCmd = Math.min(vCmd, cl && ds > 3 * L ? Math.max(vG - cl, Math.min(vTmin, vG)) : vG - cl);
+    // (T.bite, below: a planing hull that does not answer the wheel gets way enough for the rudder to bite, in a gale also over the speed limit; never more
+    // than the sea and the fog leave her or than she can stop from, and not while she gives way or waits)
+    if (T.bite > 0 && !T.bow && !pl.replan && !(SJV.own && SJV.own.t1 == null)) vCmd = Math.max(vCmd, Math.min(T.bite, cap, sjvFogCapV(), dynVEase(cal, ds - 0.3) - Math.max(0, cl)));
     // she cannot stem the stream (F8b): said once a stream, with what runs against her; she holds up to it till the tide slackens
     if (cl < -1 && d.u + cl < 0.15 && vCmd > 1){ T.stem = (T.stem || 0) + h; if (T.stem > 120 && !T.stemSaid){ T.stemSaid = true; const kn = fmt1(-cl / KN_MS); log('Strømmen er for sterk: ' + kn + ' knop imot. Båten holder seg opp mot den til den løyer.', 'The stream is too strong: ' + kn + ' knots against her. She holds up to it until it slackens.', 'nav'); } } else if (cl > -0.5){ T.stem = 0; T.stemSaid = false; }   // giving way (Ø11.1, 05e-sjovei.js): off the line to starboard, or slower
     // (the lever goes over gradually, a quarter of its travel a game second, as a hand moves it)
@@ -1177,6 +1180,11 @@ function dynAuto(d, dtG){
     // vessel north of Karmsundbrua undid on each stroke astern the few degrees she had turned ahead, and lay there for good: 14.11.2026,
     // tests/allesteder.py, steg 126)
     const rud = T.bow ? (T.bow.astern ? -T.bow.side : T.bow.side) : clamp((Kp * dynAng(chi, chiD) - Kd * d.r) / DYN_RUD, -1, 1);
+    // (steerage way: at a harbour's speed the engine of a light planing hull barely turns and her rudder's force goes as the square of her way, so in
+    // a fresh wind she lay on one heading with the wheel hard over and went off the line, onto the breakwater or round and round: the pot
+    // catamaran at Silda, 4 knots under the harbour's limit of 5 in 10 m/s, 130 m off, tilbakemelding #2049. A skipper gives her a kick ahead then: the wheel hard over and
+    // her bow not coming round at a quarter of what it should, and her way goes up till it does, a third over vTmin at most, and slackens off after)
+    if (cal.V.planing) T.bite = !T.bow && Math.abs(rud) > 0.97 && Math.abs(d.dl) > 0.97 * DYN_RUD && d.r * rud < 0.25 * Math.abs(d.u) / Rn ? Math.min(1.3 * vTmin, Math.max(T.bite || 0, d.u) + 0.5 * h) : Math.max(0, (T.bite || 0) - 0.05 * h);
     // (the thrusters under four knots, where they bite: turned against each other they bring her bow to the course the line wants, and
     // together they push her sideways back onto the line (ye, + when she is off it to starboard; d.v her way sideways, + to starboard);
     // not while she backs and fills off the shore, T.bow, which has its own way)
