@@ -263,7 +263,10 @@ const PLAN2UI = (() => {
     const C = check3(o); if (!C.ok){ HJQ.toastHvorfor(C.errors[0], 'drift'); return; }
     // (day trips when the four are no longer aboard; the places, the plant and the legs are the same in both, so a made plan stays made and keeps its gear)
     const n = asNow(o); if (n !== o){ const made = plan2Made(o); o.rhythm = n.rhythm; o.land = n.land; if (made) o.made.key = plan2Key(o); }
-    const go = () => { plan2Start(o); toast(L('Driftsplanen er på.', 'The plan is on.')); };
+    // (Start gives her to the plan: the helm, a route of your own or a jigging by hand ends first, as «Gi båten tilbake til planen» ends it.
+    // Before, the plan was held again the next minute and she lay where she was, tilbakemelding #1921. Not when you follow another boat by
+    // the time the plan is made: what you do there is not hers)
+    const vid0 = S.cur, go = () => { if (S.cur === vid0 && (drTook() || plan2HandJig())) plan2Resume(o); plan2Start(o); toast(L('Driftsplanen er på.', 'The plan is on.')); };
     // (an ocean vessel's plan made before DP3-4, on the test edition only: its fields of four lenker and no lay for the snow crab's pattern;
     // made again at the next Start when none of its gear is in the sea, else it goes on with the fields it has)
     const stale = o.v === DRV3 && (p2Auto(o) || p2Sno(o)) && (o.p3v || 0) < 4 && !plan2State(o).sets.length;
