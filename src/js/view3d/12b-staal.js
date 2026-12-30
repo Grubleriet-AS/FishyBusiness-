@@ -27,10 +27,11 @@
     'float bk=sin(6.28318*f)*am*g*fr,su=0.085*bk+0.05*(wn(q*vec2(0.9,0.6)+uStl.z)-0.5),sv=0.035*cos(3.14159*e.y/1.9)*am*fr+0.04*(wn(q*vec2(0.7,1.1)+9.0+uStl.z)-0.5);' +
     // (the bead's two sides, only where each has a pixel of its own: thinner than that, light and dark went in steps along the seam)
     'vec2 bd=0.4*l*sign(s)*(1.0-smoothstep(vec2(0.006),vec2(0.014),fw));su+=bd.x;sv+=bd.y;' +
-    // rust: a spot here and there on a weld, ragged, with a thin run under it, longer and more of them the older she is
-    'float cr=q.x/1.15,cc=floor(cr),h1=wh(vec2(cc,ir+11.0+uStl.z)),h2=wh(vec2(cc+5.0,ir+uStl.z)),x=(fract(cr)-0.2-0.6*h2)*1.15,dn=e.y>1.0?1.9-e.y:-e.y,here=step(h1,0.14+0.45*uStl.y),nz=wn(q*vec2(34.0,30.0)),sz=0.02+0.06*h2*(0.45+uStl.y);' +
-    'float sp=here*(1.0-smoothstep(sz*0.5,sz*(0.8+0.6*nz),length(vec2(x,dn*1.4)))),rl=(0.22+0.8*uStl.y)*(0.4+h2),rn=here*step(0.0,dn)*(1.0-smoothstep(0.004,0.012+0.02*h2,abs(x+0.01*wn(vec2(q.y*5.0,cc)))))*(1.0-smoothstep(0.1,1.0,dn/rl))*(0.3+0.7*wn(vec2(q.x*60.0,q.y*3.0)));' +
-    'float ru=k*(1.0-smoothstep(0.02,0.09,px))*clamp(sp*0.85+rn*0.55,0.0,1.0);' +
+    // rust: a spot here and there on a weld, ragged, with a thin run under it, longer and more of them the older she is. Only where a pixel is
+    // small enough for it, and a run is never thinner than the pixel but fainter for it: else it glittered along the welds as she rocked
+    'float ru=0.0,nz=0.0;if(px<0.035){float cr=q.x/1.15,cc=floor(cr),h1=wh(vec2(cc,ir+11.0+uStl.z)),h2=wh(vec2(cc+5.0,ir+uStl.z)),x=(fract(cr)-0.2-0.6*h2)*1.15,dn=e.y>1.0?1.9-e.y:-e.y,here=step(h1,0.14+0.45*uStl.y),sz=0.02+0.06*h2*(0.45+uStl.y);' +
+    'nz=wn(q*vec2(34.0,30.0));float sp=here*(1.0-smoothstep(sz*0.5,sz*(0.8+0.6*nz),length(vec2(x,dn*1.4)))),rl=(0.22+0.8*uStl.y)*(0.4+h2),rn=here*step(0.0,dn)*(0.02/(0.02+px))*(1.0-smoothstep(0.004,0.012+0.02*h2+px,abs(x+0.01*wn(vec2(q.y*5.0,cc)))))*(1.0-smoothstep(0.1,1.0,dn/rl))*(0.3+0.7*wn(vec2(q.x*60.0,q.y*3.0)));' +
+    'ru=k*(1.0-smoothstep(0.008,0.035,px))*clamp(sp*0.85+rn*0.55,0.0,1.0);}' +
     // (the bands show in the shade too: what a side mirrors is lighter on one hand than on the other, and the sky here is the same all round)
     'bc*=(1.0+0.055*k*bk)*(1.0-0.11*k*ln);bc=mix(bc,mix(vec3(0.17,0.065,0.025),vec3(0.36,0.15,0.05),nz),ru);gs*=(1.0-0.7*ru)*(1.0-0.25*k*ln);' +
     'vec3 T=normalize((uM*vec4(1.0-ax>0.5?vec3(0.0,0.0,1.0):vec3(1.0,0.0,0.0),0.0)).xyz),U=normalize((uM*vec4(0.0,1.0,0.0,0.0)).xyz);return normalize(n+k*(T*su+U*sv));}';
