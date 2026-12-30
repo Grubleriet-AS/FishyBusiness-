@@ -39,7 +39,7 @@ export default async function (t){
   { const r = await once('sjark', 8, 90, {own:true}); t.eq([r.st, r.more], ['reach', 0], 'en rute spilleren har lagt selv, røres ikke'); }
   { const r = await once('sjark', 8, 90, {ground:(a, q) => a.fish === 0 && q.fish === 0 ? {x:q.x, y:q.y} : null}); t.eq([r.st, r.more], ['reach', 0], 'ligger det grunt vann mellom, blir ruta som før'); }
   // the save: the plan is stored with the vessel (VKEYS), so a tow's route has the very fields of a route to any other mission, also when
-  // it has been made longer; the link to her lives in the page alone (TUR.til). (Codex on b3ab40ae: a field «slep» on the route's point)
+  // it has been made longer; the link to her lives in the page alone (TUR.til), by the plan: a way found anew that puts in points of its own (17c-plan.js planInto) keeps it. (Codex on b3ab40ae: a field «slep» on the route's point)
   { const keys = pl => [Object.keys(pl).sort().join(), [...new Set(pl.wps.flatMap(w => Object.keys(w)))].sort().join()], r = await once('sjark', 8, 90), {S} = start('sjark', 8, 90, 8); S.turer.act[0].k = 'lete'; await K.get('turGo')(7); const as = keys(JSON.parse(JSON.stringify(S.plan)));
     t.ok(r.more > 0, 'ruta er forlenget (' + r.more + ' punkter)'); t.eq([keys(r.tap), keys(r.end)], [as, as], 'den lagrede planen har de samme feltene som ruta til et leteoppdrag, ingen nye');
     K.storeVessel(S.fleet[0]); t.ok(!/til|slep/.test(JSON.stringify(S.fleet[0].plan)), 'og flåtens kopi har ingen kobling til oppdraget'); }
@@ -50,4 +50,15 @@ export default async function (t){
   { const r = await once('trebat', 0, 0, {by:'annen'}); t.eq([r.st, r.vid === r.cur], ['tow', true], 'båten som sendes, tar slepet, også når en annen båt tok oppdraget'); }
   { const r = await once('trebat', 0, 0, {by:'annen', lop:true}); t.eq([r.st, r.vid], ['reach', 'annen'], 'i kappløpet er det løpsbåten, som før'); }
   { const {b, m} = start('trebat', 0, 0, 8, 'annen'); b.status = 'fishing'; await K.get('turGo')(7); t.eq(m.vid, 'annen', 'sier «Kjør dit» nei, er oppdraget fortsatt den andre båtens'); }
+  // from the quay, with the game's own depart(): the mission is hers when she casts off, and not when depart() says no (the control of
+  // 30fd740c: a boat for sale lay where she was and took the mission from the one on her way) nor while the departure waits for the freight
+  const quay = async (o = {}) => { const {S, b, m} = start('sjark', 3, 0, 8, 'annen'); b.status = 'port'; b.port = 'finnsnes'; const p = K.portById('finnsnes').p; b.pos = {...p}; m.p = {x:p.x + 9, y:p.y}; S.crew = [Object.assign(K.genCrew(), {bi:null})]; if (o.sale) b.sale = o.sale;
+    if (o.lent) S.lic = Object.assign({}, S.lic, {lent:{y:K.yearH(S.t / 60)}}); if (o.load) S.jobs = [{kind:'last', until:S.t + 30}];
+    await K.get('turGo')(7); S.t++; K.turMinute(); return {S, b, m, r:[b.status, !!S.plan, m.vid === S.cur ? 'hennes' : m.vid]}; };
+  t.eq((await quay()).r, ['unmooring', true, 'hennes'], 'fra kaia: båten som kaster loss, får oppdraget');
+  t.eq((await quay({sale:{t:0}})).r, ['port', false, 'annen'], 'ligger båten til salgs, sier depart() nei, og oppdraget er fortsatt den andre båtens');
+  t.eq((await quay({sale:{km:'right'}})).r, ['port', false, 'annen'], 'også når hjemmelen er til salgs');
+  t.eq((await quay({lent:true})).r, ['port', false, 'annen'], 'og når kvoten er i kvotesamarbeid');
+  { const q = await quay({load:true}); t.eq([q.r, q.S.plan.depAt > q.S.t], [['port', true, 'annen'], true], 'venter avgangen på lasta, er oppdraget den andres så lenge');
+    q.S.jobs = []; K.depart(); q.S.t++; K.turMinute(); t.eq([q.b.status, q.m.vid === q.S.cur], ['unmooring', true], 'og hennes når hun kaster loss'); }
 }
