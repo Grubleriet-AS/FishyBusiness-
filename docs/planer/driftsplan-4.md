@@ -1,6 +1,6 @@
 # Driftsplan 4: skipperen driver båten, du driver rederiet (plan 30.12.2026)
 
-Status: **forslag, venter på Jonas.** Ingenting er bygd. Tredje utgave 30.12.2026, etter to runder med innspill fra Codex (videresendt av Jonas), prøvd mot koden og tallene.
+Status: **forslag, venter på Jonas.** Ingenting er bygd. Fjerde utgave 30.12.2026, etter tre runder med innspill fra Codex (videresendt av Jonas), prøvd mot koden og tallene.
 
 ## 1. Hva Jonas ba om
 
@@ -43,14 +43,15 @@ Bruksdata fra spillere med samtykke, 23.–30.12.2026 (`events`: `plan_day`, `pl
 | … mest fordi hun ventet på været | 235 dager hos 143 spillere |
 | … mest fordi planen ikke fant noe å gjøre | 115 dager hos 45 spillere |
 | Pauser, og hvor mange som startet igjen innen to minutter | 8 529, og 5 024 (59 %) |
-| Aktive spillere med mer enn én båt | 63 av 1 455 |
-| … som bruker planen, og som til vanlig har alle båtene på den | 60, og 10 |
+| Spillere med mer enn én båt (lagringene, alle spillere) | 105 av 1 407 |
+| … med plandata, og som til vanlig har alle båtene på planen | 62, og 10 |
+| … som eier minst én båt med plass til bare én (skiff, trebåt, snekke, teinekatamaran) | 59 av 105 (70 av 259 båter) |
 
 Tre ting følger av dette:
 
 - **Planen er mer pålitelig enn første utgave sa.** «Tatt over» er i alle 3 658 tilfellene at spilleren la sin egen rute, ingen tok roret for hånd. Hos spillere med én båt varte 425 av dem over ett spilldøgn, til sammen 45 703 spilltimer. I 82 (65 spillere, 8 967 timer, 20 %) hadde båten verken levert eller gått ut det siste døgnet eller mer. **Resten er for det meste folk som spiller selv.** Den glemte tida er omtrent like stor som ventingen på været.
 - **Folk stopper planen for å endre den.** Ringen og redskapet er låst mens den går, og hver stopp avbryter turen der båten er.
-- **Rederiene kjører ikke alle båtene på plan.** Tallene sier ikke hvorfor. De er få, så det må ses på båt for båt.
+- **Rederiene kjører ikke alle båtene på plan, og en del av grunnen er regelen om mannskap.** Uten deg om bord krever planen skipper og styrmann (`plan2CrewWhy`), så en båt med plass til én går bare når du er på den. Av rederiene uten en slik båt har 6 av 24 alle på plan, med én 4 av 32, med to eller flere 0 av 6. Tallene er små, og det forklarer ikke alt.
 
 ### Det spillerne ber om
 
@@ -89,10 +90,18 @@ Hver fase er én økt om ikke annet står, og hver er nyttig alene. **Alle fasen
 
 ### D4-1: Båten går alltid (to til tre økter)
 
+**D4-1a, målingen, ingen endring i spillet.** Dagens versjon (`4c04f34`) er sammenligningen; den kan bygges på nytt når som helst (`KYST_DIST`), så før- og ettertallene kommer fra samme test og samme utgangspunkt. Per båt og redskap: netto per spilldøgn, timer på fiske, stillstand og grunnen, forsinkede trekk, drivstoff, åpent mot lukket, og tida det tar å spille av en natt med 1, 2, 5 og 10 båter. Hver kjøring gjentas til spennet er kjent (til punkt 2 i steg 267 er rettet, spriker like kjøringer med opptil 1,6 %). Jonas ser tabellen før rettingene.
+
+**De vanskelige tilfellene,** ett rederi per tilfelle, ikke ganget med alle båtene: fem båter trenger diesel og det er penger til tre; to like båter med ulikt utstyr og ulik plan; motorstopp på én av ti; båtbytte mens en annen plan lages; kvoten blir full med garn i sjøen, også når fangsten er større enn fleksen (da inndras resten, som i dag); spillet lukkes midt i setting, trekking og lossing; årsskifte mens spilleren er borte.
+
+**En feil på én båt stopper aldri de andre (eget krav).** Det holder ikke i dag: `eachVessel` (`03-simulation.js`) har ingen sperre, så kaster én båts minutt en feil, får båtene etter henne i lista ikke sitt, minutt etter minutt. Rettingen fanger feilen per båt, sender den til feillista med båttypen og lar de andre gå; den skal aldri skjules.
+
+**D4-1b, rettingene,** med de samme tallene etterpå. Ingen bevisste endringer i balansen; endrer en retting nettoen med mer enn 10 % for en båt og et redskap, vises det Jonas for seg.
+
 - **Først steg 267** (klart i køen, valgene tatt 16.12.2026): lik fangst åpent og lukket. I et konstruert forsøk der hvert veisøk svarte 25 sekunder for sent, mistet båten en hel tur (429 mot 1 535 kg, `docs/planer/fangst-lik.md`, `lukketvt`). Punkt 1 av 5 er ferdig.
 - **Dekningstesten** (ny `tests/plandekning.py`): hver båt til salgs med hvert redskap hun kan ha, tre steder, sju spilldøgn, åpent og lukket. Én linje per kombinasjon: leveringer, timer stille og hvorfor. Tabellen er fasiten for «virker med alt». Den går om natta, ikke ved hver endring.
 - **Rederier på 1, 2, 5 og 10 båter,** borte i 8, 24 og 56 timer: hvor lang tid det tar å spille av fraværet på en strupet prosessor. Tallet avgjør V6.
-- **Hvorfor rederiene har båter uten plan,** båt for båt: mannskap, adgang, redskap eller valg.
+- **Veien fra én til to båter:** hvor mange har råd, kjøper, setter i drift, driver begge etter en uke, og selger igjen. Det første tallet: 60 av 1 148 spillere med én båt har 850 000 kr på konto, prisen på den billigste båten som går uten deg (plastsjarken; lån, innbytte og bruktmarkedet er ikke regnet med).
 - **To rettinger som alt er laget, tas inn:** #1149 (planen langt til havs stoppet på «Velg hvor båten skal ligge hjemme», et valg siden ikke har; 141 ganger hos 8 spillere på en uke) og #1054 (båten går ut og snur for sjøen flere ganger på rad).
 - **Meldingene om redskap som ikke trekkes og båter som ikke går ut** gjenskapes og rettes: #2021, #1998, #1957, #1728, #1726, #1674, #1473, #1370, #1333, #1237, #1146, og sak #1112.
 - **«Ingen garn om bord» dag etter dag:** planen sier det én gang, med knappen til det som ordner det.
@@ -194,6 +203,9 @@ A er et nytt unntak fra «ingen kjøp fra planen» (i dag bare agn, is og diesel
 - Rekkefølgen: mål, gjør avspillingen raskere, hev så taket. Å hoppe mellom hendelser blir en motor nummer to som må gi samme svar som den første, og prøves bare hvis det ikke holder. Drift på serveren er en egen sak.
 - Til da: skjermen etter fraværet sier at spillet bare har spilt av de siste 14 døgnene. I dag sier det ingenting (`catchUp`).
 
+**V7. Skal en leid skipper kunne gå alene i en båt med plass til én? Avgjøres etter D4-1**
+- Det gir flere en vei til båt nummer to, men er en endring i balansen og må sjekkes mot reglene om eier om bord i åpen gruppe.
+
 ## 6. Hva spilleren får å gjøre
 
 - **Nå:** gi en ordre og se dagen endre seg.
@@ -209,7 +221,7 @@ A er et nytt unntak fra «ingen kjøp fra planen» (i dag bare agn, is og diesel
 | Vær, hvile og venting på avgang | rundt 290 dager | ikke noe mål, men alltid forklart |
 | Egne ruter der båten til slutt står over et døgn | 82 i uka | under 20 |
 | Pauser per spiller i uka | 21 | under 10 |
-| Rederier der ingen båt står uten plan eller en eier om bord | ikke målt (alle på plan: 10 av 63) | over halvparten |
+| Rederier der ingen båt står uten plan eller en eier om bord | ikke målt (alle på plan: 10 av 62) | over halvparten |
 
 Målene er mine startverdier. I tillegg leses av (Codex' liste): hvor mange som tar i bruk båt nummer to, inngrep per rederi og døgn, nettoinntekt per spilldøgn, og tiden det tar å spille av en natt.
 
@@ -218,12 +230,12 @@ Målene er mine startverdier. I tillegg leses av (Codex' liste): hvor mange som 
 - Tallene gjelder bare spillere med samtykke og én uke i jula.
 - `plan_day` teller bare det planen selv gjør. En dag på egen rute ser derfor stille ut, og det var feilen i første utgave. De 5 prosentene er dager der hovedgrunnen var noe annet enn egen rute.
 - Når båten sist leverte eller gikk ut, er lest av hendelsene `sale` og `depart` hos spillere med én båt. En lang tur uten levering kan telle som stillstand, og drift som spilles av i ettertid, får for sent klokkeslett.
-- Hvorfor rederiene ikke har alle båtene på plan, er ikke undersøkt. Adgangen som følger deg når du bytter båt, er en mulig grunn (Codex), sammen med mannskap og båter med plass til én. D4-1 skal finne det.
+- Mannskapsregelen er én grunn til at båter står uten plan (kapittel 3). Hvor mye adgangen ved båtbytte, hjemmel og penger betyr, er ikke undersøkt.
 - Hvor lang tid fem og ti båter bruker på å spille av en natt på en vanlig telefon, er ikke målt.
-- Magnus sa 11.12.2026 at han går gjennom koden til driftsplanen, og #782 og #784 er hans saker. Ingen endring under hans navn ligger i planens filer siden. Det må avklares med ham før D4-1.
+- Magnus sa 11.12.2026 at han går gjennom koden til driftsplanen, og #782 og #784 er hans saker. På GitHub er hans siste endring i planens filer fra 16.12.2026, og ingen av de åpne PR-ene der er hans. Om han har noe på egen maskin, vet bare han.
 - #1054 holder `core/06h-plan2-engine.js` til den er flettet.
 
-- 1 392 av 1 455 aktive spillere har én båt. D4-1 til D4-3 og D4-6 treffer alle; D4-4 treffer 63 i dag. Det som viser om planen lykkes, er hvor mange som kjøper og bruker båt nummer to.
+- 1 302 av 1 407 spillere har én båt. D4-1 til D4-3 og D4-6 treffer alle; D4-4 treffer 105 i dag. Det som viser om planen lykkes, er hvor mange som kjøper og bruker båt nummer to. (Første utgave sa 63 av 1 455: `players.fleet` føres bare for dem som har gitt samtykke.)
 - Arbeidsgrenen slippes ikke til spillerne før Jonas har målt byggene på telefonen (`docs/spill-dette/bygg-2.md`, punkt 5). Alt her når bare testadressen til det er gjort.
 
 ## 8. Hva planen ikke gjør
@@ -238,3 +250,4 @@ Målene er mine startverdier. I tillegg leses av (Codex' liste): hvor mange som 
 - 30.12.2026: planen skrevet (Jonas' økt, grenen `claude/beautiful-brahmagupta-o9lo5m`). Venter på valgene og klarsignal.
 - 30.12.2026, andre utgave: Codex' innspill vurdert mot koden og tallene. Nytt: rollene, båtbyttet, ordre for redskapet i sjøen, reserven, kvoteordren (V5), langt fravær (V6), steg 267 først, og leppefisk og arter flyttet fram. Ikke tatt inn: tre grader på alle ordrer, og spørsmål ved hver overtakelse. Rettet: «glemt ror».
 - 30.12.2026, tredje utgave: Codex' andre runde. Nytt: de fem måtene å ligge stille på, slutten på stedslista, reserven som én regel for alle kjøp, ordinær kvote som grense med fleksen som buffer, resultat per båt, målene delt etter årsak, regel 7 om planene som finnes, og #1054 og #1176 i D4-1. Tatt ut: snitt ved langt fravær, og nye standarder for sjøgrensen.
+- 30.12.2026, fjerde utgave: Codex' tredje runde. Nytt: D4-1 delt i måling (a) og retting (b), de vanskelige tilfellene, kravet om at én båt aldri stopper de andre, veien til båt nummer to, og V7. Rettet: antall rederier (105, ikke 63).
