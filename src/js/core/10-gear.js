@@ -1069,33 +1069,35 @@ function setPts(s){ const dx = s.b.x - s.a.x, dy = s.b.y - s.a.y, n = Math.max(1
 // ---- in the sea, every hour: catch, losses, weather and deadlines (company level)
 function soakHour(s, H){
   const a = (S.t - s.tSet) / 60, mid = setMid(s), acc = s.acc; let tot = 0;
-  // fx: what the hour gave, without the luck, and without the luck and the fishing down where it stands, for the trip's line (Ø8b S2)
+  // fx: what the hour gave, without the luck, and without the luck and the fishing down where it stands, for the trip's line (Ø8b S2); in
+  // the pots all of it, what is thinned out within their reach too (stockNear, #1137)
   const add = (sp, kg, n) => { const A = acc[sp] || (acc[sp] = {kg:0, n:0, ts:0}); A.kg += kg; A.n += n; A.ts += kg * H;
-    const fx = s.fx || (s.fx = [0, 0, 0]), lk = luck(sp), sd = SPECIES[sp].stk || SPECIES[sp].shell ? stockDev(mid, sp) : dv0 != null ? dv0 : (dv0 = stockDev(mid)); fx[0] += kg; fx[1] += kg / lk; fx[2] += kg / lk / sd; };
+    const fx = s.fx || (s.fx = [0, 0, 0]), lk = luck(sp), sd = SPECIES[sp].shell ? stockDev(mid, sp) * stockNear(mid, sp) : SPECIES[sp].stk ? stockDev(mid, sp) : dv0 != null ? dv0 : (dv0 = stockDev(mid)); fx[0] += kg; fx[1] += kg / lk; fx[2] += kg / lk / sd; };
   let dv0 = null;   // (the common stock's share where it stands, once an hour)
   if (s.kind === 'teine' && POTS[s.pot] && POTS[s.pot].sno) return snoSoak(s, H);   // the snow crab (10d-snokrabbe.js)
   // (S5) the wrasse pots: the wrasse alone (§ 9: a crab that walks in goes back, and is not kept on the gear), only in the season where
   // they stand, filling the pot's room in pieces; after two days they start to die in the pots as the crab does
   if (isLepSet(s)){ const P = POTS.lep, nIn = (acc.leppefisk || {}).n || 0;
-    const lam = lepOpen(mid, H) ? LPQ.q * lepPart(s) * KC.q * GEAR.teine.q * 30 * s.n * P.f * density('leppefisk', mid, H) * luck('leppefisk') * soakPot(a) * Math.max(0, 1 - nIn / (P.cap * s.n * haillCap())) * potQ(s) : 0;
+    const lam = lepOpen(mid, H) ? LPQ.q * lepPart(s) * KC.q * GEAR.teine.q * 30 * s.n * P.f * density('leppefisk', mid, H) * luck('leppefisk') * soakPot(a) * stockNear(mid, 'leppefisk') * Math.max(0, 1 - nIn / (P.cap * s.n * haillCap())) * potQ(s) : 0;
     // (bait or nb on a string set since 23.12.2026; one from before has neither, and fishes as it did)
     const M = lepMix(mid), mw = M.w, lb = lam * (s.nb ? LEP_NB : 1), up = s.bait || s.nb ? lepUp(s.depth) : 1; if (lb > 0){ add('leppefisk', lb * up * mw, lb * up); tot += lb * up * mw; s.dead += lb * (1 - up); if (!s.dry) takeStock(mid, lb * M.kw, 'leppefisk'); }   // (the kinds' mean weight where they stand: landLep takes them out by it; the stock loses what is kept, the rest goes back alive)
     if (soakDie(a) > 0 && acc.leppefisk && acc.leppefisk.n > 0){ const fr = soakDie(a), K = acc.leppefisk; s.dead += K.n * fr; K.n *= 1 - fr; K.kg *= 1 - fr; K.ts *= 1 - fr; }
     return tot; }
   if (s.kind === 'teine'){
     const P = POTS[s.pot], cap = P.cap * s.n * haillCap(), g = soakPot(a), nIn = ((acc.krabbe || {}).n || 0) + TK.room * ((acc.taskekrabbe || {}).n || 0) + KR.room * ((acc.sjokreps || {}).n || 0) + HU.room * ((acc.hummer || {}).n || 0), A = {n:nIn};   // (both crabs fill the pots, the brown crab by its smaller size, MK2; the Norway lobster by its, S6)
+    // (stockNear, #1137: the pots thin out what is within their reach, more than the map shows round them)
     const cf = s.kr ? KR.crab : s.hu ? HU.crab : 1;   // (the pots rigged for the Norway lobster take less crab, S6; for the lobster as many, S4)
-    const lam = cf * KC.q * GEAR.teine.q * 30 * s.n * P.f * density('krabbe', mid, H) * luck('krabbe') * baitF(s.bait || 'makrell', 'krabbe') * g * Math.max(0, 1 - A.n / cap) * potQ(s);
+    const lam = cf * KC.q * GEAR.teine.q * 30 * s.n * P.f * density('krabbe', mid, H) * luck('krabbe') * baitF(s.bait || 'makrell', 'krabbe') * g * stockNear(mid, 'krabbe') * Math.max(0, 1 - A.n / cap) * potQ(s);
     const mw = KC.mean;
     if (lam > 0){ add('krabbe', lam * mw, lam); tot += lam * mw; takeStock(mid, lam * mw, 'krabbe'); }
     // the brown crab (MK2): the same pots and bait, its own place (fkAvail from the notes) and weight; sorted by size as it comes up (landFish)
-    { const T = SPECIES.taskekrabbe, lt = cf * TK.q * GEAR.teine.q * 30 * s.n * P.f * density('taskekrabbe', mid, H) * luck('taskekrabbe') * baitF(s.bait || 'makrell', 'krabbe') * g * Math.max(0, 1 - A.n / cap) * potQ(s);
+    { const T = SPECIES.taskekrabbe, lt = cf * TK.q * GEAR.teine.q * 30 * s.n * P.f * density('taskekrabbe', mid, H) * luck('taskekrabbe') * baitF(s.bait || 'makrell', 'krabbe') * g * stockNear(mid, 'taskekrabbe') * Math.max(0, 1 - A.n / cap) * potQ(s);
       if (lt > 0){ add('taskekrabbe', lt * T.size[0], lt); tot += lt * T.size[0]; if (!s.dry) takeStock(mid, lt * T.size[0], 'taskekrabbe'); } }
     // the Norway lobster (S6): only in the pots rigged for it, where and as deep as it lives (density, krepsAv), with the same bait
-    if (s.kr){ const T = SPECIES.sjokreps, lk = KR.q * GEAR.teine.q * 30 * s.n * P.f * density('sjokreps', mid, H) * luck('sjokreps') * baitF(s.bait || 'makrell', 'krabbe') * g * Math.max(0, 1 - A.n / cap) * potQ(s);
+    if (s.kr){ const T = SPECIES.sjokreps, lk = KR.q * GEAR.teine.q * 30 * s.n * P.f * density('sjokreps', mid, H) * luck('sjokreps') * baitF(s.bait || 'makrell', 'krabbe') * g * stockNear(mid, 'sjokreps') * Math.max(0, 1 - A.n / cap) * potQ(s);
       if (lk > 0){ add('sjokreps', lk * T.size[0], lk); tot += lk * T.size[0]; if (!s.dry) takeStock(mid, lk * T.size[0], 'sjokreps'); } }
     // the lobster (S4): only in the pots set for it and in its season where they stand (after it they take none, and what comes up then goes back, letGo, § 12)
-    if (s.hu && hummerOpen(mid, H)){ const T = SPECIES.hummer, lh = HU.q * GEAR.teine.q * 30 * s.n * P.f * density('hummer', mid, H) * luck('hummer') * baitF(s.bait || 'makrell', 'krabbe') * g * Math.max(0, 1 - A.n / cap) * potQ(s);
+    if (s.hu && hummerOpen(mid, H)){ const T = SPECIES.hummer, lh = HU.q * GEAR.teine.q * 30 * s.n * P.f * density('hummer', mid, H) * luck('hummer') * baitF(s.bait || 'makrell', 'krabbe') * g * stockNear(mid, 'hummer') * Math.max(0, 1 - A.n / cap) * potQ(s);
       if (lh > 0){ add('hummer', lh * T.size[0], lh); tot += lh * T.size[0]; if (!s.dry) takeStock(mid, lh * T.size[0], 'hummer'); } }
     // (the fish in the pots get the haill as the crab does: «+100 % fiskelykke på alle arter», 06.11.2026; it was left out here)
     // (and they are the sea's: taken from the stock as the nets' are, without the haill's extra, step 103; before, they were taken from nothing)

@@ -340,8 +340,10 @@ function plan3Take(o, H){
   for (const sp in sel) if (sel[sp] > 0) w[sp] = sel[sp] * (kind === 'line' ? baitF(bait, sp) : 1);
   return w;
 }
-// the fish there for the gear: the plain truth the search tries to find (the unit test's yardstick)
-function plan3Truth(p, H, take, den){ den = den || density; let v = 0; for (const sp in take) v += take[sp] * den(sp, p, H); return v; }
+// the fish there for the gear: the plain truth the search tries to find (the unit test's yardstick). The pots' as the haul counts it: where
+// they have stood, less is left within their reach than the map shows (stockNear, #1137), and a plan that read the map alone went back
+// to such a place, or never left it
+function plan3Truth(p, H, take, den){ den = den || density; let v = 0; for (const sp in take) v += take[sp] * den(sp, p, H) * (SPECIES[sp].shell ? stockNear(p, sp) : 1); return v; }
 // what the sounder shows at a spot: the cell it falls in on the sounder's own grid (HEAT.tiers cs, as the heat map), all the fish together on
 // the simple sounder, which cannot tell them apart (the mackerel, out in the open water, only when the plan fishes the harp: mak), and the
 // species the gear takes on CHIRP and sonar; the sonar sees where the schools go, so it reads them half a soak ahead
