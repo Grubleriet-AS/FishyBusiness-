@@ -52,6 +52,9 @@ async def moment3d(br, errs):
             await until(pg, "BUYM.on", 30000)
         else:
             await pg.evaluate("BUYM.show()")
+        # (and the clock is held at once, 30.12.2026: the first look came 9.6 s into the moment, and 12 s with the new yard in Finnsnes, so the
+        # 15 s could be over before at() held it, and the test was red by how fast the machine was)
+        await until(pg, "G3.buying", 30000); await pg.evaluate("G3.buyFix(0.3)")
         await pg.evaluate("window.setTimeout = window.__st"); await pg.wait_for_timeout(200)
         if fmt == 'liggende':
             bt = await pg.evaluate("({type:S.boat.type, name:S.boatName})")
