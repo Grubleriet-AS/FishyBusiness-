@@ -54,8 +54,9 @@
     'vec4 wl=uWL;float hp=mix(wl.z,wl.x,u),hs=mix(wl.w,wl.y,u),hw2=mix(hp,hs,step(0.0,vP.x));' +
     'if(hw2>0.005){float e=hw2*(0.85+0.3*wn(vec2(vP.z*3.1,0.5)))-0.05*pow(wn(vec2(vP.z*7.0,1.7)),2.0),wet=(1.0-smoothstep(e-0.04,e+0.02,vP.y))*sd;' +
     'bc*=1.0-0.3*wet;gs=mix(gs,max(gs,0.85),wet);}}';
-  const LITN_FS = SUNV('precision highp float;uniform vec3 uSun;uniform vec3 uSunCol;uniform vec3 uAmb;uniform vec3 uGnd;uniform vec3 uFog;uniform float uFogD;uniform float uAlpha;uniform float uEmis;uniform vec2 uWet;uniform vec3 uZen;uniform vec3 uHor;varying vec3 vW;varying vec3 vN;varying vec4 vC;' + PLG + AIR + WEAR_GL + LIFE_GL +
-    'void main(){vec3 n=normalize(vN);vec3 V=normalize(-vW);if(dot(n,V)<0.0)n=-n;float dif=max(dot(n,uSun),0.0);vec3 amb=mix(uGnd,uAmb,n.y*0.5+0.5);vec3 bc=vC.rgb;float gs=vC.a;if(uWear.x+uWear.y>0.0)wearHull(bc,gs);' +
+  // (G, C: functions and a call of 12b-staal.js, a painted steel side's own surface; empty in the model program itself)
+  const litnFS = (G, C) => SUNV('precision highp float;uniform vec3 uSun;uniform vec3 uSunCol;uniform vec3 uAmb;uniform vec3 uGnd;uniform vec3 uFog;uniform float uFogD;uniform float uAlpha;uniform float uEmis;uniform vec2 uWet;uniform vec3 uZen;uniform vec3 uHor;varying vec3 vW;varying vec3 vN;varying vec4 vC;' + PLG + AIR + WEAR_GL + LIFE_GL + G +
+    'void main(){vec3 n=normalize(vN);vec3 V=normalize(-vW);if(dot(n,V)<0.0)n=-n;' + (C ? 'vec3 bc=vC.rgb;float gs=vC.a;' + C : '') + 'float dif=max(dot(n,uSun),0.0);vec3 amb=mix(uGnd,uAmb,n.y*0.5+0.5);' + (C ? '' : 'vec3 bc=vC.rgb;float gs=vC.a;') + 'if(uWear.x+uWear.y>0.0)wearHull(bc,gs);' +
     'if(uAge.x+uWL.x+uWL.y+uWL.z+uWL.w>0.0)lifeHull(bc,gs);' +
     // G6: in the wet (uWet.x) the rough surfaces darken and everything gets glossier, the flat the most (a wet deck or quay shines)
     'bc*=1.0-0.22*uWet.x*(1.0-gs);gs=mix(gs,max(gs,0.5+0.35*smoothstep(0.5,0.9,n.y)),uWet.x);' +
@@ -68,6 +69,7 @@
     'vec3 sky=mix(lo,up,smoothstep(-hw,hw,R.y+0.01))+uAirMie*1.5*pow(max(dot(R,uAirSun),0.0),mix(3.0,24.0,gs));' +
     'float fr=(0.04+0.96*pow(1.0-max(dot(n,V),0.0),5.0))*gs*0.85;' +
     'vec3 c=bc*(amb+uSunCol*dif+pLit(vW,n))*(1.0-0.5*fr)+uSunCol*sp*0.55+sky*fr+bc*uEmis;gl_FragColor=vec4(fin(c,vW),uAlpha);}');
+  const LITN_FS = litnFS('', '');
   const TEX_VS = 'attribute vec3 aPos;attribute vec2 aUV;uniform mat4 uVP;uniform mat4 uM;varying vec2 vUV;varying vec3 vW;void main(){vec4 w=uM*vec4(aPos,1.0);vW=w.xyz;vUV=aUV;gl_Position=uVP*w;}';
   // (highp, which program() turns into FS_HP on WebGL 1, 02.12.2026: fin() takes length() of the eye-to-point vector in metres, and in a 16-bit mediump (Apple's
   // GPUs) its dot product passes 65 504 at 256 m, so a sign, flag or buoy further off got the fog's colour; the other world shaders are highp)
@@ -168,7 +170,7 @@
     gl.disableVertexAttribArray(3); gl.disableVertexAttribArray(4); gl.useProgram(PRGN.p); if (!on) FIGST.figs++; FIGST.tris += f.tris; FIGST.ms += performance.now() - t0;
   }
   function nSetup(VP){
-    gl.useProgram(PRGN.p); nUni(PRGN.u, VP); NVP = VP; NDIRTY = true;
+    staalOff(); gl.useProgram(PRGN.p); nUni(PRGN.u, VP); NVP = VP; NDIRTY = true;   // (staalOff: a frame that broke off between a steel hull's lifeOn and lifeOff)
   }
   function nUni(u, VP){
     plSet(u);
@@ -197,14 +199,15 @@
     return w.h;
   }
   function lifeOn(key, M, sv, type, age, keep, spd, G){
-    const u = PRGN.u; if (!HL.on || !u.uAge) return false;
     const V = VESSELS[type] || {}, h = hullOf(type), top = (G && G.gw) || h.f + 0.15, len = V.len || h.L || 8;
-    if (!keep) gl.uniform4fv(u.uWear, [0, 0, top, len / 2]);
+    const st = staalOn(V, M, len, age || 0); if (st && keep) wearOn(type);   // (painted steel plates: a program of their own till lifeOff, 12b-staal.js; it gets the wear too, and it is there with the life off)
+    if (!HL.on || !PRGN.u.uAge) return st;
+    const u = PRGN.u; if (!keep) gl.uniform4fv(u.uWear, [0, 0, top, len / 2]);
     gl.uniform4fv(u.uAge, [age || 0, V.hullMat === 'stål' ? 1 : V.hullMat === 'alu' ? 0.15 : 0, G && G.runs ? 1 : 0, 0]);
     gl.uniform4fv(u.uWL, wetTick(key, M, sv || SV1, len, V.beam || 3, top, spd));
     return true;
   }
-  function lifeOff(){ const u = PRGN.u; if (!u.uAge) return; gl.uniform4fv(u.uAge, ZERO4); gl.uniform4fv(u.uWL, ZERO4); gl.uniform4fv(u.uWear, WEAR0); }
+  function lifeOff(){ staalOff(); const u = PRGN.u; if (!u.uAge) return; gl.uniform4fv(u.uAge, ZERO4); gl.uniform4fv(u.uWL, ZERO4); gl.uniform4fv(u.uWear, WEAR0); }
   // the local fleet's age, from the boat's id: from fairly kept (0.15) to a hard-worked old one (0.9), most in between
   const npcAge = n => n.player ? 0 : 0.15 + 0.75 * Math.pow((lookHash('age' + n.id) % 1000) / 1000, 0.8);
   // a fish's bend for the next draws (LITN_VS uBend; Fl from flap in 09-landing-deck.js: [sweep, toss, amp, phase]), and back to none
