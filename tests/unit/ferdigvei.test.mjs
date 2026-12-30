@@ -167,6 +167,17 @@ export default async function (t){
       pose = at(500000, 500000, 'land'); R = await go({}); t.ok(!R.bane && R.cause === 'land' && !R.shallowEnd && R.dry === 'a', 'det samme der hun er, men da er det ikke målet som er for grunt', [R.why, R.cause, R.shallowEnd]); pose = at(502000, 496000, 'kai'); R = await go({}); t.ok(R.bane, 'ligger det en kai der, sier søket det'); pose = at(600000, 500000); R = await go({}, {x:600, y:500}); t.ok(R.bane, 'en lang tur kommer dit på et annet vann: den søkes');
     } finally { for (const [n, f] of was) K.set(n, f); } }
 
+  // ---- and only where she floats on no heading, those between the ones looked at too: a channel hardly wider than she is, at any angle (the independent control, 30.12.2026) ----
+  { const names = ['farbNeed', 'planLowWater', 'planSkip'], was = names.map(n => [n, K.get(n)]), FARB = K.get('FARB'), w0 = FARB.w, q0 = FARB.test, X = 502000, Z = 496000, got = {lies:0, lost:[], dry:0, narrow:0, land:0};
+    try { K.set('farbNeed', async () => true); K.set('planLowWater', () => ({Hmin:0, lv:0})); K.set('planSkip', () => false); FARB.test = [];
+      const world = (depth, land) => { FARB.w = {land:land || (() => 0), coast:() => [1e9, 0], segs:() => [], tide:() => 0, zc:() => 0, pocket:() => false, known:() => true, depth}; }, dry = ty => K.get('planDry')({x:501, y:497}, {x:X / 1000, y:Z / 1000}, ty, {from:{}, hour:0, hrs:1});
+      for (const ty of ['skiff', 'sjark', 'kyst21', 'pelagisk']){ const boat = K.get('planBoat')(ty, X, Z); for (let i = 0; i < 24; i++){ const th = i % 3 ? i * 0.2618 + i * i * 0.0071 : (2 * i + 1) * Math.PI / 128 * (i % 2 ? 1 : 2), s = Math.sin(th), c = Math.cos(th);
+          for (const wide of [0.05, 0.2, 0.5, 1]){ world((x, z) => Math.max(0.3, boat.T + 1 - Math.max(0, Math.abs((x - X) * c + (z - Z) * s) - boat.B / 2 - wide) * 20)); if (K.farbPose(X, Z, th, boat, 0, {m:0, keel:K.get('planKeel')()})) continue; got.lies++; const r = await dry(ty); if (r) got.lost.push([ty, +th.toFixed(3), wide, r.cause]); }
+          world((x, z) => Math.max(0.3, boat.T + 1 - Math.max(0, Math.abs((x - X) * c + (z - Z) * s) - boat.B * 0.45) * 20)); const r = await dry(ty); if (r && r.cause === 'grunt') got.narrow++; }
+        world(() => boat.T - 0.2); const r = await dry(ty); if (r && r.shallowEnd) got.dry++; world(() => 50, (x, z) => 1); const l = await dry(ty); if (l && l.cause === 'land') got.land++; }
+      t.ok(got.lies > 300, 'hun ligger fri i løpene', got.lies); t.eq(got.lost.length, 0, 'flyter hun på en kurs, også mellom dem det ses på, sies det ikke nei', got.lost.slice(0, 5)); t.eq([got.dry, got.land].join(), '4,4', 'for grunt overalt, eller på land: nei med én gang'); t.eq(got.narrow, 96, 'og i et løp på 0,9 av bredden hennes', got.narrow);
+    } finally { for (const [n, f] of was) K.set(n, f); FARB.w = w0; FARB.test = q0; } }
+
   // ---- what is made ready before the first trip ----
   { const names = ['S', 'coastMoor', 'hledGet', 'planWorker', 'hledShe', 'hledFor', 'hledGrid', 'farbRunA', 'farbNeed', 'styrOrigin', 'hledLeadsOf', 'hledLeadPts', 'styrFind'], was = names.map(n => [n, K.get(n)]), HL = K.get('HLED'), warm = HL.warm, MD = K.get('MAPD'), man = MD.man, VC = K.get('VEC'), tiles = VC.tiles;
     try { // the boats of the harbours round her laid one harbour at a time, with a breath after each that took its time
