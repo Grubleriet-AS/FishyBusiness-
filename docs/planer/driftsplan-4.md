@@ -98,7 +98,7 @@ Hver fase er én økt om ikke annet står, og hver er nyttig alene. **Alle fasen
 - **«Ingen garn om bord» dag etter dag:** planen sier det én gang, med knappen til det som ordner det.
 - Filer: `core/06d`, `06g`, `06h`, `06k`. Ferdig når alle kombinasjonene leverer eller sier hvorfor de ikke kan, og åpent og lukket gir samme landinger.
 
-- **De åpne PR-ene i de samme filene først:** #1054 har konflikter, mest i kodekartet; de 21 linjene i `06h-plan2-engine.js` og enhetstesten tas inn før steg 267 bygger der. #1176 (Start fordeler redskap kjøpt etter at planen ble laget) tas med.
+- **De åpne PR-ene i de samme filene først:** #1054 har konflikt bare i kodekartet, som lages på nytt av et skript; de 21 linjene i `06h-plan2-engine.js` og enhetstesten tas inn før steg 267 bygger der. #1176 (Start fordeler redskap kjøpt etter at planen ble laget) tas med.
 - **Jonas ser resultatene før D4-2:** tabellen, tida med 10 båter, og hvorfor båter står uten plan.
 
 ### D4-2: Roret, båtbyttet og redskapet i sjøen (valg V2)
