@@ -592,9 +592,9 @@ function farbPose(X, Z, psi, boat, H, opt){ FARB.n.pose++; const m = opt && opt.
 // 29.12.2026). Where nothing touches the whole strip between two poses, with the margin, nothing touches her on any of them: one question for up to twenty metres. true only then. Whatever the
 // strip comes near, a quay's own pocket, a part of the map that is not in, is false, and farbSweep goes on as before there, pose by pose, with the caller's rule for what does not count.
 // The strip is the smallest convex outline round her at both ends; turning no more than FARB.strip.turn between them, she is nowhere more than an
-// eighth of her length times half its square outside it. The margin is the one farbSweep lays her down with, half a step more than asked for, so the two say the same
+// eighth of her length from corner to corner times half its square outside it. The margin is the one farbSweep lays her down with, half a step more than asked for, so the two say the same
 function farbStrip(a, b, boat, H, opt){ const W = FARB.w; if (W && !W.segs) return false; const T = b.psi - a.psi; if (!(Math.abs(T) <= FARB.strip.turn)) return false;
-  const m = (opt && opt.m || 0) + FARB.step / 2 + boat.L * T * T / 16, P = farbAround(farbHull(a.X, a.Z, a.psi, boat).concat(farbHull(b.X, b.Z, b.psi, boat))), X = (a.X + b.X) / 2, Z = (a.Z + b.Z) / 2; let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+  const m = (opt && opt.m || 0) + FARB.step / 2 + Math.hypot(boat.L, boat.B) * T * T / 16, P = farbAround(farbHull(a.X, a.Z, a.psi, boat).concat(farbHull(b.X, b.Z, b.psi, boat))), X = (a.X + b.X) / 2, Z = (a.Z + b.Z) / 2; let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
   for (const [x, z] of P){ if (x < x0) x0 = x; if (x > x1) x1 = x; if (z < z0) z0 = z; if (z > z1) z1 = z; } x0 -= m; z0 -= m; x1 += m; z1 += m; const half = Math.hypot(x1 - x0, z1 - z0) / 2, R = half + 4; if (!farbKnown(X, Z, R)) return false;
   if (!W){ const K = MAPD.man.tile * 1000; for (let ty = Math.floor(z0 / K); ty <= Math.floor(z1 / K); ty++) for (let tx = Math.floor(x0 / K); tx <= Math.floor(x1 / K); tx++) if (!MAPD.byTile.get('chart:' + tx + ':' + ty)) return false; }   // (no fine coast there: the land is known by its squares alone)
   for (const [x, z] of P) if (farbLand(x, z) !== 0) return false;
@@ -606,16 +606,24 @@ function farbStrip(a, b, boat, H, opt){ const W = FARB.w; if (W && !W.segs) retu
     if ((o.molo ? farbCoreD(P, o) - farbMoloR(o, boat.T + sq + kl + FARB.eps - tide + farbZC(X, Z)) : farbPolyD(P, o)) <= m && !farbGone(o, n)) return false; }
   if (opt && opt.boats && !W) try { if (farbBoatTouch(X, Z, a.psi, {L:2 * half, B:2 * half}, m, h => h, P)) return false; } catch (e){ return false; }
   return farbStripWater(a, b, boat, tide - boat.T - sq, kl + FARB.eps, farbCoast(X, Z, half + FARB.shore.reach + 2, true) >= half + FARB.shore.reach + 2); }
-// and whether there is water enough on all of it: asked every FARB.strip.d m along the lines her outline and her keel draw over the ground, and half as far again and again wherever a bottom as steep as it is
+// and whether there is water enough on all of it: asked every FARB.strip.d m along the ways the places of her outline and her keel go over the ground (arcs, where she turns: farbSweep's own poses lay them down on those same ways), and half as far again and again wherever a bottom as steep as it is
 // there (farbSteep) would reach up to her between two of the places. Still in doubt FARB.strip.fine m apart, it is not said to be free. (Till 30.12.2026 every 25 cm by a place with under 1.5 m to spare: a
-// ridge 16 cm wide across her way lay between; the independent control.) lvl: what is added to the chart's depth, lim: what is to be left. off: farbDepth's
-function farbStripWater(a, b, boat, lvl, lim, off){ const D = FARB.strip, dx = b.X - a.X, dz = b.Z - a.Z, tr = Math.hypot(dx, dz), sa = Math.sin(a.psi), ca = Math.cos(a.psi), sb = Math.sin(b.psi), cb = Math.cos(b.psi), ask = (x, z) => farbDepth(x, z, off) + lvl;
-  const clear = (x, z, k, u, v, q, h, g) => { if (k + q >= g * h) return true; if (h <= D.fine || g === Infinity) return false; const mx = (x + u) / 2, mz = (z + v) / 2, m = ask(mx, mz) - lim; return m >= 0 && clear(x, z, k, mx, mz, m, h / 2, g) && clear(mx, mz, m, u, v, q, h / 2, g); };
-  const line = (x, z, u, v) => { const L = Math.hypot(u - x, v - z), n = Math.max(1, Math.ceil(L / D.d)), hx = (u - x) / n, hz = (v - z) / n; let k = ask(x, z) - lim; if (!(k >= 0)) return false;
-    for (let i = 1; i <= n; i++){ const px = x + hx * i, pz = z + hz * i, q = ask(px, pz) - lim; if (!(q >= 0 && clear(px - hx, pz - hz, k, px, pz, q, L / n, farbSteep(px - hx, pz - hz, px, pz)))) return false; k = q; } return true; };
-  // (straight ahead or astern her whole length draws the same few lines, one for each distance to the side she is asked at in one position, farbKeelSide; else each place of her outline and keel its own)
-  if (tr > 0 && Math.abs(b.psi - a.psi) < 1e-9 && Math.abs(dx * ca + dz * sa) < 1e-3 * tr){ const on = dx * sa - dz * ca > 0, p = on ? a : b, q = on ? b : a; for (const [g, f0, f1] of farbKeelSide(boat)) if (!line(p.X + f0 * sa + g * ca, p.Z - f0 * ca + g * sa, q.X + f1 * sa + g * ca, q.Z - f1 * ca + g * sa)) return false; return true; }
-  for (const [f, g] of farbKeelPts(boat, true)) if (!line(a.X + f * sa + g * ca, a.Z - f * ca + g * sa, b.X + f * sb + g * cb, b.Z - f * cb + g * sb)) return false; return true; }
+// ridge 16 cm wide across her way lay between; the independent control.) lvl: what is added to the chart's depth, lim: what is to be left. off: farbDepth's.
+// seek: not whether, but where: seek(u, f, g, x, z) is told of a place f, g of hers too shallow at x, z, u (0-1) of the way along, and says whether that counts; the first that does is its answer, or null. It asks
+// four times as close, or till what is left of the doubt is under FARB.eps. Between two poses 0.3 m apart a top is seen or not by where the poses happen to fall, and with the strips between them they fall
+// elsewhere than without (the independent control, 30.12.2026)
+function farbStripWater(a, b, boat, lvl, lim, off, seek){ const D = FARB.strip, dx = b.X - a.X, dz = b.Z - a.Z, T = b.psi - a.psi, tr = Math.hypot(dx, dz), sa = Math.sin(a.psi), ca = Math.cos(a.psi);
+  // (one place f, g of hers from u0 to u1 of the way: at(u) where it is then, and h how far it can have gone between two of them, so what lies between is under her on no other way than that)
+  let f = 0, g = 0, X = 0, Z = 0, low = null; const at = T ? u => { const s = Math.sin(a.psi + T * u), c = Math.cos(a.psi + T * u); X = a.X + dx * u + f * s + g * c; Z = a.Z + dz * u - f * c + g * s; } : u => { X = a.X + dx * u + f * sa + g * ca; Z = a.Z + dz * u - f * ca + g * sa; }, ask = () => farbDepth(X, Z, off) + lvl - lim;
+  const on = (k, u) => k >= 0 || !!seek && !(seek(u, f, g, X, Z) && (low = u, true));   // (enough here, or a place too shallow that does not count)
+  const clear = (u, x, z, k, v, p, q, m, h, G) => { if (k >= 0 && m >= 0 ? k + m >= G * h : k < 0 && m < 0) return true; if (seek ? h <= D.fine / 4 || G * h <= 2 * FARB.eps : h <= D.fine || G === Infinity) return !!seek; const w = (u + v) / 2; at(w); const y = X, o = Z, n = ask(); return on(n, w) && clear(u, x, z, k, w, y, o, n, h / 2, G) && clear(w, y, o, n, v, p, q, m, h / 2, G); };
+  const line = (u0, u1) => { const L = (tr + Math.hypot(f, g) * Math.abs(T)) * (u1 - u0), n = Math.max(1, Math.ceil(L / D.d)); at(u0); let x = X, z = Z, k = ask(), u = u0; if (!on(k, u0)) return false;
+    for (let i = 1; i <= n; i++){ const v = u0 + (u1 - u0) * i / n; at(v); const p = X, q = Z, m = ask(); if (!(on(m, v) && clear(u, x, z, k, v, p, q, m, L / n, farbSteep(x, z, p, q)))) return false; u = v; x = p; z = q; k = m; } return true; };
+  // (straight ahead or astern her whole length draws the same few lines, one for each distance to the side she is asked at in one position, farbKeelSide: from its aftermost place at the after end to its
+  // foremost at the other; else each place of her outline and keel its own)
+  if (seek){ let to = 1; for (const [e, o] of farbKeelPts(boat, !off)){ f = e; g = o; if (!line(0, to)){ to = low; if (!(to > 0)) break; } } return low; }
+  if (tr > 0 && Math.abs(T) < 1e-9 && Math.abs(dx * ca + dz * sa) < 1e-3 * tr){ const on = dx * sa - dz * ca > 0 ? 1 : -1; for (const [e, f0, f1] of farbKeelSide(boat)){ g = e; f = on > 0 ? f0 : f1; if (!line(0, 1 + (f1 - f0) / tr)) return false; } return true; }
+  for (const [e, o] of farbKeelPts(boat, true)){ f = e; g = o; if (!line(0, 1)) return false; } return true; }
 // How steep the bottom can be (m down for each m along) between two places a metre or less apart: read off the chart's own points, the cells of 5 m its measured depths come in (01b-mapdata.js sjoRead), kept
 // cell by cell. Between four points the depth goes evenly from one to the next, so it is nowhere steeper than from corner to corner; half as much again for where a window goes over into the coarser depths
 // (cells of 50 m), and never under 1, the steepest the foreshore is drawn being 1 in 1.5. Where it goes in a step (a cell the chart has as land or dry, or half in a harbour's dredged water), and where nothing
@@ -648,7 +656,7 @@ function farbAround(Q){ Q.sort((p, q) => p[0] - q[0] || p[1] - q[1]); const H = 
 //    lesser of them in a turn), so the water is asked under every metre she passes (a 7.9 m boat stepped 12.5 m over a bar).
 function farbSweep(p0, p1, boat, H, opt){ const dx = p1.X - p0.X, dz = p1.Z - p0.Z; let dpsi = p1.psi - p0.psi; while (dpsi > Math.PI) dpsi -= 2 * Math.PI; while (dpsi < -Math.PI) dpsi += 2 * Math.PI;
   const m = opt && opt.m || 0, tr = Math.hypot(dx, dz), move = tr + Math.abs(dpsi) * boat.L / 2, R = Math.hypot(boat.L, boat.B) / 2 + m + FARB.step + FARB.shore.reach + 2, o2 = Object.assign({}, opt, {m:m + FARB.step / 2}), sq = opt && opt.squat || 0, kl = opt && opt.keel || 0, sk = opt && opt.skip; let u = 0;
-  let prev = 0, thin = false, wasThin = false, h = 1, hold = 0; const at = v => ({X:p0.X + dx * v, Z:p0.Z + dz * v, psi:p0.psi + dpsi * v}), least = move > 0 ? FARB.strip.least / move : 1;
+  let prev = 0, thin = false, wasThin = false, h = 1, hold = 0, low = null; const at = v => ({X:p0.X + dx * v, Z:p0.Z + dz * v, psi:p0.psi + dpsi * v}), least = move > 0 ? FARB.strip.least / move : 1;
   const water = (X, Z, psi) => {
     const s = Math.sin(psi), cs = Math.cos(psi), lvl = farbTide(H, X, Z) - boat.T - sq;
     thin = false;
@@ -661,7 +669,12 @@ function farbSweep(p0, p1, boat, H, opt){ const dx = p1.X - p0.X, dz = p1.Z - p0
     }
     return null;
   };
-  for (let guard = 0; guard < 4e5; guard++){ const X = p0.X + dx * u, Z = p0.Z + dz * u, psi = p0.psi + dpsi * u; let adv = FARB.step;
+  // (between v and w, where the strip is not free: the first place there is too little under her, by the pose's own rule for which of her places are asked and what does not count: [how far, the touch], or null)
+  const ground = (v, w, off) => { if (!(w > v)) return null; const a = at(v), b = at(w), lvl = Math.min(farbTide(H, a.X, a.Z), farbTide(H, b.X, b.Z)) - boat.T - sq, reach = Math.hypot(boat.L, boat.B) / 2 + FARB.shore.reach + 2, few = farbKeelPts(boat); let low = null;
+    if (!farbStripWater(a, b, boat, lvl, kl + FARB.eps, off)) farbStripWater(a, b, boat, lvl, kl + FARB.eps, off, (s, f, g, x, z) => { const t = v + (w - v) * s, q = at(t), far = off || !(farbCoast(q.X, q.Z, reach, true) < reach); if (far && !few.some(p => p[0] === f && p[1] === g)) return false;
+      const k = farbDepth(x, z, far) + farbTide(H, q.X, q.Z) - boat.T - sq; if (k >= kl + FARB.eps) return false; const h = {what:k !== k ? 'ukjent' : 'grunn', id:Math.round(x / 50) + ',' + Math.round(z / 50), x, z, keel:k, px:q.X, pz:q.Z}; if (k === k && sk && sk(h, q.X, q.Z)) return false; low = [t, h]; return true; });
+    return low; };
+  for (let guard = 0; guard < 4e5; guard++){ if (low && low[0] <= u) return low[1]; const X = p0.X + dx * u, Z = p0.Z + dz * u, psi = p0.psi + dpsi * u; let adv = FARB.step;
     let c = farbClear(X, Z, boat, R + FARB.skip, opt); if (c !== c) return {what:'ukjent', id:'', x:X, z:Z};
     if (c > R){ const cr = farbCoast(X, Z, R + FARB.skip, true); if (cr !== cr) return {what:'ukjent', id:'', x:X, z:Z}; if (cr < c) c = cr; }
     if (c > R){ const s = Math.sin(psi), cs = Math.cos(psi), al = tr > 1e-6 ? Math.min(1, Math.abs((dx * s - dz * cs) / tr)) : 0;
@@ -673,7 +686,7 @@ function farbSweep(p0, p1, boat, H, opt){ const dx = p1.X - p0.X, dz = p1.Z - p0
       thin = true;
       // (the strip on from here at once, half as far where something is in it, and pose by pose past that)
       if (u < 1 && u >= hold && (u - prev) * move <= FARB.step + 1e-6){ const u0 = u; let on = true; while (on && u < 1){ on = false; for (h = Math.min(h, 1 - u); h >= Math.min(least, 1 - u); h /= 2) if (farbStrip(at(u), at(u + h), boat, H, opt)){ u = u + h > 1 - 1e-9 ? 1 : u + h; h *= 2; on = true; break; } }
-        if (u >= 1) return null; h = 2 * least; hold = u + h; if (u > u0){ prev = u; wasThin = true; u = Math.min(1, u + FARB.step / move); continue; } }
+        if (u >= 1) return null; h = 2 * least; hold = u + h; low = ground(u, Math.min(1, hold + FARB.step / move), false); if (u > u0){ prev = u; wasThin = true; u = Math.min(1, u + FARB.step / move); continue; } }
       const t = farbPose(X, Z, psi, boat, H, o2); if (t){ t.px = X; t.pz = Z; return t; }
     }
     // A long step cleared the coast, not necessarily the bottom. At Urangsvåg the
@@ -681,11 +694,13 @@ function farbSweep(p0, p1, boat, H, opt){ const dx = p1.X - p0.X, dz = p1.Z - p0
     // the original samples and fill the gap if either end is within a metre of
     // the limit. Only long steps over open water need this extra depth check.
     const n = Math.ceil((u - prev) * move / FARB.step - 1e-8), endThin = thin;
-    if ((wasThin || endThin) && !(n > 2 && Math.abs(dpsi) <= FARB.strip.turn && farbStripWater(at(prev), at(u), boat, Math.min(farbTide(H, p0.X, p0.Z), farbTide(H, p1.X, p1.Z)) - boat.T - sq, kl + FARB.eps, true))) for (let i = 1; i < n; i++){
-      const t = prev + (u - prev) * i / n;
-      const hit = water(p0.X + dx * t, p0.Z + dz * t, p0.psi + dpsi * t);
-      if (hit) return hit;
-    }
+    const long = n > 2 && Math.abs(dpsi) <= FARB.strip.turn;
+    if ((wasThin || endThin) && !(long && farbStripWater(at(prev), at(u), boat, Math.min(farbTide(H, p0.X, p0.Z), farbTide(H, p1.X, p1.Z)) - boat.T - sq, kl + FARB.eps, true))){ for (let i = 1; i < n; i++){
+        const t = prev + (u - prev) * i / n;
+        const hit = water(p0.X + dx * t, p0.Z + dz * t, p0.psi + dpsi * t);
+        if (hit) return hit;
+      }
+      const g = long && ground(prev, u, true); if (g) return g[1]; }
     prev = u; wasThin = endThin;
     if (u >= 1) return null; u = move > 0 ? Math.min(1, u + Math.max(adv, FARB.step) / move) : 1; }
   return {what:'ukjent', id:'', x:p1.X, z:p1.Z}; }   // (a way too long to be swept in one go is not known to be free)
