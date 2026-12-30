@@ -782,7 +782,7 @@ Den lages på nytt når nettet lages på nytt (veiene peker på etappene), og n�
 
 **Kontrollen er raskere, med samme svar:**
 
-- `farbStrip` sveiper hele stripa mellom to stillinger på én gang.
+- `farbStrip` sveiper hele stripa mellom to stillinger på én gang. Rett fram spørres det om vannet langs hele skroget for minst hver 2. meter i bredden, og i tillegg på en egen linje for hvert annet punkt kjølen prøves ved (`farbKeelSide`).
 - `farbApart` hopper over det som ligger foran, bak eller på siden av båten i hennes egen retning, før avstanden regnes. Prøvd mot den gamle på 28 000 stillinger ved 14 steder: ingen forskjell.
 - En manøver som er funnet, huskes til neste del av turen og neste tur derfra (`PLAN.hvKept`), men ikke når vannet er lavere enn da den ble funnet. Den sveipes hver gang, så en båt som har lagt seg der, blir sett.
 - Vannet under henne (`farbWet`) og svaret for hver stilling (`PLAN.hvPose`) huskes gjennom hele planen. Manøversøket spør om de samme stillingene mange ganger.

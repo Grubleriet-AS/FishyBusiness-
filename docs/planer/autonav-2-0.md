@@ -1568,7 +1568,7 @@ Fire grep ga mest etter det:
 1. **Ruta vises med en gang, og en kortere hentes bak.** Søket etter en kortere vei var det meste av ventetiden på korte turer, og oftest gir det lite: av 317 turer med en vei ble det lett etter en kortere på 134, og 68 fikk en som var mer enn 20 m kortere, 35 en som var mer enn 5 % kortere. Ruta som vises, er kontrollert og kan seiles. Kommer det en kortere, tar den plassen, men bare når spilleren ikke har rørt ruta eller kastet loss.
 2. **Et nei kommer etter ett søk,** ikke etter tre som hver så på alt. Er kartet uten vei, sier det første søket det samme som de to andre gjorde.
 3. **Den korte veien prøves tre ganger før ruta vises, ikke ti.** Av 257 korte veier kom 244 på første forsøk, 13 på andre eller tredje og ingen senere. Resten av forsøkene tas bak.
-4. **På en tur over 10 km uten ferdig vei stopper søket tidlig,** og ledens vei vises. Hele søket gjøres bak den. Og samme innseiling regnes ut én gang: ved Grimstad med ringnotbåten ble de samme 25 kilometerne regnet ut fem ganger.
+4. **På en tur over 10 km uten ferdig vei stopper søket tidlig,** og ledens vei vises. Hele søket gjøres bak den. Og samme innseiling regnes ut én gang: mellom Tvedestrand og Arendal med ringnotbåten ble de samme 25 kilometerne regnet ut fem ganger.
 
 ### Målingen var for snill
 
@@ -1614,7 +1614,11 @@ De 23 tregeste havneparene fra fullmålingen 28.12.2026 og fra stikkprøvene, me
 | Nordfold utstyrsbutikk – Bogøy, og hjem igjen | 21 m | 11,9 og 10,2 s (før de siste grepene 20 og 21 s) |
 | Lierstranda storbåtverft – Søndeled utstyrsbutikk | 21 m | 11,6 s (ingen ferdig vei ut for henne i dag, så søket går 26 km ut fjorden) |
 
-De kan kortes mer bare ved å vise ledens vei uten å prøve den korte først, og da får flere vanlige turer en omvei på skjermen de første sekundene. Det er ikke gjort. De to verste før det (Søndeled og Tvedestrand til Arendal med ringnotbåten, 122 og 30 s) finnes ikke lenger: verftene der tar bare båter opp til 21 m etter #1131.
+De kan kortes mer bare ved å vise ledens vei uten å prøve den korte først, og da får flere vanlige turer en omvei på skjermen de første sekundene. Det er ikke gjort. De to verste før det (Tvedestrand til Arendal og Søndeled til Tvedestrand med ringnotbåten, 122 og 30 s) finnes ikke lenger: verftene der tar bare båter opp til 21 m etter #1131.
+
+**Jonas godtok begge avvikene 30.12.2026** (under 1 s for 82 % av de korte turene, og fire havneturer på 10–18 s), i spørsmålsverktøyet.
+
+**Etter Codex' funn** (under «Feil funnet på veien») spør kontrollen om dybden på flere linjer. Målt side om side med koden før, annenhver gang på samme maskin og strupet: 3 % mer ventetid per tur på en tredel av lista (107 ruter), like mange over 1 s (19), og hver rute er like lang. De ti tregeste stedene på lista, for det meste bruer: 8–10 % mer. Havneparene over: de samme fire er over 10 s. Maskinen var tregere denne dagen (Rennesøy – Finnøy 24–25 s med koden før, 21–23 s med koden etter), så tabellene over er de fra natta.
 
 ### Ingen rute er mistet
 
@@ -1637,6 +1641,7 @@ Alle er rettet i steget, og hver har en sjekk i enhetstestene som var rød før.
 - **«Søket ble for stort» der brua er for lav** (Engenes til rorbua i Straumen): søket begynte i den åpne enden. Nå begynner det ved kaia som er stengt inne, og sier brua.
 
 - **En båt tett på siden av ruta ble ikke sett** (30.12.2026). Snarveien i kontrollen av skroget regnet med en ramme uten bredde når den så etter fartøyer som ligger stille. Ruta ut fra Lindesnes med sjarken gikk tett på en båt ved kaia der, vakta ombord så den, og hun ble liggende. 196 av 3 000 prøvde båter ble oversett, nå 0.
+- **En smal rygg under siden av båten ble ikke sett** (Codex' kontroll av PR #1158, 30.12.2026). Rett fram spurte snarveien om dybden på linjer med inntil 2 m mellom, og et punkt på kjølen lå mellom to av dem. Nå har hver sideavstand kjølen prøves ved, sin egen linje. På 12 000 tilfeldige rygger langs seilasen overså den 184 som den gamle kontrollen så, nå 0. Med rygger i alle retninger: 10 av 12 000, alle under 15 cm brede og brattere enn 14 m per meter. Dybdepunktene i kartet står 5 m eller mer fra hverandre, så slike finnes ikke der. Hele farledsnettet er sveipt på nytt med den rettede kontrollen: 378 525 svinger og etapper, 0 treff.
 - **De ekte dybdene hører til den nye Autonav** (30.12.2026). Nettet og de ferdige veiene er lagt med sjøkartets egne dybder ved havnene, som er et eget prøvevalg (`#dybde2`). Med `#autonav2` alene leste spillet de gamle, og da lå fjæra ved Helligvær på ruta til sjarken. `#autonav2` slår dem nå på selv, bak samme lås.
 - **To steder fikk en omvei** fordi ingen ferdig vei går gjennom sundet: inn til Egersund nordfra (28,2 nautiske mil mot 25,9) og ved Vega (27,5 mot 18,4). Nettet spørres nå fra begge ender i runden bak, og er omveien svært stor, letes det lenger. Ruta vises med en gang; den korte kommer etter 2–18 s.
 - **Skiffen fra Grimstad ble liggende 74 m fra kaia i Lindesnes** (30.12.2026). Et fartøy på 39 m lå der, og båten ser det først når hun er nær. Vakta stoppet henne 1,6 m fra det, og ingen vei kan begynne nærmere enn 2 m. Vakta bruker nå planleggerens egen avstand, så hun stopper mens det er plass til å gå rundt.
