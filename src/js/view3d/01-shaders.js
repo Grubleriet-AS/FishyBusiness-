@@ -63,8 +63,8 @@
   // made has vW, the point from the eye, as fin() does.
   const SUNV = (fs, cloudOnly) => { const i = fs.indexOf('void main(){') + 12;
     return fs.slice(0, i) + 'vec3 sunC=uSunCol*' + (cloudOnly ? 'cloudV(vW)' : 'sunV(vW)') + ';' + fs.slice(i).replace(/\buSunCol\b/g, 'sunC'); };
-  const LIT_VS = 'attribute vec3 aPos;attribute vec3 aCol;uniform mat4 uVP;uniform mat4 uM;varying vec3 vW;varying vec3 vC;' +
-    'void main(){vec4 w=uM*vec4(aPos,1.0);vW=w.xyz;vC=aCol;gl_Position=uVP*w;}';
+  const LIT_VS = 'attribute vec3 aPos;attribute vec3 aCol;uniform mat4 uVP;uniform mat4 uM;varying vec3 vW;varying vec3 vC;varying vec3 vP;' +
+    'void main(){vec4 w=uM*vec4(aPos,1.0);vW=w.xyz;vC=aCol;vP=aPos;gl_Position=uVP*w;}';
   // The model program's vertex shader with a skeleton (Folk 2, FB6, steg 124): the new people's figure is one mesh in its rest pose,
   // and each corner is bent by its four bones (aJ, aW) from the palette uB (figpose.js figGL: three vec4 a bone) before the model
   // matrix. The fragment shader is the model program's own (LITN_FS, 12-skiff.js), so a figure is lit as everything else on deck;
@@ -76,9 +76,24 @@
   const LITN_SKIN_VS = nb => figGL(nb) + 'attribute vec3 aPos;attribute vec3 aNor;attribute vec4 aCol;uniform mat4 uVP;uniform mat4 uM;varying vec3 vW;varying vec3 vN;varying vec4 vC;varying vec3 vP;varying vec3 vNm;' +
     'void main(){vec3 p=figP(aPos);vec3 n=figN(aNor);vec4 w=uM*vec4(p,1.0);vW=w.xyz;vN=(uM*vec4(n,0.0)).xyz;vC=aCol;vP=p;vNm=n;gl_Position=uVP*w;}';
   const LIT_FS = SUNV('#extension GL_OES_standard_derivatives : enable\nprecision highp float;' +
-    'uniform vec3 uSun;uniform vec3 uSunCol;uniform vec3 uAmb;uniform vec3 uGnd;uniform vec3 uFog;uniform float uFogD;uniform float uEmis;uniform vec4 uHole;uniform vec4 uOver;uniform vec2 uWet;varying vec3 vW;varying vec3 vC;' + PLG + AIR +
+    'uniform vec3 uSun;uniform vec3 uSunCol;uniform vec3 uAmb;uniform vec3 uGnd;uniform vec3 uFog;uniform float uFogD;uniform float uEmis;uniform vec4 uHole;uniform vec4 uOver;uniform vec2 uWet;uniform float uKled;varying vec3 vW;varying vec3 vC;varying vec3 vP;' + PLG + AIR +
+    // the village's houses (uKled, 06-buildings-lights.js; steg 330): boards on the walls, lying on some and standing on others by the colour, and rows
+    // of tiles or slates on the roofs, drawn from where the point is in the mesh (vP), so nothing is fetched for them; they fade out where a board is
+    // less than a pixel or two. x the board's number and where in it, y the row's
+    // uKled 2 (24-cinema.js): the coast's own quays, the concrete's light and dark patches, its grain and oil stains on the deck and the runs down the walls;
+    // told from the rest of that mesh by being grey and, the deck, at the quays' own height
+    'float kh(vec2 p){p=fract(p*vec2(0.1031,0.1137));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.y);}float kn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(kh(i),kh(i+vec2(1.0,0.0)),f.x),mix(kh(i+vec2(0.0,1.0)),kh(i+vec2(1.0,1.0)),f.x),f.y);}' +
+    'vec3 stopt(vec3 bc,vec3 n){if(max(vC.r,max(vC.g,vC.b))-min(vC.r,min(vC.g,vC.b))>0.075)return bc;float w=length(fwidth(vP));if(n.y>0.98){if(abs(vP.y-' + QTOP.toFixed(2) + ')>0.03)return bc;' +
+    'float a=kn(vP.xz*0.13),b=kn(vP.zx*0.7+9.0),g=mix(0.5,kn(vP.xz*6.0),clamp(1.3-w*5.0,0.0,1.0));return bc*(0.74+0.3*a+0.2*b+0.16*(g-0.5))*(1.0-0.45*smoothstep(0.74,0.86,kn(vP.xz*0.33+31.0))*b);}' +
+    'if(abs(n.y)<0.25){float u=dot(vP.xz,normalize(vec2(-n.z,n.x)+vec2(1e-5)));return bc*(0.72+0.34*kn(vec2(u*1.7,vP.y*0.25))+0.18*kn(vec2(u*0.35+5.0,vP.y*0.8)));}return bc;}' +
+    'vec3 kled(vec3 bc,vec3 n){if(uKled>1.5)return stopt(bc,n);vec2 t=normalize(vec2(-n.z,n.x)+vec2(1e-5));float u=dot(vP.xz,t);vec2 q;float d,g;if(abs(n.y)<0.25){vec3 k=vC/(vC.r+vC.g+vC.b);float l=step(0.5,fract(dot(k,vec3(5.3,2.9,8.7))));q=vec2(mix(u*4.6,vP.y*6.4,l),0.0);d=0.34;g=0.10;}' +
+    'else if(n.y>0.25&&n.y<0.985){q=vec2(vP.y*3.4/max(0.2,sqrt(1.0-n.y*n.y))*0.9,u*3.3);d=0.38;g=0.16;}else return bc;' +
+    // (the line between two boards: how much of two pixels it covers, worked out and not looked up, so it goes over into an even colour with the
+    // distance; looked up at one place it came and went from pixel to pixel, and waves went over a wall whose boards were two pixels each. 29.12.2026)
+    'float w=max(2.0*fwidth(q.x),0.1),a=q.x-0.5*w,b=q.x+0.5*w,i=floor(q.x),e=clamp(1.5-w*1.5,0.0,1.0);g+=0.06;float r=fract(sin(mod(i,289.0)*12.9898+floor(q.y+fract(i*0.5))*7.233)*43758.5453);' +
+    'return bc*(1.0-d*((floor(b)-floor(a))*g+min(fract(b),g)-min(fract(a),g))/w)*(1.0+(r-0.5)*0.16*e)*(1.0+d*g);}' +
     'void main(){if(vW.x>uHole.x&&vW.x<uHole.z&&vW.z>uHole.y&&vW.z<uHole.w)discard;vec3 n=normalize(cross(dFdx(vW),dFdy(vW)));if(dot(n,vW)>0.0)n=-n;float dif=max(dot(n,uSun),0.0);' +
-    'vec3 amb=mix(uGnd,uAmb,n.y*0.5+0.5);vec3 bc=mix(vC,uOver.rgb,uOver.a);' +
+    'vec3 amb=mix(uGnd,uAmb,n.y*0.5+0.5);vec3 bc=mix(vC,uOver.rgb,uOver.a);if(uKled>0.5)bc=kled(bc,n);' +
     // G6: snow on the faces that look up (uWet.y, env.snowC), and in the wet (uWet.x, env.wet) the rest darker with a sheen of the sun
     // and the sky, most on the flat (a quay's deck, a roof, a road on a bridge)
     'float up=smoothstep(0.55,0.9,n.y);bc=mix(bc,vec3(0.88,0.9,0.93),uWet.y*up*0.92);float wf=uWet.x*(1.0-uWet.y*up);bc*=1.0-0.3*wf;' +
@@ -875,14 +890,17 @@
     'R=max(R,smoothstep(0.3,0.42,dsx)*dw*smoothstep(2.0,3.2,h));S*=1.0-smoothstep(0.33,0.41,dsx+min(dcv,0.0)*0.4)*dw*0.95;rc*=(1.0+dcv*0.3)*(0.85+0.3*(de/0.24+0.5));}}' +
     '\n#endif\n' +
     'c=mix(c,rc,R);c=mix(c,sc,S);vec2 uv=(vW.xz-uGRect.xy)*uGRect.zw;float ins=step(0.0,uv.x)*step(0.0,uv.y)*step(uv.x,1.0)*step(uv.y,1.0);float ef=smoothstep(0.0,0.06,min(min(uv.x,uv.y),min(1.0-uv.x,1.0-uv.y)));' +
-'float sand=(1.0-smoothstep(1.2,2.1,h+b1*0.8))*step(0.05,h);c=mix(c,uSand,sand*0.7);' +
+'float sand=(1.0-smoothstep(1.2,2.1,h+b1*0.8))*step(0.05,h);c=mix(c,mix(vec3(0.47,0.46,0.42),uSand,max(step(0.8,uSand.b),smoothstep(0.53,0.62,vC.r))),sand*0.7);' +   // (sand where the land cover has it, grey shingle elsewhere; under the snow, white: steg 330)
     // the tidal zone along the whole coast: rockweed up to about the high water and a pale band of barnacles above it, never under
     // snow (Jonas 07.10.2026: «det ser litt dumt ut når den eneste plassen det er tang og rur i verden er rundt stolpene til naustet»)
     // G10: by the exposure to the open sea (uExpo, the core's expo where the boat is): in a sheltered fjord the rockweed grows thick
     // and a little higher, on an open coast it is thinner and the barnacles' pale band climbs with the splash
     'float wtop=mix(1.65,1.25,uExpo),btop=mix(1.85,2.7,uExpo);' +
-    'float wd=(1.0-smoothstep(wtop-0.6,wtop,h+b2*0.6))*step(-0.6,h);c=mix(c,mix(vec3(0.22,0.19,0.1),vec3(0.32,0.28,0.14),nw(wp*0.3500977,vec2(1434.0))),wd*mix(0.95,0.75,uExpo));' +
-    'float br=smoothstep(wtop-0.5,wtop-0.05,h+b2*0.6)*(1.0-smoothstep(btop-0.55,btop,h+b1*0.8));c=mix(c,vec3(0.7,0.7,0.66),br*mix(0.4,0.65,uExpo));' +
+    'float tg=nw(wp*0.3500977,vec2(1434.0));float wd=(1.0-smoothstep(wtop-0.6,wtop,h+b2*0.6))*step(-0.6,h);c=mix(c,mix(vec3(0.22,0.19,0.1),vec3(0.32,0.28,0.14),tg),wd*mix(0.95,0.75,uExpo));' +
+    'float br=smoothstep(wtop-0.5,wtop-0.05,h+b2*0.6)*(1.0-smoothstep(btop-0.55,btop,h+b1*0.8));c=mix(c,vec3(0.5,0.49,0.45)*(0.8+0.4*tg),br*mix(0.4,0.65,uExpo));' +
+    // over the barnacles the dark belt of the black lichen, where the splash reaches and no further (steg 330; the barnacles were nearly white, and
+    // from the boat the belt read as snow along every shore)
+    'float bl=smoothstep(btop-0.75,btop-0.3,h+b1*0.8)*(1.0-smoothstep(btop-0.1,btop+0.7,h+b2*0.9));c=mix(c,c*0.52,bl*(0.45+0.5*tg));' +
     'if(uGOn>0.5&&ins>0.5){vec4 g=texture2D(uGround,uv);c=mix(c,g.rgb,g.a*ef);}' +
     // G6: wet ground (uWet.x, env.wet) is darker, the rock and the foreshore most and the grass least, not under snow, with the sun's
     // sheen on it
@@ -1033,9 +1051,9 @@
     const sh = type => { const s = gl.createShader(type); gl.shaderSource(s, pre(type, type === gl.VERTEX_SHADER ? vs : fs)); gl.compileShader(s); return s; };
     const p = gl.createProgram(), v = sh(gl.VERTEX_SHADER), f = sh(gl.FRAGMENT_SHADER); gl.attachShader(p, v); gl.attachShader(p, f);
     attrs.forEach((a, i) => gl.bindAttribLocation(p, i, a)); gl.linkProgram(p);
-    return {p, v, f, nm};
+    return {p, v, f, nm, src:{vs, fs, attrs, nm}};
   }
-  function progEnd(P){
+  function progEnd(P, again){
     const {p, v, f, nm} = P;
     // (a shader that did not compile is named as before, ' VS' or ' FS'; the link's log only when both did)
     if (!gl.getShaderParameter(v, gl.COMPILE_STATUS)) throw new Error(glWhy(gl.getShaderInfoLog(v), nm + ' VS'));
@@ -1043,7 +1061,7 @@
     if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(glWhy(gl.getProgramInfoLog(p), nm + ' link'));
     const u = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
     for (let i = 0; i < n; i++){ const info = gl.getActiveUniform(p, i); u[info.name.replace(/\[0\]$/, '')] = gl.getUniformLocation(p, info.name); }
-    return {p, u};
+    const E = {p, u}; if (again !== true) shProg(E, P.src); return E;   // (the lit ones get the near shadows in them later: 17j-skygger.js)
   }
   function program(vs, fs, attrs, nm = '?'){ return progEnd(progStart(vs, fs, attrs, nm)); }
   // until the driver says every program in the list is done (KPSC; without it at once): the main thread is free between the looks
@@ -1070,6 +1088,8 @@
     if (u.uSunT){ const on = SUNON && SG.on && SG.tex;
       gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, on ? SG.tex : sunT0()); gl.uniform1i(u.uSunT, 5); gl.activeTexture(gl.TEXTURE0);
       gl.uniform4f(u.uShR, on ? SG.x0 - EYE[0] : 0, on ? SG.z0 - EYE[2] : 0, on ? 1 / SG.span : 0, on ? 1 : 0); }
+    if (u.uShK) shSet(u);   // (the near shadows, 17j-skygger.js)
+    if (u.uSplK) speilSet(u);   // (the mirror in the sea, 17l-speil.js)
   }
   // #sun0 in the address: no clouds' shadows and no land's shadow on what stands on it (the terrain keeps its own)
   const SUNON = !/sun0/.test(location.hash) && !PGFX.off.sun;

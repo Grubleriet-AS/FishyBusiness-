@@ -91,10 +91,9 @@ const PIERBOX = (() => {
 // from the map data are where the NPC boats lie, and a quay's size decides how big a boat can come in) =====
 // The faces are the coast's packs' (01c-vec.js quays, Senja's too). A face takes a boat when 90 % of its length is her length and 2 m,
 // and the water off it is her draught and half a metre; where the 50 m depth does not know the water off a face it counts as 3 m (a
-// guess). The faces by a harbour point (where the player lies) and at a harbour unit are left to the player. A harbour's boats are
+// guess, QUAY_DEPTH_UNKNOWN in 06b-coastports.js). The faces by a harbour point (where the player lies) and at a harbour unit are left to the player. A harbour's boats are
 // given their places together, in their order, the nearest face that has room first, so a boat keeps her place while the same tiles
 // are in; none (null) where no face near has room, and the boat lies as before (berthSlot).
-const QUAY_DEPTH_UNKNOWN = 3;
 const quayFit = (f, L, T) => f.hl * 2 * 0.9 >= L + 2 && (f.depth == null ? QUAY_DEPTH_UNKNOWN : f.depth) >= T + 0.5;
 // The rorbuer's and Father's naust's pile quays take boats up to SITE_MAXLEN m (Jonas 13.11.2026, «Grense ved 15 m»: «Rorbua og naustet
 // tar båter opp til 15 m, uansett dybde ved kaia. Større båter avvises»; the older 21 m coastal vessel lay there with 2-2.5 m under her
@@ -434,7 +433,8 @@ function berthPose(pid, type, kind = 'main'){
   // carry it, the naust's, a rorbu's, a berth held before 03.11.2026, gets it here, and is not kept until the coast is in)
   if (qf && qf.nocache) nocache = true;
   let qo = 0; if (qf && !qf.unit){ qo = qf.out; if (qo === undefined){ qo = quayOut(qf, 0, Lb); if (qo !== qo){ qo = 0; nocache = true; } else if (qo < 0) qo = QOUT.max; } }
-  if (qf) best = {d:0, cx:qf.x + qf.nx * (Bb / 2 + 0.4 + qo), cz:qf.z + qf.nz * (Bb / 2 + 0.4 + qo), fx:qf.x, fz:qf.z, ux:qf.ux, uz:qf.uz, Nx:qf.nx, Nz:qf.nz, hl:qf.hl, a:0, depth:qf.depth, unit:qf.unit, out:qo, kind:qf.kind, tre:!!(qf.naust || qf.rorbu)};
+  const sh = qf && qf.unit ? unitAlong(UNITS[pid], kind, Lb) : 0;   // (a long vessel at a unit's quay lies nearer the middle of it, so she does not stick out past the end)
+  if (qf) best = {d:0, cx:qf.x + qf.ux * sh + qf.nx * (Bb / 2 + 0.4 + qo), cz:qf.z + qf.uz * sh + qf.nz * (Bb / 2 + 0.4 + qo), fx:qf.x, fz:qf.z, ux:qf.ux, uz:qf.uz, Nx:qf.nx, Nz:qf.nz, hl:qf.hl, a:sh, depth:qf.depth, unit:qf.unit, out:qo, kind:qf.kind, tre:!!(qf.naust || qf.rorbu)};
   else if (kind !== 'main'){ BERTHPOSE[key] = null; return null; }
   if (!qf) for (const q of PIERBOX){
     if (q.bw || Math.hypot(q.x - px, q.z - pz) > (q.l + q.w) / 2 + 150) continue;

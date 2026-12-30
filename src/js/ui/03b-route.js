@@ -322,6 +322,15 @@ async function draftPlotStart(el, pl){
   if (!clear){ DRAFT_PLOT = null; draftPlotError(false); return; }
   doAct(el, pl);
 }
+// a place that does not take the boat (placeWhy): says why, and true. By a small yard (steg 326) the toast has the way out of it too: one tap
+// sets the course for the nearest yard that takes her
+function placeNei(near, type){
+  const why = placeWhy(near, type); if (!why) return false; HJQ.toastHvorfor(S.lang === 'en' ? why[1] : why[0], 'autonav');
+  const y = yardSmall(near, type) ? nearestYard(near.p, type) : null, el = $('toast'); if (!y || !el || !el.classList.contains('act')) return true;
+  const q = document.createElement('button'); q.type = 'button'; q.className = 'ph-btn p tst-btn'; q.textContent = S.lang === 'en' ? 'Go there' : 'Sett kurs dit';
+  q.addEventListener('click', e => { e.stopPropagation(); toastClear(); view.z = Math.max(view.z, PLACE_Z); view.cx = y.p.x; view.cy = y.p.y; applyView(); scheduleStatic(); leiaTo({x:y.p.x, y:y.p.y}); });
+  el.appendChild(q); return true;
+}
 async function leiaTo(pt, buoy, act){   // buoy: to a set's buoy, to haul it (the rules are not asked); act: what the boat does there (a haul)
   const b = S.boat; LEIA_ARM = false;
   if (!canEditDraft() || LEIA_BUSY) return;
@@ -338,7 +347,7 @@ async function leiaTo(pt, buoy, act){   // buoy: to a set's buoy, to haul it (th
   if (!near && !buoy) near = portByLabel(pt);
   // an ocean vessel only to a plant whose quay fits her and that takes her catch (06b-coastports.js portWhy, havsteget H0), and to a yard
   // or a shop whose quay fits her (placeWhy, Jonas 18.11.2026)
-  if (near && (near.mottak || near.havOnly || near.sted || SJO.on)){ const why = placeWhy(near, b.type); if (why){ HJQ.toastHvorfor(S.lang === 'en' ? why[1] : why[0], 'autonav'); return; } }
+  if (near && (near.mottak || near.havOnly || near.sted || SJO.on) && placeNei(near, b.type)) return;
   // from Father's naust the way starts at its berth, not by the harbour's way out from the plant (tilbakemelding #20)
   // a boat at sea a few metres up on land is pulled off it first, and the route goes from the water (core/05-vessels.js refloatSpot)
   if (!S.draft.length){ const off = refloatSpot(); if (off && !unstuck(off)) toast(S.lang === 'no' ? 'Båten ble dratt av land ut på vannet like ved.' : 'The boat was pulled off the land into the water close by.'); }
@@ -449,26 +458,32 @@ function leiaCompare(){
 // (BOAT.risk[0], the sea she handles safely, as the Fartøy app states it), as the rule lines on the cards are red, and «farlig» from her
 // danger limit (risk[1]); a line under the cards names the legs over the limit. The cards are drawn by panelRoute (07-guide.js); the route
 // editor adds the sea to them after each draw (a MutationObserver on the panel, set up from renderRouteTools), so that file is left alone.
-const ROUTE_SEA = {step:0.5, maxN:24};   // km between the samples along a leg, and at most this many on one leg (the sea changes on a few hundred metres at a harbour's mouth: every 1 km showed 0,7 m where Bodø's gave 1,2 m)
+// Worked out in bits of ms, with rest ms for the page between them (klynge:38184905, 30.12.2026: 185 legs from the Oslofjord to Hammerfest
+// held a phone's page four seconds in one stretch at the start and every time the chart was opened, tests/hengrute.py). sea: the last answer,
+// for the route key at the game minute at, shown at once on a panel drawn again; job: the one being worked out. step: km between the
+// samples along a leg, maxN: at most this many on one leg (the sea changes on a few hundred metres at a harbour's mouth: every 1 km
+// showed 0,7 m where Bodø's gave 1,2 m)
+const ROUTE_SEA = {ms:30, rest:15, key:null, at:0, sea:null, job:null, step:0.5, maxN:24};
 // the sea leg by leg: the highest forecast sea along the leg at the minute the boat passes each sample, and its level against the boat's limits
-function draftSea(tl){
-  const r = BOAT.risk, now = S.t / 60, out = []; let a = draftOrigin(), T0 = tl.dep;
-  S.draft.forEach((w, i) => {
+function draftSea(tl){ const g = ROUTE_SEA.legs(tl); let r; while (!(r = g.next()).done); return r.value; }
+ROUTE_SEA.legs = function*(tl){   // (a place to stop at every sample; the route as it is when it begins)
+  const r = BOAT.risk, now = S.t / 60, D = S.draft.map(w => ({x:w.x, y:w.y})), out = []; let a = draftOrigin(), T0 = tl.dep;
+  for (let i = 0; i < D.length; i++){ const w = D[i];
     const lg = tl.legs[i], n = Math.max(1, Math.min(ROUTE_SEA.maxN, Math.ceil(dist(a, w) / ROUTE_SEA.step)));
     let hs = 0;
     for (let k = i === 0 ? 0 : 1; k <= n; k++){ const f = k / n, p = {x:a.x + (w.x - a.x) * f, y:a.y + (w.y - a.y) * f}, T = T0 + (lg.arrive - T0) * f;
-      try { hs = Math.max(hs, hsAtFc(p, T / 60, now)); } catch (e){} }   // (a block of the sea not loaded yet: the leg shows what the rest gives)
+      try { hs = Math.max(hs, hsAtFc(p, T / 60, now)); } catch (e){} yield; }   // (a block of the sea not loaded yet: the leg shows what the rest gives)
     // (the stream on the leg, Ø9 F8b: the strongest she meets where a sound's stream may reach, how much of it is against her, and
     // whether the wind sea runs against it there: «krapp sjø i strømmen»)
     let cur = null; try { const hd = Math.atan2(w.x - a.x, -(w.y - a.y)), dd = dist(a, w);
-      for (let s = 0, n = 0; s <= dd && n < 3000; n++){ const f = dd > 0 ? s / dd : 0, p = {x:a.x + (w.x - a.x) * f, y:a.y + (w.y - a.y) * f}; if (!stromNear(p).length){ s += 1; continue; } s += 0.25;   // (every 250 m where a sound's stream may reach, as curLegH)
+      for (let s = 0, n = 0; s <= dd && n < 3000; n++){ if (n) yield; const f = dd > 0 ? s / dd : 0, p = {x:a.x + (w.x - a.x) * f, y:a.y + (w.y - a.y) * f}; if (!stromNear(p).length){ s += 1; continue; } s += 0.25;   // (every 250 m where a sound's stream may reach, as curLegH)
         const Hh = (T0 + (lg.arrive - T0) * f) / 60, C = curEff(curAt(p, Hh)); if (!(C.m >= CURW.krapp) || (cur && C.m <= cur.m)) continue;
         const sc = seaCur(p, Hh, hsParts(p, Hh)); cur = {m:C.m, kn:C.m * 3600 / 1852, ag:-(C.x * Math.sin(hd) - C.y * Math.cos(hd)) * 3600 / 1852, krapp:!!(sc && sc.krapp)}; } } catch (e){}
     out.push({hs, lvl:hs >= r[1] ? 2 : hs >= r[0] ? 1 : 0, cur});
     a = w; T0 = lg.leave;
-  });
+  }
   return out;
-}
+};
 let ROUTE_SEA_OBS = null;
 function routeSeaWatch(){
   if (ROUTE_SEA_OBS || typeof MutationObserver === 'undefined') return;
@@ -478,7 +493,19 @@ function routeSeaWatch(){
 function routeSeaDraw(){
   const el = document.getElementById('panel'); if (!el || el.querySelector('.wsea')) return;   // (drawn already: our own nodes wake the observer too)
   const ul = el.querySelector('ul.wpcards'); if (!ul || !S.draft.length) return;
-  const L = (no, en) => S.lang === 'no' ? no : en, sea = draftSea(draftTimeline()), over = [], strom = [];
+  const R = ROUTE_SEA, key = draftPlotKey(), put = () => { const u = el.querySelector('ul.wpcards'); if (!u || R.key !== draftPlotKey()) return; el.querySelectorAll('.wsea').forEach(e => e.remove()); R.put(u, R.sea.slice()); };
+  if (!(R.key === key && R.at === S.t) && !(R.job && R.job.key === key)){
+    const job = R.job = {key, at:S.t, g:R.legs(draftTimeline())}, bit = () => { if (R.job !== job) return;   // (another route meanwhile)
+      try { let q; const end = performance.now() + R.ms; do q = job.g.next(); while (!q.done && performance.now() < end);
+        if (!q.done){ setTimeout(bit, R.rest); return; }
+        R.job = null; R.key = key; R.at = job.at; R.sea = q.value; put(); } catch (e){ R.job = null; console.error(e); } };
+    bit();   // (a short route is done here, before the panel is seen)
+  }
+  if (R.key === key && !el.querySelector('.wsea')) put();   // (the last answer till the new one is in)
+}
+// the sea on the cards of the route panel, and the lines under them
+ROUTE_SEA.put = function(ul, sea){
+  const L = (no, en) => S.lang === 'no' ? no : en, over = [], strom = [];
   // (a stop's card has the whole way there: the highest sea and the strongest stream on the bane's own legs before it)
   for (let i = 1; i < sea.length; i++) if (wpMid(S.draft[i - 1], i - 1, S.draft)){ const a = sea[i - 1], q = sea[i]; sea[i] = {hs:Math.max(a.hs, q.hs), lvl:Math.max(a.lvl, q.lvl), cur:!q.cur || (a.cur && a.cur.m > q.cur.m) ? a.cur : q.cur}; }
   ul.querySelectorAll('li.wpc[data-i]').forEach(li => {
@@ -498,4 +525,4 @@ function routeSeaDraw(){
     over.slice(0, 4).map(([i, q]) => legName(i) + ' (' + fmt(q.hs, 1) + ' m)').join(', ') + (over.length > 4 ? ' …' : '') + L(' når båten er der.', ' when the boat is there.') +
     (over.some(x => x[1].lvl > 1) ? L(' Over ' + fmt(r[1], 1) + ' m er det farlig for denne båten.', ' Over ' + fmt(r[1], 1) + ' m it is dangerous for this boat.') : '');
   ul.after(p);
-}
+};

@@ -251,5 +251,7 @@
     // were taken off without a word
     while (S.crew.length > BOAT.crewMax){ const c = S.crew[S.crew.length - 1]; if (typeof crewLetGo === 'function') crewLetGo(c); const i = S.crew.indexOf(c); if (i >= 0) S.crew.splice(i, 1); }
     log('Overtok ' + VESSELS[k].name.no + '. ' + old.name.no + ' er solgt.', 'Took over the ' + VESSELS[k].name.en + '. The ' + old.name.en + ' has been sold.');
+    // (a vessel the small yard does not take is handed over at the nearest one that does, steg 326)
+    { const y = yardMove(); if (y) log('Hun ligger klar ved ' + y.name + '.', 'She lies ready at ' + y.name + '.'); }
     if (typeof G3 !== 'undefined') G3.vesselChanged();
   }

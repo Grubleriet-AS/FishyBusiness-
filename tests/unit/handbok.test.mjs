@@ -99,8 +99,8 @@ export default function (t){
   { const mot = K.PORTS.filter(p => p.mottak && !p.havOnly), H = K.hbTabell('havner', 'no');
     t.eq([K.hbFakta('havn.mottak.antall'), K.hbFakta('havn.rorbu.antall'), K.hbFakta('havn.naust.antall')], [mot.length, K.RORBUER.length, 1], 'havnene: mottakene en kystbåt leverer på, rorbuene og naustet');
     t.ok(K.hbFakta('havn.mottak.antall') > 100 && K.hbFakta('havn.verft.antall') > 50 && K.hbFakta('havn.butikk.antall') > 30, 'hele kysten er med, ikke bare Senja');
-    t.eq(H.rader.map(r => r.slice(2)), [['Ja', 'Ja', 'Ja', '–', '–', '–'], ['–', '–', '–', 'Ja', '–', '–'], ['–', '–', 'Ja', '–', 'Ja', '–'], ['–', '–', '–', '–', '–', 'Ja'], ['–', '–', '–', '–', '–', 'Ja']],
-      'mottaket: fisk, is, agn og drivstoff; butikken: utstyr; verftet: drivstoff og båter; rorbua og naustet: hvile');
+    t.eq(H.rader.map(r => r.slice(2)), [['Ja', 'Ja', 'Ja', '–', '–', '–'], ['–', '–', '–', 'Ja', '–', '–'], ['–', '–', 'Ja', '–', 'Ja', '–'], ['–', '–', 'Ja', '–', 'Ja', '–'], ['–', '–', '–', '–', '–', 'Ja'], ['–', '–', '–', '–', '–', 'Ja']],
+      'mottaket: fisk, is, agn og drivstoff; butikken: utstyr; småbåtverftet og storbåtverftet: drivstoff og båter; rorbua og naustet: hvile');
     t.eq(K.hbTabell('garn', 'en').rader, K.NETOPT.map(([ty, m]) => [K.NETTY[ty].en, String(m)]), 'garntabellen er butikkens garn, NETOPT, med maskevidden');
     t.eq([K.hbFakta('garn.9.navn'), K.hbFakta('garn.0.ukjent')], [undefined, undefined], 'et garn som ikke finnes, er undefined');
     // (the stikkprøve along the coast: a plant, a shop and a yard in the south, the middle and the north have what the table says)

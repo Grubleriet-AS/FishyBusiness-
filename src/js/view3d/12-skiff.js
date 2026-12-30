@@ -26,7 +26,7 @@
     'float dm=clamp(uWear.y*sd*db*(0.35+0.65*smoothstep(0.2,0.8,bow))*smoothstep(0.5,0.68,dz+0.3*uWear.y)*1.6,0.0,1.0);' +
     'bc=mix(bc,mix(bc*0.35,vec3(0.32,0.16,0.07),0.45*smoothstep(0.4,0.8,rs)),dm*0.9);gs*=1.0-0.85*dm;}';
   // The hull's life at sea (Gemini's review, Jonas 31.10.2026: «Kjør på»), in the same boat-local metres and on the same sides as the
-  // wear, after it. uAge = (age 0-1, steel 0-1, 0, 0): an old hull's rust or grime runs down from the scuppers along the sheer and,
+  // wear, after it. uAge = (age 0-1, steel 0-1, 1 where the model has runs of its own from its real outlets (geo.runs, tools/boats/skitt.py), 0): an old hull's rust or grime runs down from the scuppers along the sheer and,
   // most, from the hawse at the bow (rust-brown on steel, a grey-brown dirt on fibreglass, wood and aluminium), its paint is duller, and
   // a scum line of weed and dirt lies in the boot top just over the waterline. Only the local fleet has an age (n.id's hash, 20b's
   // npcAge): your own boat is never made to look old by time. uWL = how high the sea last wetted the hull over the waterline, at the
@@ -37,20 +37,26 @@
     'float u=clamp(0.5-vP.z/(2.0*uWear.w),0.0,1.0),bow=clamp(-vP.z/uWear.w,0.0,1.0);' +
     'if(uAge.x>0.0){float a=uAge.x,sc=1.6,cz=vP.z/sc,ci=floor(cz),fz=fract(cz),sg=step(0.0,vP.x);' +
     'float r1=wh(vec2(ci,sg+3.0)),r2=wh(vec2(ci+7.0,sg)),r3=wh(vec2(ci,sg+11.0));' +
-    // a streak where the cell has one (more the older): its foot runs 0.3-1.4 of the topsides' height down, wavering and narrowing
-    'float L=top*(0.25+0.9*r2)*(0.5+0.5*a),dy=top-vP.y,t=clamp(dy/L,0.0,1.0),x0=0.2+0.6*r3+(wn(vec2(vP.y*1.7,ci))-0.5)*0.12;' +
-    'float w=(0.05+0.09*r2)*(1.0+0.9*t)/sc,k=step(r1,0.18+0.6*a)*(1.0-smoothstep(w*0.4,w,abs(fz-x0)))*pow(1.0-t,1.4)*step(0.0,dy)*(0.55+0.45*wn(vec2(vP.z*9.0,vP.y*5.0)));' +
+    // the runs (28.12.2026, Jonas: «mer realistisk»): water leaves dirt in upright threads, each drying out at its own height, so one noise
+    // fine along her and long down her (fb, gone where a thread is under a pixel, 12-45 m) gives both how dark a thread is and how far it
+    // reaches. Before, a noise as wide as it is high broke each run into blotches with a foot cut straight across.
+    'float fd=1.0-smoothstep(12.0,45.0,length(vW)),fb=mix(0.5,wn(vec2(vP.z*34.0+sg*9.0,vP.y*0.8)),fd),th=0.3+1.4*fb*fb;' +
+    // where the cell has one (more the older): a scupper's width, 0.05-0.2 m, wandering a little, down 0.2-1 of the topsides' height
+    'float dy=top-vP.y,L=top*(0.3+0.9*r2)*(0.5+0.5*a)*(0.35+1.1*fb),x0=0.2+0.6*r3+(wn(vec2(vP.y*1.7,ci))-0.5)*0.03;' +
+    'float w=(0.05+0.13*r2)/sc,k=step(r1,0.18+0.6*a)*(1.0-smoothstep(w*0.35,w,abs(fz-x0)))*(1.0-smoothstep(0.25,1.0,dy/L))*step(0.0,dy)*th;' +
     // the hawse: a broad run from high on the bow, the strongest on an old steel hull
-    'float hz=-0.8*uWear.w,hw=0.18+0.25*a;k=max(k,(1.0-smoothstep(hw*0.3,hw,abs(vP.z-hz+(wn(vec2(vP.y*1.3,sg))-0.5)*0.25)))*pow(clamp((top*0.98-vP.y)/(top*0.95),0.0,1.0),0.6)*step(vP.y,top*0.98)*a*(0.6+0.4*wn(vec2(vP.z*6.0,vP.y*3.0))));' +
-    'k=clamp(k*sd*(0.6+0.8*a),0.0,1.0);vec3 rc=mix(vec3(0.3,0.27,0.2),vec3(0.5,0.22,0.08),uAge.y);bc=mix(bc,mix(bc*0.5,rc,0.8),k*0.72);gs*=1.0-0.6*k;' +
+    'float hz=-0.8*uWear.w,hw=0.18+0.25*a;k=max(k,(1.0-smoothstep(hw*0.3,hw,abs(vP.z-hz)))*(1.0-smoothstep(0.2,1.0,dy/(top*(0.55+0.7*fb))))*step(vP.y,top*0.98)*a*th);' +
+    // rust on steel; on fibreglass, wood and aluminium the black of rubber and soot or the brown of fish and mud, by the outlet
+    'k=clamp(k*sd*(0.6+0.8*a)*(1.0-0.75*uAge.z),0.0,1.0);vec3 rc=mix(mix(vec3(0.13,0.13,0.12),vec3(0.3,0.24,0.15),step(0.45,r3)),vec3(0.38,0.16,0.065),uAge.y);bc=mix(bc,mix(bc*0.5,rc,0.8),k*0.72);gs*=1.0-0.6*k;' +
     // the scum line, and the paint's gloss worn by sun and salt
-    'float sb=(0.6+uWear.w/25.0)*(0.1+0.08*a),sl=smoothstep(-0.02,0.04,vP.y)*(1.0-smoothstep(sb*0.5,sb,vP.y+(wn(vec2(vP.z*2.2,sg))-0.5)*sb*0.5))*sd*a*(0.5+0.5*wn(vec2(vP.z*4.0,vP.y*20.0)));' +
+    'float sb=(0.6+uWear.w/25.0)*(0.1+0.08*a),sl=smoothstep(-0.02,0.04,vP.y)*(1.0-smoothstep(sb*0.5,sb,vP.y+(wn(vec2(vP.z*2.2,sg))-0.5)*sb*0.5))*sd*a*(0.5+0.5*mix(0.5,wn(vec2(vP.z*4.0,vP.y*20.0)),fd));' +
     'bc=mix(bc,mix(bc*0.6,vec3(0.24,0.25,0.13),0.7),sl*0.8);gs*=1.0-0.35*a-0.4*sl;}' +
     'vec4 wl=uWL;float hp=mix(wl.z,wl.x,u),hs=mix(wl.w,wl.y,u),hw2=mix(hp,hs,step(0.0,vP.x));' +
     'if(hw2>0.005){float e=hw2*(0.85+0.3*wn(vec2(vP.z*3.1,0.5)))-0.05*pow(wn(vec2(vP.z*7.0,1.7)),2.0),wet=(1.0-smoothstep(e-0.04,e+0.02,vP.y))*sd;' +
     'bc*=1.0-0.3*wet;gs=mix(gs,max(gs,0.85),wet);}}';
-  const LITN_FS = SUNV('precision highp float;uniform vec3 uSun;uniform vec3 uSunCol;uniform vec3 uAmb;uniform vec3 uGnd;uniform vec3 uFog;uniform float uFogD;uniform float uAlpha;uniform float uEmis;uniform vec2 uWet;uniform vec3 uZen;uniform vec3 uHor;varying vec3 vW;varying vec3 vN;varying vec4 vC;' + PLG + AIR + WEAR_GL + LIFE_GL +
-    'void main(){vec3 n=normalize(vN);vec3 V=normalize(-vW);if(dot(n,V)<0.0)n=-n;float dif=max(dot(n,uSun),0.0);vec3 amb=mix(uGnd,uAmb,n.y*0.5+0.5);vec3 bc=vC.rgb;float gs=vC.a;if(uWear.x+uWear.y>0.0)wearHull(bc,gs);' +
+  // (G, C: functions and a call of 12b-staal.js, a painted steel side's own surface; empty in the model program itself)
+  const litnFS = (G, C) => SUNV('precision highp float;uniform vec3 uSun;uniform vec3 uSunCol;uniform vec3 uAmb;uniform vec3 uGnd;uniform vec3 uFog;uniform float uFogD;uniform float uAlpha;uniform float uEmis;uniform vec2 uWet;uniform vec3 uZen;uniform vec3 uHor;varying vec3 vW;varying vec3 vN;varying vec4 vC;' + PLG + AIR + WEAR_GL + LIFE_GL + G +
+    'void main(){vec3 n=normalize(vN);vec3 V=normalize(-vW);if(dot(n,V)<0.0)n=-n;' + (C ? 'vec3 bc=vC.rgb;float gs=vC.a;' + C : '') + 'float dif=max(dot(n,uSun),0.0);vec3 amb=mix(uGnd,uAmb,n.y*0.5+0.5);' + (C ? '' : 'vec3 bc=vC.rgb;float gs=vC.a;') + 'if(uWear.x+uWear.y>0.0)wearHull(bc,gs);' +
     'if(uAge.x+uWL.x+uWL.y+uWL.z+uWL.w>0.0)lifeHull(bc,gs);' +
     // G6: in the wet (uWet.x) the rough surfaces darken and everything gets glossier, the flat the most (a wet deck or quay shines)
     'bc*=1.0-0.22*uWet.x*(1.0-gs);gs=mix(gs,max(gs,0.5+0.35*smoothstep(0.5,0.9,n.y)),uWet.x);' +
@@ -63,6 +69,7 @@
     'vec3 sky=mix(lo,up,smoothstep(-hw,hw,R.y+0.01))+uAirMie*1.5*pow(max(dot(R,uAirSun),0.0),mix(3.0,24.0,gs));' +
     'float fr=(0.04+0.96*pow(1.0-max(dot(n,V),0.0),5.0))*gs*0.85;' +
     'vec3 c=bc*(amb+uSunCol*dif+pLit(vW,n))*(1.0-0.5*fr)+uSunCol*sp*0.55+sky*fr+bc*uEmis;gl_FragColor=vec4(fin(c,vW),uAlpha);}');
+  const LITN_FS = litnFS('', '');
   const TEX_VS = 'attribute vec3 aPos;attribute vec2 aUV;uniform mat4 uVP;uniform mat4 uM;varying vec2 vUV;varying vec3 vW;void main(){vec4 w=uM*vec4(aPos,1.0);vW=w.xyz;vUV=aUV;gl_Position=uVP*w;}';
   // (highp, which program() turns into FS_HP on WebGL 1, 02.12.2026: fin() takes length() of the eye-to-point vector in metres, and in a 16-bit mediump (Apple's
   // GPUs) its dot product passes 65 504 at 256 m, so a sign, flag or buoy further off got the fog's colour; the other world shaders are highp)
@@ -163,7 +170,7 @@
     gl.disableVertexAttribArray(3); gl.disableVertexAttribArray(4); gl.useProgram(PRGN.p); if (!on) FIGST.figs++; FIGST.tris += f.tris; FIGST.ms += performance.now() - t0;
   }
   function nSetup(VP){
-    gl.useProgram(PRGN.p); nUni(PRGN.u, VP); NVP = VP; NDIRTY = true;
+    staalOff(); gl.useProgram(PRGN.p); nUni(PRGN.u, VP); NVP = VP; NDIRTY = true;   // (staalOff: a frame that broke off between a steel hull's lifeOn and lifeOff)
   }
   function nUni(u, VP){
     plSet(u);
@@ -192,14 +199,15 @@
     return w.h;
   }
   function lifeOn(key, M, sv, type, age, keep, spd, G){
-    const u = PRGN.u; if (!HL.on || !u.uAge) return false;
     const V = VESSELS[type] || {}, h = hullOf(type), top = (G && G.gw) || h.f + 0.15, len = V.len || h.L || 8;
-    if (!keep) gl.uniform4fv(u.uWear, [0, 0, top, len / 2]);
-    gl.uniform4fv(u.uAge, [age || 0, V.hullMat === 'stål' ? 1 : V.hullMat === 'alu' ? 0.15 : 0, 0, 0]);
+    const st = staalOn(V, M, len, age || 0); if (st && keep) wearOn(type);   // (painted steel plates: a program of their own till lifeOff, 12b-staal.js; it gets the wear too, and it is there with the life off)
+    if (!HL.on || !PRGN.u.uAge) return st;
+    const u = PRGN.u; if (!keep) gl.uniform4fv(u.uWear, [0, 0, top, len / 2]);
+    gl.uniform4fv(u.uAge, [age || 0, V.hullMat === 'stål' ? 1 : V.hullMat === 'alu' ? 0.15 : 0, G && G.runs ? 1 : 0, 0]);
     gl.uniform4fv(u.uWL, wetTick(key, M, sv || SV1, len, V.beam || 3, top, spd));
     return true;
   }
-  function lifeOff(){ const u = PRGN.u; if (!u.uAge) return; gl.uniform4fv(u.uAge, ZERO4); gl.uniform4fv(u.uWL, ZERO4); gl.uniform4fv(u.uWear, WEAR0); }
+  function lifeOff(){ staalOff(); const u = PRGN.u; if (!u.uAge) return; gl.uniform4fv(u.uAge, ZERO4); gl.uniform4fv(u.uWL, ZERO4); gl.uniform4fv(u.uWear, WEAR0); }
   // the local fleet's age, from the boat's id: from fairly kept (0.15) to a hard-worked old one (0.9), most in between
   const npcAge = n => n.player ? 0 : 0.15 + 0.75 * Math.pow((lookHash('age' + n.id) % 1000) / 1000, 0.8);
   // a fish's bend for the next draws (LITN_VS uBend; Fl from flap in 09-landing-deck.js: [sweep, toss, amp, phase]), and back to none
@@ -209,11 +217,14 @@
   let FIGLV = null;
   function drawN(m, M){ if (m.fig2){ FIGLV = {M:m.o ? relM(m) : M, seated:m.fig2.seated, arms:{}}; return; } gl.uniformMatrix4fv(PRGN.u.uM, false, m.o ? relM(m) : M); attr(0, m.pb, 3); attr(1, m.nb, 3); gl.bindBuffer(gl.ARRAY_BUFFER, m.cb); gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 4, gl.FLOAT, false, 0, 0); gl.drawArrays(gl.TRIANGLES, 0, m.n); }
   // a decal strip following a curved surface: bottom and top point rows, texture u runs along the rows
-  function texStrip(Pb, Pt){ const p = [], uv = [], n = Pb.length - 1; for (let i = 0; i < n; i++){ const u0 = i / n, u1 = (i + 1) / n; p.push(...Pb[i], ...Pb[i + 1], ...Pt[i + 1], ...Pb[i], ...Pt[i + 1], ...Pt[i]); uv.push(u0, 1, u1, 1, u1, 0, u0, 1, u1, 0, u0, 0); } return {pb:buf(new Float32Array(p)), ub:buf(new Float32Array(uv)), n:p.length / 3}; }
+  function texStrip(Pb, Pt){ const p = [], uv = [], n = Pb.length - 1; for (let i = 0; i < n; i++){ const u0 = i / n, u1 = (i + 1) / n; p.push(...Pb[i], ...Pb[i + 1], ...Pt[i + 1], ...Pb[i], ...Pt[i + 1], ...Pt[i]); uv.push(u0, 1, u1, 1, u1, 0, u0, 1, u1, 0, u0, 0); } return {pb:buf(new Float32Array(p)), ub:buf(new Float32Array(uv)), n:p.length / 3, out:stripOut(Pb, Pt)}; }
   function texQuad(P0, P1, P2, P3){ const p = new Float32Array([...P0, ...P1, ...P2, ...P0, ...P2, ...P3]), uv = new Float32Array([0, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0, 0]); return {pb:buf(p), ub:buf(uv), n:6}; }
   function mkTex(){ const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; }
   function upTex(t, cv){ gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cv); }
+  // (nrm: the way the thing faces in the world; a strip of lettering on a hull (texStrip) is lit by its own side of the boat as the paint
+  // under it is: with one fixed fifth of the sun the letters were dull blue on a sunlit side, 28.12.2026)
   function drawTexQuad(q, tex, M, VP, lit, nrm){
+    if (!nrm && q.out){ const o = q.out, v = [0, 1, 2].map(k => M[k] * o[0] + M[4 + k] * o[1] + M[8 + k] * o[2]), l = Math.hypot(...v) || 1; nrm = v.map(x => x / l); }
     gl.useProgram(PRGX.p); const u = PRGX.u;
     gl.uniformMatrix4fv(u.uVP, false, VP); gl.uniformMatrix4fv(u.uM, false, M); gl.uniform1f(u.uLit, lit ? 1 : 0); gl.uniform3fv(u.uN, nrm || [0, 1, 0]);
     gl.uniform3fv(u.uSun, env.lightDir); gl.uniform3fv(u.uSunCol, env.sunCol); gl.uniform3fv(u.uAmb, env.amb); gl.uniform3fv(u.uFog, env.fog); gl.uniform1f(u.uFogD, env.fogD); airSet(u);
@@ -257,7 +268,7 @@
     const K = Object.assign({}, HANDK.skiff.SK, {wheelA:0, propA:0, headPrev:null, live:false});
     K.hull = up(glbPart(t, 'lod0')); K.hullT = t; K.livK = ''; K.glass = up(glbPart(t, 'glass')); K.prop = up(glbPart(t, 'prop')); K.tiller = up(glbPart(t, 'tiller')); K.cap = null;
     const cp = glbPart(t, 'cap'); if (cp){ const c = MB(); for (let i = 0; i < cp.p.length; i += 9) c.tri([cp.p[i], cp.p[i + 1], cp.p[i + 2]], [cp.p[i + 3], cp.p[i + 4], cp.p[i + 5]], [cp.p[i + 6], cp.p[i + 7], cp.p[i + 8]], [1, 1, 1]); K.cap = c.mesh(); }
-    K.propAt = A.prop; K.inboard = !!A.inboard; K.tillerAt = A.tiller ? A.tiller.post : null;
+    K.propAt = A.prop; K.inboard = !!A.inboard; K.tillerAt = A.tiller ? A.tiller.post : null; K.tillerRk = A.tiller && A.tiller.rake || 0;   // (rake: the rudder's axis leans aft at the head by this, radians)
     K.wheelAt = A.wheel || null; K.wheelTilt = A.wheelTilt || 0; K.leverAt = A.lever || null; K.motorAt = A.motor || null;
     if (!A.wheel){ K.wheel = null; K.lever = null; K.motor = null; }
     K.qName = A.names ? A.names.map(([B, T]) => texStrip(B, T)) : [];

@@ -52,8 +52,8 @@ DRAWN = """async ([type, lvl, on]) => { const D = G3._debug, b = S.boat, c = D.c
 ARC = """(() => { const D = G3._debug, arc = (th, lp, lk) => { const a = th * Math.PI / 180, R = 1000, M = new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, -R * Math.sin(a) - lp[0], -lp[1], R * Math.cos(a) - lp[2], 1]); return +D.lampArc(M, lp, lk).toFixed(3); };
   const sb = [1, 2, 0], po = [-1, 2, 0], st = [0, 2, 3], R = {};
   R.sb = [90, 112, 114, 116, -0.5, -2, -3.5].map(th => arc(th, sb, 'side')); R.po = [-90, -114, 0.5, 2, 3.5].map(th => arc(th, po, 'side'));
-  R.st = [180, 120, 111, 108, -111].map(th => arc(th, st, 'stern')); R.mast = arc(30, [0, 5, 0], 'masthead');
-  let jump = 0; for (const [lp, lk] of [[sb, 'side'], [po, 'side'], [st, 'stern']]){ let prev = arc(-180, lp, lk); for (let th = -179.9; th <= 180; th += 0.1){ const v = arc(th, lp, lk); jump = Math.max(jump, Math.abs(v - prev)); prev = v; } }
+  R.st = [180, 120, 111, 108, -111].map(th => arc(th, st, 'stern')); R.mast = [0, 30, 112, 114, 116, 180, -112, -114, -116].map(th => arc(th, [0, 5, 0], 'masthead')); R.mast2 = arc(180, [0, 5, 0], 'masthead2'); R.round = ['allround', 'anchor', 'nuc', 'fishW', 'fishR'].map(k => arc(180, [0, 5, 0], k));
+  let jump = 0; for (const [lp, lk] of [[sb, 'side'], [po, 'side'], [st, 'stern'], [[0, 5, 0], 'masthead']]){ let prev = arc(-180, lp, lk); for (let th = -179.9; th <= 180; th += 0.1){ const v = arc(th, lp, lk); jump = Math.max(jump, Math.abs(v - prev)); prev = v; } }
   R.jump = +jump.toFixed(3); return R; })()"""
 
 
@@ -87,7 +87,8 @@ async def main():
         a = await pg.evaluate(ARC); print(json.dumps(a))
         print(ok(a['sb'] == [1, 1, 0.5, 0, 1, 0.5, 0] and a['po'] == [1, 0.5, 1, 0.5, 0]), 'the side lights: full in the arc, fading over 3 degrees aft and from 1 to 3 degrees across the bow', a['sb'], a['po'])
         print(ok(a['st'] == [1, 1, 0.5, 0, 0.5]), 'the stern light: full in its 135 degrees, fading over 3 degrees at the edges', a['st'])
-        print(ok(a['mast'] == 1), 'the masthead light is not cut by lampArc', a['mast'])
+        print(ok(a['mast'] == [1, 1, 1, 0.5, 0, 0, 1, 0.5, 0] and a['mast2'] == 0), 'the masthead lights: full in their 225 degrees, fading over 3 degrees aft, dark from right aft (rule 21 a)', a['mast'], a['mast2'])
+        print(ok(a['round'] == [1, 1, 1, 1, 1]), 'the all-round lights are not cut by lampArc', a['round'])
         print(ok(a['jump'] <= 0.06), 'no jump at the edges: at most 0.06 per 0.1 degree', a['jump'])
         print(ok(not errs), 'side errors', errs[:3])
         await br.close()

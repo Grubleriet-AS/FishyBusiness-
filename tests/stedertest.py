@@ -65,6 +65,16 @@ async def main():
           return {big:U.y === true, E:g.E, B:g.B, shopE:gs.E, hl:quayFace(y.id, 'main').hl, depth:quayFace(y.id, 'main').depth, main:at('main'), bunker:at('bunker'), draft:V.draft, beam:BEAM.pelagisk, fill:U.f.slice(0, 2)}; })()"""))
         check(y2['big'] and y2['E'] == 60 and y2['B'] == 34 and y2['shopE'] == 27.4 and y2['hl'] == 45 and y2['depth'] == 34 and y2['beam'] == 15.5 and y2['main']['bow'] <= 60 and y2['main']['lz'] > 8 and y2['main']['minD'] >= y2['draft'] + 3.0 and y2['bunker']['minD'] >= y2['draft'] + 1,
               'the yard has the big unit (a 120 m face, 34 m deep) and the shop the plants\' one; the 75 m vessel lies on the main berth within the face, a beam out, with a lift\'s depth under her at the lowest tide, and at the bunker berth with her draught clear', y2)
+        # an ocean vessel sent to a small yard: the refusal names the nearest yard that takes her, and one tap sets the course there (steg 326);
+        # «Kjør til verft» goes to a yard that takes her, not to the small one that is nearer
+        g2 = await pg.evaluate("""(async () => { const W = ms => new Promise(q => setTimeout(q, ms)), b = S.boat; let sm = null; for (const q of PORTS) if (q.stor === false){ const y = nearestYard(q.p, 'autoliner'); if (y && dist(y.p, q.p) < 40){ sm = q; break; } }
+          const want = nearestYard(sm.p, 'autoliner'); await mapNeed(sm.p, 12); await mapNeed(want.p, 12); S.tut = 0; S.draft = []; S.plan = null; b.type = 'autoliner'; applyVessel(); b.status = 'idle'; b.port = null; b.v = 0;
+          const o = PORTS.filter(q => q.sted === 'verft' && q.stor && q !== want && !placeWhy(q, 'autoliner')).sort((u, v) => dist(u.p, want.p) - dist(v.p, want.p))[0]; b.status = 'port'; b.port = o.id; b.berth = 'main'; b.pos = {...o.p}; await mapNeed(o.p, 12); openPlotter(); view.z = 3; view.cx = sm.p.x; view.cy = sm.p.y; applyView();
+          await leiaTo({...sm.p}); const el = document.getElementById('toast'), t1 = el.textContent, B = [...el.querySelectorAll('button')].map(q => q.textContent), none = S.draft.length; const k = [...el.querySelectorAll('button')].find(q => q.textContent === 'Sett kurs dit'); if (k) k.click();
+          for (let i = 0; i < 60 && !(S.draft.length && S.draft[S.draft.length - 1].port); i++) await W(500); const t3 = el.textContent, e1 = S.draft.length ? S.draft[S.draft.length - 1].port : null;
+          S.draft = []; b.status = 'idle'; b.port = null; b.pos = {x:sm.p.x + UNITS[sm.id].n[0] * 0.4, y:sm.p.y + UNITS[sm.id].n[1] * 0.4}; hudGoYard(); const t2 = el.textContent; return {fra:o.name, t3, small:sm.name, want:want.name, nearer:nearestYard(b.pos).name, t1, B, none, e1:e1 && portById(e1).name, t2}; })()""")
+        check(g2['none'] == 0 and g2['want'] in g2['t1'] and g2['B'] == ['Hvorfor?', 'Sett kurs dit'] and g2['e1'] == g2['want'], 'an ocean vessel is refused at a small yard, and one tap sets the course for the one that takes her', g2)
+        check(g2['nearer'] == g2['small'] and g2['t2'].startswith('Autonav til ' + g2['want']), '«Kjør til verft» goes to a yard that takes her', g2['t2'])
         print('errors:', errs[:3]); await br.close()
 
 asyncio.run(main())

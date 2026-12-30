@@ -9,6 +9,9 @@ import asyncio, json
 from playwright.async_api import async_playwright
 
 
+LOOKS = ''.join('%s:%d' % (h, c) for h in ('rorbu-d', 'rorbu-g', 'rorbu-h', 'rorbu') for c in range(4))   # (steg 328, 29.12.2026: what stands there, before one house in the colours o, r and w)
+
+
 def check(ok, what, extra=''):
     print(('OK  ' if ok else 'FEIL') + ' ' + what + (('  ' + json.dumps(extra, ensure_ascii=False, default=str)[:400]) if extra != '' else ''))
 
@@ -23,8 +26,8 @@ async def main():
         r = await pg.evaluate("""(() => ({n:RORBUER.length, h:RORBUER.filter(R => R.kind === 0).length, named:RORBUER.filter(R => R.name !== 'Rorbua').length,
           looks:[...new Set(RORBUER.map(R => R.v))].sort().join(''), port:!!portById(RORBUER[0].id), inPorts:PORTS.some(q => q.rorbu)}))()""")
         # (h: 150 since 15.11.2026, when the rorbuer the 14.99 m boat cannot reach at the lowest tide were taken away, steg 126)
-        check(r['n'] > 450 and r['h'] >= 145 and r['named'] > r['n'] * 0.95 and r['looks'] == 'orw' and r['port'] and not r['inPorts'],
-              'the rorbuer along the coast: one by each fishing harbour and more between, named, in three colours, known to portById but not harbours', r)
+        check(r['n'] > 450 and r['h'] >= 145 and r['named'] > r['n'] * 0.95 and r['looks'] == LOOKS and r['port'] and not r['inPorts'],
+              'the rorbuer along the coast: one by each fishing harbour and more between, named, as four houses in four colours each, known to portById but not harbours', r)
         # 2. their stretches of shore by Gryllefjord, and between
         r = await pg.evaluate("""(async () => { const g = portById('gryllefjord'), out = {};
           for (const kind of [0, 1]){ const e = rorbuNear(g.p, 40).find(e => e.R.kind === kind); if (!e){ out[kind] = null; continue; } const R = e.R; await mapNeed(R.cand, 2);

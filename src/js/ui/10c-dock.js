@@ -87,6 +87,12 @@ const DOCK = (() => {
   // and at anchor; at the naust's quay and at a rorbu always (their rows below). Else the bunk is a row in the box behind the strip
   // (04-panels-instruments.js renderHud), and in a harbour of trade «Hvil» is in the Bygd fan
   const restShow = () => { const b = S.boat; return resting() || S.energy < ENERGY.warn || (b.status !== 'port' && !!b.anch); };
+  // fuel is sold at the plant and at the yard (Jonas 07.10.2026), and in the row itself where the plant takes only ocean vessels (portItems)
+  // (on the yard's slip, a job on the hull or a repair, she is out of the water until it is done (view3d/07-harbour-unit.js liftStep), so
+  // she does not go over to the bunker quay: tilbakemelding #1258, Bunkring took her there still up on the lift, in the air)
+  function bunkerItem(){ const b = S.boat, p = port(), need = BOAT.fuelCap - b.fuel, slip = hasBunker(b.port) && berthKind(b) !== 'bunker' && (S.jobs || []).some(j => (j.kind === 'hull' || j.kind === 'repair') && j.until != null && j.until > S.t);
+    return I('bunker', 'bunker', 'Bunkring', 'Fuel', {act:'fuel', off:!p.fuel ? [L('Det er ikke drivstoff å få i ' + p.name + '.', 'There is no fuel to be had in ' + p.name + '.')] : need < 0.5 ? [L('Tanken er full.', 'The tank is full.')] : portBusy(b) ? [L('Vent til arbeidet på kaia er ferdig.', 'Wait until the work on the quay is done.')] : slip ? [L('Båten står på slippen til verftet er ferdig.', 'The boat is on the slip until the yard is done.')] : null,
+      why:!p.fuel ? L('Ikke drivstoff her', 'No fuel here') : need < 0.5 ? L('Tanken er full', 'The tank is full') : portBusy(b) ? L('Vent på kaiarbeidet', 'Wait for the quay') : slip ? L('Står på slippen', 'On the slip') : null}); }
   function portItems(){
     const b = S.boat, p = port(), tot = holdTotal(), busy = portBusy(b);
     // a rorbu has a bed and a quay, nothing more (07d-rorbu.js)
@@ -105,16 +111,13 @@ const DOCK = (() => {
       sv.butikk && !tutOn() ? I('butikk', 'butikk', 'Butikk', 'Shop', {menu:'butikk', dot:pickAt(b.port).length > 0}) : null,
       tutOn() ? null : I('bygd', 'bygd', 'Bygd', 'Village', {menu:'bygd'}),
       sv.verft && !tutOn() ? I('verft', 'verft', 'Verft', 'Yard', {menu:'verft', dot:svcOverdue() > 0, stay:svcOverdue() > 0}) : null,
+      // a harbour whose plant takes only ocean vessels (havOnly, 06b-coastports.js) has fuel for the coast's boats too, but no plant or yard fan to
+      // hold it: the button stands in the row (tilbakemelding #1898: a sjark lay in Lødingen with an empty tank and no way to the pump)
+      p.fuel && !sv.mottak && !sv.verft ? bunkerItem() : null,
       tutOn() ? null : behItem()].filter(Boolean);   // «Planlegg» went 02.10.2026: the little chart opens the plotter
   }
   function menuItems(m){
     const b = S.boat, p = port(), H = S.t / 60;
-    // fuel is sold at the plant and at the yard (Jonas 07.10.2026)
-    // (on the yard's slip, a job on the hull or a repair, she is out of the water until it is done (view3d/07-harbour-unit.js liftStep), so
-    // she does not go over to the bunker quay: tilbakemelding #1258, Bunkring took her there still up on the lift, in the air)
-    const bunkerItem = () => { const need = BOAT.fuelCap - b.fuel, slip = hasBunker(b.port) && berthKind(b) !== 'bunker' && (S.jobs || []).some(j => (j.kind === 'hull' || j.kind === 'repair') && j.until != null && j.until > S.t);
-      return I('bunker', 'bunker', 'Bunkring', 'Fuel', {act:'fuel', off:!p.fuel ? [L('Det er ikke drivstoff å få i ' + p.name + '.', 'There is no fuel to be had in ' + p.name + '.')] : need < 0.5 ? [L('Tanken er full.', 'The tank is full.')] : portBusy(b) ? [L('Vent til arbeidet på kaia er ferdig.', 'Wait until the work on the quay is done.')] : slip ? [L('Båten står på slippen til verftet er ferdig.', 'The boat is on the slip until the yard is done.')] : null,
-        why:!p.fuel ? L('Ikke drivstoff her', 'No fuel here') : need < 0.5 ? L('Tanken er full', 'The tank is full') : portBusy(b) ? L('Vent på kaiarbeidet', 'Wait for the quay') : slip ? L('Står på slippen', 'On the slip') : null}); };
     if (m === 'horn') return typeof HAIL !== 'undefined' && HAIL.menuItems ? HAIL.menuItems(I) : [];   // the signals of rule 34 (ui/10n-hail.js, Ø11.2)
     if (m === 'marked') return [
       I('lever', 'lever', 'Lever', 'Land', {page:'lever', off:!portServices(p, berthKind(b)).mottak && [L('Det er ikke noe fiskemottak i ' + p.name + '.', 'There is no fish plant in ' + p.name + '.')], why:L('Ikke noe mottak her', 'No plant here'), pri:portServices(p, berthKind(b)).mottak && holdTotal() > 0.5 && !b.land}),
@@ -203,12 +206,14 @@ const DOCK = (() => {
   const ANCHWHY = {land:['Land her', 'Land here'], shallow:['For grunt', 'Too shallow'], deep:['For dypt', 'Too deep'], near:['For nær land', 'Too near land'], nomap:['Kartet laster', 'Chart loading']};
   function lieItems(){
     const b = S.boat, ml = moorAll(b.pos, 0.4), mo = ml[0];
-    const moor = mo ? I('fortoy', 'naust', 'Fortøy', 'Moor', Object.assign(ml.length > 1 ? {menu:'fortoy'} : {run:() => moorGo(mo)}, {pri:mo.kind === 'rorbu' || mo.kind === 'naust' || S.energy < 40})) : null;
+    const moor = mo ? I('fortoy', 'naust', 'Fortøy', 'Moor', Object.assign(ml.length > 1 ? {menu:'fortoy'} : {run:() => moorGo(mo)}, {pri:mo.kind === 'rorbu' || mo.kind === 'naust' || S.energy < 40})) : null, nei = () => no ? I('fortoy', 'naust', 'Fortøy', 'Moor', {off:[L(no[0], no[1])], why:L('Tar opp til ' + YARD_SMALL + ' m', 'Up to ' + YARD_SMALL + ' m')}) : null;
+    // (off a small yard that does not take her, steg 326: the button stands greyed with why, not gone)
+    const sm = !mo && PORTS.find(q => yardSmall(q, b.type) && dist(q.p, b.pos) < 0.4), no = sm ? placeWhy(sm, b.type) : null;
     const sp = !b.anch && anchorSpot(b.pos), up = b.anch && b.anch.up != null ? anchorUpIn() : 0;
     const anc = b.anch && b.anch.up != null ? I('anker', 'anker', 'Hiver anker', 'Weighing', {off:[L('Ankeret er oppe om ' + up + ' min.', 'The anchor is up in ' + up + ' min.')], why:L('Oppe om ' + up + ' min', 'Up in ' + up + ' min'), on:true})
       : b.anch ? I('anker', 'anker', 'Hiv anker', 'Weigh anchor', {run:() => { weighAnchor(); refreshAll(); }, on:true})
       : !moor || (sp && sp.ok) ? I('anker', 'anker', 'Kast anker', 'Drop anchor', sp && sp.ok ? {run:() => { dropAnchor(); refreshAll(); }} : {off:[sp && anchorWhy[sp.why] ? L(anchorWhy[sp.why][0], anchorWhy[sp.why][1]) : L('Ikke her.', 'Not here.')], why:sp && ANCHWHY[sp.why] ? L(ANCHWHY[sp.why][0], ANCHWHY[sp.why][1]) : L('Ikke her', 'Not here')}) : null;
-    return {moor, anc};
+    return {moor:moor || nei(), anc};
   }
   // why the trawl cannot go out, in a word or two under the button
   const TRWWHY = {bot:['Trålen bøtes', 'Trawl being mended'], folk:['For få om bord', 'Too few aboard'], full:['Lasten er full', 'The hold is full'], drivstoff:['Tom tank', 'Empty tank'], vaer:['For mye vær', 'Too much weather'], ligg:['Hiv ankeret først', 'Weigh anchor first']};
@@ -487,9 +492,10 @@ const DOCK = (() => {
           (here ? '<button class="ph-btn" data-pa="vsel" data-id="' + S.cur + '">' + L('Vis «' + S.boatName + '»', 'Show the «' + S.boatName + '»') + '</button>' : '') + '</div>' +
           h.replace(/<button((?:(?!data-why)[^>])*?)\sdisabled(?=[\s>=])/g, (m, a) => '<button' + a + ' data-why="' + why + '" disabled'); } }
     if (here && OWNTOP.includes(pg)) return h.replace(NEARCARD, '');   // (D3: the shop's own compact top says the place, phone/13b-nettet.js shopTop)
-    if (here) return '<div class="pl-head here"><span>' + L('Du er her', 'You are here') + '</span><b>' + portById(b.port).name + '</b></div>' + h.replace(NEARCARD, '');
+    // (steg 326: a yard says how long a boat it takes)
+    if (here){ const y = k === 'verft' ? yardLine(portById(b.port)) : null; return '<div class="pl-head here"><span>' + L('Du er her', 'You are here') + '</span><b>' + portById(b.port).name + '</b>' + (y ? '<i>' + L(y[0], y[1]) + '</i>' : '') + '</div>' + h.replace(NEARCARD, ''); }
     const n = placesNear(b.pos, k, 1)[0];
-    const head = '<div class="pl-head"><span>' + L('Nærmeste ' + N[0], 'Nearest ' + N[1].replace(/^the /, '')) + '</span><b>' + (n ? n.pt.name + ' · ' + fmt(n.d / NM, 1) + ' nm' : '–') + '</b>' + (n ? '<button class="ph-btn p" data-pa="goplace" data-id="' + n.pt.id + '">' + L('Autonav dit', 'Autonav there') + '</button>' : '') + '</div>';
+    const head = '<div class="pl-head"><span>' + L('Nærmeste ' + N[0], 'Nearest ' + N[1].replace(/^the /, '')) + '</span><b>' + (n ? n.pt.name + ' · ' + fmt(n.d / NM, 1) + ' nm' : '–') + '</b>' + (n && k === 'verft' && yardLine(n.pt) ? '<i>' + L(yardLine(n.pt)[0], yardLine(n.pt)[1]) + '</i>' : '') + (n ? '<button class="ph-btn p" data-pa="goplace" data-id="' + n.pt.id + '">' + L('Autonav dit', 'Autonav there') + '</button>' : '') + '</div>';
     const why = n ? L('Kjøpes ved ' + N[0] + ' i ' + n.pt.name, 'Bought at ' + N[1] + ' in ' + n.pt.name) : L('Kjøpes ved ' + N[0], 'Bought at ' + N[1]);
     return head + h.replace(NEARCARD, '').replace(/<button((?:(?!data-why)[^>])*?)\sdisabled(?=[\s>=])/g, (m, a) => '<button' + a + ' data-why="' + why + '" disabled');
   }

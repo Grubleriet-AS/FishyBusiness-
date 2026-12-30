@@ -5,7 +5,7 @@
 // The rays run on the national core (phase K6 of the coast plan), the same for every place on the coast: they march by the distance
 // to the shore (dc200: 200 m grid, 100 m steps) and stop on the 200 m land. Off the frame (the open Norwegian Sea, the Barents Sea,
 // the North Sea) the open sea's fetch is added.
-const FETCH = {open:600, cell:0.2, sec:10, max:80000, near:1, fine:1.5};
+const FETCH = {open:600, cell:0.2, sec:10, max:80000, near:1, fine:1.5, reach:1.6};   // reach: how far from the place the fine rays read the 25 m map (km): fine, and the cells beside
 const FETCH_A = [-45, -30, -15, 0, 15, 30, 45].map(a => ({a:a * Math.PI / 180, c:Math.cos(a * Math.PI / 180)}));
 const FETCH_C = new Map();
 function fetchRay(x, y, dx, dy){
@@ -58,7 +58,8 @@ function fetchSector(p, k){
 // the field took the open sea outside for it). Within FETCH.near km of the core's land, where the tile's detail is in, the rays' first
 // FETCH.fine km run on the 25 m mask (isLand, the harbour pockets too) and the core's rays go on from there. The detail is always in
 // round the boats and the gear in the sea (the simulation's barrier, 01b-mapdata.js), where the simulation asks for the sea, so the
-// simulation is the same whatever else is loaded; elsewhere (a view) it takes the field until the pack comes.
+// simulation is the same whatever else is loaded; elsewhere (a view, a boat just put down by the edge of a tile) it takes the field
+// until all the rays can reach is in (30.12.2026: only the place's own tile was asked for, and a ray into the one beside threw).
 function fetchFine(p, from){
   const b = from * Math.PI / 180; let num = 0, den = 0;
   for (const r of FETCH_A){
@@ -69,7 +70,7 @@ function fetchFine(p, from){
   }
   return num / den;
 }
-function fetchHere(p, from){ return coastDistFar(p) < FETCH.near && mapSimAt(p) && mapReadyAt(p, 0) ? fetchFine(p, from) : fetchField(p, from); }
+function fetchHere(p, from){ return coastDistFar(p) < FETCH.near && mapSimAt(p) && mapReadyAt(p, FETCH.reach) ? fetchFine(p, from) : fetchField(p, from); }
 function fetchField(p, from){
   const f = ((from % 360) + 360) % 360 / FETCH.sec, k0 = Math.floor(f), u = f - k0;
   const r = fetchSector(p, k0 % 36) * (1 - u) + (u > 1e-3 ? fetchSector(p, (k0 + 1) % 36) * u : 0); return r * r;

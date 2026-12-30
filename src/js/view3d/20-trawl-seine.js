@@ -300,7 +300,7 @@
     return A.tip;
   }
   function drawVessel(t, G, BMrel, VP, skipper, ncrew, onDeck, liv, named){
-    const m = pvm(t, liv); if (!m) return; const P = people(); nSetup(VP); const wr = named && wearOn(t), lf = named && !BENCH.on && lifeOn('me', BMrel, null, t, HL.meAge, wr, bv.spd, G); drawN(named && !BENCH.on ? pvmHull(t, liv, ownTier(t, BMrel)) || m.hull : m.hull, BMrel); if (lf) lifeOff(); else if (wr) wearOff();
+    const m = pvm(t, liv); if (!m) return; const P = people(); nSetup(VP); const wr = named && wearOn(t), lf = named ? !BENCH.on && lifeOn('me', BMrel, null, t, HL.meAge, wr, bv.spd, G) : staalOn(VESSELS[t] || {}, BMrel, (VESSELS[t] || {}).len || 8, 0); drawN(named && !BENCH.on ? pvmHull(t, liv, ownTier(t, BMrel)) || m.hull : m.hull, BMrel); if (lf) lifeOff(); else if (wr) wearOff();
     drawSail(t, BMrel, named && S.boat && S.boat.status !== 'port'); drawHatch(t, G, BMrel, named ? hatchOpenK() : 0);
     { const tip = drawShipCrane(t, G, BMrel, named && FRAMEN - SHIPCR.f <= 2 ? SHIPCR.pose : null); if (named) SHIPCR.tip = tip; }   // (the landing's pose from the frame before)
     if (named && BENCH.on){ for (let j = 1; j < BENCH.k; j++) drawN(m.hull, BMrel);
@@ -313,7 +313,7 @@
     if (G.trawl) drawTrawl(t, G.trawl, BMrel, performance.now() / 1000);
     if (G.seine) drawSeine(t, G.seine, BMrel, VP, performance.now() / 1000);
     gl.disableVertexAttribArray(2);
-    if (named && SK){ if (!S.unnamed) drawNames(t, BMrel, VP, liv, S.boatName, ownPort()); drawMark(t, BMrel, VP, liv); drawCall(t, BMrel, VP, liv); drawLogo(t, BMrel, VP, ...hullLogo()); }
+    if (named && SK){ if (!S.unnamed) drawNames(t, BMrel, VP, liv, S.boatName, ownPort()); drawMark(t, BMrel, VP, liv); drawCall(t, BMrel, VP, liv); drawLogo(t, BMrel, VP, ...hullLogo()); drawScreens(G, BMrel, VP); }
     gl.useProgram(PL.p);
   }
   // the local fleet near you: the kit model nearest each boat (vessel3d.js npcKit), scaled to her length and beam, at lod 1 within

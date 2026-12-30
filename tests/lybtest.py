@@ -38,7 +38,7 @@ HAVN = """async () => {
 
 TRIP = """async () => {
   const R = {}, b = S.boat; S.tut = 0; S.cash = 2e6; S.lic = null;
-  const yard = PORTS.find(pt => pt.name === 'Longyearbyen verft'), tos = plantsNear(P(69.648, 18.962), 1)[0].pt; await mapNeed(tos.p, 6);
+  const yard = PORTS.find(pt => pt.name === 'Longyearbyen storbåtverft'), tos = plantsNear(P(69.648, 18.962), 1)[0].pt; await mapNeed(tos.p, 6);
   b.type = 'kyst15'; applyVessel(); b.fuel = BOAT.fuelCap || b.fuel; b.status = 'port'; b.port = tos.id; b.pos = {...tos.p};
   R.from = tos.name;
   // two hands aboard before the trip
@@ -86,16 +86,16 @@ async def main():
         pg.on('pageerror', lambda e: errs.append(str(e)))
         await boot(pg); pg.set_default_timeout(600000)
         r = await pg.evaluate(PLACES); print('steder', json.dumps(r, ensure_ascii=False))
-        print(ok(sorted(r['names']) == ['Longyearbyen utstyrsbutikk', 'Longyearbyen verft']), 'Longyearbyen har verft og utstyrsbutikk, navngitt etter stedet', r['names'])
+        print(ok(sorted(r['names']) == ['Longyearbyen utstyrsbutikk', 'Longyearbyen storbåtverft']), 'Longyearbyen har verft og utstyrsbutikk, navngitt etter stedet', r['names'])
         print(ok(r['gap'] and r['gap'] >= 1500 and r['near'] >= 1500), 'minst 1,5 km mellom dem og til alle andre steder', [r['gap'], r['near']])
         sv = r['serv']; print(ok(all(not s.get('mottak') for s in sv) and any(s.get('verft') and s.get('bunker') for s in sv) and any(s.get('butikk') for s in sv)), 'ikke mottak; diesel og båter på verftet, utstyr i butikken', sv)
         print(ok(all(r['wet']) and all(d >= 2 for d in r['depth'])), 'havnepunktene på vann med dybde', r['depth'])
         print(ok(all(r['fly']) and r['plant'] and r['plant'][1] > 500), 'flyhavn; nærmeste mottak er på fastlandet', r['plant'])
-        print(ok(r['yardNear'] == 'Longyearbyen verft' and r['shopNear'] == 'Longyearbyen utstyrsbutikk'), 'nærmeste verft og butikk fra Adventfjorden', [r['yardNear'], r['shopNear']])
+        print(ok(r['yardNear'] == 'Longyearbyen storbåtverft' and r['shopNear'] == 'Longyearbyen utstyrsbutikk'), 'nærmeste verft og butikk fra Adventfjorden', [r['yardNear'], r['shopNear']])
         r = await pg.evaluate(HAVN); print('havn', json.dumps(r, ensure_ascii=False))
         print(ok(r['harbours'] > 0 and r['sjark'] and r['kyst15']), 'havna i Longyearbyen har ledig plass for sjark og 15 m-båt', [r['sjark'], r['kyst15']])
         r = await pg.evaluate(TRIP); print('tur', json.dumps(r, ensure_ascii=False))
-        print(ok(isinstance(r.get('route'), int)), 'Autonav fra ' + str(r.get('from')) + ' til Longyearbyen verft', [r.get('route'), r.get('km'), r.get('routeMs')])
+        print(ok(isinstance(r.get('route'), int)), 'Autonav fra ' + str(r.get('from')) + ' til Longyearbyen storbåtverft', [r.get('route'), r.get('km'), r.get('routeMs')])
         print(ok(r.get('at')), 'båten seiler dit og fortøyer i Longyearbyen (i kuling: nærmeste kai der)', [r.get('min'), r.get('atName'), r.get('shelter'), r.get('stuck')])
         print(ok(r.get('outGone') and r.get('paidOut', 0) >= r.get('ticket', 0) > 0), 'en mønstrer av og flyr hjem; billetten er bokført', [r.get('paidOut'), r.get('ticket')])
         print(ok(r.get('hired') and r.get('flying') and r.get('paidIn') == r.get('ticket') and not r.get('aboardAtOnce')), 'en mønstrer på og flyr opp fra Tromsø; ikke om bord før flyet er inne', [r.get('paidIn'), r.get('flying'), r.get('aboardAtOnce')])
