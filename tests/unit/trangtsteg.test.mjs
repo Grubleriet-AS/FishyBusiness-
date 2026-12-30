@@ -20,9 +20,9 @@ export default function (t){
     t.ok(seen.length >= 2 && seen.every(n => n > 0) && !bad.length, 'hvert trinn på dekket gås begge veier uten at kroppen går gjennom noe (' + seen.length + ' veier, ' + seen.reduce((q, w) => q + w, 0) + ' målinger' + (bad.length ? '; treffer: ' + bad.join(', ') : '') + ')'); }
   // (every boat that carries line tubs: a foot in the middle of one, on the deck it stands on, is a foot in a tub)
   { const seen = [], bad = []; for (const vt of Object.keys(VESSELS)){ const GM = VESSELS[vt].gearMax || {}; if (!(VESSELS[vt].rigs || []).includes('line') || !GM.stamp || !board(vt)) continue;
-      const pg = S.pgear = newPGear(); pg.lines.hyse.n = Math.min(24, GM.stamp); pg.lines.hyse.baited = pg.lines.hyse.n; b.rig = 'line'; for (let i = 0; i < 3; i++) CREW3D.tick(0.1);
-      const ST = CREW3D._st, a = CREW3D.agents().find(q => q.me); if (!a) continue; let n = 0, inn = 0;
-      for (const [x, z, hx, hz, , pd, gear] of ST.KB || []){ if (!gear || hx - pd > 0.6 && hz - pd > 0.6) continue; const k = ST.M0.cellOf(x, z); if (!ST.M0.ok(k)) continue; Object.assign(a, {x, z, y:ST.M0.at(k)[1], goal:null, relief:null, put:null}); n++; if (CREW3D.footOk(a, x, z)) inn++; }
+      const pg = S.pgear = newPGear(); pg.lines.hyse.n = Math.min(24, GM.stamp); pg.lines.hyse.baited = pg.lines.hyse.n; b.rig = 'line'; for (let i = 0; i < 12; i++) CREW3D.tick(0.1);   // (over a second: the kit's boxes are made again once a second, so with 0.3 s none of the tubs was among them and the check only ever met the crew's stools, steg 304)
+      const ST = CREW3D._st, a = CREW3D.agents().find(q => q.me); if (!a) continue; let n = 0, inn = 0; const LT = (CREW3D.lineTubs() || {}).T || [];
+      for (const [x, z, hx, hz, , pd, gear] of ST.KB || []){ if (!gear || !LT.some(q => Math.hypot(q.p[0] - x, q.p[2] - z) < 0.05)) continue; const k = ST.M0.cellOf(x, z); if (!ST.M0.ok(k)) continue; Object.assign(a, {x, z, y:ST.M0.at(k)[1], goal:null, relief:null, put:null}); n++; if (CREW3D.footOk(a, x, z)) inn++; }
       if (n) seen.push(vt); if (inn) bad.push(vt + ': ' + inn + ' av ' + n); }
-    t.ok(seen.length >= 3 && !bad.length, 'ingen fot settes i en linestamp (' + seen.join(', ') + (bad.length ? '; satt i: ' + bad.join(', ') : '') + ')'); }
+    t.ok(seen.length >= 8 && !bad.length, 'ingen fot settes i en linestamp (' + seen.join(', ') + (bad.length ? '; satt i: ' + bad.join(', ') : '') + ')'); }
 }

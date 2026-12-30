@@ -20,7 +20,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy, bmesh
 from bpyutil import *
 import fittings as F
+import nameplaces
 import hullkit as K
+from havkit import calm_shade
 from hullkit import rr, circle, lerp, rbox, sweep, lathe, bend
 
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE)); OUT = os.path.join(HERE, 'out')
@@ -346,12 +348,12 @@ TUB = (3.86, -1.27); HP, FOV = -0.34, 62
 def anchors():
     G = lambda x, y, z: [round(v, 3) for v in to_game((x, y, z))]; r = lambda a: round(a, 3); q = math.pi / 2; px, py = POLE; zw = ZD + 0.03; zq = ZN + 0.03; dy = WY - sum(DU) / 2; xb = xof(XF, zs(XF)); ly = wall_y(LAMP[0]) + 0.072; gm = r(sum(GUT) / 2)
     kit = {'raft': [G(6.52, 0.0, ZM + 0.055) + [r(q)]], 'buoys': [G(WX0 - 0.03, 0.55, Z0 + 1.02) + [0.0], G(1.20, -(yin(1.2, ZN + 0.62) - 0.04), ZN + 0.62) + [r(-q)]], 'radar': G(RXY[0], 0, ZPL), 'garn': {'at': G(1.25, 0.62, zq), 'ry': 0.0}, 'stamps': {'at': G(2.01, -0.46, zq), 'ry': 0.0}, 'cargo': [G(1.25, 0.62, zq) + [0.0]]}
-    return {'bower': {'kind': 'plog', 'kg': 20, 'fair': G(xb + 0.16, 0, capz(XF) + 0.10), 'gypsy': G(9.39, -0.157, deck_z(9.34) + 0.21), 'side': 0, 'deck': True},
+    return {'bower': {'kind': 'plog', 'kg': 20, 'fair': G(xb + 0.16, 0, capz(XF) + 0.10), 'gypsy': G(9.39, -0.157, deck_z(9.34) + 0.21), 'side': 0, 'deck': False},
             'eye': G(SKIP[0], SKIP[1], Z0 + 1.65), 'skipperAt': G(SKIP[0], SKIP[1], Z0), 'hp': HP, 'fov': FOV,
             'crewSpots': [G(HX - 0.05, -1.20, zw) + [1.57], G(gm, -0.86, zw) + [1.57], G(4.90, 0.45, zw) + [3.14], G(3.86, 1.10, zw) + [-1.57]],
             'lights': [[G(*WHITE), [1, 0.95, 0.85], 'allround'], [G(LAMP[0] + 0.012, ly, LAMP[1]), [1, 0.12, 0.1], 'port'], [G(LAMP[0] + 0.012, -ly, LAMP[1]), [0.1, 1, 0.35], 'stbd'], [G(px - 0.095, py, capz(0) + 1.158), [1, 0.95, 0.85], 'stern'], [G(WX0 - AFT_O - 0.05, 0.0, H.zr - 0.09), [1, 0.95, 0.85], 'work'], [G(GX - 0.08, 0.0, ZGT - 0.09), [1, 0.95, 0.85], 'work']],
             'doors': [{'at': G(WX0 - 0.03, dy, Z0), 'w': r(DU[1] - DU[0]), 'h': DZ, 'in': G(WX0 + 0.45, dy, Z0), 'to': 'helm', 'hinge': 'stbd'}], 'stairs': [{'from': G(WX0 - 0.68, dy, zw), 'to': G(WX0 + 0.36, dy, Z0)}],
-            'names': names(G), 'work': {'table': G(gm, -1.45, zw), 'tub': G(TUB[0], TUB[1], zw), 's': 0.85, 'own': True, 'top': r(ZG - WLE), 'gut': G(gm, -0.86, zw) + [1.571], 'solo': True, 'nopack': True},
+            'names': names(G), 'nameHouse': nameplaces.name_house('garnsjark'), 'work': {'table': G(gm, -1.45, zw), 'tub': G(TUB[0], TUB[1], zw), 's': 0.85, 'own': True, 'top': r(ZG - WLE), 'gut': G(gm, -0.86, zw) + [1.571], 'solo': True, 'nopack': True},
             'jigZ': [[sd, r(XM - x)] for sd, x in JIG], 'hatchSize': [r(HOLD[3] - HOLD[2]), r(HOLD[1] - HOLD[0])], 'hatch': G(HC, 0.0, deck_z(HC) + 0.325), 'bunk': G(8.1, 0.4, W + 0.3), 'exhaust': G(EXH[0] - 0.05, EXH[1], ZM + 0.90),
             'deck': {'y': r(zw - WLE), 'z': r(-(HC - XM))}, 'gw': r(zs(HC) - WLE), 'stern': r(XM - XA), 'bow': r(-(xb - XM)), 'side': HB, 'beam': BEAM, 'pl': 3.6, 'rl': 1.6, 'open': False, 'hand': False,
             'pole': G(px - 0.09, py, capz(0) + 1.10), 'hauler': G(HX, -(cap_y(HX) - 0.02), zs(HX) + 0.42), 'filler': G(FIL, 1.40, deck_z(FIL, 1.4) + 0.05), 'kit': kit}
@@ -384,6 +386,7 @@ def main():
     reset(); colours(); solids, glass = build(True); join(solids, 'BOAT0'); join(glass, 'GLASS0')
     if 'fast' not in sys.argv and 'dry' not in sys.argv: beauty(OUT, 'garn', WL, SHOTS)
     ex = {'frame': 'kystfiske: x starboard, y up from the waterline, z aft; metres', 'type': 'garnsjark', 'name': 'Garnsjark 10,8 m', 'len': L, 'beam': BEAM, 'draft': DRAFT, 'anchors': anchors()}
-    export_boat(build, to_game, to_game_n, OUT, 'garnsjark.glb', os.path.join(ROOT, 'src', 'data', 'boat-garnsjark.b64'), ex, side=(os.path.join(ROOT, 'src', 'data', 'boat-garnsjark-side.b64'), 5.4, 3.2, 12.4), dry='dry' in sys.argv)
+    export_boat(build, to_game, to_game_n, OUT, 'garnsjark.glb', os.path.join(ROOT, 'src', 'data', 'boat-garnsjark.b64'), ex, side=(os.path.join(ROOT, 'src', 'data', 'boat-garnsjark-side.b64'), 5.4, 3.2, 12.4), dry='dry' in sys.argv,
+                shade_fix=lambda o: (calm_shade(o, big=0.20, side=0.05, off=0.06, inset=0.05), even_shade(o)))
 
 if __name__ == '__main__': main()

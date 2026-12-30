@@ -73,13 +73,14 @@ const PTOW = (() => {
       if (h && h.v > 0 && o && o.x != null) t.still = 0; else if (!t.still) t.still = Date.now();
       else { const lie = Date.now() - t.still, np = h ? nearestPort(h) : null;
         if (np && dist(np.p, h) < LIE_KM && lie > LIE_MS){ S.ptow = null; b.status = 'idle'; dock(np.id);
-          msg('Slep', nm(o) + ' har fortøyd i ' + np.name + ', og båten din ligger der nå.', nm(o) + ' has moored in ' + np.name + ', and your boat lies there now.');
+          const q = b.port !== np.id && portById(b.port);   // (a small yard that does not take her: dock laid her at the one that does)
+          msg('Slep', nm(o) + ' har fortøyd i ' + np.name + ', og båten din ligger ' + (q ? 'i ' + q.name : 'der') + ' nå.', nm(o) + ' has moored in ' + np.name + ', and your boat lies ' + (q ? 'at ' + q.name : 'there') + ' now.');
           save(); if (typeof refreshAll === 'function') refreshAll(); return; }
         if (lie > PTOW_WAIT){ giveUp(); msg('Slep', 'Den som slepte deg, har ligget stille i 20 minutter, og slepet er sluppet. Du kan ringe etter redningsskøyta.', 'The one towing you has lain still for 20 minutes, and the tow is let go. You can call the rescue boat.'); return; }
       }
     }
     if (m.st === 'done' && m.port && portById(m.port)){
-      const pt = portById(m.port); S.ptow = null; b.status = 'idle'; dock(pt.id);
+      S.ptow = null; b.status = 'idle'; dock(m.port); const pt = portById(b.port);
       msg('Slep', nm(o) + ' slepte deg inn til ' + pt.name + '. Takk for hjelpen!', nm(o) + ' towed you in to ' + pt.name + '. Thanks for the help!');
       if (typeof refreshAll === 'function') refreshAll();
     }

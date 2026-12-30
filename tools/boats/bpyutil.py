@@ -290,11 +290,13 @@ def frame_ring(name, origin, ax_u, ax_v, outer, inner, m, off=0.01, depth=0.03, 
 
 
 def join(objs, name):
-    objs = [o for o in objs if o is not None]
-    for o in objs: apply_all(o)
+    """one object of many; a film (skitt.py: the dirt, lying a millimetre off the plate) is kept beside it until the shade is baked"""
+    objs = [o for o in objs if o is not None]; film = [o for o in objs if o.get('film')]; objs = [o for o in objs if not o.get('film')]
+    for o in objs + film: apply_all(o)
     ctx = {'object': objs[0], 'active_object': objs[0], 'selected_objects': objs, 'selected_editable_objects': objs}
     with bpy.context.temp_override(**ctx): bpy.ops.object.join()
     o = objs[0]; o.name = name; o.data.name = name
+    if film: film[0].name = name + '_film'; o['film_of'] = film[0].name
     return o
 
 
@@ -317,33 +319,65 @@ def bake_ao(o, samples=48, distance=0.9):
     me.color_attributes.active_color = me.color_attributes['AO']
     for p in bpy.context.scene.objects: p.select_set(False)
     o.select_set(True); bpy.context.view_layer.objects.active = o
+    f = bpy.data.objects.get(o.get('film_of', ''))
+    if f: f.hide_render = True          # (in the bake with the plate it lies on, a run shut the light out from the plate's own corners: a dark cloud round each)
     bpy.ops.object.bake(type='AO', target='VERTEX_COLORS')
+    if f:
+        import skitt
+        skitt.lay(f, o); f.hide_render = False; del o['film_of']
+        with bpy.context.temp_override(object=o, active_object=o, selected_objects=[o, f], selected_editable_objects=[o, f]): bpy.ops.object.join()
     return o
+
+
+def even_shade(o, turn=0.88, place=False):
+    """one shade at a point: the bake gives each face its own at a corner it shares with its neighbours, with the noise of its few samples, and
+    a smooth deck of small faces looked like a quilt (the snekke, 28.12.2026). The mean over the faces that lie nearly the same way there.
+    place: the points that lie at one place count as one (a wall drawn in pieces has two points at each seam, and the seam showed as a line)"""
+    me = o.data; lay = me.color_attributes['AO'].data; at = {}; wee = me.attributes.get('WEE')                  # (WEE: hullkit's Sheet.done, a bolt and the like: one shade at each point)
+    for f in me.polygons:
+        nn = V((0, 0, 1)) if wee and wee.data[f.index].value else f.normal
+        for vi, li in zip(f.vertices, f.loop_indices): at.setdefault(tuple(round(c, 3) for c in me.vertices[vi].co) if place else vi, []).append((li, nn, max(1e-6, f.area) ** 0.5))
+    old = [c.color[0] for c in lay]
+    for L in at.values():
+        for li, n, _ in L:
+            q = [(old[k], w) for k, m, w in L if n.dot(m) > turn]; a = sum(v * w for v, w in q) / sum(w for _, w in q); lay[li].color = (a, a, a, 1.0)
 
 
 # ---------- the GLB writer ----------
 def mesh_arrays(o, xf_p, xf_n, ao=True):
-    """triangles of an object as unique vertices: position, normal, colour (rgb x ao, gloss) and paint (zone, ao)"""
+    """triangles of an object as unique vertices: position, normal, colour (rgb x ao, gloss) and paint (zone, ao). A corner attribute PSH
+    (snekke23.py, 28.12.2026), where a script gives one, is the shade a painted face keeps besides its ao (the plank's own tone, the grain,
+    the dirt), so a painted wooden boat is still a boat of planks; it does not touch the colour of the unpainted face"""
     dg = bpy.context.evaluated_depsgraph_get(); oe = o.evaluated_get(dg); me = oe.to_mesh()
     me.calc_loop_triangles(); M = o.matrix_world; R = M.to_3x3()
     aoa = me.color_attributes.get('AO') if ao else None
-    tia = me.color_attributes.get('TINT')
+    tia = me.color_attributes.get('TINT'); psa = me.color_attributes.get('PSH')
     slots = [s.material for s in o.material_slots]
-    pos = []; nor = []; col = []; pnt = []; idx = []; seen = {}
+    pos = []; nor = []; col = []; pnt = []; idx = []; seen = {}; own = {}; bev = me.attributes.get('BEV')
+    if bev:                                                                    # hullkit's boxes with broken edges: a point takes the way and the shade of the biggest face it is a corner of
+        big = {}
+        for f in me.polygons:
+            if bev.data[f.index].value:
+                for vi, li in zip(f.vertices, f.loop_indices):
+                    if big.get(vi, (-1, 0))[0] < f.area: big[vi] = (f.area, li)
+        for f in me.polygons:
+            if bev.data[f.index].value: own.update((li, big[vi][1]) for vi, li in zip(f.vertices, f.loop_indices))
     for t in me.loop_triangles:
         m = slots[t.material_index] if slots else None
         rgb = m['rgb'] if m and 'rgb' in m else (0.8, 0.8, 0.8); gl = m['gloss'] if m and 'gloss' in m else 0.3; zn = m['zone'] if m and 'zone' in m else 0
         tri = []
         for li in t.loops:
-            l = me.loops[li]; p = xf_p(M @ me.vertices[l.vertex_index].co); n = xf_n((R @ me.corner_normals[li].vector).normalized())
+            li = own.get(li, li); l = me.loops[li]; p = xf_p(M @ me.vertices[l.vertex_index].co); n = xf_n((R @ me.corner_normals[li].vector).normalized())
             a = aoa.data[li].color[0] if aoa else 1.0
             a = 0.3 + 0.7 * a
             tc = tia.data[li].color if tia else None
             tt = (tc[0], tc[1], tc[2]) if tc is not None and tc[3] > 0.5 else (1.0, 1.0, 1.0)
             c = (int(round(max(0, min(1, rgb[0] * tt[0] * a)) * 255)), int(round(max(0, min(1, rgb[1] * tt[1] * a)) * 255)), int(round(max(0, min(1, rgb[2] * tt[2] * a)) * 255)), int(round(gl * 255)))
-            key = (round(p[0], 4), round(p[1], 4), round(p[2], 4), round(n[0], 2), round(n[1], 2), round(n[2], 2), c, zn)
+            pa = a
+            if psa and zn: k = psa.data[li].color; pa = a * k[0] if k[3] > 0.5 else a
+            pa = int(round(max(0, min(1, pa)) * 255)); key = (round(p[0], 4), round(p[1], 4), round(p[2], 4), round(n[0], 2), round(n[1], 2), round(n[2], 2), c, zn) + ((pa,) if psa else ())
             if key not in seen:
-                seen[key] = len(pos); pos.append(p); nor.append(n); col.append(c); pnt.append((zn, int(round(a * 255)), 0, 0))
+                seen[key] = len(pos); pos.append(p); nor.append(n); col.append(c); pnt.append((zn, pa, 0, 0))
             tri.append(seen[key])
         idx.extend(tri)
     oe.to_mesh_clear()
@@ -546,17 +580,36 @@ def on_drawing(render_png, drawing, box, out_png, alpha=0.55):
 LODM_TRIS = 40000
 
 
-def export_boat(build, to_game, to_game_n, out_dir, glb_name, data_b64, extras, side=None, dry=False, more=None, mid=None, shade_fix=None):
+def turn_out(o, to_game):
+    """turn the faces that one only ever sees from behind (28.12.2026): a script's guess at which way a face points is wrong here and there (a
+    wheel's hub, the edge of a ring), the game lights both sides alike, but bake_ao reckons the shade from the wrong one. qa/bakside.mjs
+    draws the boat from every side and says which; run before the bake. Returns how many it turned"""
+    import os, subprocess, tempfile, array
+    me = o.data; me.calc_loop_triangles(); P = array.array('f'); I = array.array('I'); F = array.array('I')
+    for v in me.vertices: P.extend(to_game(o.matrix_world @ v.co))
+    for t in me.loop_triangles: I.extend(t.vertices); F.append(t.polygon_index)
+    with tempfile.TemporaryDirectory() as d:
+        a, b = os.path.join(d, 'a'), os.path.join(d, 'b')
+        with open(a, 'wb') as f: array.array('I', [len(P) // 3, len(F)]).tofile(f); P.tofile(f); I.tofile(f); F.tofile(f)
+        subprocess.run(['node', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'qa', 'bakside.mjs'), '--raw', a, b], check=True)
+        S = array.array('I'); S.frombytes(open(b, 'rb').read())
+    bad = [i for i in range(len(S) // 2) if S[2 * i + 1] > 2 and S[2 * i] * 20 < S[2 * i + 1]]
+    if bad:
+        bm = bmesh.new(); bm.from_mesh(me); bm.faces.ensure_lookup_table(); bmesh.ops.reverse_faces(bm, faces=[bm.faces[i] for i in bad]); bm.to_mesh(me); bm.free()
+    print('turn_out: %d of %d faces turned' % (len(bad), len(me.polygons))); return len(bad)
+
+
+def export_boat(build, to_game, to_game_n, out_dir, glb_name, data_b64, extras, side=None, dry=False, more=None, mid=None, shade_fix=None, samples=48):
     """bake and write a boat: build(fine) -> (solids, glass); lod0 + glass + lod1 into a GLB, base64 to data_b64 (unless dry), and the
     side picture side = (pic_b64, cx, cz, ortho). The objects of the fine build must already exist as BOAT0 and GLASS0.
     more: further parts [{name, obj, alpha, xf_p, xf_n, ao, show}] (a lid, a motor in its own frame ...), written after lod1.
     mid: a callable that builds the middle version (the solids) itself, in place of the Decimate of the near one (the snow crab vessel,
     07.11.2026: a version the script controls, with the hull's outside and its inside 8 cm behind kept apart; the stripes first blamed
     on the Decimate were pchip's cache, krabbe50.py); it is built and baked with the near model hidden.
-    shade_fix: a callable on each version's object after its bake (havkit.calm_shade)."""
+    shade_fix: a callable on each version's object after its bake (havkit.calm_shade, even_shade); samples: the near version's rays a corner."""
     import os
     boat = bpy.data.objects['BOAT0']; gl = bpy.data.objects['GLASS0']
-    bake_ao(boat, samples=48, distance=0.9)
+    turn_out(boat, to_game); bake_ao(boat, samples=samples, distance=0.9)
     if shade_fix: shade_fix(boat)
     A0 = mesh_arrays(boat, to_game, to_game_n); AG = mesh_arrays(gl, to_game, to_game_n, ao=False)
     # the middle version: a copy of the baked near model with a collapsing Decimate (mesh_arrays reads it evaluated); the faces keep

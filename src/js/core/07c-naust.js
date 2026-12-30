@@ -6,7 +6,7 @@
 // boat's berth in the home harbour (naustFace, 'naust' in 07-harbours.js), where new games start. Found once per home (S.naust) when the
 // home harbour's map is in; the 3D view draws it there (view3d.js SITES), cuts the ground down under it and takes away the map's
 // houses where it stands. The frame is the model's: o the face's middle (m), u along the face, out to sea [-u[1], u[0]].
-// The shop (tools/harbour/butikk.py): behind the quay face in Finnsnes, with x = 0 at the face's middle.
+// The shop (tools/harbour/butikker.py n): behind the quay face in Finnsnes, with x = 0 at the face's middle.
 // A straight stretch of shore near (cx, cz), from r0 to r1 m away, in rings: where land and water meet round a point, the way out to sea
 // is from the land round it; the shoreline is found on that line, and again half m to each side of it (the shore within o.bend m of
 // straight); there must be water o.out m out and land o.inl m in, nothing of o.avoid near, and no quay or pier (PIERBOX) on it.
@@ -232,6 +232,9 @@ function naustSite(){
   if (!far && S.naust && S.naust.port === pid && S.naust.ver === 2 && S.naust.o && naustWayOk(S.naust, pid)){ S.naust.ver = 3; if (SJO.on) NAUST_LIM.set(S.naust, null); return S.naust; }
   S.naust = naustFind(pid); S.naust.qk = qk; return S.naust.o ? S.naust : null;
 }
+// the naust's walls by the part of the country (steg 321; tools/harbour/naust.py anchors.farger): 0 never painted, from Helgeland and north, as
+// on Jonas' photo; 1 tarred, on the west coast from Jæren to Romsdal; 2 an old red, in the south, on Nordmøre and in Trøndelag
+const naustFarge = n => { const g = natLL({x:n.o[0] / 1000, y:n.o[1] / 1000}); return g.lat > 65 ? 0 : g.lon < 7.3 && g.lat > 58.6 && g.lat < 62.8 ? 1 : 2; };
 // Father's naust as a berth in the home harbour (Jonas 05.10.2026: «Nye spillere skal starte ved det nye naustet», and «fast
 // liggeplass»): the face of its pile quay (naust.py QUAY: x -8.6 .. 7.6 along the face, the deck at QTOP), as quayFace gives the
 // harbours' faces; null away from home or before the home's map is in. The water under it is the bank's, 2.6 m at mean sea level.
@@ -246,7 +249,7 @@ function naustFace(pid){
 // The tackle shop by Father's naust where the home is not Finnsnes (Jonas 05.10.2026: «Utstyrbutikken må alltid være i nærheten av
 // naustet slik at det går ganske fort å gå dit uansett hvor man er i landet»): a stretch of shore near the
 // naust (shoreSpot round it, 45-130 m, or up to 160 m a little less straight) that runs fairly straight for 36 m, with land 10, 20 and 30 m in, water 6 m out, no harbour point within 40 m.
-// Its frame is the Finnsnes shop's (butikk.py: x along the face, the face at y = 0, the yard 9.6-27.5 m in), with the face on the
+// Its frame is the Finnsnes shop's (butikker.py n: x along the face, the face at y = 0, the yard 9.6-27.5 m in), with the face on the
 // shoreline; the 3D view levels the yard at the ground's own height there. Found once per naust (S.shopN).
 function shopNearFind(n){
   const avoid = (x, z) => Math.hypot(x - n.o[0], z - n.o[1]) < 42 || PORTS.some(q => Math.hypot(q.p.x * 1000 - x, q.p.y * 1000 - z) < 40) || unitNear(x, z, 110);
@@ -271,7 +274,7 @@ function naustTarget(pt, r){
 // the shop on the Finnsnes quay: the face's middle, along it, out to sea
 function shopSite(){
   const f = quayFace('finnsnes', 'main'); if (!f) return null;
-  return {o:[f.x, f.z], u:[f.nz, -f.nx]};
+  return {o:[f.x, f.z], u:[f.nz, -f.nx], hl:f.hl};   // (hl: half the face's length, for the ground under its deck, 03-berths-naust.js siteTerr)
 }
 // ---------- the naust as a home (05.10.2026; Jonas chose it from the list, 4): set it to rights step by step ----------
 // Each step is paid once and done by the carpenter while you are in the home harbour; what it gives (small, as the list said):
@@ -297,6 +300,12 @@ const NAUST_UP = [
   {k:'vegg', kr:3000, no:'Trofévegg', en:'Trophy wall', d:['Storfisken din henger på veggen i naustet.', 'Your big fish hang on the wall in the boathouse.']}
 ];
 const naustHas = k => !!(S.naustUp && S.naustUp[k]);
+// the pictures of the room as the upgrades leave it (tools/harbour/naustrom.py, ui/09a-rom.js): a the leaking roof, b a tight one, c with
+// the stove; the bench is in the left face and the front one, the trophy wall in the front one
+function naustRom(has){
+  const t = has('ovn') ? 'c' : has('tak') ? 'b' : 'a', b = has('benk') ? 1 : 0, v = has('vegg') ? 1 : 0, N = {f:'naust-f-' + t + b + v, l:'naust-l-' + t + b};
+  for (const k of ['r', 'b', 'u', 'd']) N[k] = 'naust-' + k + '-' + t; if (has('ovn')) N.ild = 'naust-ild'; return N;
+}
 const atHome = b => !!(b && b.status === 'port' && b.port === (S.home || HOME0));
 // how much faster you rest in the home harbour
 function naustRest(b){ return atHome(b) ? 1 + (naustHas('tak') ? 0.25 : 0) + (naustHas('ovn') ? 0.25 : 0) : 1; }

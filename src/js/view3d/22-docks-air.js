@@ -363,11 +363,15 @@
   // fully on and off, so the others' lanterns blinked from every angle (tilbakemelding #116, 06.11.2026). Vedlegg I 9 a: the sides'
   // light falls to a practical cut-off between 1 and 3 degrees outside their arcs forward, so a side fades out from 1 to 3 degrees
   // across the bow, and the sides aft and the stern light over 3 degrees beyond the edges of their arcs.
+  // The masthead light the same (rule 21 a: «en bue av horisonten på 225 grader … fra rett forover til 22,5 grader aktenfor tvers på hver
+  // side», read on Lovdata 29.12.2026): it was drawn all round, so a boat of 12 m or more seen from right aft showed two or three white
+  // lights and not the one stern light. The all-round white of a boat under 12 m (allround) still shows all round
   function lampArc(M, lp, lk){
-    if (lk !== 'side' && lk !== 'stern') return 1;
+    const top = lk === 'masthead' || lk === 'masthead2'; if (!top && lk !== 'side' && lk !== 'stern') return 1;
     const q = xf(M, lp), f = xf(M, [lp[0], lp[1], lp[2] - 1]), r = xf(M, [lp[0] + 1, lp[1], lp[2]]);
     const fw = -((f[0] - q[0]) * q[0] + (f[1] - q[1]) * q[1] + (f[2] - q[2]) * q[2]), sb = -((r[0] - q[0]) * q[0] + (r[1] - q[1]) * q[1] + (r[2] - q[2]) * q[2]);
     const ang = Math.atan2(Math.abs(sb), fw) * 180 / Math.PI;
+    if (top) return clamp((115.5 - ang) / 3, 0, 1);
     if (lk === 'side'){ const across = lp[0] < 0 ? sb > 0 : sb < 0;   // (the eye on the other side of her: a port light seen from starboard)
       return across ? clamp((3 - ang) / 2, 0, 1) : clamp((115.5 - ang) / 3, 0, 1); }
     return clamp((ang - 109.5) / 3, 0, 1);

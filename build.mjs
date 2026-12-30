@@ -101,7 +101,7 @@ if (!ONE){
   mkdirSync(DATAOUT, {recursive:true});
   page = page.replace(/<script id="([^"]+)" type="application\/octet-stream"([^>]*)>([^<]*)<\/script>/g, (m, id, attrs, b64) => {
     const bytes = Buffer.from(b64.trim(), 'base64'), file = id + '-' + createHash('sha256').update(bytes).digest('hex').slice(0, 12) + '.bin';
-    writeFileSync(join(DATAOUT, file), bytes); hashTime(join(DATAOUT, file)); dataFiles.push({id, file, bytes:bytes.length}); dataBytes += bytes.length;
+    writeFileSync(join(DATAOUT, file), bytes); hashTime(join(DATAOUT, file)); dataFiles.push({id, file, bytes:bytes.length, ...(/data-ask/.test(attrs) ? {ask:1} : {})}); dataBytes += bytes.length;
     // the app's files also compressed beside them (04.11.2026): Caddy serves an octet-stream as it is (its encode compresses only text,
     // JSON, wasm and the like), so the 66 MB went over the net uncompressed; with «file_server { precompressed br gzip }»
     // (tools/server/Caddyfile) the browser gets X.bin.br (19 MB in all) or X.bin.gz (24 MB) and sees X.bin. About 9 s in a build.
@@ -109,6 +109,15 @@ if (!ONE){
       writeFileSync(join(DATAOUT, file + '.gz'), gzipSync(bytes, {level:9})); hashTime(join(DATAOUT, file + '.br')); hashTime(join(DATAOUT, file + '.gz')); }
     return `<script id="${id}" type="application/octet-stream"${attrs} data-src="data/${file}" data-b="${bytes.length}"></script>`;
   });
+  // the rooms as photographs (src/data/rom/*, tools/harbour/rom.py): pictures (and the pub's depth) as they are, listed in the page (ui/09a-rom.js) and fetched
+  // only by the one who opens the room. KYST_ONE has none of them, and shows the rooms' models
+  const ROMD = join(SRC, 'data', 'rom'), rom = {};
+  for (const f of existsSync(ROMD) ? readdirSync(ROMD).filter(f => /\.(webp|bin)$/.test(f)).sort() : []){
+    const bytes = readFileSync(join(ROMD, f)), k = f.replace(/\.\w+$/, ''), id = 'rom-' + k, file = id + '-' + createHash('sha256').update(bytes).digest('hex').slice(0, 12) + '.bin';   // (.bin as the others: the service worker and the server keep those)
+    writeFileSync(join(DATAOUT, file), bytes); hashTime(join(DATAOUT, file)); dataFiles.push({id, file, bytes:bytes.length, ask:1}); dataBytes += bytes.length; rom[k] = file;
+  }
+  if (!page.includes('/*@rombilder*/null')){ console.error('build: /*@rombilder*/null is gone from ui/09a-rom.js'); process.exit(1); }
+  page = page.replace('/*@rombilder*/null', JSON.stringify(rom));
   writeFileSync(join(DATAOUT, 'manifest.json'), JSON.stringify({v:1, files:dataFiles}));
 }
 // the manifest and the icon in the head of the app; the service worker registered once the page has loaded, and the storage asked to be kept.

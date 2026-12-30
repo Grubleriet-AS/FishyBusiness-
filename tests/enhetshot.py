@@ -14,7 +14,7 @@ from _env import *
 def check(c, what, extra=''): print(('OK  ' if c else 'FEIL') + ' ' + what + (('  ' + str(extra)) if extra else ''))
 TAG = os.environ.get('KYST_TAG', '')
 # [file name, how the harbour is found (its name), the camera's yaw from behind the unit]
-SHOTS = [('engenes', 'Engenes verft'), ('alesund', 'Ålesund'), ('vanse', 'Vanse utstyrsbutikk'), ('bodo', 'Bodø')]
+SHOTS = [('engenes', 'Engenes småbåtverft'), ('alesund', 'Ålesund'), ('vanse', 'Vanse utstyrsbutikk'), ('bodo', 'Bodø')]
 ONLY = [s for s in os.environ.get('KYST_ENHET', '').split(',') if s]
 
 GO = """async ([name, k]) => { const pt = PORTS.find(q => q.name === name) || PORTS.find(q => q.name.startsWith(name) && UNITS[q.id]); if (!pt) return null;

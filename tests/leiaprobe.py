@@ -11,7 +11,7 @@ TAG = os.environ.get('TAG', 'probe')
 D = os.path.join(OUT, 'leia'); os.makedirs(D, exist_ok=True)
 PAIRS = [('Havøysund', 'rorbu:Havøysund', 'havoy_rorbu'), ('Havøysund', 'Hammerfest utstyrsbutikk', 'havoy_hammerfest'),
          ('Havøysund', 'Mehamn', 'havoy_mehamn'), ('Honningsvåg', 'Hammerfest utstyrsbutikk', 'honningsvag_hammerfest'),
-         ('Risøyhamn', 'Myre', 'risoyhamn_myre'), ('Havøysund', 'Myre', 'havoy_myre'), ('Engenes', 'Harstad verft', 'engenes_harstad'), ('Engenes', 'Tromsø', 'engenes_tromso'),
+         ('Risøyhamn', 'Myre', 'risoyhamn_myre'), ('Havøysund', 'Myre', 'havoy_myre'), ('Engenes', 'Harstad storbåtverft', 'engenes_harstad'), ('Engenes', 'Tromsø', 'engenes_tromso'),
          ('Finnsnes', 'Tromsø', 'finnsnes_tromso'), ('Bodø', 'Reine', 'bodo_reine'), ('Bergen', 'Florø', 'bergen_floro')]
 if os.environ.get('PAIRS'): PAIRS = [tuple(x.split('>')) + (x.replace('>', '_').replace(' ', '')[:30],) for x in os.environ['PAIRS'].split(',')]
 

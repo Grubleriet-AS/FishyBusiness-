@@ -20,8 +20,12 @@ export default function (t){
     const g = b.gop = {op:'haul', kind:'line', n:3, done:0, prog:0, sub:0, sl:6, hooksPer:600, a:{...g0}, b:{x:g0.x + 0.6, y:g0.y}, lead:0, kg:0, rel:0, dead:0};
     CREW3D.reset(); for (let i = 0; i < phase; i++) CREW3D.tick(0.1);
     while (g.done < g.n){ g.prog += 1 / 300; if (g.prog >= 1){ g.prog -= 1; g.done++; } if (g.done < g.n) CREW3D.tick(0.1); }
+    // (the hauled tubs by name: each of the three stands in the stack, coiled. 29.12.2026, steg 308: before, any tub in somebody's hands counted as left,
+    // also a baited one on its way from the stack to the next set, which is what a longer walk on the new kyst21 showed; and a hauled one left standing by
+    // the hauler was not seen when it was taken for a baited one)
+    const own = (CREW3D.tubAccount().op || {ids:[]}).ids.slice();
     b.gop = null; S.pgear.lines.hyse.n += 3; b.status = 'sailing'; if (!gut) S.hold = [];
-    const L = CREW3D.tubAccount(), snap = L.n.snap, left = () => L.T.filter(q => q.at === 'hand' || (q.at === 'work' && q.k !== 'full')).length;
+    const L = CREW3D.tubAccount(), snap = L.n.snap, left = () => 3 - own.filter(id => L.T.some(q => q.id === id && q.at === 'slot' && q.k === 'coil')).length;
     // (who takes the first carry off the hauler's spot: one sent in, past one at work on the same part of the deck and with his hands free?)
     let first = null; const see = () => { if (first || !L.job || L.job.from.at !== 'work') return; const M = CREW3D._st.M, C = K.deckComp(M), A = CREW3D.agents(), on = x => C[M.cellOf(x.x, x.z)], w = A.find(x => x.id === L.job.who);
       const y = w.goal.inside ? A.find(x => x !== w && x.goal && !x.goal.inside && (x.mode === 'at' || x.mode === 'walk') && !x.sub && !x.put && !x.relief && on(x) === on(w)) : null; first = {past:y ? w.st + ' foran ' + y.st : null}; };

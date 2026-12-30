@@ -58,10 +58,15 @@ const PUB3 = (() => {
     'void main(){vec2 q=mod(gl_FragCoord.xy,64.0);float n=fract(52.9829189*fract(dot(q,vec2(0.06711056,0.00583715))))-0.5;gl_FragColor=vec4(vC+n/255.0,uA);}';
   const VT = 'attribute vec3 aP;attribute vec2 aU;uniform mat4 uVP;varying vec2 vU;void main(){vU=aU;gl_Position=uVP*vec4(aP,1.0);}';
   const FT = 'precision mediump float;varying vec2 vU;uniform sampler2D uTex;uniform float uK;void main(){vec4 c=texture2D(uTex,vU);gl_FragColor=vec4(c.rgb*uK,c.a);}';
-  // the people standing still (FOLK below, 'still': posed once on the processor), their colours lit by the lamps' warm
-  // light from above and in front and the fire's flicker; the room's fragment shader (FS) draws them, so the dither is the same
-  const VF = 'attribute vec3 aP;attribute vec4 aC;attribute vec3 aN;uniform mat4 uVP;uniform float uK;varying vec3 vC;' +
-    'void main(){float l=0.46+0.5*max(dot(normalize(aN),vec3(-0.27,0.82,0.5)),0.0);vC=aC.rgb*l*vec3(1.0,0.85,0.68)*uK;gl_Position=uVP*vec4(aP,1.0);}';
+  // the room of pictures (ui/09a-rom.js): what the people can be behind (tools/harbour/pubrom.py dybde: the bar, the tables, the chairs, the
+  // beers; millimetres), of which only the depth is drawn; and the wheel's face, multiplied into the white one the picture has
+  const VD = 'attribute vec3 aP;uniform mat4 uVP;void main(){gl_Position=uVP*vec4(aP*0.001,1.0);}', FD = 'precision mediump float;void main(){gl_FragColor=vec4(0.0);}';
+  const VH = 'attribute vec3 aP;uniform mat4 uVP;uniform vec3 uC;uniform vec2 uR;varying vec2 vU;void main(){vU=aP.xy;vec2 q=vec2(aP.x*uR.x+aP.y*uR.y,aP.y*uR.x-aP.x*uR.y);gl_Position=uVP*vec4(uC.x+q.x,uC.y+q.y,uC.z,1.0);}';
+  const FH = 'precision highp float;varying vec2 vU;uniform sampler2D uTex;uniform float uW;void main(){vec2 p=vU/uW;float r=length(p);gl_FragColor=vec4(mix(texture2D(uTex,vec2(p.x*0.5+0.5,0.5-p.y*0.5)).rgb,vec3(1.0),smoothstep(0.985,1.0,r)),1.0);}';
+  // the people standing still (FOLK below, 'still': posed once on the processor); lit a pixel at a time as
+  // the moving ones are (FP below)
+  const VF = 'attribute vec3 aP;attribute vec4 aC;attribute vec3 aN;uniform mat4 uVP;varying vec3 vC,vN,vW,vO;' +
+    'void main(){vC=aC.rgb;vN=aN;vW=aP;vO=aP;gl_Position=uVP*vec4(aP,1.0);}';
   function prog(vs, fs, attrs){
     const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
     const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs));
@@ -248,10 +253,32 @@ const PUB3 = (() => {
       P = Object.assign(M, {pr, pt, sq:M.A.sign && {b:gl.createBuffer(), u:gl.createBuffer()}, stex:null, sname:''});
       if (P.A.spots && !P.A.spots.some(q => q[0] === 'brag')) P.A.spots.push(['brag', pg((BRAG_Q.x0 + BRAG_Q.x1) / 2, BRAG_Q.y, (BRAG_Q.z0 + BRAG_Q.z1) / 2), 0.7]);   // (Puben 2 P5: the wall's tall tale)
       if (P.A.spots && !P.A.spots.some(q => q[0] === 'slate')) P.A.spots.push(['slate', pg((SLATE_Q.x0 + SLATE_Q.x1) / 2, SLATE_Q.y, (SLATE_Q.z0 + SLATE_Q.z1) / 2), 0.7]);   // (the quiz night's slate: only while it runs)
-      try { P.pf = prog(VF, FS, ['aP', 'aC', 'aN']); } catch (e){ P.pf = null; console.error('pub folk', e); }   // (without it the room as before)
-      PL.seat.clear(); fkInit();
+      try { P.pf = prog(VF, FP(), ['aP', 'aC', 'aN']); } catch (e){ P.pf = null; console.error('pub folk', e); }   // (without it the room as before)
+      PL.seat.clear(); fkInit(); romKlar();
       return true;
     } catch (e){ failed = true; gl = null; console.error('pub 3d', e); return false; }   // (the error trap sends it: the page falls back to the flat picture)
+  }
+
+  // the pictures of the room, the depth and the wheel's face. Not where the pub has stopped the device before (SV); on the lowest 3D level
+  // smaller ones. What fails here leaves the model as it was
+  const pubRom = sted => { const N = {sted, ild:'pub-ild-' + sted}; for (const k of ['f', 'l', 'r', 'b', 'u', 'd']) N[k] = 'pub-' + k + '-' + sted; return N; };
+  const stedet = () => seatEye ? 'k' + PKC.me : 'bar';
+  function romKlar(){
+    P.rom = null; P.gml = false; P.t0 = performance.now(); if (SV.lvl > 0 || /romav/.test(location.hash) || !ROM.finnes('pub-f-bar') || !ROM.finnes('pub-dybde')) return;
+    try {
+      const M = P, lite = low(); M.pd = prog(VD, FD, ['aP']); M.ph = prog(VH, FH, ['aP']); const W = P.A.wheel.r;
+      M.hb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, M.hb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-W, -W, 0, W, -W, 0, -W, W, 0, W, W, 0]), gl.STATIC_DRAW);
+      M.rom = ROM.ny(gl, prog, lite ? 1024 : 0, lite ? 1 : 2); M.rom.vil(pubRom('bar'));
+      ROM.raa('pub-dybde').then(b => { if (P !== M || !gl || gl.isContextLost()) return; const n = new DataView(b).getUint32(0, true), m = new DataView(b).getUint32(4, true);
+        M.dv = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, M.dv); gl.bufferData(gl.ARRAY_BUFFER, new Int16Array(b, 8, n * 3), gl.STATIC_DRAW); M.di = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, M.di); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(b, 8 + n * 6, m * 3), gl.STATIC_DRAW); M.dn = m * 3; }).catch(e => { if (M.rom) M.rom.slipp(); M.rom = null; console.warn('puben: dybden kom ikke, den enkle modellen vises', e); });
+      M.rom.bilde('pub-hjul').then(t => { M.ht = t; }).catch(e => console.warn('puben: hjulets bilde kom ikke', e));
+    } catch (e){ P.rom = null; console.warn('puben: rommet av bilder virket ikke', e); }
+  }
+  // the wheel's face over the picture's white one, turned as the wheel is
+  function hjulBilde(){
+    if (!P.ht) return false; const q = P.ph, c = P.A.wheel.c; gl.useProgram(q.p); gl.uniformMatrix4fv(q.u.uVP, false, VP); gl.uniform3f(q.u.uC, c[0], c[1], c[2] + 0.052); gl.uniform2f(q.u.uR, Math.cos(WH.a), Math.sin(WH.a)); gl.uniform1f(q.u.uW, P.A.wheel.r);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, P.ht); gl.uniform1i(q.u.uTex, 0); gl.enable(gl.BLEND); gl.blendFunc(gl.DST_COLOR, gl.ZERO); gl.depthMask(false); gl.disableVertexAttribArray(1); gl.disableVertexAttribArray(2);
+    gl.bindBuffer(gl.ARRAY_BUFFER, P.hb); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.depthMask(true); gl.disable(gl.BLEND); return true;
   }
 
   // ---------- matrices (column-major) ----------
@@ -267,7 +294,7 @@ const PUB3 = (() => {
   const fovY = asp => asp >= 1 ? 2 * Math.atan(Math.tan(32 * Math.PI / 180) / asp) * 1.25 : Math.min(1.45, 2 * Math.atan(Math.tan(34 * Math.PI / 180) / asp));
 
   // ---------- a frame ----------
-  let VP = null, ASP = 1, FY = 1;
+  let VP = null, ASP = 1, FY = 1, DIM = 1;
   function drawPart(pt, M, alpha){
     const p = P.pr; gl.uniformMatrix4fv(p.u.uM, false, M); gl.uniform1f(p.u.uA, alpha);
     gl.bindBuffer(gl.ARRAY_BUFFER, P.vb);
@@ -293,15 +320,29 @@ const PUB3 = (() => {
     if (WH.busy){ const k = Math.min(1, (t - WH.t0) / WH.dur), e = 1 - Math.pow(1 - k, 3.6); WH.a = WH.from + (WH.to - WH.from) * e;
       if (k >= 1){ WH.busy = false; WH.a = WH.to % (2 * Math.PI); const d = WH.done; WH.done = null; if (d) d(); } }
     gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND); gl.depthMask(true);
-    const p = P.pr; gl.useProgram(p.p); gl.uniformMatrix4fv(p.u.uVP, false, VP); gl.uniform1f(p.u.uT, t); gl.uniform1f(p.u.uFl, flick);
-    for (let i = 0; i < 3; i++) gl.enableVertexAttribArray(i);
-    const R = P.parts.room, W = P.parts.wheel, Gp = P.parts.glass;
-    drawPart(R, TS(R.t, R.s), 1);
-    if (W){ const c = P.A.wheel.c; drawPart(W, mul(mul(TS(c, [1, 1, 1]), RZ(-WH.a)), TS(W.t, W.s)), 1); }
-    fkDraw(t, dt);
+    const R = P.parts.room, W = P.parts.wheel, Gp = P.parts.glass, rom = P.dn ? P.rom : null, sted = stedet();
+    // the room of pictures when its faces from this place are in: the model under it only while it fades in over it (P.gml); DIM: how far
+    // the rest is faded up from the dark. The depth is a file of its own: without it the dark lasts two seconds from the door at most, as for the
+    // faces (P.t0), and then the model stands there till it comes (a slow line left the pub black for as long as the file took, 29.12.2026)
+    if (P.rom) P.rom.vil(pubRom(sted));
+    const vent = !!P.rom && (rom ? rom.venter(sted) : (P.rom.venter(sted) || P.rom.klar(sted)) && performance.now() - P.t0 < 2000), bilde = !!rom && rom.klar(sted), modell = !vent && !(bilde && (rom.a >= 1 || !P.gml)); DIM = 1;
+    if (modell){
+      P.gml = true; const p = P.pr; gl.useProgram(p.p); gl.uniformMatrix4fv(p.u.uVP, false, VP); gl.uniform1f(p.u.uT, t); gl.uniform1f(p.u.uFl, flick);
+      for (let i = 0; i < 3; i++) gl.enableVertexAttribArray(i);
+      drawPart(R, TS(R.t, R.s), 1);
+      if (W){ const c = P.A.wheel.c; drawPart(W, mul(mul(TS(c, [1, 1, 1]), RZ(-WH.a)), TS(W.t, W.s)), 1); }
+    }
+    if (bilde){
+      const a = rom.tegn(VP, E, flick, t, dt, sted); if (!modell){ P.gml = false; DIM = a; }
+      gl.enableVertexAttribArray(0); gl.disableVertexAttribArray(1); gl.disableVertexAttribArray(2); gl.colorMask(false, false, false, false); gl.clear(gl.DEPTH_BUFFER_BIT); gl.useProgram(P.pd.p); gl.uniformMatrix4fv(P.pd.u.uVP, false, VP);
+      gl.bindBuffer(gl.ARRAY_BUFFER, P.dv); gl.vertexAttribPointer(0, 3, gl.SHORT, false, 6, 0); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, P.di); gl.drawElements(gl.TRIANGLES, P.dn, gl.UNSIGNED_SHORT, 0); gl.colorMask(true, true, true, true);
+      hjulBilde();
+    } else if (vent) DIM = 0;
+    P.vist = bilde ? sted : modell ? 'modell' : ''; for (let i = 0; i < 3; i++) gl.enableVertexAttribArray(i);
+    if (DIM > 0) fkDraw(t, dt, E);
     // the name board, then the glass
     gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
-    if (Gp) drawPart(Gp, TS(Gp.t, Gp.s), 0.1);
+    if (Gp && modell){ gl.useProgram(P.pr.p); drawPart(Gp, TS(Gp.t, Gp.s), 0.1); }
     gl.disableVertexAttribArray(2);
     const nm = placeName();
     if (P.sq && nm){
@@ -311,7 +352,7 @@ const PUB3 = (() => {
         if (P.stex) gl.deleteTexture(P.stex);
         P.stex = signTex(nm, festive); P.sname = nm;
       }
-      const q = P.pt; gl.useProgram(q.p); gl.uniformMatrix4fv(q.u.uVP, false, VP); gl.uniform1f(q.u.uK, festive ? 0.96 + 0.04 * flick : 0.55 + 0.1 * flick);
+      const q = P.pt; gl.useProgram(q.p); gl.uniformMatrix4fv(q.u.uVP, false, VP); gl.uniform1f(q.u.uK, DIM * (festive ? 0.96 + 0.04 * flick : 0.55 + 0.1 * flick));
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, P.stex); gl.uniform1i(q.u.uTex, 0);
       gl.bindBuffer(gl.ARRAY_BUFFER, P.sq.b); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ARRAY_BUFFER, P.sq.u); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 0, 0);
       gl.drawArrays(gl.TRIANGLES, 0, P.sq.n);
@@ -369,7 +410,7 @@ const PUB3 = (() => {
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); w.sig = sig; w.n = (w.n || 0) + 1; }
-    const q = P.pt; gl.useProgram(q.p); gl.uniformMatrix4fv(q.u.uVP, false, VP); gl.uniform1f(q.u.uK, k);
+    const q = P.pt; gl.useProgram(q.p); gl.uniformMatrix4fv(q.u.uVP, false, VP); gl.uniform1f(q.u.uK, k * DIM);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, w.tex); gl.uniform1i(q.u.uTex, 0);
     gl.bindBuffer(gl.ARRAY_BUFFER, w.b); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ARRAY_BUFFER, w.u); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 0, 0);
     gl.drawArrays(gl.TRIANGLES, 0, 6); w.drawn = true;
@@ -465,19 +506,19 @@ const PUB3 = (() => {
   // Alf's, 1 hers at the table alone, 2 Kåre's, 3 Ottar's (pub.py CARD_CHAIRS); CH_SEAT the chair in SEATS. At the database's table she
   // may sit in any of them (PKR.view().me), and the board is turned to be read from there.
   const PK_SEAT = 1, CH_SEAT = [9, 1, 10, 11], NPC_CH = {cards0:0, cards1:2, cards2:3};
-  const PKC = {eye:1.42, in:-0.18, low:0.02, tall:{eye:1.58, in:-0.5, low:0.04}, wasTall:null, top:0.74, z:0.75, w:0.072, h:0.1, gap:0.078, bx:-0.06, by:0.04, hand:0.31, pair:0.042,
+  const PKC = {eye:1.42, in:-0.18, low:0.02, tall:{eye:1.58, in:-0.5, low:0.04}, rom:{eye:1.58, in:-0.5, low:0.02}, wasTall:null, top:0.74, z:0.75, w:0.072, h:0.1, gap:0.078, bx:-0.06, by:0.04, hand:0.31, pair:0.042,
     ch:[0.3, Math.PI / 2 + 0.3, Math.PI + 0.3, -Math.PI / 2 + 0.3], me:1};
   // sit down (true, in chair ch) or get up (false): the eye over her chair, leaning in a little, looking at the table
   function sit(v, ch){
     if (!P) return;
-    if (!v){ if (seatEye){ seatEye = null; turnTo('cards', 0.2); } return; }
+    if (!v){ if (seatEye){ seatEye = null; cam.fov = 1; turnTo('cards', 0.2); } return; }
     if (ch != null && ch >= 0 && ch < 4) PKC.me = ch; turnId++;
     const s = SEATS[CH_SEAT[PKC.me]], sp = (P.A.spots || []).find(q => q[0] === 'cards'); if (!sp) return;
     const c = sp[1], sx = s[0], sz = -s[1], dx = c[0] - sx, dz = c[2] - sz, len = Math.hypot(dx, dz) || 1;
     // (in portrait the eye stands farther back and higher, so both the others' heads are in the narrower picture; turned, it moves)
-    const tall = cv.clientHeight > cv.clientWidth, K = tall ? PKC.tall : PKC; PKC.wasTall = tall;
+    const tall = cv.clientHeight > cv.clientWidth, K = tall ? PKC.tall : P.rom ? PKC.rom : PKC; PKC.wasTall = tall;   // (the pictures are taken from one place at each chair, tools/harbour/pubrom.py oye: lying, the lens is a little longer instead of the eye nearer)
     seatEye = [sx + dx / len * K.in, K.eye, sz + dz / len * K.in];
-    cam.yaw = Math.atan2(-dx, -dz); cam.pitch = Math.atan2(PKC.top - K.eye, len - K.in) - K.low; cam.fov = 1;
+    cam.yaw = Math.atan2(-dx, -dz); cam.pitch = Math.atan2(PKC.top - K.eye, len - K.in) - K.low; cam.fov = K === PKC.rom ? 0.84 : 1;
     for (const [id, k] of [...PL.seat]) if (k === CH_SEAT[PKC.me]) PL.seat.delete(id);
   }
   // the card faces: one canvas of 13 × 4 faces and the back (cell 13 of the first row), drawn once
@@ -520,7 +561,7 @@ const PUB3 = (() => {
       [0, 1, 2, 0, 2, 3].forEach((q, j) => { pos.set(Q[q].slice(0, 3), i * 18 + j * 3); uv.set(Q[q].slice(3), i * 12 + j * 2); });
     });
     if (!CD.buf){ CD.buf = gl.createBuffer(); CD.uv = gl.createBuffer(); }
-    const q = P.pt; gl.useProgram(q.p); gl.uniformMatrix4fv(q.u.uVP, false, VP); gl.uniform1f(q.u.uK, 0.82 + 0.06 * flick);
+    const q = P.pt; gl.useProgram(q.p); gl.uniformMatrix4fv(q.u.uVP, false, VP); gl.uniform1f(q.u.uK, DIM * (0.82 + 0.06 * flick));
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, CD.tex); gl.uniform1i(q.u.uTex, 0);
     gl.bindBuffer(gl.ARRAY_BUFFER, CD.buf); gl.bufferData(gl.ARRAY_BUFFER, pos, gl.DYNAMIC_DRAW); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
     gl.bindBuffer(gl.ARRAY_BUFFER, CD.uv); gl.bufferData(gl.ARRAY_BUFFER, uv, gl.DYNAMIC_DRAW); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 0, 0);
@@ -599,25 +640,32 @@ const PUB3 = (() => {
     if (FK.down || !FK.prog) return 'still';
     return low() ? 'still' : 'live';
   }
-  // the figure's vertex shader: bent by its bones, turned to its heading and moved to its place (uO: x, y, z, size; uH: cos, sin),
-  // lit by the two lamps of the bake nearest it and the fire (uL: x, y, z, brightness), as the room's colours are. The pixels are the
-  // room's (FS: its dither, under 53 at every step for a 16-bit mediump)
+  // the figure's vertex shader: bent by its bones, turned to its heading and moved to its place (uO: x, y, z, size; uH: cos, sin);
+  // the light is FP's, from the two lamps of the bake nearest it and the fire (uL: x, y, z, brightness)
   const f3 = a => a.map(v => v.toFixed(3)).join(',');
-  const VS2 = nb => figGL(nb) + 'attribute vec3 aP;attribute vec3 aN;attribute vec4 aC;uniform mat4 uVP;uniform vec4 uO;uniform vec2 uH;uniform vec4 uL[3];uniform float uK;varying vec3 vC;' +
+  const VS2 = nb => figGL(nb) + 'attribute vec3 aP;attribute vec3 aN;attribute vec4 aC;uniform mat4 uVP;uniform vec4 uO;uniform vec2 uH;varying vec3 vC,vN,vW,vO;' +
     'vec3 turn(vec3 v){return vec3(v.x*uH.x+v.z*uH.y,v.y,-v.x*uH.y+v.z*uH.x);}' +
-    'float lamp(vec4 L,vec3 w,vec3 n){vec3 d=L.xyz-w;float r2=dot(d,d);return max(dot(n,d)*inversesqrt(r2),0.0)*L.w/(1.0+r2);}' +
-    'void main(){vec3 w=turn(figP(aP)*uO.w)+uO.xyz,n=normalize(turn(figN(aN)));' +
-    'vec3 l=' + FOLK.LIGHT.amb.toFixed(3) + '*vec3(' + f3(FOLK.LIGHT.amc) + ')+(lamp(uL[0],w,n)+lamp(uL[1],w,n))*vec3(' + f3(FOLK.LIGHT.warm) + ')+lamp(uL[2],w,n)*vec3(' + f3(FOLK.LIGHT.fire) + ');' +
+    'void main(){vW=turn(figP(aP)*uO.w)+uO.xyz;vN=turn(figN(aN));vO=aP;vC=aC.rgb;gl_Position=uVP*vec4(vW,1.0);}';
+  // the light a pixel at a time (29.12.2026; before, at the corners): the two lamps with a soft edge into the shade, the fire, the room's own
+  // light from all round with the bar's warm bounce from below and less of it down by the floor, a faint light from behind along the edges, and a
+  // grain in the cloth that follows the figure (vO: the place on it before it is bent)
+  const FP = () => 'precision highp float;varying vec3 vC,vN,vW,vO;uniform vec4 uL[3];uniform vec3 uE;uniform float uK,uA;' +
+    'float hs(vec3 p){p=fract(p*0.3183099+0.1);p*=17.0;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}' +
+    'float ns(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);vec2 e=vec2(0.0,1.0);return mix(mix(mix(hs(i),hs(i+e.yxx),f.x),mix(hs(i+e.xyx),hs(i+e.yyx),f.x),f.y),mix(mix(hs(i+e.xxy),hs(i+e.yxy),f.x),mix(hs(i+e.xyy),hs(i+e.yyy),f.x),f.y),f.z);}' +
+    'float lamp(vec4 L,vec3 w,vec3 n){vec3 d=L.xyz-w;float r2=dot(d,d);return max((dot(n,d)*inversesqrt(r2)+0.22)/1.22,0.0)*L.w/(1.0+r2);}' +
+    'void main(){vec3 w=vW,v=normalize(uE-w),n=normalize(vN);float a=ns(vO*260.0),b=ns(vO*70.0+3.0),k=ns(vO*21.0+9.0);n=normalize(n+vec3(a-0.5,b-0.5,k-0.5)*vec3(0.34,0.20,0.07));' +
+    'float nv=max(dot(n,v),0.0),lo=smoothstep(0.15,1.25,w.y);vec3 l=' + FOLK.LIGHT.amb.toFixed(3) + '*vec3(' + f3(FOLK.LIGHT.amc) + ')*(0.80+0.30*n.y)*(0.55+0.45*lo)+vec3(0.150,0.070,0.030)*max(-n.y,0.0)*lo+vec3(0.16,0.10,0.055)*pow(1.0-nv,3.0)+(lamp(uL[0],w,n)+lamp(uL[1],w,n))*vec3(' + f3(FOLK.LIGHT.warm) + ')+lamp(uL[2],w,n)*vec3(' + f3(FOLK.LIGHT.fire) + ');' +
     // (a soft shoulder, as the bake's tone: 1 stays 1, right under a lamp no more than the shoulder's top)
-    'vC=aC.rgb*l*' + FOLK.LIGHT.top.toFixed(3) + '/(' + (FOLK.LIGHT.top - 1).toFixed(3) + '+l)*uK;' +
-    'gl_Position=uVP*vec4(w,1.0);}';
+    'vec3 h=normalize(normalize(uL[0].xyz-w)+v);float sp=pow(max(dot(n,h),0.0),22.0)*0.10*lamp(uL[0],w,n);' +
+    'vec3 c=vC*(0.89+0.22*(0.62*a+0.30*b+0.08*k))*l*' + FOLK.LIGHT.top.toFixed(3) + '/(' + (FOLK.LIGHT.top - 1).toFixed(3) + '+l)+sp*vec3(1.0,0.76,0.5);vec2 q=mod(gl_FragCoord.xy,64.0);' +
+    'gl_FragColor=vec4(c*uK+(fract(52.9829189*fract(dot(q,vec2(0.06711056,0.00583715))))-0.5)/255.0,uA);}';
   function fkInit(){
     FK.figs.clear(); FK.mode = ''; FK.prog = null; FK.grip = {}; if (typeof WK_S === 'number') FOLK.S = WK_S;
     if (typeof figGL !== 'function' || typeof figPalette !== 'function') return;
     try {
       FK.maxV = gl.getParameter(gl.MAX_VERTEX_UNIFORM_VECTORS) || 128; const m = /folk2pal=(\d+)/.exec(location.hash || '');
       FK.pal = m ? Math.max(12, Math.min(FIG_BONES, +m[1])) : figPalette(FK.maxV, 16);   // (uVP, uO, uH, uL and uK take 10 vectors; 16 kept, as the wardrobe: 37 bones on WebGL 1)
-      FK.prog = prog(VS2(FK.pal), FS, ['aP', 'aC', 'aN', 'aJ', 'aW']);
+      FK.prog = prog(VS2(FK.pal), FP(), ['aP', 'aC', 'aN', 'aJ', 'aW']);
     } catch (e){ FK.prog = null; console.error('pub folk', e); }   // (without it they sit still)
   }
   // a damped spring towards x1 over dt, solved in closed form (rule 9: stable at one frame a second and true to time): s = {x, v}
@@ -753,11 +801,11 @@ const PUB3 = (() => {
     f.head = [f.p[0] + hx * f.c + hz * f.s, hy + FOLK.HEAD.over, f.p[2] - hx * f.s + hz * f.c]; f.J = Q.J;
     return Q.M;
   }
-  function fkDraw(t, dt){
+  function fkDraw(t, dt, E){
     if (!FK.figs.size || !FK.mode) return;
     const t0 = performance.now(); let tris = 0, draws = 0, built = 0;
     if (FK.mode === 'live'){
-      const p = FK.prog, u = p.u; gl.useProgram(p.p); gl.uniformMatrix4fv(u.uVP, false, VP); gl.uniform1f(u.uK, 1); gl.uniform1f(u.uA, 1);
+      const p = FK.prog, u = p.u; gl.useProgram(p.p); gl.uniformMatrix4fv(u.uVP, false, VP); gl.uniform1f(u.uK, DIM); gl.uniform1f(u.uA, 1); gl.uniform3f(u.uE, E[0], E[1], E[2]);
       gl.enableVertexAttribArray(3); gl.enableVertexAttribArray(4);
       for (const f of FK.figs.values()){
         if (!f.gpu && built < FOLK.BUILD){ f.gpu = fkBuild(f); built++; } if (!f.gpu || !f.gpu.live) continue;
@@ -774,10 +822,10 @@ const PUB3 = (() => {
       }
       gl.disableVertexAttribArray(3); gl.disableVertexAttribArray(4);
     } else if (P.pf){
-      const p = P.pf; gl.useProgram(p.p); gl.uniformMatrix4fv(p.u.uVP, false, VP); gl.uniform1f(p.u.uK, 0.86 + 0.08 * flick); gl.uniform1f(p.u.uA, 1);
+      const p = P.pf; gl.useProgram(p.p); gl.uniformMatrix4fv(p.u.uVP, false, VP); gl.uniform1f(p.u.uK, DIM); gl.uniform1f(p.u.uA, 1); gl.uniform3f(p.u.uE, E[0], E[1], E[2]);
       for (const f of FK.figs.values()){
         if (!f.gpu && built < FOLK.BUILD){ f.gpu = fkBuild(f); built++; } if (!f.gpu || f.gpu.live) continue;
-        gl.bindBuffer(gl.ARRAY_BUFFER, f.gpu.bufs[0]); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+        f.uL[11] = f.fireW * flick; gl.uniform4fv(p.u['uL[0]'], f.uL); gl.bindBuffer(gl.ARRAY_BUFFER, f.gpu.bufs[0]); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
         gl.bindBuffer(gl.ARRAY_BUFFER, f.gpu.bufs[1]); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 0, 0);
         gl.bindBuffer(gl.ARRAY_BUFFER, f.gpu.bufs[2]); gl.vertexAttribPointer(2, 3, gl.FLOAT, false, 0, 0);
         gl.drawArrays(gl.TRIANGLES, 0, f.gpu.n); draws++; tris += f.gpu.tris;
@@ -1081,17 +1129,17 @@ const PUB3 = (() => {
     cam.yaw -= 0.18; cam.fov = 1;
     if (typeof G3 !== 'undefined' && G3.hold) G3.hold(true);
     S.pubVisit = (S.pubVisit || 0) + 1; if (S.boat.port && typeof achState === 'function') achState().pub[S.boat.port] = 1; renderTop(); PUBSOC.enter();
-    fkSync(); tLast = 0; if (!raf) raf = requestAnimationFrame(frame);
+    fkSync(); P.t0 = performance.now(); tLast = 0; if (!raf) raf = requestAnimationFrame(frame);
     if (typeof HJQ !== 'undefined') HJQ.feste(el.querySelector('.pb-top [data-q=out]'), 'pub');   // («?», OV8)
   }
   function close(){
     if (!on) return; on = false; svBeat(false); if (typeof PKR !== 'undefined' && PKR.isOn()) PKR.leave(); seatEye = null; if (el) el.hidden = true; document.body.classList.remove('in-pub'); panel(null); try { if (window.DSB_ERRTRAP) DSB_ERRTRAP.spor('pub-lukk'); } catch (e){}
-    if (cv) cv.width = cv.height = 1;   // (the picture's memory given back, as G3.show does: at the screen's size and multisampled it lay on top of the sea's for as long as the page lived; frame() sizes it again. klynge:161ab007, tests/romminne.py)
+    if (P && P.rom) P.rom.slipp(); if (cv) cv.width = cv.height = 1;   // (the picture's memory given back, as G3.show does: at the screen's size and multisampled it lay on top of the sea's for as long as the page lived; frame() sizes it again. klynge:161ab007, tests/romminne.py)
     if (typeof G3 !== 'undefined' && G3.hold) G3.hold(false);
     if (typeof renderActs === 'function') renderActs();
   }
   return {open, close, unlearn(){ try { localStorage.removeItem(SV_KEY); } catch (e){} }, isOpen:() => on, sit, get seatEye(){ return seatEye; }, get cardsDrawn(){ return CD.n; }, get panel(){ return panelKey; }, refresh(){ if (on && panelKey && PANELS[panelKey]) PANELS[panelKey](); }, openSpot, spin, get wheelA(){ return WH.a; }, get busy(){ return WH.busy; }, look(y, p){ cam.yaw = y; cam.pitch = p; }, clock(t){ clk = t; },
-    get anchors(){ return P ? P.A : null; }, get walls(){ const o = {}; for (const k in WALL) o[k] = {n:WALL[k].n || 0, drawn:!!WALL[k].drawn, sig:WALL[k].sig}; return o; }, kjentFind, get playerCap(){ return PL.cap; }, chatRefresh, get players(){ return PL.ids.map(id => { const f = FK.figs.get('p:' + id); return {id, seat:PL.seat.get(id), mesh:!!(f && f.gpu), head:f && f.gpu ? f.head : null, tris:f && f.gpu ? f.gpu.tris : 0, label:(PL.lab.get(id) || {}).textContent || ''}; }); },
+    get anchors(){ return P ? P.A : null; }, get rom(){ return P && P.rom ? Object.assign(P.rom.st, {vist:P.vist, dybde:P.dn || 0, hjul:!!P.ht}) : null; }, get walls(){ const o = {}; for (const k in WALL) o[k] = {n:WALL[k].n || 0, drawn:!!WALL[k].drawn, sig:WALL[k].sig}; return o; }, kjentFind, get playerCap(){ return PL.cap; }, chatRefresh, get players(){ return PL.ids.map(id => { const f = FK.figs.get('p:' + id); return {id, seat:PL.seat.get(id), mesh:!!(f && f.gpu), head:f && f.gpu ? f.head : null, tris:f && f.gpu ? f.gpu.tris : 0, label:(PL.lab.get(id) || {}).textContent || ''}; }); },
     get folk(){ return {mode:FK.mode, pal:FK.pal, maxV:FK.maxV, prog:!!FK.prog, down:FK.down, n:FK.figs.size, built:[...FK.figs.values()].filter(f => f.gpu).length, tris:FK.tris, draws:FK.draws, ms:+FK.ms.toFixed(2), fps:+FK.fps.toFixed(1),
       list:[...FK.figs.values()].map(f => ({id:f.id, kind:f.kind, sit:f.sit, p:f.p, h:f.h, head:f.head, hands:f.hands, look:f.look && lookKey(f.look), built:!!f.gpu, live:!!(f.gpu && f.gpu.live), tris:f.gpu ? f.gpu.tris : 0}))}; },
     folkPose:(id, t, dt) => { const f = [...FK.figs.values()].find(q => q.id === id); if (!f || !f.gpu || !f.gpu.live) return null; const M = fkPose(f, t == null ? performance.now() / 1000 : t, dt || 0); return {M:Array.from(M), J:Array.from(f.J), sex:f.look.b, look:lookKey(f.look), p:f.p, c:f.c, s:f.s, S:FOLK.S}; }, seats:SEATS, get cam(){ return cam; }, project:c => VP ? project(c) : null};

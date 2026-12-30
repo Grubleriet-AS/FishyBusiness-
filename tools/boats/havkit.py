@@ -1101,13 +1101,14 @@ def report(out):
     for s, ok in out: print(('OK   ' if ok else 'FEIL ') + s)
     return all(o for _, o in out)
 
-def calm_shade(o, big=0.30, side=0.04, off=0.10, dist=0.9, rays=48):
+def calm_shade(o, big=0.30, side=0.04, off=0.10, dist=0.9, rays=48, inset=0.02):
     """the baked shade of the large faces, taken again from off metres over the plate and used where it is lighter. The shade is baked per
     corner (bpyutil.bake_ao): a weld rim or a seam a centimetre proud covered the plate's corners beside it, and the plate's long triangles
     drew that dark a metre out over the side, as black spikes round the windows and over the hatch (seen in the game from 18 m,
     24.12.2026). What is really in the lee (a corner between a deck and a wall, a side under a deck) is as dark from 10 cm out.
     big: the longest edge of a face that counts as large; side: the same for one that looks freely out from the ship (the side, the walls),
-    whose small plates round an opening or under the rail's foot showed as dark patches too"""
+    whose small plates round an opening or under the rail's foot showed as dark patches too; inset: how far in on its face a corner is taken
+    (kyst21, 29.12.2026: at 2 cm the corners of the deckhouse's after wall lay in the side's 12 mm plate, and were black beside light ones)"""
     from mathutils.bvhtree import BVHTree
     me = o.data; M = o.matrix_world; P = [M @ v.co for v in me.vertices]; R = M.to_3x3(); T = BVHTree.FromPolygons(P, [tuple(f.vertices) for f in me.polygons]); lay = me.color_attributes['AO'].data
     D = [(math.sqrt((k + 0.5) / rays), 2.399963 * k) for k in range(rays)]; D = [(r * math.cos(t), r * math.sin(t), math.sqrt(1 - r * r)) for r, t in D]     # (spread as the light falls: even over the disc under the half sphere)
@@ -1123,7 +1124,7 @@ def calm_shade(o, big=0.30, side=0.04, off=0.10, dist=0.9, rays=48):
             if old > 0.97: continue
             key = (vs[i], round(nn.x, 1), round(nn.y, 1), round(nn.z, 1)); a = seen.get(key)
             if a is None:
-                q = P[vs[i]]; inn = (P[vs[i - 1]] + P[vs[(i + 1) % k]]) / 2 - q; q = q + nn * off + (inn.normalized() * 0.02 if inn.length > 1e-6 else inn)
+                q = P[vs[i]]; inn = (P[vs[i - 1]] + P[vs[(i + 1) % k]]) / 2 - q; q = q + nn * off + (inn.normalized() * inset if inn.length > 1e-6 else inn)
                 a = seen[key] = sum(1 for x, y, z in D if T.ray_cast(q, u * x + w * y + nn * z, dist)[0] is None) / rays
             if a > old: lay[li].color = (a, a, a, 1.0); n += 1
     print('skyggen lettet i %d hjørner av de store flatene' % n)

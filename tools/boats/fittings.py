@@ -53,7 +53,7 @@ def propeller(A, c, ax, R, m, n=4, hub=0.24, pitch=0.95, skew=0.30, cpp=True, m_
     P = pitch * 2 * R; NS = 12 if fine else 5; NC = 9 if fine else 4
     for k in range(n):
         a0 = 2 * math.pi * k / n
-        rows = []
+        rows = []; side = []
         for i in range(NS + 1):
             q = i / NS; r = rh * 0.92 + (R - rh * 0.92) * q
             chord = R * (0.30 + 0.62 * math.sin(math.pi * min(1.0, 0.18 + 0.82 * q)) ** 0.8) * (0.25 + 0.75 * (1 - q ** 6) ** 0.5)
@@ -71,13 +71,12 @@ def propeller(A, c, ax, R, m, n=4, hub=0.24, pitch=0.95, skew=0.30, cpp=True, m_
             for j in range(NC - 2, 0, -1):
                 f = j / (NC - 1); x = (f - 0.4) * chord; t = th * math.sin(math.pi * f) ** 0.7
                 ring.append(c + er * r + cd * x - nd * t)
-            rows.append([A.v(p) for p in ring])
-        cen = c
+            rows.append([A.v(p) for p in ring]); side.append(nd)
         for i in range(len(rows) - 1):
             ra, rb = rows[i], rows[i + 1]; L = len(ra)
             for j in range(L):
-                jj = (j + 1) % L; A.f([ra[j], ra[jj], rb[jj], rb[j]], m, ((ra[j].co + rb[jj].co) / 2 - cen))
-        A.f(list(rows[-1]), m, (rows[-1][0].co - c))
+                jj = (j + 1) % L; A.f([ra[j], ra[jj], rb[jj], rb[j]], m, side[i] * (1 if j < NC - 1 else -1))      # each side of the blade turned out from the blade (28.12.2026: they were turned from the hub, and one side had the other's shade)
+        A.f(list(rows[-1]), m, (rows[-1][0].co - c)); A.f(list(rows[0]), m, c - rows[0][0].co)      # the tip, and the root where it is wider than the hub
         if cpp and fine:                                                  # the blade's palm on the boss
             er = s * math.cos(a0) + u * math.sin(a0)
             acyl(A, c + er * (rh * 0.80), c + er * (rh * 1.04), 0.42 * rh, lambda z: m_hub, seg=14)
@@ -219,14 +218,14 @@ def freeing_port(A, c, n, w, h, m_frame, m_dark, flap=None, up=(0, 0, 1)):
 
 
 # ---------- the mast and the roof: antennas, radomes, lights ----------
-def whip(A, base, h, m, r0=0.022, r1=0.007, joint=0.62, m_joint=None, m_foot=None):
+def whip(A, base, h, m, r0=0.022, r1=0.007, joint=0.62, m_joint=None, m_foot=None, seg=6):
     """a whip antenna standing h from its foot at base: a glass-fibre rod tapering up, the joint ring a little over half way (the long
     MF/HF whips), and the foot's bracket (MST-05)"""
     b = V(base); top = b + V((0, 0, h)); mj = b + V((0, 0, h * joint))
-    acyl(A, b, mj, r0, lambda z: m, seg=6, r1=r0 * 0.7 + r1 * 0.3)
-    acyl(A, mj, top, r0 * 0.7 + r1 * 0.3, lambda z: m, seg=6, r1=r1)
-    acyl(A, mj - V((0, 0, 0.06)), mj + V((0, 0, 0.06)), r0 * 1.5, lambda z: m_joint or m, seg=6)
-    acyl(A, b - V((0, 0, 0.12)), b + V((0, 0, 0.10)), r0 * 2.2, lambda z: m_foot or m, seg=6)
+    acyl(A, b, mj, r0, lambda z: m, seg=seg, r1=r0 * 0.7 + r1 * 0.3)
+    acyl(A, mj, top, r0 * 0.7 + r1 * 0.3, lambda z: m, seg=seg, r1=r1)
+    acyl(A, mj - V((0, 0, 0.06)), mj + V((0, 0, 0.06)), r0 * 1.5, lambda z: m_joint or m, seg=seg)
+    acyl(A, b - V((0, 0, 0.12)), b + V((0, 0, 0.10)), r0 * 2.2, lambda z: m_foot or m, seg=seg)
 
 def radome(A, c, R, m, m_base=None, h=None, seg=20, rings=6):
     """a satellite radome (VSAT, TV) with its foot at c: a short cylinder, the dome over it, a flat flange and a pedestal (MST-04)"""
@@ -470,7 +469,7 @@ def side_lantern(A, c, fwd, out, m_lens, m_body, m_screen, R=0.03, H=0.045, foot
     obox(A, c - f * 0.018 + o * (0.45 * R), f * 0.02, o * (0.5 * R + 0.01), z * (H / 2), m_body)
     for zz in (-1, 1):
         obox(A, c + z * (zz * (H / 2 + 0.004)) + f * (0.5 * R - 0.018) + o * (0.5 * R), f * (0.5 * R + 0.026), o * (0.5 * R + 0.016), z * 0.004, m_body)
-    obox(A, c + f * (0.5 * R + 0.002) - o * 0.012, f * (0.5 * R + 0.034), o * 0.003, z * (H / 2 + 0.008), m_screen)
+    obox(A, c + f * (0.5 * R + 0.002) - o * 0.012, f * (0.5 * R + 0.034), o * 0.003, z * (H / 2 + 0.011), m_screen)      # (3 mm over and under the housing's base and cap: in the same plane they flickered)
     if foot > 0: obox(A, c - z * (H / 2 + 0.008 + foot / 2) + f * (0.5 * R - 0.018) + o * (0.5 * R), f * (0.5 * R + 0.02), o * (0.5 * R + 0.01), z * (foot / 2 + 0.003), m_body)
 
 
@@ -519,9 +518,9 @@ def hatch_lid(A, x0, x1, y0, y1, z, m_lid, m_fit, hinge='+x', t=0.012):
         atorus(A, (cx, yr, z + 0.002), (0, 0, 1), 0.026, 0.004, lambda a: m_fit, seg=14, rseg=5)
 
 
-def tread_plate(A, x0, x1, y0, y1, z, m, inside=lambda x, y: True, pitch=0.05, L=0.026, w=0.007, h=0.0016):
+def tread_plate(A, x0, x1, y0, y1, z, m, inside=lambda x, y: True, pitch=0.05, L=0.026, w=0.007, h=0.0016, soft=False):
     """aluminium tread plate (DKS-02, MAT-04): raised lozenges in a checker of crossed pairs, pitch apart, on the flat at height z
-    (their feet a little into it, so no face lies in its plane); inside(x, y) leaves out the places where they must not be"""
+    (their feet a little into it, so no face lies in its plane); inside(x, y) leaves out the places where they must not be; soft: each lozenge one round bump, six points"""
     nx = int((x1 - x0) / pitch); ny = int((y1 - y0) / pitch)
     for i in range(nx + 1):
         for j in range(ny + 1):
@@ -531,6 +530,7 @@ def tread_plate(A, x0, x1, y0, y1, z, m, inside=lambda x, y: True, pitch=0.05, L
             d = V((math.cos(a), math.sin(a), 0)); s = V((-d.y, d.x, 0)); c = V((x, y, z - 0.0004))
             b0, b1, b2, b3 = c - d * (L / 2), c - s * (w / 2), c + d * (L / 2), c + s * (w / 2)
             r0 = c - d * (L / 2 - w * 0.6) + V((0, 0, h)); r1 = c + d * (L / 2 - w * 0.6) + V((0, 0, h))
+            if soft: q0, q1, q2, q3, s0, s1 = (A.v(p) for p in (b0, b1, b2, b3, r0, r1)); up = V((0, 0, 1)); A.f([q0, q1, s0], m, up); A.f([q1, q2, s1, s0], m, up); A.f([q2, q3, s1], m, up); A.f([q3, q0, s0, s1], m, up); continue
             A.poly([b0, b1, r0], m, (b0 + b1) / 2 - c - s * 0.001); A.poly([b1, b2, r1, r0], m, -s + V((0, 0, 0.5)))
             A.poly([b2, b3, r1], m, (b2 + b3) / 2 - c + s * 0.001); A.poly([b3, b0, r0, r1], m, s + V((0, 0, 0.5)))
 
@@ -725,10 +725,13 @@ def hauling_roller(A, x0, x1, y_out, y_in, z, m_frame, m_roller, R=0.06):
     acyl(A, (x0 - 0.02, ym, z + R * 0.6), (x1 + 0.02, ym, z + R * 0.6), R * 0.25, lambda q: m_frame, seg=8)
 
 
-def mushroom_vent(A, c, m, r=0.05, h=0.26):
-    """a mushroom vent on a deck or a roof at c (its foot): the stem and the cap over it"""
-    c = V(c); acyl(A, c - V((0, 0, 0.004)), c + V((0, 0, h)), r, lambda q: m, seg=12)
-    acyl(A, c + V((0, 0, h)), c + V((0, 0, h + 0.08)), r * 2.4, lambda q: m, seg=16, r1=r)
+def mushroom_vent(A, c, m, r=0.05, h=0.26, seg=20):
+    """a mushroom vent on a deck or a roof at c (its foot): the flange screwed down, the stem, and over it the domed cap with its rolled rim,
+    open underneath, the wing nut's boss on top (a plain cone until 28.12.2026)"""
+    from hullkit import lathe
+    c = V(c); up = V((0, 0, 1)); R = r * 2.1; H = r * 0.95
+    lathe(A, c - up * 0.004, up, [(0.0, r * 1.45), (0.007, r * 1.45), (0.010, r * 1.30), (0.011, r), (h + 0.012, r)], m, seg)
+    lathe(A, c + up * h, up, [(0.014, r * 0.95), (0.010, R - 0.007), (0.002, R - 0.004), (0.000, R), (0.004, R + 0.002), (0.010, R - 0.001)] + [(0.010 + H * math.sin(math.radians(q)), max(0.004, (R - 0.001) * math.cos(math.radians(q)))) for q in (18, 38, 58, 74)] + [(0.010 + H, r * 0.22), (0.016 + H, r * 0.20), (0.019 + H, r * 0.10)], m, seg)
 
 
 def work_light(A, c, aim, m_body, m_lens, w=0.12, h=0.07, d=0.06):

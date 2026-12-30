@@ -2,7 +2,7 @@
   function litSetup(VP){
     gl.useProgram(PL.p); const u = PL.u;
     gl.uniformMatrix4fv(u.uVP, false, VP); gl.uniform3fv(u.uSun, env.lightDir); gl.uniform3fv(u.uSunCol, env.sunCol); gl.uniform3fv(u.uAmb, env.amb);
-    gl.uniform3fv(u.uGnd, env.gnd); gl.uniform3fv(u.uFog, env.fog); gl.uniform1f(u.uFogD, env.fogD); airSet(u); gl.uniform1f(u.uEmis, 0); gl.uniform4fv(u.uOver, [0, 0, 0, 0]); plSet(u); if (u.uWet) gl.uniform2f(u.uWet, WETON ? env.wet || 0 : 0, WETON ? env.snowC || 0 : 0);
+    gl.uniform3fv(u.uGnd, env.gnd); gl.uniform3fv(u.uFog, env.fog); gl.uniform1f(u.uFogD, env.fogD); airSet(u); gl.uniform1f(u.uEmis, 0); gl.uniform1f(u.uKled, 0); gl.uniform4fv(u.uOver, [0, 0, 0, 0]); plSet(u); if (u.uWet) gl.uniform2f(u.uWet, WETON ? env.wet || 0 : 0, WETON ? env.snowC || 0 : 0);
   }
   const NOHOLE = new Float32Array([1e9, 1e9, -1e9, -1e9]);
   function drawLit(m, M, hole){

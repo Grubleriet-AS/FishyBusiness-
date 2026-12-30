@@ -786,8 +786,132 @@ mannskapet går og sitter (`CREW3D.visible()` i noen tusen tikk mot plassen til 
 
 **En stor, flat skive eller plate får skarpe, mørke kiler** når lyset regnes i hjørnene av lange, smale trekanter. Del den i ringer eller jevne ruter (`ease_plates`, tromlene).
 
+## 26. Lært av trebåten, tredje gang (28.12.2026)
+
+**Sett alt spillet legger om bord, inn i modellen før den er ferdig.** Garnbinga og de fire stampene sto inne i svinghjulet, spakene og leggene til de to på tofta siden 09.11.2026, og ingen test så det: `check()` kjente bare modellen, og klippsjekken bare båtens egne deler. Nå regner `check()` avstanden fra binga og stampene til hjulet, spakene, sida, pumpa og leggene. Hver båt trenger de samme linjene for sine egne redskaper.
+
+**Kjør alle enhetstestene rett etter første eksport, ikke til slutt.** `leppestabel` og `oppmodell` leser modellen: de fant at leppefiskteinene ikke fikk plass, og at linesetteren hang i lufta, etter at bilder og klipp så riktige ut. Redskapene en båt kan ha, står ikke bare i `rigs`: leppefiskteinene følger lengden (`lepCap`), og linesetteren og garnrenna `equipFits`. Se på dem i spillet også, og på nytt etter hver flytting: testen sa tre stabler, bildet viste årene gjennom den ene, og da den var flyttet, knærne til skipperen. **Se registreringsmerket i sola på begge sider, umalt og malt:** `regmarktest` måler at bordet er jevnt, ikke at bokstavene er lesbare. Sett også et navn på båten og utstyr om bord før bildene tas: uten navn så ingen at navnet svevde 4 cm utenfor bordene, og at lensepumpas utløp sto midt i det.
+
+**`STAB_AT` i `core/03c-stability.js` er en kopi av ankrene, og kopier glir fra hverandre.** Den hadde garnet framme ved fisken på en båt der det har stått akter siden OB1. `trim.test.mjs` holder nå trebåtens rad mot modellen; ta med neste båt der.
+
+**En malt flate blir plast når malingen bare får én farge.** Attributtet `PSH` gir hvert hjørne sin egen skygge under malingen: plankens tone, åringen, skitten. Slites malingen av (der linene går), gis flaten sone 0 i stedet.
+
+**Se på båten malt, fra alle kanter, før den er ferdig.** Roret er en egen del med egne materialer, og det sto igjen i bart treverk på en ellers blå båt. Umalt så det riktig ut.
+
+**Mørke ting må lyses opp for å vurderes.** `shots.py` er lagt på hvite båter; `QA_EXP=0.3` gir en trebåt nok lys til at en ser hva som er feil.
+
+**Åringen følger planken, ikke rommet.** Støy regnet i meter på tvers går skjevt over en planke som smalner. Regn den i radene over planken.
+
+**Bokstaver må ligge på ett bord.** Et merke over et land blir kuttet i to. `STRIPS` i skriptet sier hvor det er plass, og `check()` måler at registreringsmerket, navnet og kallesignalet går inn.
+
+## 27. Aluminiumsbåten på nytt (28.12.2026): bart metall, detaljer etter kostnad og skitt som begynner et sted
+
+**Bart metall må males, det kommer ikke av seg selv.** Spillets skygger har ikke noe metalledd, bare farge, lys og en svak speiling av himmelen. Aluminium ble først til da platen fikk en middelgrå (0,51; 0,47 ble for matt) med skyer i to størrelser, og alt som er slipt eller sveist, fikk ligge lyst (0,58–0,70) mot den. Over 0,65 leste båten som hvitmalt.
+
+**Tell trekanter per ting som ses.** Tårnplata brukte 21 000 trekanter på staver med seks flater hver. En linse på to trekanter leser likt i spillet. Det betalte for sveisene, rekkene og rennene, og fila ble mindre.
+
+**Bygg mellomversjonen med skriptet** (`middle()`, `Q` 2, 1 og 0): halvparten så mange trekanter som den sammenklemte, og kantene og feltet under navnet er hele.
+
+**Et hull som mangler, sier ingenting.** Tre utløp ble aldri skåret ut, fordi en stasjon lå midt i hver rute. `build()` teller hullene nå.
+
+**Skitten har en kilde.** Bruk `tools/boats/skitt.py` på hver båt, og skriv lista over utløp, vinduer, rekkestøtter, fendere, stål og arbeidssteder før rennene legges. Støy alene ser ut som smuss på linsa; en renne som begynner under et spygatt, ser ut som en båt. Tørr skitt legges ikke over navnet eller merket.
+
+**Det som ligger på en plate, bakes ikke sammen med den.** Et bånd en millimeter utenfor stenger lyset for platens egne hjørner, og de er 5–15 cm fra hverandre: en sky rundt hver renne. `Skitt.done()` merker båndene som film, og `bake_ao` legger dem på etterpå med platens egen farge og skygge.
+
+**Middelgrått er grensen mellom hvit og svart skrift.** Spillet velger etter snittet under navnet. Hold feltet under navnet og merket klart over eller klart under (luminans 0,18, rundt 0,46 i fargetall), og se på begge sidene.
+
+**Gi navnet, merket og kallesignalet faste plasser i ankrene.** Spillets egen leting forutsetter en slett side. På en båt med fendere, bart metall eller skitt legger den skriften over noe. `names`, `marks` og `calls` skrives av samme tall som holder skitten og slitelistene unna, og `check()` måler avstanden. `regmarktest` går ut med 0 også når en linje er rød: les loggen etter `FEIL`.
+
+**Et malingsmønster spillet skjærer til, følger platens topp.** En pode, en platting eller et brudd i ripa flytter linja. Se båten i to farger fra låringen.
+
+## 28. Snekka på nytt (28.12.2026): én båt i foto, skriftens form og det spillet selv legger der
+
+**Velg én ekte båt og bygg den.** Den gamle snekka hadde et nesten flatt speil, teakkapp på en skarp kant og et lyst dashbord, og målene stemte likevel. To fotoserier av ekte 26-fotere (alle sider, cockpiten, dashbordet, kjølen på land) ga lista over det som manglet: sytten punkter før skriptet ble rørt.
+
+**Rund hekk: la bordene gå rundt i ett.** Halvbredden akter følger en superellipse, og hvert bord er samme rad i nettet fra stevnen til den andre stevnen. Rekka, gummilista og dekkskanten går over de samme punktene, så ingenting må skjøtes i hjørnet.
+
+**Skriften har en form.** Merket og kallesignalet tegnes på et bilde som er fire ganger så langt som det er høyt; feltet i `marks` og `calls` må ha samme form, ellers klemmes bokstavene. Høyden på bokstavene er 0,74 av feltets. `vessel3d.test.mjs` måler det på alle typene.
+
+**Se hvor spillet setter navnet før leideren, flagget og avløpene plasseres.** Navnet og hjemmehavnen står midt på hekken innenfor ±0,56 m på en båt i denne størrelsen. Skriv ut `namePlaces(type)` og hold beslagene utenfor.
+
+**Levende skjermer koster ett anker.** `scr: {plot, vhf}` med fire hjørner hver, slik skipperen leser dem (nede til babord, nede til styrbord, oppe til styrbord, oppe til babord), rundt 2 mm utenfor glasset. Hjørnene regnes av de samme tallene som bygger skjermen (`plot_face`).
+
+**Kjør dekkskartet før bildene.** `dekkplan.test.mjs` tar sekunder og sa at karene sto for nær haleren og at bløggekaret ikke hadde noe å stå inntil. En stolkasse eller en luke som flyttes 10 cm, avgjør om folkene kommer til.
+
+**Se hekken på nært hold i spillet, i navnehøyde.** Der fant vi tre feil som ingen kontroll og ingen rendring på avstand viste: flater som vendte feil vei (prikker i feil tone, for lyset og den bakte skyggen regnes fra den siden flata vender), bordkanter som skar navnet i to, og skyggen ved eksosen som rant en halv planke ut til siden. Skrogets `done(30, True)` retter det første (`Mesh.agree`), `qa/snudd.py <fil>` teller det i alle GLB-er på sekunder, og stasjoner tett på begge sider av et hull holder skyggen på plass.
+
+**En flekk hører til en kilde og en retning.** En sotflekk lagt oppå eksosen dekket hullet, så røret så tettet ut. Sot fra en våt eksos er striper ned og ut fra ringen (`Skitt.run`), aldri en rund flekk (`patch`) over den. Skittstriper som går ned over vannlinja, må få bunnstoffets farge under den (`mk` med begge linjene).
+
+**Vegger med åpninger i mellomversjonen:** hjørnene i en vegg rundt et vindu må ha like mange ledd som vinduets karm, ellers står hjørnene åpne (`hullkit.windows`).
+
+## 29. Plastsjarken på nytt og den strengere selvsjekken (29.12.2026)
+
+Jonas så på bildet av den nye snekka at treluka gikk gjennom vindskjermen. Ingen kontroll, ingen rendring og ikke Gemini hadde sett det. Etter det ble de fire nye båtene gått gjennom på nytt, og dette kapitlet er det som kom fram.
+
+**Se nærmere enn fire meter.** Feilene som gjør en modell uekte, er synlige på en til to meters hold: en luke gjennom ruta, et håndtak som svever over hatten, en åpen rørende, en sprekk i midtlinja på hekken og i stevnen, en skittrand som renner over en lenseport. Ta nærbilder av hvert beslag, også det som ser riktig ut på avstand, før noe kalles ferdig.
+
+**`tools/boats/qa/glass.py <fil>`** sier hvor en kant går gjennom et glass. 0 er kravet. Den fant også et gripehåndtak på snekka og et hjørne av skjermen på aluminiumsbåten. En luke, en rekke eller en skjerm nær en skrå rute regnes mot rutens flate i `check()`.
+
+**`tools/boats/qa/bakside.mjs <fil>`** tegner GLB-en fra 49 retninger og sier hvor en ser baksiden av en flate. Spillet tegner begge sider, så det er ikke et hull, men lyset og den bakte skyggen regnes fra den siden flata vender. `turn_out` i `bpyutil.py` snur dem før skyggen bakes, i hver eksport. Det som er igjen etterpå, er innsiden av åpne ting, og en åpen rørende blant dem er en feil i modellen. `bpyutil.acyl` lukker bare enden `p1`: legg den synlige enden sist.
+
+**Skyggen er glatt først når flatene som er glatte, deler den.** Med 128 prøver, `calm_shade` på store jevne flater og `even_shade` etterpå forsvinner kornet i skyggen, og punktene kan deles: fila til snekka gikk fra 4,31 til 3,65 MB med flere trekanter.
+
+**Mellomversjonen må ha gulvet.** Spillet leser dekkskartet, plassene og treffene fra `lodm`, ikke fra nærmodellen. Plastsjarkens mellomversjon hadde ingen dørk i styrhuset, og skipperen sto 0,6 m for lavt. Dørk, konsoll, benk, sete, kasse og skott bygges også når `Q == 1`. `vessel3d.test.mjs` sjekker gulvet ved rattet på båtene som sier hvor skipperen står.
+
+**Fra 29.12.2026 er skriptets mellomversjon gulvet, og ikke det andre ser.** Etter eksporten kjøres `node tools/boats/mellom.mjs <navn>` på de ti båtene i `WALK`: den beholder skriptets versjon som delen `walk` (dekkskartet leser den) og lager `lodm` av nærmodellen, med karmer, glass og rigg. Skriptets versjon skal derfor være ren og riktig å gå på, ikke pen: ingen små lister over luka, ingen hengsler. Et bilde av nær og mellom ved siden av hverandre på båtens egen avstand (to til tre lengder) hører med i kritikksløyfen; tallene fra `--maal` sier hvor langt de er fra hverandre.
+
+**Glass er aldri gulv.** En skrå vindskjerm er flat nok (|ny| 0,58) til at dekkskartet tok den for dekk og koblet dekket til taket. Det er rettet i `deckMap` for alle båter.
+
+**Mørk lugar bak skrå vinduer:** panelet som skjuler tomrommet, må være halve hellingen bredere enn ruta oppe og nede, ellers ser en himmelen forbi kanten.
+
+**Skarpe hushjørner når folk.** Den som står ved rekka i sjøgang, lener seg, og et skarpt akterhjørne på styrhuset gikk gjennom skulderen (`sjobeinrom.test.mjs`). Avrundet 6 cm løste det, og er slik støpte hus er.
+
+**Skroget bak en påsatt plate skjæres bort** (`under_plates` i `plast31.py`): merket på den svarte plata fikk halve skrogfargen, fordi spillet leser fargen under bokstavene fra begge flatene.
+
+**Ingen plate uten noe på.** Kallesignal kreves først fra 10,67 m (`callNeeded`), så en mindre båt får bare plate til merket. Det sto en tom svart plate på skutesida helt til bildene fra spillet.
+
+**Bokstaver på en plate** må ligge 12 mm utenfor plata og følge skroget med rundt 49 snitt (`letters(G, H, R, o, n)` i `sjarkkit.py`), ellers regner spillet (`stripProud`) plata som noe som stikker ut gjennom merket.
+
+**Navnet på bremmen over frontrutene** (`anchors.nameHouse`, nederste og øverste rad fra styrbord) når husveggen under er full av viskermotorer og lanterner, slik Jonas valgte på breisjarken.
+
+**Folk må få plass der de skal stå.** Dekkskartet har ruter på 0,2 m og tar en rute bare når naboene er gulv, så 7–10 cm avgjør. En smal hardtop gir stolper som heller inn over cockpiten, og en trang cockpitkant tar to ståplasser. Kjør `crewclip` på båten tidlig, og mål mot den gamle modellen: samme antall ved maten, samme mann ved isen.
+
+**Skitten stopper over åpningene.** En renne eller vannlinjerand som går over en lenseport, et vindu eller en ventil, ser ut som en feil i flata. Start den ved kanten og la den gå rundt.
+
+**Hva som gjør en arbeidsbåt ekte** er det arbeidet har satt der: spaken ute ved haleren, tauhanken på rekka, slangen på kroken, båtshaken på taket, en slitt sti i den røde sklilakken, sagtanna rust under pullerten. Ta det fra foto av båter i drift, ikke fra salgsbilder av nye.
+
+## 30. Havsjarken på nytt: budsjettet, klippkontrollen og det bare spillet viser (29.12.2026)
+
+**Detaljer koster punkter, ikke trekanter.** En detaljert havsjark ble først 5 MB. Fila holdt seg på størrelsen fra før med valg skriptet slår på selv (av når de ikke er bedt om):
+
+| Valg | Hvor | Hva det gjør |
+|---|---|---|
+| `ROUND = True` | `hullkit.py` | Kassene skygges rundt over kantene: 24 punkter per kasse, ikke 96. En kasse under noen centimeter får åtte (`BEV`) |
+| `FEW = [(radius, sider), …]` | `hullkit.py` | Høyeste antall sider på rør og runde ting etter tykkelsen. Rattet og målerne trenger sin egen, rausere liste, ellers blir de kantete |
+| `Sheet.done(vinkel, small=WEE)` | `hullkit.py` | Småting deler skygge der de er glatte |
+| `soft=True` | `fittings.tread_plate` | Hver knast i dørkplata er én avrundet kul på seks punkter |
+| `nc=…` | `hullkit.windows` | Flere punkter i vindushjørnene der skipperen sitter tett bak ruta |
+| `rows=(…)`, `div=…` | `hullkit.mould_roof` | Flere ringer og punkter i taket der ei mast står: skyggen blir ellers en stjerne |
+| `step`, `rag`, `many` | `skitt.Skitt` | Avstanden mellom radene i en renne, hvor ujevn kanten av en flekk er, og hvor stor del av dryppene `fringe` gir |
+
+Tell punktene per del før noe kuttes. Kuttet tas der ingen ser det (baksiden, det som er under 1 cm), aldri i silhuetten.
+
+**Klippkontrollen må kunne ta feil av seg selv.** `qa/clip_havsjark35.py prov` legger inn seks kasser på gale steder og skal finne alle. Uten den visste ingen om en tom liste betød en god modell. Den fant et hjørne som stakk 5 cm ut gjennom huset, som ingen rendring hadde vist. En kasse inne i et hus med skrå hjørner bygges etter veggens egen form, ikke som en rett kasse.
+
+**Hull skjæres med en stråle, ikke med et anslag.** Slissene i en overdel som lener seg, var skåret for grunt og ble mørke groper. Mål avstanden gjennom begge skallene og skjær så dypt.
+
+**Noe ser en bare i spillet.** Tauhanken på veggen var fin i rendringen, men spillet henger livbøya der. Viskeren var på rett sted på veggen, men sto midt i ruta fra skipperens øye. Ta bildene fra spillet før testene, også fra rattet og med alt utstyret på plass.
+
+**Se etter andre som bruker skriptet.** `tools/brand/logo.py` importerer havsjarken; da nullhøyden ble flyttet, ville hun stått 1,57 m over sjøen i logoen.
+
 ## Endringslogg
 
+- 29.12.2026: kap. 29, det plastsjarken og den strengere selvsjekken lærte (nærbilder, `glass.py`, `bakside.mjs` og `turn_out`, jevn skygge, gulvet i mellomversjonen, glass er aldri gulv, avrundede hjørner, skitten rundt åpningene, plater og bokstaver, navnet på bremmen, plass til folkene).
+- 28.12.2026: kap. 28, det tredje utgave av snekka lærte (én ekte båt i foto, den runde hekken, skriftens form 4:1, navnets plass på hekken, levende skjermer, dekkskartet først, hekken på nært hold, snudde flater).
+
+- 28.12.2026: kap. 27, det tredje utgave av aluminiumsbåten lærte (bart metall, trekanter per ting, mellomversjonen av skriptet, hull som telles, skitt med en kilde, malingslinja over podene).
+
+- 28.12.2026: kap. 26, det tredje utgave av trebåten lærte (spillets utstyr i `check()`, `STAB_AT` mot ankrene, `PSH` under malingen, bevegelige deler malt, lys på mørke båter, åringen, merket på ett bord).
 - 23.12.2026: kap. 25, det snurrevadbåten på 10,99 m lærte (største lengde etter forskriften, tromlenes plass på små båter, mottakets kar ved kai, plater i samme plan, bildene gått gjennom ett for ett, pullerter i gangen, kiler i store skiver).
 - 23.12.2026: kap. 24, det snurrevadbåten på 14,99 m lærte (bilder av dekket, dekksreglene før modelleringen, ankeret for luka, deler som går rundt, kjøpsregelen).
 
@@ -813,3 +937,84 @@ mannskapet går og sitter (`CREW3D.visible()` i noen tusen tikk mot plassen til 
 - 30.10.2026: første versjon, skrevet etter at båten lå i spillet (Jonas: «Skriv et detaljert dokument over hele byggingen»).
 - 31.10.2026: kap. 12, det revisjonen av skiffen lærte (sjekk at spillet viser modellen, det arvede, festene, arbeidsflyten, klasjsjekk av skrogets egne flater, fargegrenser med spring, bredden i vessel3d, felles beslag også for det spillet beveger, K6, miljøet).
 - 31.10.2026: kap. 11, det revisjonen av trebåten lærte (kontroll mot dataene uten bilder, klasjsjekk langs normalen, spillets krav til modellen, testene og miljøet).
+
+## 31. Hurtigsjarken på nytt: kamera løst fra foto, fjernmodellen og plassene på dekket (29.12.2026)
+
+**Et foto uten målestokk blir en tegning når kameraet er løst.** Med tre kjente ting (lengden 10,99 m, vannlinja og fem-seks punkter som synes i to bilder) finner `scipy.optimize.least_squares` kameraets plass, retning og brennvidde. Da leses høyder og lengder rett av bildet med noen få centimeters feil. To bilder fra ulik side retter hverandre. Bredden er det dårligste målet; ta den fra annonsens tall.
+
+**Vann følger formen.** En renne nedover en side med støpte trinn stopper på kanten av trinnet og begynner på nytt under den, forskjøvet. Går den tvers over, ser hele sida ut som et klistremerke. `floor` i `skitt.Skitt.run` og `fringe` er høyden der rennen skal stoppe; de nye under trinnet legges med en egen `fringe`.
+
+**Se på alle tre utgavene fra alle kanter.** Fjernmodellen hadde mistet hjørnene i hekken, fordi stasjonene nær speilet var tynnet ut, og merkeplata lå inne i skroget på mellomavstand. Ingen av delene synes i nærbildene. Behold stasjonene der formen snur (`g if XR < x < 10.7`), og legg plater 1,5 cm ut i mellomutgaven.
+
+**Plassene på dekket er en egen oppgave, ikke noe som følger med.** Bordet spillet setter ut, er 1,6 m langt på båter fra 10 m (`benkOf`), 1,15 på de mindre. Prøv plassene i `docs/planer/dekk/forslag.json` med `node tests/unit/run.mjs dekkplan` (tre sekunder) før eksporten (fire minutter), og les linja «ting som står i hverandre»: den sier fra om det reglene ikke feiler på.
+
+**En test kan være grønn uten å prøve noe.** `trangtsteg` så aldri en linestamp. Den ble oppdaget fordi den nye båten hadde færre krakker, ikke fordi noe var galt med henne. Når en test blir rød av noe som ikke skal ha med saken å gjøre, les hva den faktisk måler.
+
+## 32. Den nye hurtigsjarken på nytt: tegningen og fotoene hver for seg, og det spillet finner selv (29.12.2026)
+
+**Tegningen bestemmer hvor, fotoene bestemmer hvordan.** Jonas' tegning ga linjene og plassene, og fotoene av klassen ga flatene: det svarte rutebåndet, den tykke bremmen, buen i sida, de doble spylespaltene. Skriv i grunnlaget der de to er uenige, og hvem som vinner (11.3).
+
+**Hele enhetssuiten før de lange kjøringene.** Den tar fem minutter og fant tre feil som verken `check()`, klippkontrollen eller nærbildene viste: navnet på hekken manglet, linestampen ved haleren hadde ingen plass, og den som gir tegn, sto i en rute. Kjør den på den første eksporten, ikke på den siste.
+
+**Spillet leter selv etter plasser, og svarer stille når det ikke finnes noen.** Linestampen ved haleren trenger en hel fot (0,2 m rundt) 0,95 m fra døra og 0,6 m fra hver som arbeider; stabelen med de tomme trenger en gang som ikke stenges av den. Finner den ingen, står de tomme oppå de fulle uten feilmelding. Se på `CREW3D.lineTubs().spots`: `haul` og `nest` skal ha hver sin plass. Bak en luke trengs fire ruter à 0,2 m fram til hekkveggen.
+
+**Den som gir tegn, står på siden mot kaia, minst 1,5 m fra karet.** Med kista og dekkshuset på den siden er det ofte bare styrhuset igjen. Da må det være gulv ved et rett sidevindu, for armen går 0,4 m til siden og treffer en skrå hjørnerute. Møblene i styrhuset hører med i mellomutgaven (`lodm`), ellers står folk i sofaen.
+
+**Skjermene må ligge utenpå glasset.** Spillet tegner kart og VHF i firkantene fra `anchors.scr`. Ligger de bak modellens eget glass, er skjermen svart, og bare førersynet i spillet viser det. Mål avstanden i `check()`.
+
+**Et hjørne som er rundt utvendig, krysser seg selv innvendig.** Når veggen legges tykkelsen innenfor et hjørne med mindre radius enn tykkelsen, går linja i en sløyfe, og dekket innenfor blir dobbelt. Gjør innsida firkantet der (`inn` i `hs11.py`).
+
+**Regn ut fra den verdien du lagrer under.** `H.rows` og `capline` lagret svaret under `round(x, 5)`, men regnet det ut fra `x`. `check()` spør om skroget en hårsbredd fra midten, svaret ble liggende som midtens eget, og innsida av hekken fikk et hull på en meter i alle tre utgavene. Nærbildene viste det ikke, for de bygger uten å kjøre `check()` først; bare bildene fra spillet gjorde det. Rund av `x` selv (`x = k = round(x, 5)`), la siste linje i `check()` måle det byggingen kommer til å finne, og se på den eksporterte fila, ikke bare på byggingen.
+
+**Mal henne i to farger og se på hekken og stevnen.** Spillet regner linjene i malingen fra sone 1. Skrogfarge over fenderlista (buen, stripene) regnes med som skrog og løfter skillet; gi `anchors.fendY` når modellen har det. Bildet av den malte båten rett aktenfra er det eneste som viste feilen, og den gjaldt alle båtene.
+
+## 33. Breisjarken på nytt: malingen avslører, og det skjulte teller med (29.12.2026)
+
+**Mal henne rød og hvit før du er ferdig.** Skitten var stemt av på et mørkeblått skrog og så riktig ut. Under rødt ble de samme merkene svarte, fordi skyggen som skal stå igjen under malingen (`PSH`), er en faktor av fargen
+under. Skriv den ut for hele skroget (0,8 og oppover er slitasje, under 0,5 er en flekk), og ta bildene av den malte båten samtidig med de umalte.
+
+**Bremmer i skrogfargen er spillerens skrogfarge.** Kommer båten med blå bremmer til et blått skrog, ser en rødmalt båt med blå bremmer uferdig ut. Sett `anchors.brim` = `'hull'`, så følger de med til spilleren gir dem en egen.
+
+**Det som ikke synes, koster likevel.** Veggene i styrhuset gikk 70 cm ned i skroget fordi grensen de ble kuttet ved, aldri traff radene. Ingen så det, men stripa for kallesignalet leser 20 cm innover og fant to farger. Kutt der
+dekket er, og prøv regelen mot de radene som finnes.
+
+**Et felt for en påskrift skal ha påskriftens form.** Kallesignalet tegnes fire ganger så bredt som høyt. Et felt på sju til én strekker bokstavene.
+
+**Skruene avgjør filstørrelsen.** 1 100 skruer med tolv flater hver var en megabyte. En skrue på 6 mm trenger fem kanter og ingen egne hjørnepunkter. Mål tidlig, og tynn ut det som er mange, ikke det som er rundt og stort: en tynnet
+fenderlist gjorde hekken kantet.
+
+**Det mannen ser rett foran seg, skal ha den fine utgaven.** `hullkit.FEW` er budsjettet for hele båten; sett et eget for konsollen, og se på førersynet i spillet, ikke bare utenfra.
+
+## 34. Kystbåten på 15 m på nytt: innsiden kan gå ut, og fila har et tak (29.12.2026)
+
+**Bygg fritt, mål så, og kutt etter liste.** Første utgave var 0,8 MB over den gamle fila. Et skript som regnet hvor mange byte hver linje i byggeskriptet koster (17 per hjørnepunkt, 12 per trekant), viste at skruer, taukveiler, stoler og
+bakrommet tok mer enn skroget. Listen ble kuttet ovenfra til fila var under, uten å røre det som ses mot himmelen eller fra rattet.
+
+**Klippkontrollen må kjenne begge grensene.** En benk inne i styrhuset sto fritt inne i husets vegger og likevel ute gjennom skroget, fordi sida smalner nedover og forover under vinduene. Kontrollen målte bare mot husveggen og var grønn.
+Spillbildet viste en brun kile på den hvite sida. Nå måles alt inne i huset også mot skroget (`qa/clip_kyst15.py`), og det er en kasse satt feil med vilje for det.
+
+**Se ned i hvert hull.** Nedgangen til lugaren hadde trinn, sjakt og rekkverk, og et dekk tvers over 12 cm nede. Det ble funnet ved å se hva strålen fra øyet treffer først, ikke av en test.
+
+**Rør og bjelker må vike for luker.** Slange, rør, kabler og en bjelke i taket gikk rett gjennom luka over leideren. Tegn lukene først, og la alt som går langs taket, svinge inn i veggen før den.
+
+**En stor, jevn flate har ingen midte der merket står.** Merket ble skrevet hvitt på hvitt fordi spillet lette etter flater med midten sin i feltet. Se på merket i spillet på begge sider, også når flata er jevn.
+
+**Visningsverktøyet lyver nær kameraet.** `proev.py` hopper over flater som går bak kameraet, så det bak dem synes. Spør hva strålen treffer (`pek`) før du retter noe som bare vises der.
+
+## 35. Kystbåten på 21 m på nytt: båten på fotoet, ikke typen (29.12.2026)
+
+**Se om modellen har noe den ekte ikke har.** Den gamle modellen hadde en bakk forut. Båten Jonas viste, har ingen: ripa går i ett sveip fra hekken til stevnen. Lista mot fotoene spør nå begge veier: hva mangler modellen, og hva har den som ikke finnes på noe foto.
+
+**Et dekk med spring er ikke vannrett noe sted.** Fotplater, pullerter, knær og sokler som er tegnet vannrett, ligger halvt under dekket. Regn dekkets helling der foten står (`dz/dx`), og legg plata i den.
+
+**En rund hekk er smalere enn målene sier.** Bingen og pullertene akter holdt bredden på dekket, men hjørnene gikk ut gjennom plata, fordi hekken smalner i høyden også. Mål hjørnene, ikke midten av siden.
+
+**Det som ligger oppå plata, må vite om det som er skåret ut av den.** Nagler, skjøter, dobbeltplater og renner ble lagt etter tabeller som ikke kjente lensportene. Én funksjon (`doub_z`, `doub_u`, hullene) svarer på hva som er i et punkt på skroget, og alt som legges på, spør den.
+
+**Se ut gjennom vinduene, ikke bare på dem.** Fra rattet lyste karmen hvitt mellom to trerammer. Utenfra syntes det ikke. Et bilde fra skipperens øye hører til i hver runde.
+
+**Se på lanternene med loven i hånda.** Topplanterna så riktig ut på alle bildene og lyste likevel hele horisonten rundt.
+
+**Et navnefelt som settes av spillet, må ses fra der spilleren ser det.** På fem båter fant spillets eget søk veggen under bremmen, og bremmen skjulte øvre halvdel av navnet. `nameplaces.py find` måler bremmens forside med stråler, og `navn.test.mjs` ser på navnet forfra og 30 grader ovenfra.
+
+**Se på de hvite veggene i nærbilde.** Skyggen bakes i hjørnepunktene, så en stor trekant drar skyggen fra et hjørne langt bortover veggen og gir en skarp kant der neste trekant begynner. På en vegg med små koøyer: `tight=True` i `hullkit.windows`, et tettere rutenett (`step` 0,30), `inset=0.05` i `calm_shade` der en tynn plate møter veggen i hjørnet, og `place=True` i `even_shade`.

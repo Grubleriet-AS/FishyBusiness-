@@ -23,6 +23,7 @@ export function REF(glbBytes){
         let v = ct === 5120 ? dv.getInt8(o) : ct === 5121 ? dv.getUint8(o) : ct === 5122 ? dv.getInt16(o, true) : ct === 5123 ? dv.getUint16(o, true) : ct === 5125 ? dv.getUint32(o, true) : dv.getFloat32(o, true);
         if (A.normalized) v = ct === 5120 ? Math.max(v / 127, -1) : ct === 5121 ? v / 255 : ct === 5122 ? Math.max(v / 32767, -1) : ct === 5123 ? v / 65535 : v;
         out[k * n + c] = v; }
+      if ((A.extras || {}).hi){ let top = -1; for (let k = 0; k < A.count; k++){ out[k] = top + 1 - out[k]; top = Math.max(top, out[k]); } }   // (29.12.2026: the lists of corners in two bytes, mellom.mjs tight)
       return out; };
     const read = nd => {
       const pr = J.meshes[nd.mesh].primitives[0], P = acc(pr.attributes.POSITION), N = acc(pr.attributes.NORMAL), Cc = acc(pr.attributes.COLOR_0), Q = pr.attributes._PAINT != null ? acc(pr.attributes._PAINT) : null, I = acc(pr.indices);
@@ -103,7 +104,7 @@ export default function (t){
   const W = K.glbLoad('worker'), WR = R.glbLoad('worker'), wn = W ? Object.keys(W.parts).filter(nm => W.parts[nm] || WR.parts[nm]) : [], wbad = [];   // (the bones are nodes without a mesh)
   for (const nm of wn){ const a = W.parts[nm], b = WR.parts[nm]; if (!a || !b){ wbad.push(nm); continue; }
     for (const k of ['p', 'n', 'c', 'zone', 'ao']) if (!(a[k] || []).length || hashNums(2166136261, a[k]) !== hashNums(2166136261, b[k])) wbad.push(nm + '.' + k); }
-  const hb = [], hn = []; for (const u of ['harbour', 'harbour-y', 'harbour-s', 'harbour-naust', 'harbour-shop', 'harbour-rorbu']){ const A = K.glbLoad(u), B = R.glbLoad(u); if (!A || !B || !A.parts.lod0) continue; hn.push(u);
+  const hb = [], hn = []; for (const u of ['harbour', 'harbour-y', 'harbour-s', 'harbour-t', 'harbour-naust', 'harbour-shop', 'harbour-rorbu', 'harbour-rorbu-d', 'harbour-rorbu-g', 'harbour-rorbu-h']){ const A = K.glbLoad(u), B = R.glbLoad(u); if (!A || !B || !A.parts.lod0) continue; hn.push(u);
     const ga = A.parts.glass || {p:[], n:[], c:[]}, gb = B.parts.glass || {p:[], n:[], c:[]};
     for (const k of ['p', 'n', 'c']) if (hashNums(2166136261, K.f32cat(A.parts.lod0[k], ga[k])) !== hashNums(2166136261, B.parts.lod0[k].concat(gb[k]))) hb.push(u + '.' + k); }
   t.ok(wn.length > 60 && !wbad.length && hn.length >= 1 && !hb.length, `folka (${wn.length} deler, med sonene og skyggen) og havneanleggenes nære nett med glasset (${hn.join(', ')}) like float32 for float32` + (wbad.length || hb.length ? ': ulike ' + wbad.concat(hb).slice(0, 8).join(', ') : ''));

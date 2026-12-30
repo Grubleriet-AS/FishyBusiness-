@@ -30,9 +30,9 @@ PEERS = """(() => { const b = S.boat, bv = G3._debug.bv, e = G3._debug.eye, dx =
   const pid = nm => (PORTS.find(p => p.name === nm) || {}).id || '';
   const H = {ksand:pid('Kristiansand S'), ksund:pid('Averøy'), bfj:pid('Båtsfjord')}; PEERS.length = 0;
   const add = (id, vt, nm, a, w, liv) => PEERS.push(Object.assign({id, boat:nm, vtype:vt, hd, v:0, st:'fishing', user:'Kari', fs:0, at:Date.now() + 36e5, liv}, at(a, w)));
-  add('navnantikv', 'kyst15', 'Havbris', 45, 0, 'h:marine;k:' + H.ksand + ';n:a.gull;m:VA.112.K');
+  add('navnantikv', 'kyst15', 'Havbris', 45, 0, 'h:marine;s:hvit;k:' + H.ksand + ';n:a.gull;m:VA.112.K');
   add('navnsmalbl', 'breisjark', 'Nordkapp Senior', 45, 30, 'h:oksblod;k:' + H.ksund + ';n:s.hvit;m:MR.12.K');
-  add('navnblokkg', 'sjark', 'Åsheim', 45, -30, 'h:gul;k:' + H.bfj + ';n:b.gul;m:F.7.BD');
+  add('navnblokkg', 'sjark', 'Åsheim', 45, -30, 'h:gul;s:oksblod;k:' + H.bfj + ';n:b.gul;m:F.7.BD');
   add('navnfire00', 'sjark', 'Fjordbris', 70, 20, 'h:hvit;m:T.21.LK'); add('navnfem000', 'sjark', 'Storegga', 70, -20, 'h:kobolt;m:T.22.LK');
   add('navnseks00', 'sjark', 'Måken', 90, 0, 'h:rod;m:T.23.LK');
   return H; })()"""
@@ -65,13 +65,14 @@ async def main():
         check({'Havbris', 'Nordkapp Senior', 'Åsheim', 'Fjordbris', 'Storegga', 'Måken'} <= names, 'seks spillerbåter innen 250 m får navnet tegnet', sorted(names))
         def one(txt, line='name'): return [s for s in oth if s['txt'] == txt and s['line'] == line]
         kb, ns, sj = one('Havbris'), one('Nordkapp Senior'), one('Åsheim')
-        # (kyst15's name on the wheelhouse front lies on its light grey house, where gold does not read: black there; on the navy transom gold)
+        # (the name on the wheelhouse stands on the brim, which takes the stripe's colour (brimPaint; the boats of steg 303 and 307). Kyst15's is
+        # white, where gold does not read: black there; on the navy transom gold)
         check(kb and all(s['f'] == 'a' for s in kb) and {s['ink'] for s in kb if s['kind'] == 'stern'} == {'#f2c752'} and {s['ink'] for s in kb if s['kind'] == 'house'} == {'#111214'},
-              'kyst15 med marineblått skrog: antikva, i gull på hekken der det leses, svart på det lysegrå styrhuset der gull ikke leses', kb[:4])
+              'kyst15 med marineblått skrog og hvit stripefarge: antikva, i gull på hekken der det leses, svart på den hvite bremmen der gull ikke leses', kb[:4])
         check(ns and all(s['f'] == 's' for s in ns) and any(s['ink'] == '#f7f7f4' for s in ns), 'breisjarken: smal blokk, hvitt der det leses', ns[:3])
-        # (the sjark's wheelhouse front is her own dark red, where yellow reads)
+        # (the sjark's brim is oxblood here, where yellow reads)
         check(sj and all(s['f'] == 'b' for s in sj) and {s['ink'] for s in sj if s['kind'] == 'stern'} == {'#111214'} and {s['ink'] for s in sj if s['kind'] == 'house'} == {'#f2bd1f'},
-              'sjarken med gult skrog og gul skrift: på hekken leses den ikke og blir svart, på det mørkerøde styrhuset står den gul', sj[:4])
+              'sjarken med gult skrog, oksblodrød stripefarge og gul skrift: på hekken leses den ikke og blir svart, på den mørkerøde bremmen står den gul', sj[:4])
         ports = {s['txt'] for s in oth if s['line'] == 'port'}
         check({'Kristiansand S', 'Averøy', 'Båtsfjord'} <= ports and not ({'Fjordbris', 'Storegga', 'Måken'} & ports),
               'de andre ser hjemhavna under navnet på hekken (stikkprøven: Kristiansand S, Averøy, Båtsfjord); en kode uten k: gir ingen', sorted(ports))

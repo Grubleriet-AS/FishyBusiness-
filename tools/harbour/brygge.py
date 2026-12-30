@@ -27,6 +27,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.pat
 sys.path.insert(0, os.path.join(ROOT, 'tools', 'boats'))
 import bpy, bmesh
 from bpyutil import *
+from byggkit import mesh_arrays, write_glb   # noqa: the surfaces (tools/harbour/flater.py) in the export
 
 OUT = os.path.join(HERE, 'out')
 def to_game(p): return (p[0], p[2], -p[1])

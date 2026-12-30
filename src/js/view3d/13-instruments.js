@@ -119,11 +119,11 @@
     const R = !other && BUYR && BUYR.nm === nm ? buyAt() : null; if (R) BUYR.drawn = 0;
     const st = sty || (other ? nameStyle(null) : nameStyle(PAINTPRE || S.boat.liv));
     for (const {q, p} of Q){ const txt = p.line === 'port' ? port : nm; if (!txt) continue;
-      const ink = nameInk(placeRGB(t, p, liv), st.c), rv = R ? (p.line === 'port' ? R.p : R.n) : null, nl = rv != null ? [...String(txt).toUpperCase()].length : 0;
+      const un = placeRGB(t, p, liv), ink = nameInk(un, st.c), eg = inkEdge(un, ink), rv = R ? (p.line === 'port' ? R.p : R.n) : null, nl = rv != null ? [...String(txt).toUpperCase()].length : 0;
       if (rv != null && rv <= 0) continue;   // not yet begun
       if (R && p.line !== 'port') BUYR.drawn = Math.max(BUYR.drawn, Math.min(nl, rv));
-      if (NAMESEEN && NAMESEEN.length < 400) NAMESEEN.push({txt:String(txt), line:p.line, kind:p.kind, f:st.f, ink:inkHex(ink), other:!!other});
-      drawTexQuad(q, rv != null && rv < nl ? revealTex(txt, ink, p.aspect, rv, st.f) : nameTex(txt, ink, p.aspect, false, st.f), M, VP, true, [0, 0.2, 0]); }
+      if (NAMESEEN && NAMESEEN.length < 400) NAMESEEN.push({txt:String(txt), line:p.line, kind:p.kind, f:st.f, ink:inkHex(ink), edge:eg, other:!!other});
+      drawTexQuad(q, rv != null && rv < nl ? revealTex(txt, ink, p.aspect, rv, st.f, eg) : nameTex(txt, ink, p.aspect, false, st.f, eg), M, VP, true); }
   }
   // what the names drawn in a frame were (the tests: G3._debug.names, set to [] to have the next frame's)
   let NAMESEEN = null;
@@ -149,15 +149,17 @@
   const npcPort = n => { if (n.player) return livNameOf(String(n.liv || '')).port; const f = n.fleet && FLEET[n.fi], h = f && f.home; if (!h) return ''; const q = portById(h); return q ? q.name : h; };
   // the registration mark: block letters, white on dark paint and black on light (§ 23: white on black or black on white), by the paint
   // under the letters (vessel3d.js markRGB: the hull's, or a stripe's where the mark could find no place off it)
-  function markCanvas(cv, txt, light){
+  // (edge: the letters stand across two paints, vessel3d.js inkEdge: a thin edge in the other of the two)
+  function markCanvas(cv, txt, light, edge){
     const g = cv.getContext('2d'); g.clearRect(0, 0, 512, 128); g.fillStyle = light ? '#f6f6f2' : '#101215'; g.textAlign = 'center'; g.textBaseline = 'middle';
     let fs = 96; g.font = '800 ' + fs + 'px "Arial Narrow", Arial, sans-serif'; while (g.measureText(txt).width > 470 && fs > 30){ fs -= 4; g.font = '800 ' + fs + 'px "Arial Narrow", Arial, sans-serif'; }
+    if (edge){ g.strokeStyle = inkOf(!light); g.lineWidth = fs * 0.12; g.lineJoin = 'round'; g.strokeText(txt, 256, 68); }
     g.fillText(txt, 256, 68);
   }
   const MARKT = {tex:null, cv:null, key:''};
   function markTex(t, liv){
-    const txt = regText(regOf(S.boat)), c = markRGB(t || vtype(), liv !== undefined ? liv : hullLiv(S.boat)), light = isLight(c), key = txt + (light ? '|l' : '|d');
-    if (!txt) return null; if (MARKT.key !== key){ MARKT.key = key; if (!MARKT.tex){ MARKT.tex = mkTex(); MARKT.cv = document.createElement('canvas'); MARKT.cv.width = 512; MARKT.cv.height = 128; } markCanvas(MARKT.cv, txt, light); upTex(MARKT.tex, MARKT.cv); }
+    const txt = regText(regOf(S.boat)), c = markRGB(t || vtype(), liv !== undefined ? liv : hullLiv(S.boat)), light = isLight(c), edge = inkEdge(c, INK2[+light]), key = txt + (light ? '|l' : '|d') + (edge ? 'k' : '');
+    if (!txt) return null; if (MARKT.key !== key){ MARKT.key = key; if (!MARKT.tex){ MARKT.tex = mkTex(); MARKT.cv = document.createElement('canvas'); MARKT.cv.width = 512; MARKT.cv.height = 128; } markCanvas(MARKT.cv, txt, light, edge); upTex(MARKT.tex, MARKT.cv); }
     return MARKT.tex;
   }
   // the company logo: on the own boat the one being tried in the paint shop, else the company's once it is theirs; another player's from
@@ -174,7 +176,7 @@
   }
   const LOGOQ = {};
   function logoQ(t){ if (!(t in LOGOQ)){ const st = logoStrips(t); LOGOQ[t] = st ? st.map(([B, T]) => texStrip(B, T)) : null; } return LOGOQ[t]; }
-  function drawLogo(t, M, VP, L, img){ const q = L && logoQ(t), tex = q && logoTexOf(L, img); if (!tex) return; gl.disableVertexAttribArray(2); for (const s of q) drawTexQuad(s, tex, M, VP, true, [0, 0.2, 0]); }
+  function drawLogo(t, M, VP, L, img){ const q = L && logoQ(t), tex = q && logoTexOf(L, img); if (!tex) return; gl.disableVertexAttribArray(2); for (const s of q) drawTexQuad(s, tex, M, VP, true); }
   const ownLogo = () => { const L = curLogo(); return [L, L && L.kind === 'u' ? imgOf(L.img) : null]; };
   // a partner's design (core/09l-sponsor.js, steg 44) has its own mark on the hull: the sponsor's picture (fetched with CORS, so it
   // can go into a texture; one that does not load is not drawn) or the made one. On the own boat it takes the company logo's place
@@ -184,13 +186,13 @@
   const hullLogo = () => { const W0 = typeof spWorn === 'function' ? spWorn(PAINTPRE || S.boat.liv) : null, W = W0 && modelLiv(spPaintLiv(W0, S.boat.type)) ? W0 : null; return (W && spLogo(W)) || ownLogo(); };   // (a design without a mark leaves the company's logo)
   const MARKQ = {};
   function markQ(t){ if (!(t in MARKQ)){ const st = markStrips(t); MARKQ[t] = st ? st.map(([B, T]) => texStrip(B, T)) : null; } return MARKQ[t]; }
-  function drawMark(t, M, VP, liv){ const q = markQ(t), tex = q && markTex(t, liv); if (!tex) return; gl.disableVertexAttribArray(2); for (const s of q) drawTexQuad(s, tex, M, VP, true, [0, 0.2, 0]); }
+  function drawMark(t, M, VP, liv){ const q = markQ(t), tex = q && markTex(t, liv); if (!tex) return; gl.disableVertexAttribArray(2); for (const s of q) drawTexQuad(s, tex, M, VP, true); }
   // the call sign on both sides aft of the mark (vessel3d.js callStrips; core/06b-coastports.js callOf, Ø11.5), in the mark's letters,
   // white or black by the paint under it as § 9 of the marking rules has it for the registration mark
   const CALLQ = {};
   function callQ(t){ if (!(t in CALLQ)){ const st = callStrips(t); CALLQ[t] = st ? st.map(([B, T]) => texStrip(B, T)) : null; } return CALLQ[t]; }
-  function drawCall(t, M, VP, liv){ const cs = callOf(S.boat), q = cs && callQ(t); if (!q) return; const tex = nameTex(cs, isLight(callRGB(t, liv !== undefined ? liv : hullLiv(S.boat))), 4, true);
-    gl.disableVertexAttribArray(2); for (const s of q) drawTexQuad(s, tex, M, VP, true, [0, 0.2, 0]); }
+  function drawCall(t, M, VP, liv){ const cs = callOf(S.boat), q = cs && callQ(t); if (!q) return; const c = callRGB(t, liv !== undefined ? liv : hullLiv(S.boat)), light = isLight(c), tex = nameTex(cs, light, 4, true, null, inkEdge(c, INK2[+light]));
+    gl.disableVertexAttribArray(2); for (const s of q) drawTexQuad(s, tex, M, VP, true); }
   // the name in capitals in its lettering (vessel3d.js NAMEFONT, TP2), in the page's own fonts so it is the same on every device: block
   // is the game's Archivo, bold, at its normal width (as the names have always been drawn: the semi-condensed width this asked for before
   // was set ahead of the font, which puts it back to normal, measured in Chromium 13.11.2026); narrow block the same at Archivo's
@@ -203,7 +205,8 @@
     a:{w:600, st:'normal', fam:'"Source Serif 4", Georgia, serif', cap:0.7, sp:0.05}};
   const inkHex = c => '#' + c.slice(0, 3).map(v => Math.round(Math.max(0, Math.min(1, v)) * 255).toString(16).padStart(2, '0')).join('');
   const inkOf = ink => Array.isArray(ink) ? inkHex(ink) : ink ? '#f7f7f4' : '#111214';
-  function nameCanvas(cv, nm, ink, rv, font){
+  const INK2 = [[0.067, 0.071, 0.078], [0.969, 0.969, 0.957]];   // (the same two as numbers: black, white)
+  function nameCanvas(cv, nm, ink, rv, font, edge){
     const g = cv.getContext('2d'), W = cv.width, H = cv.height, txt = String(nm).toUpperCase(), F = NFONT[font] || NFONT.b; g.clearRect(0, 0, W, H);
     g.fillStyle = inkOf(ink); g.textAlign = 'center'; g.textBaseline = 'alphabetic';
     if ('letterSpacing' in g) g.letterSpacing = Math.round(H * F.sp) + 'px';
@@ -215,6 +218,7 @@
     if (rv != null){ const ch = [...txt], k = Math.max(0, Math.min(ch.length, Math.floor(rv))); if (k < ch.length){
       const x0 = -g.measureText(txt).width / 2, w = (k ? g.measureText(ch.slice(0, k).join('')).width : 0) + (rv - k) * g.measureText(ch[k]).width;
       g.beginPath(); g.rect(-1e5, -2 * H, 1e5 + x0 + Math.max(0, w), 4 * H); g.clip(); } }
+    if (edge){ g.strokeStyle = inkOf(Array.isArray(ink) ? nameInkLight(ink) : !ink); g.lineWidth = fs * 0.09; g.lineJoin = 'round'; g.strokeText(txt, 0, 0); }
     g.fillText(txt, 0, 0); g.restore();
   }
   // the font is in the page as data, but may not be decoded the first time a name is painted: then the names are painted again once it is
@@ -231,22 +235,22 @@
   // (ink: as nameCanvas takes it; font: the lettering, block when none; a mark keeps § 9's white or black in its own letters. NAMEMS: the
   // milliseconds the first name in each lettering took to letter and upload, for the measurement in docs/systemer/baater.md 4.23)
   const NAMEMS = {};
-  function nameTex(nm, ink, aspect, mark, font){
+  function nameTex(nm, ink, aspect, mark, font, edge){
     const fo = mark ? '' : NFONT[font] ? font : 'b'; if (fo === 'a') serifNeed();
-    const H = mark ? 128 : nameH(aspect), k = (mark ? 'M:' : H + ':' + fo + ':') + nm + '|' + inkOf(ink); let e = NTX.get(k);
+    const H = mark ? 128 : nameH(aspect), k = (mark ? 'M:' : H + ':' + fo + ':') + nm + '|' + inkOf(ink) + (edge ? 'k' : ''); let e = NTX.get(k);
     if (!e){ if (NTX.size >= 28){ let old = null; for (const [kk, v] of NTX) if (!old || v.used < old[1].used) old = [kk, v]; gl.deleteTexture(old[1].tex); NTX.delete(old[0]); }
       const t0 = performance.now(), W = mark ? 512 : 1024, cv = NCV[W + 'x' + H] || (NCV[W + 'x' + H] = document.createElement('canvas')); cv.width = W; cv.height = H;
-      if (mark) markCanvas(cv, nm, ink); else nameCanvas(cv, nm, ink, null, fo); e = {tex:mkTex()}; upTex(e.tex, cv); NTX.set(k, e);
+      if (mark) markCanvas(cv, nm, ink, edge); else nameCanvas(cv, nm, ink, null, fo, edge); e = {tex:mkTex()}; upTex(e.tex, cv); NTX.set(k, e);
       if (!mark && !(fo in NAMEMS)) NAMEMS[fo] = Math.round((performance.now() - t0) * 10) / 10; }
     e.used = performance.now(); return e.tex;
   }
   // the name being painted on (buyAt): a texture of its own per strip, drawn again each sixth of a letter, let go when the moment ends
   const RTX = new Map();
-  function revealTex(nm, ink, aspect, rv, font){
+  function revealTex(nm, ink, aspect, rv, font, edge){
     if (font === 'a') serifNeed();   // (drawn again each sixth of a letter, so it takes the font once it is in)
-    const H = nameH(aspect), k = H + ':' + (font || 'b') + ':' + nm + '|' + inkOf(ink), q = Math.floor(rv * 6) / 6; let e = RTX.get(k);
+    const H = nameH(aspect), k = H + ':' + (font || 'b') + ':' + nm + '|' + inkOf(ink) + (edge ? 'k' : ''), q = Math.floor(rv * 6) / 6; let e = RTX.get(k);
     if (!e){ e = {tex:mkTex(), cv:document.createElement('canvas'), q:null}; e.cv.width = 1024; e.cv.height = H; RTX.set(k, e); }
-    if (e.q !== q){ e.q = q; nameCanvas(e.cv, nm, ink, q, font); upTex(e.tex, e.cv); }
+    if (e.q !== q){ e.q = q; nameCanvas(e.cv, nm, ink, q, font, edge); upTex(e.tex, e.cv); }
     return e.tex;
   }
   // the six nearest boats within 250 m that are drawn near (their glass is in) carry their names on the hull, light or dark by her paint
@@ -256,16 +260,19 @@
     for (const n of near.slice(0, 6)){
       const t = npcType(n), lv = n.player ? livParse(n.liv, t) : LIVERY[(n.liv || 0) % LIVERY.length], M = chain(n.M, n.K.S);
       drawNames(t, M, VP, lv, String(n.name).slice(0, 24), npcPort(n), true, n.player ? livNameOf(String(n.liv || '')).sty : null);
-      const mk = n.player && livMark(n.liv), mq = mk && markQ(t); if (mq){ const mt = nameTex(mk, isLight(markRGB(t, lv)), 4, true); for (const s of mq) drawTexQuad(s, mt, M, VP, true, [0, 0.2, 0]); }
+      const mk = n.player && livMark(n.liv), mq = mk && markQ(t); if (mq){ const c = markRGB(t, lv), light = isLight(c), mt = nameTex(mk, light, 4, true, null, inkEdge(c, INK2[+light])); for (const s of mq) drawTexQuad(s, mt, M, VP, true); }
       const sl = n.player && typeof spPaintIn === 'function' ? spPaintIn(n.liv) : null, sq = sl && spLogo(sl); if (sq) drawLogo(t, M, VP, sq[0], sq[1]);
       const lg = n.player && !sq && logoParse(n.liv); if (lg) drawLogo(t, M, VP, lg, lg.kind === 'u' && typeof peerLogo === 'function' ? peerLogo(String(n.id).slice(1), lg.ver) : null);
     }
   }
+  // the tiller with its rudder as she turns: swung about the rudder's own axis, which leans aft at the head on a raked sternpost (tillerRk)
+  const tillerM = () => chain(M4.T(...SK.tillerAt), M4.RX(SK.tillerRk || 0), M4.RY(SK.wheelA * 0.3), M4.RX(-(SK.tillerRk || 0)));
   // the hand-steered boat's paint (vessel3d.js hullLiv): the hull's colours uploaded again when it changes
   function paintHand(){
     const lv = hullLiv(S.boat), k = livKey(lv); if ((SK.livK || '') === k || !SK.hullT) return; SK.livK = k;
     const part = glbPart(SK.hullT, 'lod0'); if (!part) return;
-    const o = lv && DESIGNS.some(q => lv[q]) ? glbDesign(SK.hullT, part, lv) : glbPaint(part, lv);
+    const tl = SK.tiller && glbPart(SK.hullT, 'tiller'); if (tl){ gl.bindBuffer(gl.ARRAY_BUFFER, SK.tiller.cb); gl.bufferData(gl.ARRAY_BUFFER, asF32(glbPaint(tl, lv, SK.hullT).c), gl.STATIC_DRAW); }   // (the rudder with the hull)
+    const o = lv && DESIGNS.some(q => lv[q]) ? glbDesign(SK.hullT, part, lv) : glbPaint(part, lv, SK.hullT);
     if (o.p.length === SK.hull.n * 3){ gl.bindBuffer(gl.ARRAY_BUFFER, SK.hull.cb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(o.c), gl.STATIC_DRAW); return; }
     // a design that cuts the hull: new buffers for the shape (the old ones go)
     for (const b of [SK.hull.pb, SK.hull.nb, SK.hull.cb]) gl.deleteBuffer(b);
@@ -418,13 +425,12 @@
     const walkW = soloW && skWalking(); if (walkW) skWalkDraw(BMrel);
     if (((showSkipper && !fishing) || (setting && SKA.set && meAboard() && !cam.helm)) && moorI < 0 && !walkW){ const TG = SK.tillerG && SK.skAt && SK.skipper.fig2;
       // (steg 125e, Jonas 15.11.2026: «Ser ut som han har hånda bak ryggen å styrer. Kanskje det blir bedre om han sitter litt skrått?»: at a
-      // tiller he sits turned on the thwart so the grip is ahead of him to his right (SKEW off the way to it), the right hand on the grip as
+      // tiller he sits turned on the thwart so the grip is ahead of him to his right, the right hand on the grip as
       // the tiller swings about the rudder head, the left on his knee; the tiller as drawn below)
       let MS = BMrel;
-      if (TG && SK.tillerAt){ const K0 = SK.skAt, P0 = SK.tillerAt, a = SK.wheelA * 0.3, c = Math.cos(a), sn = Math.sin(a), d = [SK.tillerG[0] - P0[0], SK.tillerG[1] - P0[1], SK.tillerG[2] - P0[2]],
-          gr = [P0[0] + c * d[0] + sn * d[2], SK.tillerG[1] + 0.03, P0[2] - sn * d[0] + c * d[2]], vx = SK.tillerG[0] - K0[0], vz = SK.tillerG[2] - K0[2], SKEW = 0.75;
-        // (his heading to the grip at rest, turned SKEW to the side that leaves it at his right hand: RY(th) faces (-sin th, -cos th), his right is (cos th, -sin th))
-        const tv = Math.atan2(-vx, -vz), th = [tv + SKEW, tv - SKEW].find(q => Math.cos(q) * vx - Math.sin(q) * vz > 0) || tv;
+      if (TG && SK.tillerAt){ const K0 = SK.skAt, P0 = SK.tillerAt, d = [SK.tillerG[0] - P0[0], SK.tillerG[1] - P0[1], SK.tillerG[2] - P0[2]], q = xf(tillerM(), d),
+          gr = [q[0], q[1] + 0.03, q[2]];
+        const th = tillerSit(K0, SK.tillerG);   // (vessel3d.js: turned off the way to the grip, to the side that leaves it at his right hand)
         const FM = chain(M4.T(K0[0], K0[1], K0[2]), M4.RY(th)), sh = (SK.wk ? WK_SH : 1.3) * 0.72; MS = chain(BMrel, FM);
         drawN(SK.skipper, MS);
         armTo(BMrel, SK.wk, xf(FM, [0.2, sh, 0]), gr, 1, {g:'grip', a:[0, 0, -1]}); armTo(BMrel, SK.wk, xf(FM, [-0.2, sh, 0]), xf(FM, [-0.12, 0.56, -0.34]), -1); }
@@ -608,7 +614,7 @@
       drawN(m90 ? SK.motor90 : SK.motor, MM); drawN(m90 && SK.prop90 ? SK.prop90 : SK.prop, chain(MM, M4.T(...((m90 ? SK.prop90At : SK.propAt) || [0, -1.0, 0.54])), M4.RZ(SK.propA)));
     } else {
       // an inboard boat with a tiller: the tiller swings about the rudder head as she turns, the propeller turns under the stern
-      if (SK.tiller && SK.tillerAt) drawN(SK.tiller, chain(BMrel, M4.T(...SK.tillerAt), M4.RY(SK.wheelA * 0.3)));
+      if (SK.tiller && SK.tillerAt) drawN(SK.tiller, chain(BMrel, tillerM()));
       if (SK.prop && SK.propAt) drawN(SK.prop, chain(BMrel, M4.T(...SK.propAt), M4.RZ(SK.propA * 0.35)));
     }
     gl.disableVertexAttribArray(2);
@@ -623,6 +629,15 @@
     }
   }
   function drawSkiffGlass(BMrel, VP){ if (SK) drawGlass(SK.glass, BMrel, VP); }
+  // the plotter and the VHF at the wheel of the other boats (geo.scr {plot, vhf}: four corners each as the skipper reads them, bottom left
+  // first; the snekke, 28.12.2026): the skiff's own pictures, painted and drawn only while one stands at the wheel
+  const SCRQ = new WeakMap();
+  function drawScreens(G, M, VP){
+    const A = G && G.scr; if (!SK || !A || !cam.helm) return; let q = SCRQ.get(A);
+    if (!q) SCRQ.set(A, q = {plot:A.plot && texQuad(...A.plot), vhf:A.vhf && texQuad(...A.vhf)});
+    const v = q.vhf && S.equip.vhf, now = performance.now(); if (now - SK.tP > 500){ SK.tP = now; if (q.plot) paintPlotter(); if (v) paintVhf(); }
+    if (q.plot) drawTexQuad(q.plot, SK.tPlot, M, VP, false); if (v) drawTexQuad(q.vhf, SK.tVhf, M, VP, false);
+  }
   // the jigging machines on a boat with a wheelhouse (Jonas 13.10.2026: «alle båter utenom havflåten skal ha anledning til å bruke
   // juksamaskin»): on the rails by the working deck (starboard first, then port), clear of the hauler. Where the rail is, is read off the
   // boat's own model once per type: in a slice across her at each place, the top of the outermost part of her side.
@@ -634,7 +649,7 @@
   const JIGR = {};   // (the table JIG_Z for the breisjark and the kyst15 went with OB12: both models carry anchors.jigZ)
   function jigRail(t, G){
     if (t in JIGR) return JIGR[t];
-    const m = vesselModel(t), P = m && m.o && m.o.p, out = [];
+    const m = vesselModel(t), P = m && m.o && (glbPart(t, 'walk') || m.o).p, out = [];   // (the crew's plain model where she has one, as deckMap)
     if (P && G && G.deck){ const half = (G.beam || 3) / 2, hz = G.hauler ? G.hauler[2] : 1e9, st = G.stern || 4, bw = G.bow != null ? G.bow : -st, dy = G.deck.y;
       // the rail at z on a side: in a slice across her there, the outermost part of her side, and the top of it, a rail between knee
       // and hip height over the deck (null where there is none)
