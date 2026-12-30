@@ -5,8 +5,10 @@
 // search comes to are read. It is drawn tight, and her whole hull is swept along it with the ends, as along any other way (17c-plan.js planBane, opt.way and opt.whole): what she touches
 // there shuts the cells round it and the way is found anew. What is narrower than the cells it does not see: held against the way by any water at all (kortSea) the planner's own search is
 // then asked (hledShorter)
-const KORT = {r:60000, fine:30000, box:[0.3, 2500, 9000], grow:2.5, max:1200000, step:50, tries:10, edge:1.25, slow:2, near:4, w:1.005, line:6000, look:300, win:[1.01, 50], wary:2, thin:1.3, mid:10, looks:24, may:[0.965, 75, 12000, 40000], wide:[2.5, 0.7], ask:[6e5, 90, 2e6], pond:[500, 1500]};
+const KORT = {r:60000, fine:30000, box:[0.3, 2500, 9000], grow:2.5, max:1200000, step:50, tries:10, edge:1.25, slow:2, near:4, w:1.005, line:6000, look:300, first:3, win:[1.01, 50], wary:2, thin:1.3, mid:10, looks:24, may:[0.965, 75, 12000, 40000], wide:[2.5, 0.7], ask:[6e5, 90, 2e6], pond:[500, 1500]};
 // (where no pack has the chart's cells it is the open sea, or land far inland: the national core says which, and how deep, 03-simulation.js depthF)
+// (first: how many of the tries are made before the net's way is shown, opt.few; the rest behind it. Of 257 short ways between harbours, 30.12.2026, 244 came at the first, 13 at the second or the third and none later,
+// and two that failed at the same place ten times over took most of the wait there)
 // (r: m as the crow flies, longer ones are the net's; fine: up to where the cells are 50 m; box: how much round the two ends: a part of the distance, and m, at most; max: cells; step: m between
 // the places a ready way may be left at; edge, slow: what a metre costs beside land, and over water she has only slowly; near: cells round a point at sea that may be on the shoal side of
 // one; w: how much the search leans towards the goal; line: m, up to where a straight line from the one ready way to the other is looked for, and look: how many; win: how much longer the net's way may be, times and m, and still be taken;
@@ -108,7 +110,7 @@ async function kortWay(a, b, ty, opt, N, boat, bb, side, sq, vAt, open, under, s
     for (const [x, z] of Q) if (!far || Math.hypot(x - far[0], z - far[1]) > 300){ far = [x, z]; if (!await farbNeed([{x:x / 1000, y:z / 1000}], 0.4)) return false; }
     const low = (x, z) => farbDepth(x, z) + lv < boat.T + po.keel; let hit = 0, n = 0; for (const [x, z] of Q){ if (!(++n & 63)) await farbBreath(); const o = low(x, z) ? 1 : farbNearest(x, z, hull, boat, po); if (o && o.what !== 'ukjent'){ hit++; bar(w, x, z); C.shut(x, z, hull + C.c * 0.3); C.shut(x, z, 1); if (o === 1) C.sink(x, z, 350, (u, v) => !hledClear(N, u, v, deep, known) && low(u, v)); } } return hit > 0; };
   const over = async () => { for (let n = 0;; n++){ const A = SA.filter(s => !s.no), Z = SB.filter(s => !s.no); if (!A.length || !Z.length) return null; const w = await farbRunA(kortWayG(C, A, Z, goal)); if (!w || w.len >= lim || n >= KORT.looks || !await shoal(w)) return w; } };
-  for (let t = 0; t < KORT.tries; t++){ if (!way) way = await over(); while (!way && grow < (thin ? 2 : 1)){ grow++; if (await cells()) way = await over(); }
+  const few = opt && opt.few; for (let t = 0; t < (few ? few.n : KORT.tries); t++){ if (!way) way = await over(); while (!way && grow < (thin ? 2 : 1)){ grow++; if (await cells()) way = await over(); }
     const s = await line(way ? Math.min(lim, way.len) : lim) || way; if (s && !t && say) say(s.len); if (!s || s.len >= lim) return null; D = s;
     const cut = e => e.W ? e.W.slice(0, e.i) : [], Z = cut(s.b).concat([[s.b.x, s.b.z, 0, s.b.W ? s.b.W[s.b.i][3] : 0]]), P = cut(s.a).concat([[s.a.x, s.a.z, 0, s.a.W ? s.a.W[s.a.i][3] : 0]], s.pts.slice(1, -1).map(p => [p[0], p[1], 0, 0]), Z.map((_, i) => { const j = Z.length - 1 - i; return [Z[j][0], Z[j][1], j ? Z[j][2] : 0, j + 1 < Z.length ? Z[j + 1][3] : 0, Z[j][4] || 0]; })).filter((q, i, P) => !i || Math.hypot(q[0] - P[i - 1][0], q[1] - P[i - 1][1]) > 0.5);
     const R = await planBane(a, b, ty, Object.assign({}, opt, {near:true, way:P, whole:true, known:!(opt && opt.strict) && N.hid && {d:s.a.W ? s.a.s : 0, a:s.b.W ? s.b.s : 0, at:(x, z) => hledClear(N, x, z, deep, known)}, memo, man:{d:s.a.l && s.a.l.man, a:s.b.l && s.b.l.man}})); if (R.bane){ R.led = R.bane.led = {ms:0, nm:0, legs:0, exp:s.exp || looked, tries:t, ready:true, short:true}; return R; }
@@ -116,4 +118,4 @@ async function kortWay(a, b, ty, opt, N, boat, bb, side, sq, vAt, open, under, s
     // (on one of the ready ways: those that go as far are shut. Else between them: the cells there, or the line)
     const on = e => e.W && by(cut(e).concat([[e.x, e.z]]), hx, hz, 1) < Infinity; if (on(s.a) || on(s.b)) for (const [e, Q] of [[s.a, SA], [s.b, SB]]){ if (!on(e)) continue; for (const q of Q) if (!q.no && by(q.W.slice(0, q.i).concat([[q.x, q.z]]), hx, hz, hull) < Infinity) q.no = true; way = null; }
     else if (s.line) dots.push([hx, hz]); else { bar(s, hx, hz); C.shut(h.x, h.z, hull + C.c * 0.3); C.shut(hx, hz, 1); way = null; } }
-  return null; }
+  if (few) few.cut = true; return null; }

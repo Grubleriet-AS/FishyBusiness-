@@ -534,6 +534,8 @@ async function planBane(a, b, type, opt){ if (!(opt && (opt.near || opt.soft || 
   // those after it said no each time, and were more than half of the wait for the answer)
   const none = !!(opt && opt.hope && opt.hope.none); if (none) J.all = PLAN.hope;
   const led = hledMay(a, b, opt); if (led || opt && opt.brief) J.maxExp = Math.min(J.maxExp, HLED.exp, opt && opt.ask || Infinity);
+  // (first: a longer trip that is to be shown at once. The search stops much sooner and the net is asked; all of it is made behind that way, or at once where the net has none)
+  const first = led && opt && opt.later && !opt.ask && Math.hypot(bx - ax, bz - az) > HLED.first[0] ? HLED.first[1] : 0, whole = o => planBane(a, b, type, Object.assign({}, opt, {later:false}, o)); if (first) J.maxExp = Math.min(J.maxExp, first);
   if (opt && opt.soft) J.soft = PLAN.softK; if (opt && opt.room){ J.room = opt.room; J.maxExp = Math.min(J.maxExp, PLAN.roomExp); } if (opt && opt.under) J.most = opt.under * HLED.most;
   // (and the distance on the fine cells without the half cell the field's rounding is given: a mouth of 15 m is open to a hull that needs 11.2 with her margins, and shut where 13.5 is asked. The check has the last word)
   // (the water to her sides is still asked, a cell nearer than the first search asks it: the ring rb2 cells out and the cell and a half
@@ -611,14 +613,14 @@ async function planBane(a, b, type, opt){ if (!(opt && (opt.near || opt.soft || 
     // 33, Skrova to Ramberg. The net is asked at once, or another place on it where this is an end of a long way. The last search of all, PLAN.room, is one with a limit too: 11 s
     // of the three of them for a purse seiner by a bridge where none had a way, 29.12.2026)
     if (r.why){ let far = r.why === 'for langt', gave = false; const stop = far && (led || opt && (opt.brief || opt.under || opt.room)); if (stop && !led) return fail(r, {far});
-      if (!stop && !(none && far) && (r.cause === 'grunt' || r.cause === 'trangt' || r.cause === 'bru' && shut.length) && !(opt && opt.soft)){ const R2 = await planBane(a, b, type, Object.assign({}, opt || {}, {soft:true}, led ? {brief:true} : {})); if (R2.bane){ R2.soft = true; return R2; } far = far || !!R2.far; gave = !!R2.gave; }
+      if (!stop && !(none && far) && (r.cause === 'grunt' || r.cause === 'trangt' || r.cause === 'bru' && shut.length) && !(opt && opt.soft)){ const R2 = await planBane(a, b, type, Object.assign({}, opt || {}, {soft:true}, led ? {brief:true} : {}, first ? {ask:first} : {})); if (R2.bane){ R2.soft = true; return R2; } far = far || !!R2.far; gave = !!R2.gave; }
       // (and where the second search with its ring to the side has none either, once more with no ring at all, as it was before 27.11.2026: a 75 m hull out of a basin whose own dredged water the ring reaches past, Sandshamn verft)
       if ((r.cause === 'grunt' || r.cause === 'trangt') && opt && opt.soft && !opt.bare && !opt.cap){ const R3 = await planBane(a, b, type, Object.assign({}, opt, {bare:true})); if (R3.bane){ R3.soft = true; return R3; } far = far || !!R3.far; gave = !!R3.gave; }
       // (a vessel lying still was shut on the way and then there was none: she is what stands in the way, not the place the search
       // gave up at. Urangsvåg with the skiff, steg 142: «the bridge is too low» where a boat lay along a floating dock)
       if (boatShut) r = Object.assign({}, r, {cause:'båt', at:boatShut});
       // (gave: one of them had ways and gave up on what the check found on them, one after the other: a shallow sound by Stavanger, with the autoliner. The net knows how deep it is)
-      if (led && (far || gave)){ const R4 = await hledBane(a, b, type, opt, true); if (R4 && R4.bane) return R4;
+      if (led && (far || gave)){ const R4 = await hledBane(a, b, type, opt, true); if (first && far && R4 && R4.bane) R4.more = async off => { const S = await whole({off}); return S.bane && S.bane.len < R4.bane.len && !(S.bane.time > R4.bane.time) ? S : R4; }; if (R4 && R4.bane) return R4; if (first && far) return whole();
         // (nor the net: there is nothing more to ask, so the last search looks at more before it gives up, PLAN.room. By Hitra 4 km as the crow flies is 12 km by sea,
         // and the chart's cells, which say 4, stopped the search a little short of the way)
         if (far && !none) return planBane(a, b, type, Object.assign({}, opt || {}, {net:false, room:PLAN.room})); const R5 = await turned(); if (R5) return R5; }
