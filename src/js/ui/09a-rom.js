@@ -26,10 +26,11 @@ const ROM = (() => {
     const b = await createImageBitmap(f, {premultiplyAlpha:'none', colorSpaceConversion:'none'}); if (!px || b.width <= px) return b;
     try { const c = await createImageBitmap(b, {resizeWidth:px, resizeHeight:Math.round(b.height * px / b.width), resizeQuality:'high'}); b.close(); return c; } catch (e){ return b; }
   }
-  // a room on a WebGL context: prog(vs, fs) is the room's own compiler, with the attributes at 0 and 1; px as above; hold: how many sets of
+  // a room on a WebGL context: prog(vs, fs, names) is the room's own compiler, and numbers the inputs 0 and 1 (left to the driver they
+  // may be swapped, tilbakemelding #1802); px as above; hold: how many sets of
   // faces stay in the GPU (the pub: the stool's and a chair's at the cards)
   function ny(gl, prog, px, hold = 1){
-    const R = {T:{}, B:{}, now:null, want:null, busy:false, a:0, bad:false, t0:0, sett:[], nei:{}, lukket:false}, P = prog(VS, FS), v = [];
+    const R = {T:{}, B:{}, now:null, want:null, busy:false, a:0, bad:false, t0:0, sett:[], nei:{}, lukket:false}, P = prog(VS, FS, ['aP', 'aU']), v = [];
     for (const k of K){ const [a, b, c, d, e, f, g, h, i] = F[k]; for (const [x, y] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) v.push(a + d * x + g * y, b + e * x + h * y, c + f * x + i * y, x * 0.5 + 0.5, 0.5 - y * 0.5); }
     const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW);
     const tex = b => { const t = gl.createTexture(), S = gl.TEXTURE_2D; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(S, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(S, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, b); b.close();

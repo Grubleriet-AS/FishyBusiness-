@@ -19,7 +19,9 @@ import bpy, bmesh
 import bpyutil
 from bpyutil import *
 import fittings as F
+import nameplaces
 import hullkit as K
+from havkit import calm_shade
 from hullkit import rr, circle, lerp, rbox, sweep, lathe, bend, ss
 
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE)); OUT = os.path.join(HERE, 'out')
@@ -619,14 +621,14 @@ def anchors():
     G = lambda x, y, z: [round(v, 3) for v in to_game((x, y, z))]; r = lambda a: round(a, 3); q = math.pi / 2; px, py = POLE; zw = ZD + 0.03; xb = xof(XF, zs(XF)); ly = WY + 0.050; zst = deck_z(6.5, 1.6) + 0.004; tx = sum(TAB[:2]) / 2
     kit = {'raft': [G(7.48, 0.0, ZM + 0.055) + [r(q)]], 'buoys': [G(BUOY[sg][0], sg * (WY + 0.03), Z0 + BUOY[sg][1]) + [r(-sg * q)] for sg in (-1, 1)], 'radar': G(RXY[0], 0, ZPL), 'cargo': [G(3.62, 1.00, zw) + [0.0]]}
     L_ = lambda p, c, t: [G(*p), c, t]; wc = [1, 0.95, 0.85]
-    return {'bower': {'kind': 'plog', 'kg': 25, 'fair': G(xb + 0.12, 0, capz(XF) + 0.10), 'gypsy': G(WLX + 0.05, -0.157, deck_z(WLX) + 0.21), 'side': 0, 'deck': True},
+    return {'bower': {'kind': 'plog', 'kg': 25, 'fair': G(xb + 0.12, 0, capz(XF) + 0.10), 'gypsy': G(WLX + 0.05, -0.157, deck_z(WLX) + 0.21), 'side': 0, 'deck': False},
             'eye': G(*EYE), 'skipperAt': G(SKIP[0], SKIP[1], Z0), 'hp': HP, 'fov': FOV,
             'crewSpots': [G(*TEND, zw) + [1.57], G(*SPOT, zw) + [1.57], G(*GUT, zw) + [1.57], G(1.24, 0.60, zw) + [3.14]],
             'lights': [L_(WHITE, wc, 'allround'), L_((LAMP[0] + 0.012, ly, LAMP[1]), [1, 0.12, 0.1], 'port'), L_((LAMP[0] + 0.012, -ly, LAMP[1]), [0.1, 1, 0.35], 'stbd'), L_((BLK[0] - 0.135, 0, ZD + 2.46), wc, 'stern'), L_((FISH[0], 0, FISH[1] + 0.03), [1, 0.12, 0.1], 'fishR'), L_((FISH[0] + 0.09, 0, FISH[2] + 0.03), wc, 'fishW'),
                        L_((GX + 0.17, 0.10, ZXB - 0.12), wc, 'work'), L_((WX0 - AFT_O - 0.10, 0.0, H.zr - 0.10), wc, 'work'), L_((MX - 0.17, 0.0, ZM + 1.38), wc, 'work')],
             'doors': [{'at': G(WX0 - 0.03, DY, Z0), 'w': r(DU[1] - DU[0]), 'h': DZ, 'in': G(WX0 + 0.45, DY, Z0), 'to': 'helm', 'hinge': 'stbd'}],
             'stairs': [{'from': G(WX0 - 0.70, DY, zw), 'to': G(WX0 + 0.36, DY, Z0)}, {'from': G(XS - 0.52, 1.60, zw), 'to': G(XS + 0.42, 1.60, zst)}, {'from': G(XS - 0.24, -1.60, ZD + 0.20), 'to': G(XS + 0.42, -1.60, zst)}],
-            'names': names(G), 'work': {'table': G(tx, sum(TAB[2:]) / 2, zw), 'tub': G(TUB[0], TUB[1], zw), 's': TS, 'own': True, 'top': r(ZG - WLE), 'gut': G(*GUT, zw) + [1.571], 'bleed': G(*BLEED[:2], zw) + [BLEED[2]], 'drop': G(*DROP, zw), 'nopack': True},
+            'names': names(G), 'nameHouse': nameplaces.name_house('snurrevad11'), 'work': {'table': G(tx, sum(TAB[2:]) / 2, zw), 'tub': G(TUB[0], TUB[1], zw), 's': TS, 'own': True, 'top': r(ZG - WLE), 'gut': G(*GUT, zw) + [1.571], 'bleed': G(*BLEED[:2], zw) + [BLEED[2]], 'drop': G(*DROP, zw), 'nopack': True},
             'jigZ': [[sd, r(XM - x)] for sd, x in JIG], 'hatchSize': [r(HOLD[3] - HOLD[2]), r(HOLD[1] - HOLD[0])], 'hatch': G(HC, 0.0, deck_z(HC) + 0.345), 'bunk': G(8.9, 0.4, W + 0.6), 'exhaust': G(EXH[0] - 0.05, EXH[1], ZM + 1.06),
             'deck': {'y': r(zw - WLE), 'z': r(-(HC - XM))}, 'gw': r(zs(HC) - WLE), 'stern': r(XM - XA), 'bow': r(-(xb - XM)), 'side': HB, 'beam': BEAM, 'pl': 4.2, 'rl': 1.7, 'open': False, 'hand': False,
             'hauler': G(TEND[0] + 0.15, BIN[3] - 0.03, ZD + BIN[4]), 'haulerFoot': G(TEND[0] + 0.15, BIN[3] - 0.03, zw), 'ladder': {'low': r(W - 0.36 - WLE), 'top': r(capz(0) + ALH + 0.34 - WLE)},   # (hauler: the bin's rim, where one minds the bag being emptied; she has no hauler on the rail)
@@ -682,6 +684,7 @@ def main():
             if not D: D.update({k: moved(o, DAT()[k]) for k, o in drums(True).items()})
             return D[nm]
         g = to_game(DAT()[nm]); return {'name': nm, 'obj': f, 'xf_p': lambda p: tuple(a - b for a, b in zip(to_game(p), g)), 'xf_n': to_game_n, 'ao': True, 'show': True}
-    export_boat(build, to_game, to_game_n, OUT, 'snurrevad11.glb', os.path.join(ROOT, 'src', 'data', 'boat-snurrevad11.b64'), ex, side=(os.path.join(ROOT, 'src', 'data', 'boat-snurrevad11-side.b64'), 5.5, 4.05, 12.8), dry='dry' in sys.argv, more=[part(n) for n in ('drum', 'ropep', 'ropes')])
+    export_boat(build, to_game, to_game_n, OUT, 'snurrevad11.glb', os.path.join(ROOT, 'src', 'data', 'boat-snurrevad11.b64'), ex, side=(os.path.join(ROOT, 'src', 'data', 'boat-snurrevad11-side.b64'), 5.5, 4.05, 12.8), dry='dry' in sys.argv,
+                shade_fix=lambda o: (calm_shade(o, big=0.20, side=0.05, off=0.06, inset=0.05), even_shade(o)), more=[part(n) for n in ('drum', 'ropep', 'ropes')])
 
 if __name__ == '__main__': main()

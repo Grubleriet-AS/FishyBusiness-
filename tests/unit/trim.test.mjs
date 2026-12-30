@@ -88,6 +88,15 @@ export default function (t){
     if (A.hatch) pairs.hatch = [T.hatch, A.hatch[2]];
     for (const k in pairs){ const [a, b] = pairs[k], d = Array.isArray(a) ? Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1])) : Math.abs(a - b);
       t.ok(d < 0.02, vt + ': STAB_AT.' + k + ' er modellens (' + JSON.stringify(a) + ' mot ' + JSON.stringify(b) + ')'); } }
+  // ---- the starter boat (28.12.2026, the wooden boat built again): since OB1 (09.11.2026) her net tub and line tubs stand on the floor aft,
+  // between the skipper's thwart and the engine box, but the table still had them forward by the fish, so six nets trimmed her by the head ----
+  { const A = anchorsOf('boat-snekke23.b64'), T = K.STAB_AT.trebat, xz = p => [p[0], p[2]], SKF = A.skiff;
+    const pairs = {dy:[T.dy, A.deck.y], hold:[T.hold, xz(A.kit.tubs[0])], net:[T.net, xz(A.kit.garn.at)], tub:[T.tub, xz(A.kit.stamps.at)], deck:[T.deck, xz(A.work.tub)], table:[T.table, xz(A.work.table)],
+      haul:[T.haul, xz(A.hauler)], helm:[T.helm, xz(A.skipperAt)], fish:[T.fish, xz(SKF.fisher)], rest:[T.rest, xz(SKF.seat)], stern:[T.stern, A.stern], bow:[T.bow, A.bow]};
+    for (const k in pairs){ const [a, b] = pairs[k], d = Array.isArray(a) ? Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1])) : Math.abs(a - b);
+      t.ok(d < 0.02, 'trebat: STAB_AT.' + k + ' er modellens (' + JSON.stringify(a) + ' mot ' + JSON.stringify(b) + ')'); }
+    const St = K.stabOf('trebat', {hold:0, deck:0, gear:6 * 9, gp:{net:6 * 9}});
+    t.ok(St.trim > 0, 'trebat med seks garn på dørken akter: hekken litt ned (' + (St.trim * DEG).toFixed(2) + '°)'); }
   // ---- the boats made for certain species (steg 272, 22.12.2026): their STAB_AT against the exported anchors, within 2 cm; the pot
   // catamaran carries her fish in three tubs on deck (hold: their middle), the juksebåt and the garnsjark have a hatch ----
   for (const [vt, f] of [['teinekat', 'boat-teinekat.b64'], ['juksebat', 'boat-juksebat.b64'], ['garnsjark', 'boat-garnsjark.b64']]){ const A = anchorsOf(f), T = K.STAB_AT[vt] || {}, xz = p => [p[0], p[2]], mid = L => [0, 2].map(i => L.reduce((a, q) => a + q[i], 0) / L.length);

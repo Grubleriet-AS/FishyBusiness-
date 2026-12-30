@@ -1,6 +1,6 @@
 # Bygg 2: byggene spilleren bruker, på nytt (plan 29.12.2026)
 
-Status: **Jonas har svart på valgene 29.12.2026 (nederst), og alt er bygd samme dag, unntatt steg 332, som venter på PR #1124.** Hva som ble gjort og målt, står i `docs/planer/start/320.md`–`333.md`.
+Status: **Jonas har svart på valgene 29.12.2026 (nederst), og alt er bygd samme dag, unntatt steg 332, som er klart etter at #1124 ble flettet 30.12.2026 (`start/332.md`).** Hva som ble gjort og målt, står i `docs/planer/start/320.md`–`333.md`.
 
 ## Hva Jonas ba om
 
@@ -147,7 +147,7 @@ Hver fase er ett steg i køen. Jonas valgte alt uten stopp (valg 1 C), så kontr
 
 **L3. Liv i havna** (forslag 5).
 
-**L4. Overflatene på båtene** (forslag 6). Venter på at PR #1124 er flettet.
+**L4. Overflatene på båtene** (forslag 6). Startmeldingen: `start/332.md`.
 
 **L5. Kai og båt speilet i sjøen** på høy grafikk (forslag 7).
 
@@ -188,8 +188,10 @@ Ordnet etter hvor mye jeg tror spillerne merker det:
 | 329 | B8 Puben | bygd 29.12.2026 |
 | 330 | L2 Husene i bygda og bakken | bygd 29.12.2026 |
 | 331 | L3 Liv i havna | bygd 29.12.2026 |
-| 332 | L4 Overflatene på båtene | venter på PR #1124 |
+| 332 | L4 Overflatene på båtene | klar (#1124 er flettet 30.12.2026) |
 | 333 | L5 Speil i sjøen | bygd 29.12.2026 |
+
+**Leveringen (Jonas 30.12.2026, med spørsmålsverktøyet):** ny kontroll fra Codex etter to nei («Ja, kontroller på nytt»), inn på testadressen når Codex sier ja («Ja, til testadressen»), og byggene før #1130, som rører to av de samme filene («Byggene først»; et unntak denne ene gangen). Slippet til spillerne venter på et eget ja etter at han har målt på Android-telefonen (`docs/spill-dette/bygg-2.md`, punkt 5).
 
 ## Det som var usikkert, og hva svaret ble
 

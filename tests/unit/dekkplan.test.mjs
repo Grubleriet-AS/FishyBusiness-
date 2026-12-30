@@ -137,9 +137,9 @@ export default function (t){
   t.ok(med === 0 || brudd.length === 0, 'forslagene holder reglene (' + med + ' båter med forslag; brudd: ' + (brudd.join('; ') || 'ingen') + ')');
   if (!process.env.KYST_FORSLAG) t.ok(med === out.length, 'hver kystbåt har et forslag (' + med + ' av ' + out.length + ')');
   t.ok(out.length >= 8, 'dekkplanen er lest for kystbåtene (' + out.map(q => q.type).join(', ') + ')');
-  // the havsjark's small booby hatch stands on her hatch boards (havsjark35.py): 29 % of the well
-  { const LITEN = {sjark:0.35}, dekt = [], sett = [];
+  // (29.12.2026, stricter: the havsjark's booby hatch covered 29 % of her well and had a limit of its own; the new model's hatch opens whole)
+  { const dekt = [], sett = [];
     for (const k of Object.keys(VESSELS)){ if (!K.glbHas(k)) continue; const L = K.glbLoad(k), A = L.ex.anchors || {}, H = A.hatch && (Array.isArray(A.hatch) ? A.hatch : A.hatch.at); if (!H || !A.hatchSize || !(A.work || {}).nopack) continue;
-      const d = lukket(L, H, A.hatchSize); sett.push(k); if (d > (LITEN[k] || 0.02)) dekt.push(k + ' ' + Math.round(d * 100) + ' %'); }
+      const d = lukket(L, H, A.hatchSize); sett.push(k); if (d > 0.02) dekt.push(k + ' ' + Math.round(d * 100) + ' %'); }
     t.ok(sett.length >= 10 && !dekt.length, 'den åpne luka er åpen: lokket i modellen ligger under hullet (' + sett.join(', ') + '; dekket: ' + (dekt.join(', ') || 'ingen') + ')'); }
 }

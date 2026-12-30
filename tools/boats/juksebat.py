@@ -20,7 +20,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy, bmesh
 from bpyutil import *
 import fittings as F
+import nameplaces
 import hullkit as K
+from havkit import calm_shade
 from hullkit import rr, circle, lerp, rbox, sweep, lathe, bend
 
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE)); OUT = os.path.join(HERE, 'out')
@@ -321,12 +323,12 @@ TUB = (2.72, -0.95); HP, FOV = -0.34, 62
 def anchors():
     G = lambda x, y, z: [round(v, 3) for v in to_game((x, y, z))]; r = lambda a: round(a, 3); q = math.pi / 2; px, py = POLE; zw = ZD + 0.02
     kit = {'raft': [G(5.86, 0.0, ZR + 0.055) + [r(q)]], 'buoys': [G(WX0 - 0.03, 0.40, Z0 + 0.62) + [0.0], G(0.03, 0.40, zs(0) + 0.16) + [0.0]], 'radar': G(RXY[0], 0, ZWG + 0.082), 'garn': {'at': G(0.85, 0.0, zw), 'ry': 0.0}, 'stamps': {'at': G(0.43, 1.03, zw), 'ry': r(q)}, 'cargo': [G(1.05, 0.0, zw) + [0.0]]}
-    return {'bower': {'kind': 'plog', 'kg': 14, 'fair': G(xof(XF, zs(XF)) + 0.17, 0, capz(XF) + 0.10), 'gypsy': G(8.67, -0.157, deck_z(8.62) + 0.21), 'side': 0, 'deck': True},
+    return {'bower': {'kind': 'plog', 'kg': 14, 'fair': G(xof(XF, zs(XF)) + 0.17, 0, capz(XF) + 0.10), 'gypsy': G(8.67, -0.157, deck_z(8.62) + 0.21), 'side': 0, 'deck': False},
             'eye': G(SKIP[0], SKIP[1], Z0 + 1.65), 'skipperAt': G(SKIP[0], SKIP[1], Z0), 'hp': HP, 'fov': FOV,
             'crewSpots': [G(HX - 0.05, -0.92, zw) + [1.57], G(1.50, -0.72, zw) + [1.57], G(3.30, 0.60, zw) + [3.14]],
             'lights': [[G(*WHITE), [1, 0.95, 0.85], 'allround'], [G(LAMP[0] + 0.012, YA + 0.07, LAMP[1]), [1, 0.12, 0.1], 'port'], [G(LAMP[0] + 0.012, -(YA + 0.07), LAMP[1]), [0.1, 1, 0.35], 'stbd'], [G(px - 0.095, py, zs(0) + 1.158), [1, 0.95, 0.85], 'stern'], [G(WX0 - AFT_O - 0.05, 0.0, H.zr - 0.09), [1, 0.95, 0.85], 'work']],
             'doors': [{'at': G(WX0 - 0.03, WY - sum(DU) / 2, Z0), 'w': r(DU[1] - DU[0]), 'h': DZ, 'in': G(WX0 + 0.55, WY - sum(DU) / 2, Z0), 'to': 'helm', 'hinge': 'stbd'}], 'stairs': [{'from': G(WX0 - 0.62, WY - sum(DU) / 2, zw), 'to': G(WX0 + 0.40, WY - sum(DU) / 2, Z0)}],
-            'names': names(G), 'work': {'table': G(sum(GUT) / 2, -1.22, zw), 'tub': G(TUB[0], TUB[1], zw), 's': 0.9, 'own': True, 'top': r(ZG - WLE), 'gut': G(1.50, -0.72, zw) + [1.571], 'solo': True, 'nopack': True},
+            'names': names(G), 'nameHouse': nameplaces.name_house('juksebat'), 'work': {'table': G(sum(GUT) / 2, -1.22, zw), 'tub': G(TUB[0], TUB[1], zw), 's': 0.9, 'own': True, 'top': r(ZG - WLE), 'gut': G(1.50, -0.72, zw) + [1.571], 'solo': True, 'nopack': True},
             'jigZ': [[sd, r(XM - x)] for sd, x in JIG], 'hatchSize': [r(HOLD[3] - HOLD[2]), r(HOLD[1] - HOLD[0])], 'hatch': G(HC, 0.0, deck_z(HC) + 0.245), 'bunk': G(8.1, 0.4, W + 0.55),
             'deck': {'y': r(zw - WLE), 'z': r(-(HC - XM))}, 'gw': r(zs(HC) - WLE), 'stern': r(XM - XA), 'bow': r(-(XF - XM)), 'side': HB, 'beam': BEAM, 'pl': 3.4, 'rl': 1.4, 'open': False, 'hand': False,
             'pole': G(px - 0.09, py, zs(0) + 1.10), 'hauler': G(HX, -(cap_y(HX) - 0.02), zs(HX) + 0.42), 'filler': G(FIL, 1.18, deck_z(FIL, 1.2) + 0.05), 'kit': kit}
@@ -357,6 +359,7 @@ def main():
     reset(); colours(); solids, glass = build(True); join(solids, 'BOAT0'); join(glass, 'GLASS0')
     if 'fast' not in sys.argv and 'dry' not in sys.argv: beauty(OUT, 'juks', WL, SHOTS)
     ex = {'frame': 'kystfiske: x starboard, y up from the waterline, z aft; metres', 'type': 'juksebat', 'name': 'Rask juksebåt 9,6 m', 'len': L, 'beam': BEAM, 'draft': DRAFT, 'anchors': anchors()}
-    export_boat(build, to_game, to_game_n, OUT, 'juksebat.glb', os.path.join(ROOT, 'src', 'data', 'boat-juksebat.b64'), ex, side=(os.path.join(ROOT, 'src', 'data', 'boat-juksebat-side.b64'), 4.8, 2.5, 11.0), dry='dry' in sys.argv)
+    export_boat(build, to_game, to_game_n, OUT, 'juksebat.glb', os.path.join(ROOT, 'src', 'data', 'boat-juksebat.b64'), ex, side=(os.path.join(ROOT, 'src', 'data', 'boat-juksebat-side.b64'), 4.8, 2.5, 11.0), dry='dry' in sys.argv,
+                shade_fix=lambda o: (calm_shade(o, big=0.20, side=0.05, off=0.06, inset=0.05), even_shade(o)))
 
 if __name__ == '__main__': main()

@@ -222,7 +222,136 @@ Etter Jonas' skala (valg 17, `om-bord.md` kap. 2). Forslaget i OB0 var 67 etter 
 
 Jonas setter karakteren.
 
+## 10. Tredje utgave: rund hekk, støpt dekk og detaljene fra ekte båter (28.12.2026, steg 301)
+
+Jonas 28.12.2026 vil ha reviderte versjoner av alle båtene uten ny modell den siste tiden, med minst 50 % mer realisme, lette å male og tilpasset arbeidet om bord. «Husk, du får ganske frie tøyler designmessig så lenge realismen er ivaretatt.»
+
+### 10.1 Kildene
+
+Bildene ligger ikke i repoet. Lest 28.12.2026:
+
+- 14 bilder av en norskbygd plastsnekke på 26 fot med rund hekk og støpte klinkbord, sett fra alle sider og innvendig i cockpiten: https://www.beekhuisyachtbrokers.com/en/sold-yachts/windy-26-sn-spitsgatter/
+- 22 bilder av en eldre plastsnekke på 26 fot på land, med kjøl, propell, ror og hælsko, dører og styreplass: https://www.finn.no/mobility/item/468330273
+- Mål for typen i annonser: 7,75 × 2,93 m, 0,72 m dypgang, 2 450 kg. Spillets 7,9 × 2,7 m og 3,0 t er beholdt.
+
+### 10.2 Det den gamle modellen mangler
+
+| # | På ekte båter | Den gamle modellen | Tiltak |
+|---|---|---|---|
+| 1 | Hekken er rund, og klinkbordene går hele veien rundt | Nesten flatt speil med rundede hjørner | Rund hekk; bordene møtes akter |
+| 2 | Svart, tvunnet gummilist i skjøten mellom skrog og dekk, med hylse over skjøten akter | Malt mørkt bånd | Egen list, rillet, med hylse |
+| 3 | Dekket er støpt og ruller over skjøten i en rund, hvit kant | Teakkapp på en skarp kant | Støpt kant, sklisikre felt, teak bare der det trås |
+| 4 | Ruffen har to skrå frontvinduer og tre sidevinduer; det forreste følger skråningen | Rundet front uten vinduer, tre like ovale | Nye vinduer med gummi- og aluminiumsramme og avrundede hjørner |
+| 5 | Vindskjerm i aluminiumsprofil: to frontruter med midtstolpe, hjørneruter, sidevinger | Tykke svarte stolper | Tynne blanke profiler, to viskere |
+| 6 | Baugrekka er to halvdeler, åpen i midten, med teaktrinn over stevnen | Sammenhengende rekke | To bøyler og trinnet |
+| 7 | Håndlister i stål langs ruffens tak | Trelister på klosser | Rør på små fester |
+| 8 | Skott i mahogny med dør, rundt koøye og rist | Hvitt skott med mørk åpning | Trevirke, dør på gløtt eller lukket, koøye |
+| 9 | Dørken i teak med svarte fuger, luker med fuge og løftering | Ensfarget dørk | Fugene som geometri eller hjørnefarge, luka i den |
+| 10 | Sort instrumentpanel med to rader ur og brytere, kompass på toppen | Lyst dashbord med to skjermer | Panelet rundt spillets skjermer |
+| 11 | Runde rister i cockpitsidene, skjellformede luftehatter i låringen | Ingen | Begge |
+| 12 | Sidelanternene på en støpt, hevet plate på ruffsida | På ruffen uten plate | Platen |
+| 13 | Fire–fem små utløp i sida med brune renner | Lensepumpa alene | Utløpene, med renner fra `skitt.py` |
+| 14 | Klyss og pullerter i stål på støpte forhøyninger, rust og grønt rundt dem | Pullerter rett på dekk | Forhøyningene, skitten |
+| 15 | Kalesje med stålbøyler, eller hardtopp med rullet duk | Hardtopp uten duk | Hardtoppen beholdes (navnet og teksten i spillet); rullet duk i akterkanten |
+| 16 | Stolen er hvit skinn- eller plastkledd på en trekasse | Enkel stol | Ny stol, kassen beholdes klar av folkene |
+| 17 | Badeplattform i teakspiler og leider akter | Leider | Leideren står. **Plattformen bygges ikke:** lina og garnet settes over hekken og ville hengt i den; den som fisker, tar den av |
+
+### 10.3 Det som ikke endres
+
+Linjene i ripa, halvbreddene, kjølen, dypgangen og vannlinja for den tomme båten (kap. 5 og 9), plassene for haleren, juksamaskinene, sløyebrettet, karene, stampene, garnet, flåten og radaren, og skipperens plass. Spillet leser dem, og folkene er stilt etter dem.
+
+### 10.4 Det som er bygd
+
+| # (10.2) | Bygd |
+|---|---|
+| 1 | Rund hekk etter en superellipse (`XR`, `PS`), seks støpte bord mellom vannlinjestripa og den glatte rekka under gummilista. Bordene går rundt hekken i ett |
+| 2 | Tvunnet svart gummilist (`rope_fender`) i skjøten, med hylsa akter |
+| 3 | Støpt dekkskant som ruller over skjøten (`EDGE`), sklisikre felt med avrundede hjørner på baugdekk, sidedekk og rufftak |
+| 4 | Ruffen med to skrå frontvinduer og tre sidevinduer; det forreste følger skråningen. Gummi rundt, glass 14 mm inn, mørk lugar bak |
+| 5 | Vindskjermen i aluminiumsprofil med midtstolpe, hjørneruter, sidevinger og to viskere |
+| 6 | Baugrekka i to halvdeler med teaktrinn over baugrulla |
+| 7 | Håndlister i rør langs rufftaket |
+| 8 | Skott i mahogny med eikekarm, dør med buet speil, koøye og rist, trinn, brannslokker og lufterist. Over nedgangen ligger en kort, hengslet teakluke aktenfor vindskjermen: den første utgaven hadde en skyveluke som gikk gjennom ruta (Jonas så det 28.12.2026) |
+| 9 | Teakdørk med svarte fuger, kantplank som følger foringen, luker med løfteringer |
+| 10 | Svart panel med turteller, oljetrykk, temperatur og volt, bryterrad, nøkkel med snor, kompass på kanten. **Kartplotteren og VHF-en er levende** når spilleren står ved rattet (10.6) |
+| 11 | Rister i cockpitsidene og to skjellformede luftehatter i hver låring |
+| 12 | Lanternene på hevet plate på ruffsida |
+| 13 | Fire små utløp i sidene, cockpitens to avløp i hekkens hjørner og eksosen, alle ekte hull |
+| 14 | Pullert, klyss og luftehatter på forhøyninger |
+| 15 | Hardtoppen, 2,22 m bred over hele cockpiten, med rullet duk i akterkanten |
+| 16 | Stolen med hvit pute og rygg på mahognikasse |
+| 17 | Leideren til babord. Ingen badeplattform (10.2) |
+
+Rekka er åpen over hekken fra leideren til flaggstanga: linesetteren, garnrenna og den som setter, går ut der.
+
+### 10.5 Malingen og skriften
+
+Sone 1 skroget, 2 den glatte rekka under gummilista, 3 dekkskanten, ruffen, karmene og hardtoppen, 4 de sklisikre feltene. Gummien, stålet, teaken og mahognien males ikke.
+
+Registreringsmerket står i baugen rett under rekka, 15 cm bokstaver (`MARKS`), kallesignalet bak det (`CALLS`). **Feltet må være fire ganger så langt som det er høyt:** spillet tegner merket på et bilde med den formen, og det første feltet (sju til én) ga flate bokstaver. `vessel3d.test.mjs` måler det nå på alle typene, og fant samtidig at merket på 15-meteren (`kyst15`) og den nye hurtigsjarken (`sjarkny`) var dratt opp på overbygget i bakkant. `sideStrip` lar ikke skrift gå over et sprang i ripa lenger; på de to flyttet merket seg litt.
+
+Navnet og hjemmehavnen står midt på hekken (spillets `transom`). Leideren sto foran begge og er flyttet 21 cm til babord; avløpene er flyttet ut i hjørnene.
+
+### 10.6 De levende skjermene
+
+Bare skiffen hadde levende skjermer; på alle båter med styrhus var de svarte. Modellen gir nå hjørnene i ankeret `scr` (`plot` og `vhf`), og `drawScreens` i `view3d/13-instruments.js` tegner skiffens kartplotter og VHF der, bare mens spilleren står ved rattet. De neste båtene får det med samme anker når de bygges.
+
+### 10.7 Tallene
+
+| | Før | Nå |
+|---|---|---|
+| Nær (`lod0`), trekanter / punkter | 68 057 / 97 380 | 100 736 / 103 310 |
+| Mellom (`lodm`) | 40 000 / 61 885 | 10 592 / 10 897 (bygd av skriptet) |
+| Fjern (`lod1`) | 3 071 / 4 353 | 2 806 / 3 337 |
+| Fila (GLB) | 4,36 MB | 3,66 MB |
+| Deplasement ved vannlinja for den tomme båten | 3,00 mot 3,0 t | 3,03 mot 3,0 t |
+
+### 10.8 Klippsjekken
+
+`tools/boats/qa/clip_snekke26.py` er skrevet på nytt: den går gjennom båten del for del og ser etter det som stikker ut gjennom sida, ned gjennom dørken eller inn i ruffen, løse biter og flater i samme plan. Med seks feil lagt inn med vilje (`prov`) finner den alle seks. Den fant hjørnene i veggene rundt vinduene på mellommodellen, som sto åpne (rettet i `hullkit.windows`), og fuger og beslag i samme plan.
+
+**Flater som vendte feil vei** (funnet på nærbildet av hekken i spillet, som lyse prikker midt i navnet): under et bord midt på den runde hekken, nederst på hekken og langs stevnen var 72 kanter der naboflatene vendte hver sin vei. Spillet tegner begge sider, men lyset og den bakte skyggen regnes fra den siden flata vender, så de sto som prikker i feil tone. `Mesh.agree()` i `hullkit.py` går nå gjennom hele skrogflata og snur dem som ikke er enige med naboene, og `tools/boats/qa/snudd.py` teller dem i en ferdig GLB uten Blender (0 i skrog, stripe, hus og dekk nå).
+
+**Navnet på hekken** ble skåret over av hver bordkant: feltet lå 12 mm utenfor de to høydene det ble målt i, og bordkanten mellom dem stikker 17 mm ut. `clearStrip` i `vessel3d.js` flytter feltet ut til det går klar av alt mellom radene (`vessel3d.test.mjs`, sett rød mot koden før).
+
+`dekkplan.test.mjs` var rød på den første utgaven: karene sto for nær haleren og sløyebrettet, og bløggekaret hadde ikke noe å stå inntil fordi stolkassen var for kort. Begge er rettet i modellen.
+
+**Ting gjennom ruta:** `tools/boats/qa/glass.py` leser en ferdig GLB og sier hvor en kant går gjennom et glass. Laget etter at Jonas så luka gå gjennom vindskjermen; den fant også et gripehåndtak på snekka og et hjørne av skjermen på aluminiumsbåten (begge rettet). 0 på de fire nye båtene.
+
+**Folkene på taket** (`crewclip`, 29.12.2026): dekkskartet (`deckMap` i `vessel3d.js`) regnet den skrå vindskjermen som gulv, og koblet dekket til rufftaket og hardtoppen. Den som skulle ta isen og to som skulle spise, fant ikke plassene sine. Glass sperrer fortsatt, men er aldri gulv, på noen båt. Av de tjue typene fikk to et annet kart: snekka og sjarken. `vessel3d.test.mjs` vokter det (rød på seks båter mot koden før).
+
+**Plassene langs rekka** (29.12.2026): etter rettingen over sto de som tok pause, fortsatt alle på styrbord ved karene, og bare to av fire fikk spist. Tre ting, alle rettet:
+
+- `deckPoints` i `vessel3d.js` tok hver n-te av en liste der babord og styrbord sto annenhver gang, så alle ti plassene kunne havne på samme side (alle ti til babord på teinekatamaranen). Nå deles rekka i ti like strekk rundt båten, og i hvert strekk velges plassen med mest rom for kroppen når hun ruller; aldri ved karene, isboksen eller der redskapet går ut over hekken. `vessel3d.test.mjs` vokter det (rød på åtte båter mot koden før).
+- Hardtoppen var 13 cm smalere enn på den gamle båten, så stolpene helte inn der folk står. Den er 2,22 m bred igjen, og cockpitkanten svinger ut mot rekka forut som på bildene.
+- Dieselfyllingen sto rett ut for nedgangen, så den som fyller, sto nede i trappa. Den er flyttet 8 cm akterover på sidedekket.
+
+**Flater en bare ser bakfra** (`turn_out` i `bpyutil.py`, `qa/bakside.mjs`): eksporten tegner båten fra 97 retninger før skyggen bakes og snur de flatene som bare vises bakfra (306 her). Propellen i `fittings.py` hadde i tillegg den ene siden av hvert blad feil vei på alle båtene; den er rettet for de fire nye og følger med når de andre eksporteres.
+
+### 10.9 Arbeidet om bord, før og etter
+
+Sett med `tests/ombord.py` på den gamle og den nye modellen, samme værdata og mannskap: roret, juksa på begge plassene, linehaling, garnhaling, sløying, setting over hekken, fortøyning og lossing er på de samme plassene. Pauseplassene er nye (10.8): to på hver side i stedet for alle på den ene. Setteren har hekken fri mellom leideren og flaggstanga.
+
+### 10.10 Gemini som andre øyne
+
+Ett kall, med før- og etterbilder fra spillet. **Fant:** ingenting svever, ingen hull, hekken leses som rund, rennene kommer fra riktig sted, merket og navnet er lesbare; stolpene i vindskjermen var for tykke og den midterste sto i sikten (tynnet). **Avvist:** at viskere, lanterner, mast og leider manglet (de er der). **Overså:** luka gjennom vindskjermen, som Jonas så.
+
+### 10.11 Selvvurdering (samme skala som 9.4; Jonas setter karakteren)
+
+| Punkt | Vekt | 9.4 | Nå | Begrunnelse |
+|---|---|---|---|---|
+| Skrogutforming | 20 | 15 | 17 | Hekken, bordene, lista og kjølen etter foto fra alle sider og på land. Trekk: ingen linjetegning; spantene under vann er antatt mellom bildene |
+| Detaljer | 20 | 15 | 18 | De sytten punktene i 10.2 er bygd eller begrunnet. Trekk: tre og stål er farge og skygge, ikke tekstur |
+| Lanterner | 5 | 4 | 4 | Lovlige etter `check()`; sett tent om natta 29.12.2026, rødt til babord, grønt til styrbord og hvitt akter |
+| Styrhus | 10 | 8 | 9 | Panel med ur og brytere, levende plotter og VHF, vindskjerm med viskere |
+| Arbeidsflyt | 25 | 20 | 20 | Samme arbeidsplasser som før, pausene på begge sider (10.9) |
+| Utforming av dekk | 20 | 15 | 17 | Teak med luker og avløp, hekken fri for den som setter |
+| **Sum** | **100** | **77** | **85** | |
+
+
 ## Endringslogg
 
 - 01.11.2026: første versjon, gjennomgangen før endring og de første rundene.
 - 09.11.2026: OB6 (kap. 9): juksaplassene fra modellen, livbøyene akter, vannlinja for den tomme båten; Jonas: deg og én til, to maskiner, ingen flåte eller livbøye; ingen teiner (valg 24 A); settingen står (F4).
+- 28.12.2026: tredje utgave (kap. 10, steg 301): rund hekk med bordene hele veien rundt, tvunnet gummilist, støpt dekkskant, skrå frontvinduer, mahogniskott, teakdørk, levende skjermer ved rattet, navn og merke på faste plasser, skitt fra `skitt.py`.
+- 29.12.2026: luka aktenfor vindskjermen, glass er aldri gulv i dekkskartet, flatene snudd før skyggen bakes, tallene og selvvurderingen (10.4, 10.7–10.11).

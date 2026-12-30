@@ -247,7 +247,9 @@ const PUB3 = (() => {
       gl = cv.getContext('webgl', {antialias:!low(), alpha:false, powerPreference:'high-performance'}) || cv.getContext('experimental-webgl');
       if (gl && gl.isContextLost()){ gl = null; return false; }      // still lost (klynge:b26b3468): the flat picture this time, the room when it is back
       if (!gl) throw new Error('no webgl');
-      const pr = prog(VS, FS), pt = prog(VT, FT), M = load(); if (!M) throw new Error('no model');
+      // (the inputs numbered here, as drawPart sends them: a driver left to number them itself may swap the colour and the paint data, and
+      // the room was bright green and black, tilbakemelding #1802)
+      const pr = prog(VS, FS, ['aP', 'aC', 'aQ']), pt = prog(VT, FT, ['aP', 'aU']), M = load(); if (!M) throw new Error('no model');
       P = Object.assign(M, {pr, pt, sq:M.A.sign && {b:gl.createBuffer(), u:gl.createBuffer()}, stex:null, sname:''});
       if (P.A.spots && !P.A.spots.some(q => q[0] === 'brag')) P.A.spots.push(['brag', pg((BRAG_Q.x0 + BRAG_Q.x1) / 2, BRAG_Q.y, (BRAG_Q.z0 + BRAG_Q.z1) / 2), 0.7]);   // (Puben 2 P5: the wall's tall tale)
       if (P.A.spots && !P.A.spots.some(q => q[0] === 'slate')) P.A.spots.push(['slate', pg((SLATE_Q.x0 + SLATE_Q.x1) / 2, SLATE_Q.y, (SLATE_Q.z0 + SLATE_Q.z1) / 2), 0.7]);   // (the quiz night's slate: only while it runs)

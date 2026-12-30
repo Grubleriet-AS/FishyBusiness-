@@ -58,6 +58,11 @@ async def main():
             chain = await pg.evaluate("anchorGear(S.boat.type).chain")
             print(ok(seen['stow'] and seen['hang'] and seen['bottom'] and seen.get('splash') and (seen.get('links', 0) > 0 or not chain)), vt, 'stowed, falls with a splash, lies on the bottom with its chain', json.dumps(seen))
             print(ok(seen['upHang'] and seen['stowed']), vt, 'weighed: comes up under the bow and goes back to its place')
+        # the chain on deck, from the windlass to the anchor's eye, is links and not a rod (it was drawn as if it lay under water, 29.12.2026;
+        # seen red against that code: 0 links): on the teinekat, whose model leaves it to the game
+        await pg.evaluate(SET, 'teinekat'); await pg.wait_for_function("S.boat.type === 'teinekat' && G3._debug.anc3.mode === 'stow'", timeout=240000); await pg.wait_for_timeout(1500)
+        n = (await pg.evaluate("G3._debug.anc3"))['links']; print(ok(n > 10), 'teinekat: the chain on deck is links, not a rod', n)
+        await pg.screenshot(path=os.path.join(OUT, 'anchor3d_deck.png'))
         await pg.evaluate("WX_FORCE = null; S.mult = 0.00001")
         print('sidefeil', errs[:3])
         await br.close()
