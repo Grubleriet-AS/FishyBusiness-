@@ -328,6 +328,9 @@ export default async function (t){
       S.t += 1; K.styrWatch(pl, S.boat, d); t.eq(legs.length, 1, 'og ikke på nytt hvert minutt (høyst hvert femte)');
       at = null; S.t += 1; o = K.styrWatch(pl, S.boat, d); t.ok(!o.hold, 'fartøyet er borte: hun går videre', o);
       STW.pl = null; at = {x:far.x + 2, z:far.z}; S.t += 1; o = K.styrWatch(pl, S.boat, d); t.ok(!o.hold, 'et fartøy ved enden hun startet fra (egen kaiplass), regnes ikke', o);
+      // (beside the bane: she waits for one nearer than the planner lets her begin a way from, so there is one round it to be found, and never for one the planner itself went by at its own margin)
+      { const fp1 = K.get('farbPose'), by = gap => { STW.pl = null; S.t += 1; K.set('farbPose', (X, Z, psi, boat, H, o) => { const h = {what:'båt', x:far.x + 35, z:far.z + 12, R:4, d:gap}; return Math.abs(X - h.x) < 12 && gap < o.m && !(o.skip && o.skip(h)) ? h : null; }); return K.styrWatch(pl, S.boat, d).hold; }, side = K.get('FARB').side;
+        t.eq([by(0.8), by(1.6), by(side - 0.1), by(side - 0.01), by(side)].join(), 'true,true,true,false,false', 'et fartøy ved siden av banen: hun venter mens hun ennå er langt nok unna til å legge en ny vei'); K.set('farbPose', fp1); STW.pl = null; }
       // A fishing stop in the plotter has no berth exemption at either end.
       const plotted = await K.get('styrPlot')([plan().wps[1]], 8, 12, find());
       S.plan = plotted;

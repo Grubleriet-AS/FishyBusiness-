@@ -242,7 +242,9 @@ function styrTraffic(pl, g, B, boat, start, end){
   const to = !plot || pl.wps[g.i0 + g.n - 1].port;
   const skip = h => h.what !== 'båt' || (from && Math.hypot(h.x - e0[0], h.z - e0[1]) < own + (h.R || 0)) ||
     (to && Math.hypot(h.x - e1[0], h.z - e1[1]) < own + (h.R || 0));
-  const opt = {m:1, boats:true, trafficOnly:true, skip}, step = Math.max(0.5, Math.min(2, boat.L / 2));
+  // (the margin the planner keeps, less 5 cm for the rounding of the bane's points: a vessel it knew of never stops her, and one that has come since does while there is still room to plan from. With 1 m
+  // she stopped 1.6 m off a coaster at the quay in Lindesnes, nearer than any way may begin, and lay there, 30.12.2026)
+  const opt = {m:FARB.side - 0.05, boats:true, trafficOnly:true, skip}, step = Math.max(0.5, Math.min(2, boat.L / 2));
   for (let s = start; s <= end; s = Math.min(end, s + step)){
     const q = baneAt(B, s), h = farbPose(q.X, q.Z, q.psi, boat, S.t / 60, opt);
     if (h && h.what === 'båt') return {s, step, hit:h};
