@@ -604,7 +604,7 @@ function farbStrip(a, b, boat, H, opt){ const W = FARB.w; if (W && !W.segs) retu
   const air = boat.air + FARB.airOver, sq = opt && opt.squat || 0, kl = opt && opt.keel || 0, tide = Math.min(farbTide(H, a.X, a.Z), farbTide(H, b.X, b.Z)), n = farbGather(X, Z, R), buf = FARB.buf;
   for (let i = 0; i < n; i++){ const o = buf[i]; if (o.k === 's' && !(farbUnder(o) < air)) continue; const q = o.bb || farbBB(o); if (q[0] > x1 || q[2] < x0 || q[1] > z1 || q[3] < z0) continue;
     if ((o.molo ? farbCoreD(P, o) - farbMoloR(o, boat.T + sq + kl + FARB.eps - tide + farbZC(X, Z)) : farbPolyD(P, o)) <= m && !farbGone(o, n)) return false; }
-  if (opt && opt.boats && !W) try { if (farbBoatTouch(X, Z, a.psi, {L:2 * half, B:0}, m, h => h, P)) return false; } catch (e){ return false; }
+  if (opt && opt.boats && !W) try { if (farbBoatTouch(X, Z, a.psi, {L:2 * half, B:2 * half}, m, h => h, P)) return false; } catch (e){ return false; }
   return farbStripWater(a, b, boat, tide - boat.T - sq, kl + FARB.eps, farbCoast(X, Z, half + FARB.shore.reach + 2, true) >= half + FARB.shore.reach + 2); }
 // and whether there is water enough on all of it: asked every FARB.strip.d m along the lines her outline and her keel draw over the ground, and four times as close by a place with less than
 // FARB.strip.near m to spare. lvl: what is added to the chart's depth, lim: what is to be left. off: farbDepth's
