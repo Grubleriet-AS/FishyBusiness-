@@ -22,5 +22,14 @@ export default async function (t){
     t.eq(await go(37.1, null), 'net 37.1', 'finnes det ingen annen vei, beholdes farleden');
     t.eq([await go(24, 21.6), asked], ['net 24.0', 0], 'går farleden nesten rett, letes det ikke etter en annen vei');
     t.eq([await go(37.1, 21.6, {quick:true}), asked], ['net 37.1', 0], 'båten som søker ly, venter ikke på det ekstra søket');
+    // every boat in the game by the same rule, from her own measures: the shorter way is taken, and kept back when it has a leg only her
+    // own minimum allows (the check of the legs, leiaMend, counts it) and the fairway has none (unless it is little over half as long, the
+    // rule from before: 24 km for 37 is not)
+    const S = K.get('S'), V = K.get('VESSELS'), types = Object.keys(V), soft = new Set(), takes = new Set(), drafts = new Set();
+    for (const type of types){ S.boat.type = type; K.get('applyVessel')(); drafts.add(K.get('BOAT').draft);
+      set('leiaMend', same); if (await go(37.1, 24) === 'grid 24.0') takes.add(type);
+      set('leiaMend', async (P, sd, st) => { if (P.length === 3 && P[1].y < 8) st.soft = (st.soft || 0) + 1; return P; }); if (await go(37.1, 24) === 'net 37.1') soft.add(type); }
+    t.ok(types.length > 5 && drafts.size > 3, 'båtene er forskjellige', [types.length, drafts.size]);
+    t.eq(takes.size, types.length, 'alle båtene slipper omveien'); t.eq(soft.size, types.length, 'og ingen tar den korte veien når den har en usikker etappe farleden ikke har');
   } finally { for (const n in put) K.set(n, put[n]); }
 }
