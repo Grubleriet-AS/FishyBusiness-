@@ -348,14 +348,14 @@ function mapViewReady(x0, y0, x1, y1, then, kinds){
   Promise.all(pks.map(mapLoad)).then(then, e => console.error(e)); return false;
 }
 // the simulation's barrier: every vessel you own has its waters (MAPD.simR round it) loaded, and so has each of your sets in the sea
-// (1 km round its middle); what is missing is asked for
+// (FETCH.reach round its middle, 03b-sea.js: the sea there is reckoned along rays that long); what is missing is asked for
 function simAreaReady(){
   let ok = true;
   const need = (p, r) => { if (!mapReadyAt(p, r)){ ok = false; mapNeed(p, r).catch(e => console.error(e)); } };
   // (the end of the string the boat is working towards too: an autoline of two lenker is 13 km, H2a 05.11.2026)
   for (const v of (S && S.fleet && S.fleet.length ? S.fleet : [null])){ const b = v ? vget(v, 'boat') : S.boat; if (b && b.pos) need(b.pos, MAPD.simR); if (b && b.gop && b.gop.b) need(b.gop.b, 1); }
   // both ends of a long string as well as its middle (an autoline lenke is 6.5 km; the coast's strings are within the middle's tiles)
-  for (const s of (S && S.sets) || []) if (!s.lost){ need(setMid(s), 1); if (s.a && s.b && dist(s.a, s.b) > 2){ need(s.a, 1); need(s.b, 1); } }
+  for (const s of (S && S.sets) || []) if (!s.lost){ need(setMid(s), FETCH.reach); if (s.a && s.b && dist(s.a, s.b) > 2){ need(s.a, 1); need(s.b, 1); } }
   // a plan with two rings that is on (06k-plan3.js, 07.12.2026): the search reads the fish in both, and the far one can lie outside her own waters
   for (const v of (S && S.fleet && S.fleet.length ? S.fleet : [null])){ const o = v ? vget(v, 'ops') : S.ops; if (o && o.on && o.ring && o.ring2){ need(o.ring, o.ring.r + 0.2); need(o.ring2, o.ring2.r + 0.2); } }
   return ok;
