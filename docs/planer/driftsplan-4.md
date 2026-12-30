@@ -1,6 +1,6 @@
 # Driftsplan 4: skipperen driver båten, du driver rederiet (plan 30.12.2026)
 
-Status: **forslag, venter på Jonas.** Ingenting er bygd. Andre utgave 30.12.2026, etter innspill fra Codex (videresendt av Jonas) og en ny kontroll av tallene, som rettet «glemt ror» (kapittel 3).
+Status: **forslag, venter på Jonas.** Ingenting er bygd. Tredje utgave 30.12.2026, etter to runder med innspill fra Codex (videresendt av Jonas), prøvd mot koden og tallene.
 
 ## 1. Hva Jonas ba om
 
@@ -18,7 +18,7 @@ Det er det samme som visjonen (`docs/systemer/visjon.md`): «Hver båt har skipp
 
 Spilleren skal kunne være **fisker** (kjøre båten selv), **skipper** (bestemme hvordan én båt drives) og **reder** (styre flåten), og gå mellom dem når som helst (Codex' inndeling).
 
-Seks regler for alt som bygges her:
+Sju regler for alt som bygges her:
 
 1. **To valg er nok.** Sted, redskap, Start. Ingenting nytt må besvares før start.
 2. **En båt står aldri uten grunn.** Enten går hun, eller så står det hva som mangler, med en knapp som ordner det.
@@ -26,6 +26,7 @@ Seks regler for alt som bygges her:
 4. **Den som kan fiske, tjener mer enn den som bare trykker Start** (designmålet i `docs/planer/balanse-redskap.md`). Ordrene er der kunnskapen gir uttelling.
 5. **Skipperen følger ordren, han legger ikke strategien.** Han finner fisken i ringen, bedre jo mer erfaring og jo bedre ekkolodd (finnes: `DRP3.sok.sig`, `plan3Reader`). Han velger ikke ringen, arten eller mottaket som betaler best, og han foreslår aldri et bedre sted.
 6. **Redskap i sjøen har alltid en plan.** Ingen endring, pause eller sletting får skipperen til å glemme det som står ute.
+7. **Ingen våkner til nye ordre.** Planene som finnes, går videre som før. Det som er nytt og bruker penger eller overtar båten, er av til spilleren har svart, eller gjelder bare det som skjer etter oppdateringen.
 
 ## 3. Hvordan det er i dag
 
@@ -97,9 +98,20 @@ Hver fase er én økt om ikke annet står, og hver er nyttig alene. **Alle fasen
 - **«Ingen garn om bord» dag etter dag:** planen sier det én gang, med knappen til det som ordner det.
 - Filer: `core/06d`, `06g`, `06h`, `06k`. Ferdig når alle kombinasjonene leverer eller sier hvorfor de ikke kan, og åpent og lukket gir samme landinger.
 
+- **De åpne PR-ene i de samme filene først:** #1054 har konflikter, mest i kodekartet; de 21 linjene i `06h-plan2-engine.js` og enhetstesten tas inn før steg 267 bygger der. #1176 (Start fordeler redskap kjøpt etter at planen ble laget) tas med.
+- **Jonas ser resultatene før D4-2:** tabellen, tida med 10 båter, og hvorfor båter står uten plan.
+
 ### D4-2: Roret, båtbyttet og redskapet i sjøen (valg V2)
 
-- **Skipperen overtar når ruta di er ferdig** og båten har ligget stille i seks spilltimer. Meldingen når du tar over, sier det og har knappen «Jeg beholder roret». En pause du har satt selv, røres aldri.
+- **Skipperen overtar når ruta di er ferdig** og båten har ligget stille i seks spilltimer (én ekte time). Mens du har båten, står det synlig: «Du styrer båten. Skipperen overtar én time etter at ruta er ferdig», med «Gi tilbake nå» og «Jeg beholder roret». En pause du har satt selv, røres aldri. Gjelder overtakelser etter oppdateringen.
+- **«Ligger stille» er fem ulike ting,** og koden skiller dem alt (`05-vessels.js`):
+  | Båten | Skipperen |
+  |---|---|
+  | er framme ved siste punkt eller i havn | overtar etter seks spilltimer |
+  | ble stoppet av deg (`pl.halt`) eller ligger for anker (`b.anch`) | overtar ikke; ett varsel etter seks spilltimer |
+  | ligger bi i uvær (`b.hove`) | overtar ikke; ruta di fortsetter når det løyer |
+  | fikk ruta avbrutt (grunn, motor, slep) | overtar ikke; varselet sier hva som er galt |
+  | fisker eller arbeider ved kai | nedtellingen har ikke begynt |
 - **Båtbyttet sier hva det koster før du går:** «Går du om bord i «Nordlys», kan «Sjøbris» bare levere torsk, hyse og sei som bifangst», med «Gå om bord» og «Bli her».
 - **Tre ordre når redskap står ute:** «Trekk og flytt», «Trekk, lever og stopp» og «Pause nå». Å trekke og sette på nytt er det planen gjør til vanlig.
 - Filer: `core/06h` (`plan2Resume`), `ui/05d-plan2.js`, `ui/phone/14-act.js` (`vboard`). Prøves på båter i åpen og lukket gruppe.
@@ -108,17 +120,19 @@ Hver fase er én økt om ikke annet står, og hver er nyttig alene. **Alle fasen
 
 - Hver rad under «Planen valgte» får «Endre»: **mottak, ståtid, levering, avgang, rytme og sjøgrense**. En rad du ikke rører, velger planen som før. En rad du har endret, er merket «Din ordre» og kan gis tilbake.
 - **Mottaket har to grader:** «Helst her» (skipperen tar et annet når dette ikke går, og sier fra) og «Bare her» (han venter og varsler). De andre ordrene har én grad, ellers blir det for mye å holde styr på.
-- **Når kvoten er tatt:** fortsett som nå, lever og vent på ny ordre, eller bytt til et redskap eller sted du har valgt på forhånd (det siste etter D4-6).
+- **Når kvoten er tatt:** fortsett som nå, lever og vent på ny ordre, eller bytt til et redskap eller sted du har valgt på forhånd (det siste etter D4-6). «Tatt» er **årets ordinære kvote**, landet og om bord. Skipperen slutter da å sette, trekker det som står og leverer. Det som kommer over, går på kvotefleksen (10 %, bare båter i lukket gruppe og havbåtene, `codFlexHas`), som altså er en buffer og ikke et mål; «Bruk også neste års kvote» er et eget valg. Ordren gjelder målarten: en tatt torskekvote stopper ikke et kveitefiske.
 - **Virker mens planen går.** Ståtid, levering, avgang og sjøgrense gjelder fra neste gang det betyr noe; nytt mottak når leia dit er funnet.
-- **Sjøgrensen følger båten:** høyst fem prosent under det Vær-appen viser rødt for båten, som i dag for de små. Standarden for kystbåten på 15 m blir 3,3 m og på 21 m 3,8 m (der gult begynner), mot 2,5 i dag. De andre er som før, eller 0,1 m høyere.
+- **Sjøgrensen kan settes per båt,** høyst fem prosent under det Vær-appen viser rødt for båten. **Standarden på 2,5 m endres ikke her** (Codex' innvending): i uka 23.–30.12. ville 3,8 m på 21-metringen tatt bort 83 av 128 værventinger, og 3,3 m på 15-metringen 20 av 36. Virkningen på inntekt, skader og balanse måles for seg før noen standard flyttes.
 - Ett nytt felt i planen (`o.valg`), tomt på alle planer som finnes. Det lagres, så PR-en får Jonas' ja. Døgndrift krever fortsatt fire om bord.
 
 ### D4-4: Rederiet på én side (valg V4)
 
 - **Alle båtene i én liste:** hva hver gjør nå og neste gang noe skjer, i går (kilo, kroner, timer på sjøen) og om hun trenger deg. De som trenger deg, står øverst med knappen som ordner det.
+- **Resultat per båt:** inntekt, utgifter med lott og netto før skatt, siste 7 og 30 spilldøgn og per døgn, med postene bak. Lån, regnskap og naust står som «Felles» og deles ikke ut på båtene. Siden viser tallene, ikke hva du bør gjøre. Kontoutskriften har båten på hver linje, men holder bare de siste 250 (`LEDGER_N`), så det trengs en liten døgnsum per båt i lagringen (Jonas' ja på PR-en).
 - **Kopier oppsettet:** ny båt kan få planen fra en annen, med redskapet hun selv har.
 - **Start klare båter og pause alle.**
-- **Skipperen steller motoren,** og **rederiet har en reserve:** ett beløp på kontoen som ingen båt handler under, og kassakreditten brukes ikke av planen med mindre du sier det. Trenger flere båter penger samtidig, går diesel og agn foran service.
+- **Skipperen steller motoren,** og **rederiet har en reserve:** ett beløp på kontoen som ingen plan handler under. Regelen står ett sted og spørres av alle planens kjøp: diesel (hvert minutt pumpa går, `07-harbours.js`), is, agn, egning, rorbu og service. Båtene går etter tur på samme konto, så fem som bunkrer samtidig, holder samme grense. Lott, skatt, lån og forsikring stoppes ikke av den. Stopper reserven et kjøp, sier båten fra og står øverst i lista. Rekkefølgen når flere trenger penger: diesel og agn før service.
+- **For rederier som finnes:** reserven er 0, service er av, og kassakreditten brukes som i dag, til spilleren har svart.
 - Filer: `ui/phone/11-rederi.js`, `ui/05d-plan2.js`, `core/06h`, `core/06-services.js` (`autoRestock`). Fem og ti båter i dekningstesten, skjermbilder i begge formater.
 
 ### D4-5: Alle redskapene og artene
@@ -130,7 +144,9 @@ Hver fase er én økt om ikke annet står, og hver er nyttig alene. **Alle fasen
 ### D4-6: Steder i rekkefølge (valg V3)
 
 - **Flytt ringen mens planen går:** båten trekker det som står, flytter seg og setter der.
-- **Neste sted:** en liste med inntil fire ringer, for alt redskap. Båten drar videre når fangsten faller, feltet stenger eller kvoten er tatt, eller når du trykker «Gå til neste nå».
+- **Neste sted:** en liste med inntil fire ringer, for alt redskap. Båten drar videre når fangsten faller, feltet stenger eller kvoten er tatt, eller når du trykker «Gå til neste nå». «Etter så mange døgn» kommer når det første er prøvd. Det er én regel for hele lista, ikke én per sted.
+- **Når lista er slutt:** begynn på nytt (standard), bli på siste sted, eller trekk, lever og vent.
+- Lista lagres som steg i rekkefølge med sted og redskap, så fiskeriåret kan legge på dato og art senere uten nytt format.
 - **Ringen kan gjøres større eller mindre** innenfor det ekkoloddet rekker å søke, og kartet viser hvor båten satte redskapet.
 - Siden sier aldri at et sted er nedfisket, bare at skipperen flytter. Tiden planen bruker på å lages med fire ringer, må måles på telefon.
 
@@ -173,7 +189,10 @@ A er et nytt unntak fra «ingen kjøp fra planen» (i dag bare agn, is og diesel
 - B: Planen leverer og venter med en gang en målart er tatt. Ingen fisk inndratt, men båter står uten at spilleren har bedt om det.
 
 **V6. Borte i mer enn 56 timer: avgjøres etter målingen i D4-1**
-- Å spille av alt er mest riktig, men en uke er 42 spilldøgn, og oppstarten kan bli treg. Alternativet er at skipperen gjør opp for resten etter snittet av de siste døgnene. Ingen anbefaling før tiden er målt.
+- Målet er at hele perioden spilles av på ekte. **Snitt av de siste døgnene er tatt ut** (Codex): det gir feil i kvote, sesong, vær og bestand, og gjør det lønnsomt å lukke spillet etter gode dager.
+- En telefon brukte 14,5 s på 14 spilldøgn (01.12.2026, `tests/hengboot.py`; antall båter er ikke kjent), og det spilles alt i små biter. En uke er 42 spilldøgn, altså rundt 45 s i samme rederi. Med ti båter kan det bli minutter.
+- Rekkefølgen: mål, gjør avspillingen raskere, hev så taket. Å hoppe mellom hendelser blir en motor nummer to som må gi samme svar som den første, og prøves bare hvis det ikke holder. Drift på serveren er en egen sak.
+- Til da: skjermen etter fraværet sier at spillet bare har spilt av de siste 14 døgnene. I dag sier det ingenting (`catchUp`).
 
 ## 6. Hva spilleren får å gjøre
 
@@ -185,10 +204,12 @@ A er et nytt unntak fra «ingen kjøp fra planen» (i dag bare agn, is og diesel
 
 | Mål | I dag | Etter |
 |---|---|---|
-| Hele plandager der båten står, og spilleren ikke kjører selv | 5 % | under 2 % |
+| Fastlåst: planen fant ikke veien eller sto uten kjent grunn | rundt 15 dager | så nær null som mulig |
+| Mangler noe: redskap, agn, noe å gjøre eller folk | rundt 185 dager | halvert |
+| Vær, hvile og venting på avgang | rundt 290 dager | ikke noe mål, men alltid forklart |
 | Egne ruter der båten til slutt står over et døgn | 82 i uka | under 20 |
 | Pauser per spiller i uka | 21 | under 10 |
-| Rederier som har alle båtene på plan | 10 av 63 | over halvparten |
+| Rederier der ingen båt står uten plan eller en eier om bord | ikke målt (alle på plan: 10 av 63) | over halvparten |
 
 Målene er mine startverdier. I tillegg leses av (Codex' liste): hvor mange som tar i bruk båt nummer to, inngrep per rederi og døgn, nettoinntekt per spilldøgn, og tiden det tar å spille av en natt.
 
@@ -202,6 +223,9 @@ Målene er mine startverdier. I tillegg leses av (Codex' liste): hvor mange som 
 - Magnus sa 11.12.2026 at han går gjennom koden til driftsplanen, og #782 og #784 er hans saker. Ingen endring under hans navn ligger i planens filer siden. Det må avklares med ham før D4-1.
 - #1054 holder `core/06h-plan2-engine.js` til den er flettet.
 
+- 1 392 av 1 455 aktive spillere har én båt. D4-1 til D4-3 og D4-6 treffer alle; D4-4 treffer 63 i dag. Det som viser om planen lykkes, er hvor mange som kjøper og bruker båt nummer to.
+- Arbeidsgrenen slippes ikke til spillerne før Jonas har målt byggene på telefonen (`docs/spill-dette/bygg-2.md`, punkt 5). Alt her når bare testadressen til det er gjort.
+
 ## 8. Hva planen ikke gjør
 
 - Ingen nye spørsmål før Start.
@@ -213,3 +237,4 @@ Målene er mine startverdier. I tillegg leses av (Codex' liste): hvor mange som 
 
 - 30.12.2026: planen skrevet (Jonas' økt, grenen `claude/beautiful-brahmagupta-o9lo5m`). Venter på valgene og klarsignal.
 - 30.12.2026, andre utgave: Codex' innspill vurdert mot koden og tallene. Nytt: rollene, båtbyttet, ordre for redskapet i sjøen, reserven, kvoteordren (V5), langt fravær (V6), steg 267 først, og leppefisk og arter flyttet fram. Ikke tatt inn: tre grader på alle ordrer, og spørsmål ved hver overtakelse. Rettet: «glemt ror».
+- 30.12.2026, tredje utgave: Codex' andre runde. Nytt: de fem måtene å ligge stille på, slutten på stedslista, reserven som én regel for alle kjøp, ordinær kvote som grense med fleksen som buffer, resultat per båt, målene delt etter årsak, regel 7 om planene som finnes, og #1054 og #1176 i D4-1. Tatt ut: snitt ved langt fravær, og nye standarder for sjøgrensen.
