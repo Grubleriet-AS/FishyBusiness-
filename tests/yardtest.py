@@ -19,7 +19,10 @@ PATH = """async ([id, ty]) => { const b = S.boat, D = G3._debug, U = UNITS[id], 
   const c = D.cam; c.helm = false; c.dist = Math.max(26, L * 1.8); c.pitch = 0.3; const at = () => { const f = [Math.sin(D.bv.head), -Math.cos(D.bv.head)], q = unitL(U, D.bv.x, D.bv.z); return {k:+D.lift.k.toFixed(3), x:+q[0].toFixed(2), z:+q[1].toFixed(2), n:+(f[0] * U.n[0] + f[1] * U.n[1]).toFixed(3), u:+(f[0] * U.u[0] + f[1] * U.u[1]).toFixed(3), y:+D.bv.y.toFixed(2), off:+D.lift.off.toFixed(2), pitch:+D.bv.pitch.toFixed(3)}; };
   const start = at(); S.jobs = [{kind:'hull', h:6, until:S.t + 360, no:'Slipp', en:'Slip'}]; await wait(2500); const k1 = D.lift.k, way = [];
   for (const k of [0.06, 0.12, 0.18, 0.24, 0.3, 0.36, 0.42, 0.55, 0.65, 0.8]){ D.lift.k = k; await wait(700); way.push(at()); }
-  D.lift.k = 1; await wait(4000); for (let i = 0, p = 9, r = 9; i < 30 && Math.max(Math.abs(D.bv.pitch - p), Math.abs(D.bv.roll - r)) > 0.0003; i++){ p = D.bv.pitch; r = D.bv.roll; await wait(1500); } const up = at(), R = []; for (let i = 0; i < 6; i++){ R.push([D.bv.pitch, D.bv.roll]); await wait(500); } const rock = Math.max(...[0, 1].map(j => Math.max(...R.map(q => q[j])) - Math.min(...R.map(q => q[j])))); return {start, k1, way, up, rock:+rock.toFixed(4), L, B, A:A.slipp || A.loft, draft:V.draft}; }"""
+  // (in drawn frames, not in seconds: here a frame can take two, and she looked at rest because none was drawn, 30.12.2026)
+  const frames = n => new Promise(r => { const f = () => n-- > 0 ? requestAnimationFrame(f) : r(); f(); });
+  D.lift.k = 1; await wait(1000); await frames(4); let still = 0; for (let i = 0; i < 20 && still < 1; i++){ const p = D.bv.pitch, r = D.bv.roll; await frames(4); still = Math.max(Math.abs(D.bv.pitch - p), Math.abs(D.bv.roll - r)) < 0.0003 ? 1 : 0; }
+  const up = at(), R = []; for (let i = 0; i < 12; i++){ R.push([D.bv.pitch, D.bv.roll]); await frames(1); } const rock = Math.max(...[0, 1].map(j => Math.max(...R.map(q => q[j])) - Math.min(...R.map(q => q[j])))); return {start, k1, way, up, rock:+rock.toFixed(4), L, B, A:A.slipp || A.loft, draft:V.draft}; }"""
 
 
 async def small(pg, q, look, ty):
