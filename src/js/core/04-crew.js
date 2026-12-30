@@ -348,8 +348,9 @@ function crewHireWhy(){ return lagSpec() ? [gL('Havbåten har sine egne lag, to 
 function lottParty(forCatch = false){
   // A berth filled at the quay earns no share of fish caught earlier. Old saves
   // without any participation markers still use the crew aboard.
+  // You, aboard when she cast off (S.tripOwner), keep your share of the catch though you went ashore or to another boat before the sale.
   const known = forCatch && S.hold.length && (S.boat.trip?.caught || S.boat.trip?.settled || (S.crew || []).some(c => c.trip));
-  const onIds = new Set(crewAboard(null, true).map(c => c.id)), me = meAboard(), C = (S.crew || []).filter(c => c.trip || (!known && onIds.has(c.id))).map(lotMigrate), len = BOAT.len || 0;
+  const onIds = new Set(crewAboard(null, true).map(c => c.id)), me = meAboard() || !!(forCatch && S.hold.length && S.tripOwner), C = (S.crew || []).filter(c => c.trip || (!known && onIds.has(c.id))).map(lotMigrate), len = BOAT.len || 0;
   const sk = me ? null : (crewSkipper() && C.includes(crewSkipper()) ? crewSkipper() : C.slice().sort((a, b) => (b.attr ? b.attr.erf + b.attr.sjo : 0) - (a.attr ? a.attr.erf + a.attr.sjo : 0))[0]);
   const P = C.map(c => ({c, lots:lotOf(c), sk:sk === c, appr:isAppr(c)})), own = me ? LOTT.hand : 0, f = lottFishery();
   // the ocean vessel's crew aboard shares as one, a share a man; with you ashore their skipper has the skipper's extra (H2b)
