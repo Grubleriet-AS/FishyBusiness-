@@ -786,6 +786,8 @@ Den lages på nytt når nettet lages på nytt (veiene peker på etappene), og n�
 - Vannet under henne (`farbWet`) og svaret for hver stilling (`PLAN.hvPose`) huskes gjennom hele planen. Manøversøket spør om de samme stillingene mange ganger.
 - Er hun stengt inne ved kaia, huskes det også (`PLAN.hvShut`), med hvor langt fra kaia hun kommer og hvor mye vann det var. Da letes det én gang og ikke seks.
 
+**Dybdene følger med (30.12.2026):** `#autonav2` slår også på sjøkartets egne dybder ved havnene (`#dybde2`, `sjoOpenHere` i `01b-mapdata.js`, samme lås: bare testutgaven). De ferdige veiene, det åpne vannet og de skjulte grunnene er lagt og prøvd med dem. Med de gamle dybdene lå fjæra ved Helligvær på en av rutene. Benken slår dem på selv med `--autonav ny`.
+
 **En båt som planer (29.12.2026):** juksebåten og hurtigsjarken setter seg ikke i 10 m/s, men 40 cm i 5–6. Lavere fart er altså ikke alltid grunnere. Kontrollen (`baneFriG`) husker derfor hvor dypt hun satt da et stykke ble sett på, ikke farten, og ser på det igjen når hun sitter dypere. Før ble en grunne som var fri i full fart, ikke sett på igjen da hun ble sakket for noe lenger inne.
 
 **Farten i en del og i hele ruta (`planJoined`):** fartene regnes for hver femte meter fra starten av ruta (`BANE.ds`). De siste hundre meterne av en lang rute har dem på andre steder enn når de samme meterne regnes alene, og forskjellen kan være 0,7 m/s. En del som skal skjøtes inn, prøves derfor også ett fartssteg til hver side.

@@ -374,8 +374,9 @@ function simAreaReady(){
 //     a window is unpacked, k's byte also gets, in cells up to 5, how far in the cell lies from the window's edge and from what is
 //     not charted (bits 3-5), and how far from a depth under 46 m (bits 6-7, up to 3), so the reader blends without looking round.
 const SJO = {on:false, bed:false, N:360, C:5, H:0.9, R:3, wait:60000, max:40, list:[], cell:new Map(), ver:0, use:0, lk:NaN, ll:null};
-// whether the try-out is on here: the word in the address, in the test edition or on a developer's own machine
-function sjoOpenHere(){ try { return typeof location !== 'undefined' && /[#&,]dybde2\b/.test(location.hash) && planEdition(location.hostname, planChannel()); } catch (e){ return false; } }
+// whether the try-out is on here: the word in the address, in the test edition or on a developer's own machine. The new Autonav has it with it: its net and its ready ways were laid and tried by these depths
+// (tools/leia/), and by the old ones the shore lay on one of them (Helligvær with the sjark, the bench, 30.12.2026)
+function sjoOpenHere(){ try { return typeof location !== 'undefined' && (/[#&,]dybde2\b/.test(location.hash) && planEdition(location.hostname, planChannel()) || planOn()); } catch (e){ return false; } }
 const sjoKey = (kx, kz) => kx * 65536 + kz;
 // a window's pack filed under each square km it touches (mid: its middle in the game's metres, whole 5 m; zc: mean sea level over chart datum)
 function sjoFile(pk){
