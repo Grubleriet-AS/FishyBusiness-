@@ -49,7 +49,7 @@ async def main():
     async with async_playwright() as p:
         br = await p.chromium.launch(args=['--disable-gpu-compositing'])
         pg = await br.new_page(viewport={'width': 1000, 'height': 700}); errs = []
-        pg.on('pageerror', lambda e: errs.append(str(e)))
+        pg.on('pageerror', lambda e: errs.append((e.stack or str(e))[:900]))   # (with where it came from: «dc block … is not loaded» stood here three nights without it)
         await boot(pg); pg.set_default_timeout(0)
         await pg.wait_for_function("typeof SIMREADY !== 'undefined' && SIMREADY", timeout=120000)
         pairs = await pg.evaluate(PAIRS, K)

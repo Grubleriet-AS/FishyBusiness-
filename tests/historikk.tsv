@@ -9686,3 +9686,17 @@
 2026-12-30 06:43	claude/wizardly-edison-pyxzuc	35475410a	lukket	OK	26	lite	samtidig	
 2026-12-30 06:44	claude/wizardly-edison-pyxzuc	35475410a	admintest	OK	84	lite	samtidig	
 2026-12-30 06:44	claude/wizardly-edison-pyxzuc	35475410a	dybde2test	OK	23	lite	samtidig	
+2026-12-30 06:17	claude/jolly-fermi-cysiwe	7063fb230	seatest	OK	10	lite	samtidig	
+2026-12-30 06:17	claude/jolly-fermi-cysiwe	7063fb230	trip2	OK	16	lite	samtidig	
+2026-12-30 06:18	claude/jolly-fermi-cysiwe	7063fb230	maptest	OK	25	lite	samtidig	
+2026-12-30 06:18	claude/jolly-fermi-cysiwe	7063fb230	vesseltest	OK	13	lite	samtidig	
+2026-12-30 06:18	claude/jolly-fermi-cysiwe	7063fb230	planstartror	OK	12	lite	samtidig	
+2026-12-30 06:18	claude/jolly-fermi-cysiwe	7063fb230	maletest	OK	13	lite	samtidig	
+2026-12-30 06:18	claude/jolly-fermi-cysiwe	7063fb230	merketest	OK	8	lite	samtidig	
+2026-12-30 06:27	claude/jolly-fermi-cysiwe	7063fb230	staaltest	OK	579	3d	alene	
+2026-12-30 06:29	claude/jolly-fermi-cysiwe	7063fb230	byggflatetest	OK	99	3d	alene	
+2026-12-30 06:30	claude/jolly-fermi-cysiwe	7063fb230	dbg23o	OK	43	3d	alene	
+2026-12-30 06:38	claude/jolly-fermi-cysiwe	7063fb230	sprelltest	OK	513	3d	alene	
+2026-12-30 06:46	claude/jolly-fermi-cysiwe	7063fb230	tral3d	OK	444	3d	alene	
+2026-12-30 06:51	claude/jolly-fermi-cysiwe	7063fb230	npcminne	OK	303	3d	alene	
+2026-12-30 07:05	claude/jolly-fermi-cysiwe	e43391374	teleport3d	OK	868	3d	alene	
