@@ -2,6 +2,10 @@
 
 Flyttet hit fra `docs/BACKLOG.md` 12.11.2026, så backloggen bare har det som er åpent. Nye «Strøket»-avsnitt skrives øverst her (dato, steg, gren, commit). Les med `grep`; fila leses aldri hel.
 
+## Strøket 29.12.2026 (steg 308, Jonas' økt, gren `claude/pensive-sagan-wdhb2j`)
+
+- **OB13 kyst21: «Antatt (C)» om akterdekket og garnkarene, og de skjeve normalene i `qa/flatnorm.py`** (11.11.2026). Modellen er bygd på nytt etter foto av båten Jonas viste (`docs/skipsmodeller/kyst21-grunnlag.md` kap. 13). Plassen til garnet akter er fortsatt spillets valg, og grunnen står i 13.3. `flatnorm.py` er kjørt på det nye skriptet.
+
 ## Strøket 25.12.2026 (Jonas' økt, #904, gren `claude/modest-cori-5rq70k`)
 
 - **`driftsplan2test` S9 ustabil** (siden 05.11.2026; V4 A i `docs/planer/fangst-lik.md`). Hvert løp starter nå fra samme lagring og samme tallrekke, og S9 ga 1 814 kg både åpent og lukket fem ganger på rad på samme bygg. S2 i samme test og S21 ble rettet samtidig («Fjerde runde» i `docs/planer/balanse-redskap.md`).

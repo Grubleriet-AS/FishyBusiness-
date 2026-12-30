@@ -1,45 +1,85 @@
-"""The clip check for hurtig11.py (sulebas-bygging.md kap. 5, 11, 12, 13; after clip_havsjark35.py): every point of the fittings, the
-wheelhouse, the shelter, the helm and the hull's own decks against the hull's inside (the half-breadth of the section at its height, less
-the bulwark), the working deck and the foredeck, and the wheelhouse's walls.
-    /opt/bpyenv/bin/python tools/boats/qa/clip_hurtig11.py"""
+"""The clip check for the fast sjark (hurtig11.py, second version 29.12.2026; docs/skipsmodeller/sulebas-bygging.md kap. 5 and 17; after clip_havsjark35.py), part
+by part: what stands inside her must not come out through her side or the house's walls, what stands on deck or on the roof must not go down through it or in
+through the house, nothing may hang loose, and no two faces may lie in the same plane (they flicker in the game).
+    python3.11 tools/boats/qa/clip_hurtig11.py [1|2] [prov]     (1: the middle version; prov: with wrong boxes it must find)"""
 import os, sys, importlib.util, collections
-BOATS = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, BOATS)
+BOATS = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, BOATS); ARG = sys.argv[1:]; Q = int(ARG[0]) if ARG and ARG[0].isdigit() else 2
 spec = importlib.util.spec_from_file_location('B', os.path.join(BOATS, 'hurtig11.py')); B = importlib.util.module_from_spec(spec); sys.argv = ['x', 'fast', 'dry']; spec.loader.exec_module(B)
-import bpy, bmesh
+import bpy
+from mathutils.bvhtree import BVHTree
 from bpyutil import *
-reset(); B.colours(); solids, glass = B.build(True)
-OUTSIDE = {'anode', 'prop', 'af', 'rubber', 'lampR', 'lampG', 'strake'}     # what may stand outside the hull's surface
-hits = collections.Counter(); ex = {}
-def report(o, why, mname, p):
-    k = (o.name, why, mname); hits[k] += 1; ex.setdefault(k, tuple(round(v, 3) for v in p))
-inWH = lambda x, y: B.WX0 - 0.01 < x < B.WXF + 0.3 and abs(y) < B.WY + 0.01
-for o in solids:
-    me = o.data; mats = [m.name for m in me.materials]; seen = set()
+reset(); B.colours(); whole = B.build(True if Q == 2 else Q)[0]; hull = whole[0]
+for o in whole[1:]: bpy.data.objects.remove(o, do_unlink=True)
+G = B.Sheet('glass', B.wear); parts = []
+for fn, g in [(f, 0) for f in B.SOLID] + [(f, 1) for f in (B.wheelhouse, B.back_door, B.helm, B.room)]:
+    A = B.Sheet(fn.__name__, B.wear); fn(A, G) if g else fn(A); o = A.done(35)
+    if o: parts.append(o)
+if 'prov' in ARG:
+    m = B.C['dark']; parts += [box('helm.p1', 6.9, 7.1, 1.60, 1.85, 3.6, 3.7, m), box('room.p2', 6.3, 6.4, 0.0, 0.1, B.wh_z()[3] - 0.2, B.wh_z()[3] + 0.3, m), box('deck_fittings.p3', 1.0, 1.1, 0.0, 0.1, B.z_deck(1) - 0.3, B.z_deck(1) + 0.2, m),
+                               box('mast.p4', 6.4, 6.5, 0.2, 0.3, 3.4, 5.9, m), box('on_roof.p5', 6.0, 6.1, 0.5, 0.6, 6.5, 6.7, m), box('boards.p6', 3.0, 3.1, 1.75, 2.20, B.z_deck(3) + 0.2, B.z_deck(3) + 0.3, m)]
+INSIDE = ('helm', 'room'); DECK = ('deck_fittings', 'mizzen', 'boards', 'hold_hatch', 'port_bay', 'rail_box', 'crane_foot', 'foredeck', 'rails'); z0, zs_, zh_, zr_ = B.wh_z()
+def in_house(x, y, z, g):
+    """whether the point is inside the house's plan, g in from its walls, at the height z (the front leans)"""
+    P = [(a + B.lean(a, z), b) for a, b in B.PLAN]
+    return all((b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0]) > g * ((b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2) ** 0.5 for a, b in zip(P, P[1:] + P[:1]))
+sgn = lambda y: 1 if y > 0 else -1; OUT_ = ()
+floor_ = lambda x, y: B.ddeck(x, y) if x < B.WX0 + 0.02 else B.z_floor(x) if x < B.X_S2 else B.rdeck(x, y)
+hits = collections.Counter(); ex = {}; n = 0
+def report(k, p): hits[k] += 1; ex.setdefault(k, []).append(tuple(round(v, 3) for v in p))
+def trees(objs):
+    V_ = []; F_ = []
+    for o in objs: k = len(V_); V_ += [v.co.copy() for v in o.data.vertices]; F_ += [[k + i for i in p.vertices] for p in o.data.polygons]
+    return BVHTree.FromPolygons(V_, F_)
+T = {o.name: trees([o]) for o in parts + [hull]}
+faces = collections.defaultdict(list)
+for o in parts + [hull]:
+    me = o.data; mats = [m.name for m in me.materials]; seen = set(); nm = o.name.split('.')[0]
     for f in me.polygons:
-        mn = mats[f.material_index] if mats else '?'
+        mn = mats[f.material_index] if mats else '?'; c = f.center; nr = f.normal; d = nr.dot(c); sg = 1 if (nr.x, nr.y, nr.z) > (0, 0, 0) else -1
+        if f.area > 1.5e-4: faces[(round(sg * nr.x, 2), round(sg * nr.y, 2), round(sg * nr.z, 2), round(sg * d / 0.002))].append((nm, mn, f, me, sg))
+        if nm == 'hull': continue
         for vi in f.vertices:
             if (vi, mn) in seen: continue
-            seen.add((vi, mn)); p = o.matrix_world @ me.vertices[vi].co; x, y, z = p
-            if not (B.XA + 0.10 < x < B.XF - 0.15): continue
-            sg = 1 if y > 0 else -1; zl, zs = B.z_keel(x), B.z_cap(x, sg); zd = B.dk(x)
-            if o.name == 'hull':
-                if mn in ('hull', 'af', 'boot', 'stripe', 'strake', 'white'): continue
-                if zl < z < zs - 0.002 and abs(y) > B.y_at(x, z, sg) + 0.002: report(o, 'deck outside hull', mn, p)
-                continue
-            if mn in OUTSIDE: continue
-            if o.name == 'under': continue                                                             # under the bottom (the skeg's own anodes)
-            if abs(x - B.BILGE[0]) < 0.07 and abs(z - B.BILGE[2]) < 0.07: continue                    # the outlet's lining
-            if any(x0 - 0.04 < x < x0 + l + 0.04 for x0, l in B.FREE[sg]) and B.ZMD < z < B.ZMD + 0.22: continue   # the freeing ports' linings
-            if B.HP0 - 0.1 < x < B.HP1 + 0.1 and sg < 0 and z > zs - 0.15: continue                  # the hauling port's roller on its sill
-            ya = B.y_at(x, z, sg)
-            if zl + 0.02 < z < zs - 0.02 and ya - 0.004 < abs(y) < ya + 0.08 and mn not in ('inner', 'steel', 'white', 'dark', 'plate'): report(o, 'through the side', mn, p)
-            if zd + 0.02 < z < zs - 0.03 and B.ybw(x, sg) + 0.006 < abs(y) < ya - 0.006 and mn not in ('inner', 'rubber', 'steel', 'white'): report(o, 'in the bulwark', mn, p)
-            hold = B.HOLD[0] - 0.05 < x < B.HOLD[1] + 0.05 and abs(y) < B.HOLD[3] + 0.05
-            hf = B.HATCH_F[0] - 0.05 < x < B.HATCH_F[1] + 0.05 and abs(y) < B.HATCH_F[3] + 0.05
-            stair = B.X_STEP - 0.6 < x < B.X_STEP and z < B.ZMD + 0.06                                # the steps' feet in the cambered deck
-            if not inWH(x, y) and not hold and not hf and not stair and zd - 0.4 < z < zd + B.camber(x, y) - 0.008 and abs(y) < B.ybw(x, sg) - 0.02 and mn not in ('inner', 'cabin', 'steel'):
-                report(o, 'under the deck', mn, p)
-            if B.WX0 + 0.05 < x < B.WXC - 0.30 and B.ZFD + 0.02 < z < B.WR - 0.02 and abs(abs(y) - B.WY) < 0.03 and mn not in ('white', 'inner', 'frame', 'glass', 'steel', 'black', 'roofy', 'wood', 'lampR', 'lampG', 'dark', 'cush'):
-                report(o, 'in the wheelhouse side', mn, p)
-for k, n in sorted(hits.items(), key=lambda q: -q[1]): print(n, k, ex[k])
-print('TOTAL', sum(hits.values()))
+            seen.add((vi, mn)); n += 1; x, y, z = me.vertices[vi].co; a = abs(y); xs = min(max(x, 0.0), B.XF)
+            if nm in INSIDE + DECK and 0.55 < x < 9.6 and B.z_deck(x) + 0.03 < z < B.cap(x, sgn(y)) - 0.03 and a > (yo := abs(B.outside(x, z)[0].y)) + 0.012 and mn not in OUT_: report((nm, 'ut gjennom sida', mn), (x, y, z, a - yo))
+            if nm in INSIDE and x < 7.9 and z0 < z < zr_ + 0.05 and z > floor_(x, a) - 0.01 and not in_house(x, y, z, 0.022 if z > zs_ - 0.02 else 0.008): report((nm, 'ut gjennom husveggen', mn), (x, y, z))
+            if nm in INSIDE and z > zr_ + 0.020: report((nm, 'opp gjennom taket', mn), (x, y, z))
+            if nm in DECK + ('mast', 'on_roof', 'side_lights') and z0 < z < zr_ - 0.02 and in_house(x, y, z, 0.004): report((nm, 'inne i huset', mn), (x, y, z))
+            if nm in DECK and 0.6 < x < 9.9 and not in_house(x, y, z, -0.02) and a < abs(B.outside(x, max(z, B.z_deck(x)))[0].y) - 0.12 and z < floor_(x, a) - 0.030: report((nm, 'ned gjennom dekket', mn), (x, y, z, z - floor_(x, a)))
+            if nm in ('mast', 'on_roof') and in_house(x, y, zr_, 0.0) and zr_ + 0.02 < z < B.roof_z(x, y) - 0.16: report((nm, 'ned gjennom taket', mn), (x, y, z))
+    # every loose piece of the part must touch something: a piece is what hangs together by its corners
+    par = list(range(len(me.vertices)))
+    def root(i):
+        while par[i] != i: par[i] = par[par[i]]; i = par[i]
+        return i
+    for f in me.polygons:
+        r = root(f.vertices[0])
+        for vi in f.vertices[1:]: par[root(vi)] = r
+    key = {}; grp = collections.defaultdict(list)
+    for v in me.vertices: k = (round(v.co.x, 4), round(v.co.y, 4), round(v.co.z, 4)); (par.__setitem__(root(v.index), root(key[k])) if k in key else key.__setitem__(k, v.index))
+    if nm == 'hull': continue
+    for v in me.vertices: grp[root(v.index)].append(v.co.copy())
+    G_ = list(grp.values()); others = [t for k, t in T.items() if k != o.name]
+    for i, g in enumerate(G_):
+        if len(g) < 4: continue
+        lo = [min(p[k] for p in g) for k in range(3)]; hi = [max(p[k] for p in g) for k in range(3)]; near = lambda t, e: any((h := t.find_nearest(p, e))[0] is not None for p in g)
+        if any(near(t, 0.006) for t in others): continue
+        if any(j != i and all(lo[k] < max(p[k] for p in q) + 0.004 and hi[k] > min(p[k] for p in q) - 0.004 for k in range(3)) for j, q in enumerate(G_)): continue
+        report((nm, 'svever', len(g)), g[0])
+def inside(P, q, nr):
+    s = 0
+    for i in range(len(P)):
+        a, b = P[i], P[(i + 1) % len(P)]; k = (b - a).cross(q - a).dot(nr)
+        if abs(k) < 1e-9: return False
+        if s == 0: s = 1 if k > 0 else -1
+        elif (k > 0) != (s > 0): return False
+    return True
+for key, L in faces.items():
+    if len(L) < 2 or len(L) > 900: continue
+    for i, (on, mn, f, me, sg) in enumerate(L):
+        for on2, mn2, g, me2, sg2 in L[i + 1:]:
+            if sg != sg2 or (f.center - g.center).length > 1.2 or abs(f.normal.dot(f.center - g.center)) > 0.0006 or (mn == mn2 and on == on2 and mn in ('green', 'white', 'hull', 'deck')): continue
+            P = [me.vertices[v].co for v in f.vertices]; R = [me2.vertices[v].co for v in g.vertices]
+            if inside(P, g.center, f.normal) or inside(R, f.center, g.normal): report(('samme plan', on + ':' + mn, on2 + ':' + mn2), f.center)
+print(n, 'punkter;', sum(hits.values()), 'treff')
+for k, c in hits.most_common(60): print(c, k, ex[k][0], ex[k][len(ex[k]) // 2], ex[k][-1])

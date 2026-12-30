@@ -25,6 +25,9 @@ async def main():
         pgv = await pg.evaluate("""(() => { const sw = [...document.querySelectorAll('#drawerBody .pnt-sw[data-pa=pntsel]')], btn = document.querySelector('#drawerBody [data-pa=pntgo]');
           return {n:sw.length, title:document.getElementById('drawerTitle') ? document.getElementById('drawerTitle').textContent : '', btn:btn.textContent, dis:btn.disabled, painting:G3.painting}; })()""")
         check(pgv['n'] == 17 and pgv['dis'] and pgv['painting'], 'the paint shop shows the original and 16 hull colours, nothing to paint until one is chosen, and the 3D view turns round the boat', pgv)
+        # (28.12.2026) the open wooden boat's two other zones by their own names, not a wheelhouse and a deck she has not got
+        zn = await pg.evaluate("(() => { const t = document.getElementById('drawerBody').innerText; return {type:S.boat.type, own:['Innredningen', 'Dørken og ripa'].every(x => t.toLowerCase().includes(x.toLowerCase())), house:/rufftak|kahytten og overbygget/i.test(t) || [...document.querySelectorAll('#drawerBody h4')].some(h => /^(Overbygg|Dekk)$/i.test(h.textContent.trim())), pick:['house', 'deck'].map(k => document.querySelectorAll('#drawerBody .pnt-sw[data-pa=pntz][data-d=' + k + ']').length)}; })()")
+        check(zn['type'] == 'trebat' and zn['own'] and not zn['house'], 'the open boat offers the fittings and the floor by those names', zn)
         # trying a colour: on the boat, nothing paid
         cash0 = await pg.evaluate("S.cash")
         t = await pg.evaluate("""(() => { document.querySelector('#drawerBody .pnt-sw[data-k=kobolt]').click(); const btn = document.querySelector('#drawerBody [data-pa=pntgo]');
@@ -145,11 +148,19 @@ async def main():
         e = await pg.evaluate("""(() => { PHONE.switchVessel('sjark'); return {type:S.boat.type, liv:S.boat.liv || null}; })()""")
         check(e['type'] == 'sjark' and e['liv'] is None, 'a boat taken in trade starts in her own colour with a free first choice', e)
         # the superstructure and the decks (paint zones 3 and 4) on the snekke from the Blender round: the model has them, the colours reach
-        # the painter and go to the others with the paint; the wooden boat has none, so the paint shop shows nothing for her
-        z = await pg.evaluate("""(() => { const Z = glbZones('snekke'), W = glbZones('trebat'), m = modelLiv({hull:'hvit', house:'marine', deck:'lysgra'}), str = livStr({liv:{hull:'hvit', house:'marine', deck:'lysgra'}}), L = livParse(str);
-          return {z3:!!Z[3], z4:!!Z[4], w3:!!W[3], house:m && m.house, deck:m && m.deck, str, back:!!(L && L.house && L.deck), key:livKey(m)}; })()""")
-        check(z['z3'] and z['z4'] and not z['w3'] and z['house'] and z['deck'] and z['str'] == 'h:hvit;o:marine;d:lysgra' and z['back'] and 'marine' not in z['key'] and len(z['key']) > 10,
-              'the snekke has the superstructure and deck zones (the wooden boat not), and their colours are shared with the paint and come back', z)
+        # the painter and go to the others with the paint. The wooden boat has had them since 28.12.2026 (built again so she can be painted part by
+        # part): the fittings and the floor, each repainted in her model with the tiller and the rudder following the hull, and called by their
+        # own names in the shop (an open boat has no wheelhouse). Before then this check held that she had none
+        z = await pg.evaluate("""(() => { const Z = glbZones('snekke'), W = glbZones('trebat'), sk = glbZones('skiff'), m = modelLiv({hull:'hvit', house:'marine', deck:'lysgra'}), str = livStr({liv:{hull:'hvit', house:'marine', deck:'lysgra'}}), L = livParse(str);
+          const G = glbLoad('trebat'), same = (a, b) => { let n = 0; for (let i = 0; i < a.length; i++) if (Math.abs(a[i] - b[i]) > 1e-4) n++; return n; }, LV = {hull:[0.1, 0.1, 0.5], house:[0.5, 0.1, 0.1], deck:[0.1, 0.5, 0.1]}, moved = {};
+          for (const k of ['hull', 'house', 'deck']) for (const pn of ['lod0', 'lodm', 'lod1', 'tiller']){ const P = G.parts[pn]; if (P) moved[k + ':' + pn] = same(P.c, glbPaint(P, {[k]:LV[k]}).c); }
+          const shades = new Set(); { const P = G.parts.lod0; for (let i = 0; i < P.zone.length; i++) if (P.zone[i] === 1) shades.add(Math.round(P.ao[i] * 50)); }
+          return {z3:!!Z[3], z4:!!Z[4], w:[1, 2, 3, 4].map(k => !!W[k]), sk3:!!sk[3], moved, shades:shades.size, house:m && m.house, deck:m && m.deck, str, back:!!(L && L.house && L.deck), key:livKey(m)}; })()""")
+        mv = z['moved']
+        check(z['w'] == [True] * 4 and all(mv[k + ':' + p] > 0 for k in ('hull', 'house', 'deck') for p in ('lod0', 'lodm')) and mv['hull:lod1'] > 0 and mv['hull:tiller'] > 0 and mv['house:tiller'] == 0 and z['shades'] >= 12,
+              'the wooden boat is painted part by part: the hull, the fittings and the floor each change their own faces, near and at a distance, the rudder with the hull; the planks keep their shades under the paint', z)
+        check(z['z3'] and z['z4'] and z['house'] and z['deck'] and z['str'] == 'h:hvit;o:marine;d:lysgra' and z['back'] and 'marine' not in z['key'] and len(z['key']) > 10,
+              'the snekke has the superstructure and deck zones, and their colours are shared with the paint and come back', z)
         check(errs == [], 'sidefeil', errs)
         await br.close()
 

@@ -875,6 +875,7 @@ COVER['supabase/migrations/20261215180000_juks_raffinert.sql'] = ['sqltest', 'ad
 LITE += ['flaggtest']; COVER['tests/flaggtest.py'] = ['flaggtest']; COVER['supabase/migrations/20261214200000_cb4_felles.sql'] = ['sqltest']   # CB4 (steg 236): the flag on the leaderboard, the filter and the funnel by address
 for _f in ('src/js/ui/10h-world.js', 'src/js/ui/phone/05-rigg-innst-admin.js', 'src/js/ui/phone/09-vaer-post-salg-redning.js', 'src/js/ui/phone/14-act.js'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['flaggtest']))
 LITE += ['batnavntest']; COVER['tests/batnavntest.py'] = ['batnavntest']; COVER['supabase/migrations/20261215120000_cb5_batnavn.sql'] = ['sqltest']; COVER['tests/unit/batnavn.test.mjs'] = []   # CB5 (steg 250): the boats' names through the word filter
+COVER['tests/unit/tofarget.test.mjs'] = []; COVER['tools/boats/skitt.py'] = []; COVER['tools/boats/qa/clip_skiff59.py'] = []   # BN2 (steg 300): the unit runner takes the first, and the models the tools make have tests of their own
 for _f in ('src/js/ui/08-actions.js', 'src/js/ui/10f-cloud.js', 'src/js/ui/phone/14-act.js'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['batnavntest', 'navntest']))
 
 # the loading screen's bar and hints (O3 of docs/planer/oppstart.md, #519): through the letter and «Start her» to the 3D view
