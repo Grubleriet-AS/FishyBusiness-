@@ -67,7 +67,16 @@ export default function (t){
       t.ok(med.lk > 1.3 && med.slutt === 1 && med.kg > uten.kg * 1.2 && Math.min(...uten.near) < 0.8 && av < 0.01, `${sp}: hailla (×${to(med.lk)}) kommer og går ut mens lenka står, og havet rundt teinene tynnes ut som uten (til ${to(Math.min(...uten.near))}, høyst ${av.toFixed(3)} fra), men fangsten er større (${to(med.kg)} mot ${to(uten.kg)} kg)`); }
   } finally { S.haill = null; K.set('density', d0); K.set('hummerOpen', h0); S.t = 0; }
 
+  // 5c. whoever reads what the pots have to fish on, reads what the haul counts, not what the map shows: the operations plan's search (else it
+  // goes back to where the pots have stood) and the trip's line (the part of a poor trip that is the fishing down)
+  for (const sp of FEM){ clean(); K.takeStock(p, 400, sp); const f = fangst(sp)(p), kv = K.stockAt(p, sp, H0);
+    t.ok(f < 0.6 && kv > 0.8, `${sp}: der teinene har stått, er fangsten ${to(f)} av den vanlige og kartet ${to(kv)}`);
+    t.near(K.plan3Truth(p, H0, {[sp]:1}, (s, q, H) => K.stockAt(q, s, H)), f, 1e-9, `${sp}: driftsplanens søk leser det teinene fisker på`);
+    const d1 = K.get('density'), o1 = K.get('lepOpen'), h1 = K.get('hummerOpen'), [, k, x] = {krabbe:[0, 1, {}], taskekrabbe:[0, 1, {}], sjokreps:[0, 1, {kr:1}], hummer:[0, 1, {hu:1}], leppefisk:[0, 10, {pot:'lep', bait:'krabbe'}]}[sp];
+    try { K.set('lepOpen', () => true); K.set('hummerOpen', () => true); K.set('density', (s, q, H) => s === sp ? 0.5 * K.stockAt(q, s, H) : 0); const s = Object.assign({id:'q', kind:'teine', pot:'big', n:6 * k, a:p, b:p, depth:6, tSet:H0 * 60, acc:{}, dead:0, bait:'makrell', cond:1}, x); S.t = (H0 + 5) * 60; K.soakHour(s, H0 + 5);
+      t.near(s.fx[1] / s.fx[2], f, 1e-9, `${sp}: turens linje regner med det samme`); } finally { K.set('density', d1); K.set('lepOpen', o1); K.set('hummerOpen', h1); S.t = 0; } }
+
   // 6. the snow crab keeps one value per cell, with no crab from round it but its own regrowth (its calibration rests on it, and no map shows it)
   clean(); K.takeStock(p, 500, 'snokrabbe'); t.ok(Object.keys(S.sstk).length === 1, 'snøkrabben trekkes fra én rute som før');
-  { const D = K.STK.K * K.SPECIES.snokrabbe.stkK; t.near(K.stockAt(p, 'snokrabbe', H0), 1 - 500 / D, 1e-9, 'snøkrabben: ruta tåler det den gjorde'); K.stockHour(H0); t.ok(Object.keys(S.sstk).length === 1, 'snøkrabben sprer seg ikke til naboruta'); }
+  { const D = K.STK.K * K.SPECIES.snokrabbe.stkK; t.near(K.stockAt(p, 'snokrabbe', H0), 1 - 500 / D, 1e-9, 'snøkrabben: ruta tåler det den gjorde'); t.ok(K.stockNear(p, 'snokrabbe') === 1, 'snøkrabben: laget er alt fangsten regner med'); K.stockHour(H0); t.ok(Object.keys(S.sstk).length === 1, 'snøkrabben sprer seg ikke til naboruta'); }
 }

@@ -839,7 +839,7 @@ function stockAt(p, sp, H){
 // would give four times what the middle does. 0.7 is set by the catch, old against new, at the best places along the coast
 // (tests/teineuke.py): a first haul brings 1.00-1.17 of what it did, with few pots as with many, and a week 0.97-1.29
 function stockNear(p, sp){
-  const m = S && S[SPECIES[sp].stk || 'cstk']; if (!m) return 1; let e = 0, q = 0;
+  const m = S && S[SPECIES[sp].stk || 'cstk']; if (!m || SPECIES[sp].cell1) return 1; let e = 0, q = 0;
   for (const [k, w] of stockW(p)){ e += (1 - stkGet(m, k)) * w; q += w * w; }
   return Math.max(0.1, 1 - e / q ** STK.near) / (1 - e * STK.soft);
 }
