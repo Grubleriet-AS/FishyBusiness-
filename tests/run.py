@@ -975,6 +975,9 @@ for _f in ('butikker', 'rorbuer', 'lagrang'): COVER['tools/harbour/%s.py' % _f] 
 # (steg 332: the painted steel of the ships, a program of its own in the model program's place)
 D3 += ['staaltest']; LONG['staaltest'] = 1200
 for _f in ('src/js/view3d/12b-staal.js', 'src/js/view3d/12-skiff.js', 'src/js/view3d/20-trawl-seine.js', 'tests/staaltest.py'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['staaltest']))
+# (tilbakemelding #1682: never more people drawn in an open boat than there are aboard)
+D3 += ['skiffolk']
+for _f in ('src/js/view3d/24-cinema.js', 'src/js/view3d/09-landing-deck.js', 'src/js/view3d/13-instruments.js', 'src/js/view3d/12-skiff.js', 'src/js/core/09i-look.js', 'tests/skiffolk.py'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['skiffolk']))
 D3 += ['rombilder']
 # (four tests of the same two rooms that were in no list: «changed» and the nightly never ran them, and by name they ran without 3D, where the rooms do not open)
 D3 += ['naustgltap', 'pubgltap', 'pubdpr', 'pubheng']; COVER['src/js/ui/09c-naust3d.js'] = COVER.get('src/js/ui/09c-naust3d.js', []) + ['naustgltap']; COVER['src/js/ui/09b-pub.js'] = COVER.get('src/js/ui/09b-pub.js', []) + ['pubgltap', 'pubdpr', 'pubheng']

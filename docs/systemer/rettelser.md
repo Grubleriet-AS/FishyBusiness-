@@ -2,6 +2,13 @@
 
 > Flyttet ordrett fra `docs/OVERLEVERING.md` 26.10.2026 (`docs/utviklingsplan.md`, fase A). Tallene i overskriftene er de gamle kapittelnumrene; `docs/systemer/gamle-numre.md` viser hvor hvert nummer havnet. Nytt skrives inn her, under det systemet det gjelder.
 
+## Én fisker ble tegnet to ganger i den åpne båten (tilbakemelding #1682, 30.12.2026)
+
+- **Feilen:** er du på en annen båt og én fra mannskapet er alene i skiffen, sto personen ved sløyebordet og satt samtidig på plassen sin mens fisken ble sløyd eller iset. Den ved bordet hadde dessuten ditt utseende.
+- **Årsaken:** den som er alene om bord, regnes som skipperen (`deckActivity`, `alone` gir `me`), og forlot derfor «rorplassen», men `helmCr` (`view3d/24-cinema.js`) telte bare den som *står* der, så `deckCrew` ga én til på setet. `helmCr` teller nå også den som har gått fra roret til dekksarbeidet, og figuren ved bordet får `lookLead` (`view3d/09-landing-deck.js`): deg når du er om bord, ellers den av mannskapet som fører båten.
+- **Uendret:** alle tilfellene der du er om bord selv, og to fra mannskapet uten deg.
+- **Test:** `tests/skiffolk.py` teller figurene i hvert bilde og ser hvem sitt utseende den ved bordet har (sju tilfeller). Den første utgaven av testen (PR #1130) var rød på GitHub også med rettingen: på en treg maskin var ikke skiffen tegnet ennå da testen festet seg, så den talte den forrige båten og ventet ut tida.
+
 ## 5.30 Rettelser etter tilbakemeldingene #34–#42 (07.10.2026)
 
 - **#42 Skipperen og mannskapet på sløying:** `deckActivity` i `view3d.js` gir nå `me` og `crew` hver for seg. Står begge på «Sløying» eller «Ising» i `workAssign`, står skipperen ved bordet og en av mannskapet ved bløggekaret (`drawDeck`), og skipperen forlater rattet. Før ble han stående ved rattet.
