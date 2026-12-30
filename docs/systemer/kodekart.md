@@ -3988,7 +3988,7 @@ the Mannskap page in the drawer (once «Arbeid»): the samhold on top, «På dek
   - 243 `lagCardHtml()`
   - 257 `energyUi()`
 
-## `src/js/ui/05d-plan2.js` (338 linjer)
+## `src/js/ui/05d-plan2.js` (347 linjer)
 
 The operations plan's page (the Drift app; phone/06-render.js, 14-act.js). Driftsplan 3 since DP3-3 (16.11.2026,
 
@@ -3996,9 +3996,9 @@ The operations plan's page (the Drift app; phone/06-render.js, 14-act.js). Drift
 - **29** Nå: the step she is on and when it ends, what she waits for and until when, or why she stopped
 - **61** the day: today's as the engine follows it (with «← nå»), or the next as planDay reckons it from the answers
 - **90** Driftsplan 3 (DP3-3, 16.11.2026, docs/planer/driftsplan-3.md): two choices, Sted and Redskap (Jonas 16.11.2026: «Spilleren [får]
-- **187** the top: Start or Pause, Nå, and the button that fixes a stop
-- **206** the statistics (R9): today, the last seven days, and all
-- **233** the page
+- **194** the top: Start or Pause, Nå, and the button that fixes a stop
+- **213** the statistics (R9): today, the last seven days, and all
+- **240** the page
 
 ## `src/js/ui/05e-merker.js` (98 linjer)
 
@@ -4170,7 +4170,7 @@ the phone's Fiskeguide app (08.10.2026; Jonas: «en intuitiv app til telefonen d
 - **194** the species card
 - **253** the gear (FG1, 29.11.2026; Jonas: «fiskeguiden mye mer detaljert slik at den faktisk forteller hvordan utstyr brukes og til
 
-## `src/js/ui/07-guide.js` (494 linjer)
+## `src/js/ui/07-guide.js` (501 linjer)
 
   - 1 `renderClock()`
   - 10 `mottakShut()`
@@ -4182,22 +4182,22 @@ the phone's Fiskeguide app (08.10.2026; Jonas: «en intuitiv app til telefonen d
   - 123 `echoSvg()`
   - 142 `panelFish()`
   - 178 `gutToggle(b)`
-  - 183 `valueEst(sp, g)`
-  - 184 `panelHold()`
-  - 215 `fcChart()`
-  - 229 `panelWx()`
-  - 261 `landText(short)`
-  - 274 `deckText(short)`
-  - 294 `quayText(short)`
-  - 300 `panelPort()`
-  - 330 `portSlip()`
-  - 423 `landWarn(p)`
-  - 449 `landQText(short)`
-  - 457 `landQOthers()`
-  - 466 `landPage()`
-  - 483 `panelLog()`
-  - 488 `renderPanel()`
-  - 492 `panelBusy()`
+  - 185 `valueEst(x)`
+  - 190 `panelHold()`
+  - 222 `fcChart()`
+  - 236 `panelWx()`
+  - 268 `landText(short)`
+  - 281 `deckText(short)`
+  - 301 `quayText(short)`
+  - 307 `panelPort()`
+  - 337 `portSlip()`
+  - 430 `landWarn(p)`
+  - 456 `landQText(short)`
+  - 464 `landQOthers()`
+  - 473 `landPage()`
+  - 490 `panelLog()`
+  - 495 `renderPanel()`
+  - 499 `panelBusy()`
 
 ## `src/js/ui/07b-first-trip.js` (395 linjer)
 
@@ -4348,28 +4348,28 @@ actions
 
 - **1** fishing by hand: jig, strike on the bite, reel without snapping the line
 
-## `src/js/ui/09b-pub.js` (1096 linjer)
+## `src/js/ui/09b-pub.js` (1099 linjer)
 
 ---------- the pub in 3D: a stool at the bar, seen in first person (Jonas 08.10.2026) ----------
 
 - **1** the pub in 3D: a stool at the bar, seen in first person (Jonas 08.10.2026)
 - **41** the model: the GLB as it is (positions as 16-bit, colours as bytes), straight into the GPU
-- **255** matrices (column-major)
-- **267** a frame
-- **324** the other players in the pub (Puben 2 P2, 02.12.2026; Jonas: «se hverandre i puben med navn over figuren», V4 A: the
-- **344** what the game paints on the room's walls (Puben 2 P5, steg 195): «Kveldens skrøne» and the live quiz
-- **457** the card table (Puben 2 P3, steg 194): she sits in its third chair (SEATS[1]) and the cards lie on the table
-- **561** the people in the room (Puben 2 P1, steg 193; Jonas 02.12.2026: «Folkene der inne må ha samme nye modellene som i #folk2»)
-- **810** what can be tapped
-- **842** the panels
-- **913** the bartender: the evening's talk in the place's dialect, and a round for the crew
-- **938** the old hand at the bar with the echo sounder's news (tilbakemelding #58; Jonas 09.10.2026: «i puben 1 gang per spilldøgn»)
-- **996** the notice board: Kystposten, the week's best, the trips
-- **1007** the round table: the hands looking for a berth (the crew exchange)
-- **1014** the top bar
-- **1042** open and close
+- **257** matrices (column-major)
+- **269** a frame
+- **326** the other players in the pub (Puben 2 P2, 02.12.2026; Jonas: «se hverandre i puben med navn over figuren», V4 A: the
+- **346** what the game paints on the room's walls (Puben 2 P5, steg 195): «Kveldens skrøne» and the live quiz
+- **459** the card table (Puben 2 P3, steg 194): she sits in its third chair (SEATS[1]) and the cards lie on the table
+- **563** the people in the room (Puben 2 P1, steg 193; Jonas 02.12.2026: «Folkene der inne må ha samme nye modellene som i #folk2»)
+- **812** what can be tapped
+- **844** the panels
+- **915** the bartender: the evening's talk in the place's dialect, and a round for the crew
+- **940** the old hand at the bar with the echo sounder's news (tilbakemelding #58; Jonas 09.10.2026: «i puben 1 gang per spilldøgn»)
+- **998** the notice board: Kystposten, the week's best, the trips
+- **1009** the round table: the hands looking for a berth (the crew exchange)
+- **1016** the top bar
+- **1044** open and close
 
-## `src/js/ui/09c-naust3d.js` (309 linjer)
+## `src/js/ui/09c-naust3d.js` (310 linjer)
 
 ---------- Father's naust in 3D: the trophy wall with the biggest fish of each species (Jonas 09.10.2026) ----------
 

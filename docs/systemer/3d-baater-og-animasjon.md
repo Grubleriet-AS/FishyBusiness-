@@ -349,7 +349,7 @@ Ingenting her rører modellene i `tools/boats/`; alt er skyggere og JavaScript, 
   (`'me'`) og flåten nær deg (én oppføring per båt i `WETS`, ryddes etter 30 s ute av syne).
 - **Alderen på flåten** (`npcAge` i `12-skiff.js`, `uAge`): hver båt i lokalflåten får en fast alder fra id-en (0,15–0,9). En gammel
   båt har renner fra spygattene langs ripa og fra klussen i baugen (rustbrune på stål, gråbrune på glassfiber, tre og aluminium),
-  mattere maling og en skitten stripe av grønske like over vannlinja (bredere på store båter). **Egen båt eldes aldri av tid**: hun får
+  mattere maling og en skitten stripe av grønske like over vannlinja (bredere på store båter). **Egen båt eldes aldri av tid** (Jonas spurt på nytt 29.12.2026, om hun skal bli skitten av bruk og vaskes på verftet: «Nei, som nå»): hun får
   bare ripene og skadene fra Fysikk 3 (`wearOn`), og andres spillerbåter får alder 0. `G3._debug.hl.meAge` lar testene se det på
   egen båt. **Rennene er loddrette tråder fra 28.12.2026:** én støy som er fin langs båten og lang nedover (`fb`) gir både hvor mørk
   hver tråd er og hvor langt ned den når, så foten er ujevn, som når vannet tørker. Før ble hver renne brutt av en støy som er like bred
