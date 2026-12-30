@@ -96,7 +96,7 @@ const SPECIES = {
     pm:[19.7,24.1,20.0,42.8,26.7,27.1,23.4,26.2,30.7,38.0,38.2,43.5], sig:0.05, size:[0.45, 0.25], minKg:0, uh:1, cls:[[0, 14.4, 'Makrell']], ref:0},
   // (H3a of docs/planer/havsteget-h3-snokrabbe.md, 06.11.2026) the snow crab is fished by the player's snow crab vessel too: lic names
   // the permit that may take it (the pots' catch, 10d-snokrabbe.js, not the jig or the fish guide, so it stays npc and last in ALLSP);
-  // stk its own stock layer (S.sstk, stkK its size against the fish's). Each crab is drawn with sex, carapace width and weight (SNOC), so
+  // stk its own stock layer (S.sstk, stkK its size against the fish's, cell1 one value per cell: stockAt). Each crab is drawn with sex, carapace width and weight (SNOC), so
   // size is not used. (H3b, 06.11.2026) It is no longer landed whole: the factory splits it in two clusters (the deck's «gutting»), cooks,
   // freezes and glazes them (the freezers, BOAT.freezeT), and uh is Fiskeridirektoratet's factor from clusters to round weight for the
   // year (snoUh in 10e-krabbefabrikk.js: 1.61 to 2025, 1.49 from 2026), so the hold fills by the clusters' weight and the quota and the
@@ -106,7 +106,7 @@ const SPECIES = {
   // and over 60, 500-800 g 50, 350-500 g 30, under 350 g 5 kr/kg); the clusters' minimum price is 80 kr/kg of product (A, glazed; the
   // price report week 34/2026, a snippet), 54 kr/kg round weight with 1.49. pm and pmL: the price of the clusters and of the live crab by
   // month, kr/kg round weight, from the landing notes of several years (snoPrice in 10e-krabbefabrikk.js has the sources)
-  snokrabbe:{no:'Snøkrabbe', en:'Snow crab', npc:true, lic:'krab', shell:true, stk:'sstk', stkK:6, k:1, base:1, prod:0.3, dep:[250, 0.6], av:[1,1,1,1,1,1,1,1,1,1,1,1],
+  snokrabbe:{no:'Snøkrabbe', en:'Snow crab', npc:true, lic:'krab', shell:true, stk:'sstk', stkK:6, cell1:true, k:1, base:1, prod:0.3, dep:[250, 0.6], av:[1,1,1,1,1,1,1,1,1,1,1,1],
     pm:[104.1,107.5,110.7,101.3,74.1,72.4,70.3,77.1,83.8,90.6,97.3,104.1], pmL:[74.5,75.8,78.7,72.5,69.7,71.1,61.5,64.1,66.7,69.3,71.9,74.5], sig:0.05, size:[0.6, 0.3], minKg:0,
     get uh(){ return typeof snoUh === 'function' ? snoUh() : 1.49; },
     cls:[[0, 54, 'Klør'], [0, 54, 'Klør, bløtkrabbe'], [0, 1, 'Død snøkrabbe'], [0.8, 60, 'Levende, 800 g og over'], [0.5, 50, 'Levende, 500–800 g'], [0.35, 30, 'Levende, 350–500 g'], [0, 5, 'Levende, under 350 g']], ref:0},
