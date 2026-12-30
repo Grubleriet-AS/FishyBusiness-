@@ -1,6 +1,6 @@
 # Bygg 2: byggene spilleren bruker, på nytt (plan 29.12.2026)
 
-Status: **Jonas har svart på valgene 29.12.2026 (nederst), og alt er bygd samme dag, unntatt steg 332, som er klart etter at #1124 ble flettet 30.12.2026 (`start/332.md`).** Flettet i `c2eb8daa` (#1131) og på testadressen 30.12.2026 som versjon `847899e9ce9b`; slippet til spillerne venter på Jonas' måling (sperren øverst i `koen.md`). Hva som ble gjort og målt, står i `docs/planer/start/320.md`–`333.md`.
+Status: **Jonas har svart på valgene 29.12.2026 (nederst), og alt er bygd samme dag, unntatt steg 332, som ble bygd 30.12.2026 etter at #1124 var flettet (`start/332.md`).** Flettet i `c2eb8daa` (#1131) og på testadressen 30.12.2026 som versjon `847899e9ce9b`; slippet til spillerne venter på Jonas' måling (sperren øverst i `koen.md`). Hva som ble gjort og målt, står i `docs/planer/start/320.md`–`333.md`.
 
 ## Hva Jonas ba om
 
@@ -188,7 +188,7 @@ Ordnet etter hvor mye jeg tror spillerne merker det:
 | 329 | B8 Puben | bygd 29.12.2026 |
 | 330 | L2 Husene i bygda og bakken | bygd 29.12.2026 |
 | 331 | L3 Liv i havna | bygd 29.12.2026 |
-| 332 | L4 Overflatene på båtene | klar (#1124 er flettet 30.12.2026) |
+| 332 | L4 Overflatene på båtene | ferdig 30.12.2026: stål på de seks skipene som hadde glatte sider; småbåtene hadde det fra #1124 (`start/332.md`) |
 | 333 | L5 Speil i sjøen | bygd 29.12.2026 |
 
 **Leveringen (Jonas 30.12.2026, med spørsmålsverktøyet):** ny kontroll fra Codex etter to nei («Ja, kontroller på nytt»), inn på testadressen når Codex sier ja («Ja, til testadressen»), og byggene før #1130, som rører to av de samme filene («Byggene først»; et unntak denne ene gangen). Slippet til spillerne venter på et eget ja etter at han har målt på Android-telefonen (`docs/spill-dette/bygg-2.md`, punkt 5).
