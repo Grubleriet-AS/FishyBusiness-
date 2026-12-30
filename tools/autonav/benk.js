@@ -194,8 +194,9 @@
         for (let rr = 0.5; rr <= 3 && !open && !any; rr += 0.05) for (let a = 0; a < 6.28; a += 0.05){ const c = {x:pt.p.x + Math.cos(a) * rr, y:pt.p.y + Math.sin(a) * rr}; try { if (!isLand(c) && depthF(c) > 15 && coastDist(c) > 0.1 && same(c)){ open = c; break; } } catch (e2){} }
         open = open || any;
         if (!open) return {skip:'no open water within 3 km'}; await mapPreload([open], kinds); return {kind:'ll', id:null, p:open, name:pt.name + ' (åpent vann)'}; }
-      if (e.rorbu){ const R = await ALS.place('rorbu', e.rorbu); return R ? {kind:'rorbu', id:R.id, p:R.p, name:R.name, pt:R} : {skip:'no shore found for the rorbu'}; }
-      if (e.naust){ const pt = portById(e.naust); await mapPreload([pt.p], kinds); S.home = e.naust; S.naust = null; let n = null; for (let i = 0; i < 80 && !(n = naustSite()); i++) await sleep(100);
+      // (mapNeed: with the chart's own depths on, #dybde2, their packs too are to be in before a place is found, mapReadyAt. Until 30.12.2026 four stretches from a boathouse or a cabin were not sailed)
+      if (e.rorbu){ await mapNeed(RBID.get(e.rorbu).cand, 3); const R = await ALS.place('rorbu', e.rorbu); return R ? {kind:'rorbu', id:R.id, p:R.p, name:R.name, pt:R} : {skip:'no shore found for the rorbu'}; }
+      if (e.naust){ const pt = portById(e.naust); await mapPreload([pt.p], kinds); await mapNeed(pt.p, 3); S.home = e.naust; S.naust = null; let n = null; for (let i = 0; i < 80 && !(n = naustSite()); i++) await sleep(100);
         return n ? {kind:'naust', id:e.naust, p:pt.p, name:pt.name + ' (naustet)', pt} : {skip:'no naust found'}; }
       return {skip:'unknown end'}; },
     // whether the place takes her (the game's own rules, placeWhy: an ocean vessel only where the quay and the room take her, and by the
