@@ -9523,9 +9523,6 @@
 2026-12-29 12:42	claude/zen-lamport-jynx26	c4429d4+	driftsplan2test	FEIL	120	lite	alene	FEIL S9 30 h closed in the middle gives the same landings as open (kg and kr within 0.5 %: the same save and the same numbers, so they are alike to the kilo; 2 
 2026-12-29 12:44	claude/zen-lamport-jynx26	c4429d4+	driftsplan2test	FEIL	113	lite	alene	FEIL S9 30 h closed in the middle gives the same landings as open (kg and kr within 0.5 %: the same save and the same numbers, so they are alike to the kilo; 2 
 2026-12-29 10:38	claude/friendly-knuth-gswqdb	22c0005+	cloudtest	OK	37	lite	alene	
-2026-12-29 14:00	vk2a	08b3e6e8	vindshot	OK	280	3d	alene	
-2026-12-29 14:04	vk2a	08b3e6e8	lifeshot	OK	258	3d	alene	
-2026-12-29 14:05	vk2a	08b3e6e8	dbg23o	OK	41	3d	alene	
 2026-12-29 16:50	claude/jolly-fermi-cysiwe	fa1c1c2	shoptest	OK	16	lite	samtidig	
 2026-12-29 16:50	claude/jolly-fermi-cysiwe	fa1c1c2	rorbutest	FEIL	15	lite	samtidig	FEIL the rorbuer along the coast: one by each fishing harbour and more between, named, in three colours, known to portById but not harbours  {"n": 517, "h": 148
 2026-12-29 16:50	claude/jolly-fermi-cysiwe	fa1c1c2	looktest	OK	14	lite	samtidig	
@@ -9670,4 +9667,3 @@
 2026-12-30 06:46	claude/jolly-fermi-cysiwe	7063fb230	tral3d	OK	444	3d	alene	
 2026-12-30 06:51	claude/jolly-fermi-cysiwe	7063fb230	npcminne	OK	303	3d	alene	
 2026-12-30 07:05	claude/jolly-fermi-cysiwe	e43391374	teleport3d	OK	868	3d	alene	
-2026-12-30 21:33	vk2a	56819c4e	dbg23o	OK	52	3d	alene	
