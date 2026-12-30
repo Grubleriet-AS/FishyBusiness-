@@ -100,7 +100,11 @@ async function turGo(id){
   const end = toPort ? portById(toPort).p : ekko ? m.pts[m.at || 0] : m.k === 'prove' || m.k === 'foto' || m.k === 'lete' ? m.p : {x:m.p.x + (m.k === 'slep' ? 0.06 : 0.12), y:m.p.y};
   // at a station she starts fishing as she comes (the time it still needs); an echo line goes on through its other points
   const fish = m.k === 'prove' && m.kind === 'stasjon' ? Math.round(((m.need - (m.min || 0)) / 60 + 0.1) * 10) / 10 : 0;
-  await turSail(end, toPort, {fish, more:ekko ? m.pts.slice((m.at || 0) + 1) : null, atSea:turDepart, tur:m.k === 'frakt' ? m.id : null});
+  // (to a boat adrift: the route's end follows her, core turMinute; and the boat you send is the one that takes her in tow, also when another
+  // of yours took the mission: before, it lay beside her and no line went over, discord:90. Not in the race, which has its own boat)
+  const reach = m.k === 'slep' && sea, vid = S.cur;
+  const went = await turSail(end, toPort, {fish, more:ekko ? m.pts.slice((m.at || 0) + 1) : null, atSea:turDepart, tur:m.k === 'frakt' ? m.id : null, slep:reach ? m.id : null});
+  if (went && reach && m.cls !== 'lop' && m.stage === 'reach') m.vid = vid;
 }
 // the way to end (a point, or the harbour toPort's) as Autonav finds it, and off she goes, from the quay too: «Kjør dit» for a mission
 // and the race's way to the next checkpoint (05l-kapplop.js lopGo). o.fish: game hours fished at the end; o.more: points after it; o.atSea:
@@ -121,7 +125,7 @@ async function turSail(end, toPort, o = {}){
   if (res.why){ toast(L0(res.why[0], res.why[1])); return false; }
   if (!['idle', 'port'].includes(b.status) || (S.plan && S.plan.depAt) || (!loading() && jobsHold())) return false;   // something else started while the way was found (a job queued too)
   if (S.draft && S.draft.length) S.draft = [];
-  const wps = res.wps.map((p, i) => i === res.wps.length - 1 ? {x:q ? q.p.x : p.x, y:q ? q.p.y : p.y, port:toPort, fish:o.fish || 0} : {x:p.x, y:p.y, port:null, fish:0, leia:true});
+  const wps = res.wps.map((p, i) => i === res.wps.length - 1 ? {x:q ? q.p.x : p.x, y:q ? q.p.y : p.y, port:toPort, fish:o.fish || 0, ...(o.slep != null ? {slep:o.slep} : {})} : {x:p.x, y:p.y, port:null, fish:0, leia:true});
   for (const p of o.more || []) wps.push({x:p.x, y:p.y, port:null, fish:0});
   S.plan = {wps, idx:0, speed:S.draftSpeed || BOAT.vcruise || 6, full:!!S.draftFull, returning:false};
   if (loading()){ const at = hm((S.plan.depAt = Math.max(S.t, jobsDone() || S.t) + 1) / 60); if (o.tur != null) S.plan.depTur = o.tur;   // (the mission that booked it: given up, it takes the departure with it, #829)
