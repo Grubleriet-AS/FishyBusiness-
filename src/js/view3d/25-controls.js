@@ -81,6 +81,7 @@
     // depth, it was tens of MB on a phone that nothing showed, on pages that stopped after half an hour on the chart, mostly iPhones;
     // klynge:730786ec, tests/kartminne.py. resize() gives it its size again as the view comes back, before the first frame)
     if (active){ resize(); bv.init = false; lastF = 0; if (!raf) raf = requestAnimationFrame(frame); } else { qmAlive(false); canvas.width = canvas.height = 1; }
+    if (PIC1.k !== PIC1.end && !NO3D && typeof B3D === 'object' && !B3D.res) B3D.wait3 = active;   // (first3d, ui/11-boot.js boot3dShown, is timed when the first picture has come to its end: 24-cinema.js picStop)
     if (hooks.onView) hooks.onView(active);
     return true;
   }
