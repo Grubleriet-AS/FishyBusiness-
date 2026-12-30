@@ -1,6 +1,6 @@
 # Driftsplan 4: skipperen driver båten, du driver rederiet (plan 30.12.2026)
 
-Status: **forslag, venter på Jonas.** Ingenting er bygd. Femte utgave 30.12.2026, etter fire runder med innspill fra Codex (videresendt av Jonas), prøvd mot koden og tallene.
+Status: **forslag, venter på Jonas.** Ingenting er bygd. Sjette utgave 30.12.2026, etter fem runder med innspill fra Codex (videresendt av Jonas), prøvd mot koden og tallene.
 
 ## 1. Hva Jonas ba om
 
@@ -94,9 +94,9 @@ Hver fase er én økt om ikke annet står, og hver er nyttig alene. **Alle fasen
 
 **De vanskelige tilfellene,** ett rederi per tilfelle, ikke ganget med alle båtene: fem båter trenger diesel og det er penger til tre; to like båter med ulikt utstyr og ulik plan; motorstopp på én av ti; båtbytte mens en annen plan lages; kvoten blir full med garn i sjøen, også når fangsten er større enn fleksen (da inndras resten, som i dag); spillet lukkes midt i setting, trekking og lossing; årsskifte mens spilleren er borte.
 
-**En feil på én båt stopper aldri de andre (eget krav).** Det holder ikke i dag: `eachVessel` (`03-simulation.js`) har ingen sperre, så kaster én båts minutt en feil, får båtene etter henne i lista ikke sitt, minutt etter minutt. Codex har gjenskapt det med fem båter, og et pengetrekk gjort rett før feilen ble stående. Bare å fange feilen og fortsette er derfor ikke nok: samme minutt ville blitt prøvd, og betalt, om igjen. Forslaget til D4-1b: båten som feiler to ganger på rad, legges i ro med planen på pause, feilen går til feillista med båttype og hva hun gjorde, Rederi viser at hun trenger deg, og de andre går videre.
+**En feil på én båt stopper aldri de andre (eget krav).** Det holder ikke i dag: `eachVessel` (`03-simulation.js`) har ingen sperre, så kaster én båts minutt en feil, får båtene etter henne i lista ikke sitt, minutt etter minutt. Codex har gjenskapt det med fem båter, og et pengetrekk gjort rett før feilen ble stående. Bare å fange feilen og fortsette er derfor ikke nok: samme minutt ville blitt prøvd, og betalt, om igjen. Forslaget til D4-1b: kassa, fangsten og kvoten noteres før hver båts minutt. Feiler minuttet og ett av tallene er endret, legges båten i ro med en gang, uten nytt forsøk; er ingenting endret, får hun ett forsøk til. I ro er planen på pause, feilen går én gang til feillista med båttype og hva hun gjorde (ikke hvert minutt), Rederi viser at hun trenger deg, og de andre går videre.
 
-**Regnskapet skal stemme i hvert tilfelle,** også uten feil: kassa er lik summen av kontoutskriften, fisken fanget er lik det som er om bord, levert, inndratt og kastet, kvoten er lik det som er levert, og lagringen gir samme tall når den lastes på nytt.
+**Regnskapet skal stemme i hvert tilfelle,** også uten feil: kassa endres bare med summen av alle posteringene (testen følger `bookAll` gjennom hele kjøringen, det eneste stedet `S.cash` endres; kontoutskriften holder bare 250), fisken fanget er lik det som er om bord, levert, inndratt og kastet, det som er levert, er lik det som er ført på kvoten, på bifangsten og på ferskfiskordningen pluss det inndratte, etter spillets egne regler og med fleksen ved årsskiftet, og lagringen gir samme tall når den lastes på nytt.
 
 **D4-1b, rettingene,** med de samme tallene etterpå. Ingen bevisste endringer i balansen; nettoen vises i prosent og kroner. Endres den med mer enn 10 % for en båt og et redskap, eller går hun fra underskudd til overskudd eller omvendt, vises det Jonas for seg.
 
@@ -107,6 +107,7 @@ Hver fase er én økt om ikke annet står, og hver er nyttig alene. **Alle fasen
   - **890 har ingen kvoterett** og får ikke kjøpe en ekstra båt under 11 m i det hele tatt («Et rederi kan bare ha én båt i åpen gruppe»). Veien deres er en båt med kvoterett: plastsjarken med rett koster rundt 4,5 mill., og med Kystfondet trengs rundt 231 000 kr selv. 80–198 har økonomien til det; blad B kreves i tillegg og er ikke telt.
   - **Da mister den gamle båten plassen i åpen gruppe,** og kan bare ta torsk, hyse og sei som bifangst (`openVesselId`).
   - **259 har kvoterett.** Plastsjarken uten egen rett krever 175 000 kr selv. 16–88 kan kjøpe den; 139 har egenkapitalen, men stoppes av gjelden.
+  - **Lønner det seg?** Rederiets netto per 30 spilldøgn med én båt mot to, etter lott, renter, avdrag, drift og endret kvoteadgang, for de vanligste overgangene: trebåt til trebåt og plastsjark med kvoterett, sjark med kvoterett til sjark og plastsjark uten, og bytte til én større båt i stedet. Målt med spilleren om bord på den ene og på den andre, og med hvor lenge pengene er bundet før de er tjent inn.
   - Spennet kommer av at lagringens sammendrag slår sammen sparekonto og skattekonto. Bruktmarkedet, driftskostnadene og redskapet er ikke med.
 - **To rettinger som alt er laget, tas inn:** #1149 (planen langt til havs stoppet på «Velg hvor båten skal ligge hjemme», et valg siden ikke har; 141 ganger hos 8 spillere på en uke) og #1054 (båten går ut og snur for sjøen flere ganger på rad).
 - **Meldingene om redskap som ikke trekkes og båter som ikke går ut** gjenskapes og rettes: #2021, #1998, #1957, #1728, #1726, #1674, #1473, #1370, #1333, #1237, #1146, og sak #1112.
@@ -259,3 +260,4 @@ Målene er mine startverdier. I tillegg leses av (Codex' liste): hvor mange som 
 - 30.12.2026, tredje utgave: Codex' andre runde. Nytt: de fem måtene å ligge stille på, slutten på stedslista, reserven som én regel for alle kjøp, ordinær kvote som grense med fleksen som buffer, resultat per båt, målene delt etter årsak, regel 7 om planene som finnes, og #1054 og #1176 i D4-1. Tatt ut: snitt ved langt fravær, og nye standarder for sjøgrensen.
 - 30.12.2026, fjerde utgave: Codex' tredje runde. Nytt: D4-1 delt i måling (a) og retting (b), de vanskelige tilfellene, kravet om at én båt aldri stopper de andre, veien til båt nummer to, og V7. Rettet: antall rederier (105, ikke 63).
 - 30.12.2026, femte utgave: Codex' fjerde runde. Nytt: båten som feiler, legges i ro, regnskapssjekken i hvert tilfelle, netto i kroner og fortegn, og terskelen for båt nummer to regnet med spillets regler. Rettet: 850 000 kr på konto var feil mål.
+- 30.12.2026, sjette utgave: Codex' femte runde. Nytt: båten legges i ro ved første feil når penger, fangst eller kvote er rørt, sjekken av regnskap og kvote etter spillets regler, og lønnsomheten ved å gå fra én til to båter.
