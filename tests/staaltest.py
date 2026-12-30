@@ -2,7 +2,7 @@
 frames and the first rust, in a program of its own.
 
   1  a steel ship by the quay is drawn with it, and it is seen: the picture of her side is another than without
-  2  the paint is the same: the side's mean colour with it and without, and so are the bottom paint and the sea beside her
+  2  the paint is the same: the side's mean colour with it and without, and so is the sea beside her
   3  the boats that have their material in the model (wood, aluminium, fibreglass, the riveted 21 m one) are never drawn with it
   4  the bumps and scratches of a hard life (core/16c-hull.js b.dmg) are on her still
   5  a driver that refuses the program shows her as with it switched off, told once; and a frame that broke
@@ -68,7 +68,13 @@ async def main():
         A = await pic('med'); ms = await pg.evaluate("BYGGSTAAL.ms(12)")
         await stand('av'); await pg.wait_for_timeout(1500); B = await pic('uten')
         check(A[0]['fint'] > 1.5 * B[0]['fint'] and A[1]['fint'] > 1.15 * B[1]['fint'], 'skjøtene og platene synes på siden, både på det hvite og på skroget', {'med': [q['fint'] for q in A[:2]], 'uten': [q['fint'] for q in B[:2]]})
-        check(off(A[0], B[0]) < 4 and off(A[1], B[1]) < 1.5, 'malingen er den samme: middelfargen er uendret (av 255)', {'med': [q['farge'] for q in A[:2]], 'uten': [q['farge'] for q in B[:2]]})
+        # the paint: with and without in turn, close together, so the sun and the clouds, which go on all the while, fall out of the sum
+        sums = {'på': [[0] * 3, [0] * 3], 'av': [[0] * 3, [0] * 3]}
+        for k in ('av', 'på', 'på', 'av', 'av', 'på', 'på', 'av'):
+            await stand(k); await pg.wait_for_timeout(1200); q = [side(await pg.evaluate(PIC, list(b)), b[2], b[3])['farge'] for b in (HVIT, SKROG)]
+            sums[k] = [[a + b / 4 for a, b in zip(x, y)] for x, y in zip(sums[k], q)]
+        d = [[round(a - b, 2) for a, b in zip(x, y)] for x, y in zip(sums['på'], sums['av'])]; await stand('av'); await pg.wait_for_timeout(1200)
+        check(max(abs(v) for x in d for v in x) < 1.5, 'malingen er den samme: middelfargen er uendret (av 255)', {'forskjell på det hvite og på skroget': d, 'uten': [[round(v) for v in x] for x in sums['av']]})
         check(off(A[2], B[2]) < 4, 'og sjøen ved siden av er som før', [A[2]['farge'], B[2]['farge']])
         print('     tiden for skroget: %s ms med platene, %s ms uten (SwiftShader, 960x600)' % (ms['med'], ms['uten']) if ms else '     tiden: ingen')
         # 4: the wear
