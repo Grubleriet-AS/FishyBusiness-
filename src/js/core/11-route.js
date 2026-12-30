@@ -692,8 +692,8 @@ function leiaPocketOut(e, sd, st){
 const leiaKm = (a, P) => P.reduce((s, q, i) => s + dist(i ? P[i - 1] : a, q), 0);
 // whether the grid's way is taken before the net's: fewer legs only the boat's own minimum allows (soft), or as many and clearly the
 // shorter, or one more on little over half the way; and whether the net's way of km km goes so far round the straight line that the
-// grid is asked at all
-const leiaTakes = (gSoft, gKm, nSoft, nKm) => gSoft < nSoft || gKm < (gSoft === nSoft ? LEIA.less : gSoft === nSoft + 1 ? 0.6 : 0) * nKm;
+// grid is asked at all (less: how much shorter is clearly shorter, LEIA.less where the way round is why the grid was asked)
+const leiaTakes = (gSoft, gKm, nSoft, nKm, less = 0.8) => gSoft < nSoft || gKm < (gSoft === nSoft ? less : gSoft === nSoft + 1 ? 0.6 : 0) * nKm;
 // (and only on its length when it keeps LEIA.harbourMin off the fine coast outside the harbours: the shorter ways through Nappstraumen's
 // and Smøla's narrowest sounds had her hull over the shore line. Not asked with opt.tight, LEIA.shoreK 0: the shortest way there is, for comparison)
 const leiaWide = (a, P) => { if (!LEIA.shoreK) return true; const lim = Math.max(safeDepth(), leiaLim()), m = LEIA.harbourMin * 1000;
@@ -781,7 +781,7 @@ async function leiaRoute0(a, b, aPort, bPort, pocket, opt0){
     const netSoft = safe ? st.soft : Infinity, only = round && !netSoft, cells = await leiaFind(from, to, sd, st, only);
     // (asked for its length alone and the cells' way, up to 8 % longer than the straightened one, no shorter: the rest is not worked out)
     if (only && (!cells || cells.why || 0.92 * leiaLen([from].concat(cells, [to])) >= LEIA.less * leiaKm(a, safe)));
-    else if (cells && !cells.why){ st.soft = 0; const g = await finish([from].concat(cells, [to]), true); if (g && (!safe || leiaTakes(st.soft, leiaKm(a, g), netSoft, leiaKm(a, safe)) && (st.soft < netSoft || leiaWide(a, g)))){ safe = g; st.by = 'grid'; } else st.soft = netSoft; }
+    else if (cells && !cells.why){ st.soft = 0; const g = await finish([from].concat(cells, [to]), true); if (g && (!safe || leiaTakes(st.soft, leiaKm(a, g), netSoft, leiaKm(a, safe), round ? LEIA.less : undefined) && (st.soft < netSoft || leiaWide(a, g)))){ safe = g; st.by = 'grid'; } else st.soft = netSoft; }
     else if (!safe) why = cells && cells.why ? ['Fant ingen rute dit. Punktet ligger for trangt til.', 'Found no route there. The point is too tight in.'] : ['Fant ingen rute dit.', 'Found no route there.'];
     if (!safe && !why) why = ['Fant ingen trygg rute dit.', 'Found no safe route there.'];
   }

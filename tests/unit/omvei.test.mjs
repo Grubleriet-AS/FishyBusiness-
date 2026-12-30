@@ -31,5 +31,16 @@ export default async function (t){
       set('leiaMend', async (P, sd, st) => { if (P.length === 3 && P[1].y < 8) st.soft = (st.soft || 0) + 1; return P; }); if (await go(37.1, 24) === 'net 37.1') soft.add(type); }
     t.ok(types.length > 5 && drafts.size > 3, 'båtene er forskjellige', [types.length, drafts.size]);
     t.eq(takes.size, types.length, 'alle båtene slipper omveien'); t.eq(soft.size, types.length, 'og ingen tar den korte veien når den har en usikker etappe farleden ikke har');
+    // the searches there were before, made because the fairway's way has a leg only her own minimum allows, keep their 20 %: a way of 60 km
+    // and more in a straight line, and a boat that waits for her way to shelter (quick). One such leg on either way
+    set('leiaMend', async (P, sd, st) => { if (P.length === 3) st.soft = (st.soft || 0) + 1; return P; });
+    const softGo = async (line, net, grid, opt) => { const e = {x:line, y:0}, w = km => ({x:line / 2, y:Math.sqrt((km / 2) ** 2 - (line / 2) ** 2)});
+      set('lnetRoute', async () => ({pre:[a, w(net)], net:[w(net), w(net)], post:[w(net), e], soft:1, preLane:false, postLane:false})); set('leiaFind', async () => { asked++; return [w(grid)]; }); asked = 0;
+      const r = await K.get('leiaRoute0')(a, e, null, null, false, opt); return [r.why ? r.why[0] : r.st.by + ' ' + (r.nm * K.get('NM')).toFixed(1), asked]; };
+    t.eq(await softGo(80, 100, 85), ['net 100.0', 1], 'en lang tur med en usikker etappe: 15 % kortere er ikke nok, som før');
+    t.eq(await softGo(80, 100, 80.1), ['net 100.0', 1], 'og heller ikke så vidt under 20 %');
+    t.eq(await softGo(70, 100, 78), ['grid 78.0', 1], 'men over 20 % kortere tas, som før');
+    t.eq(await softGo(21.5, 27, 23), ['grid 23.0', 1], 'en kort tur med en usikker etappe slipper omveien på 15 %');
+    t.eq(await softGo(21.5, 27, 23, {quick:true}), ['net 27.0', 1], 'men ikke båten som søker ly: hun velger som før');
   } finally { for (const n in put) K.set(n, put[n]); }
 }
