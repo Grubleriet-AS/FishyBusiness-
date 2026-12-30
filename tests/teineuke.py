@@ -9,7 +9,8 @@ not before, with the fish as it really lies there, and the lowest share of the s
 Needs the whole coast in the build (release.py, game.py, node build.mjs). A measurement, run by hand; not in run.py's lists.
   KYST_DIST=<old> python3 tests/teineuke.py krabbe --lagre før.json      the kilos of one build
   KYST_DIST=<new> python3 tests/teineuke.py krabbe --mot før.json        another build as shares of them
-  … --sett 'TK.q=2,STKR.D=0.03;TK.q=2.4'                                 with other constants, to try: one table for each, split by ;
+  … --n 1,2,3                                                            with other numbers of pots (a few: Codex on #1139)
+  … --sett 'STK.near=1,STKR.Ds=0.01;STK.near=0.5'                        with other constants, to try: one table for each, split by ;
 """
 import argparse, asyncio, json, math
 from _env import GAME_TUT, boot
@@ -44,8 +45,8 @@ JS = r"""async ([nm, lat, lon, mo, sp, dd, N, x]) => {
   return out; }"""
 gm = lambda L: math.exp(sum(map(math.log, L)) / len(L))
 async def main():
-    a = argparse.ArgumentParser(); a.add_argument('art', choices=ARTER); a.add_argument('--lagre'); a.add_argument('--mot'); a.add_argument('--sett', default=''); a = a.parse_args()
-    st, dd, N, x = ARTER[a.art]; ref = {r['nm']: r for r in json.load(open(a.mot))} if a.mot else None
+    a = argparse.ArgumentParser(); a.add_argument('art', choices=ARTER); a.add_argument('--lagre'); a.add_argument('--mot'); a.add_argument('--sett', default=''); a.add_argument('--n', default=''); a = a.parse_args()
+    st, dd, N, x = ARTER[a.art]; N = [int(q) for q in a.n.split(',')] if a.n else N; ref = {r['nm']: r for r in json.load(open(a.mot))} if a.mot else None
     async with async_playwright() as p:
         br = await p.chromium.launch(args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
         pg = await br.new_page(viewport={'width': 800, 'height': 600}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)[:300]))

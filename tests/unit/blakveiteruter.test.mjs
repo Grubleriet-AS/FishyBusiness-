@@ -35,6 +35,6 @@ export default function (t){
   { clean(); K.takeStock(p, 50, 'snokrabbe'); const m = S.sstk; t.ok(Object.keys(m).length === 1, 'snokrabbe: tas fra én rute som før');
     t.near(m[K.stockIdx(p)], 1 - 50 / (K.STK.K * K.SPECIES.snokrabbe.stkK), 1e-9, 'snokrabbe: hele fangsten av den ruta teinene står i');
     t.ok(K.stockAt({x:p.x, y:399.995}, 'snokrabbe') === 1 && K.stockAt({x:p.x, y:400.005}, 'snokrabbe') === m[K.stockIdx(p)], 'snokrabbe: leses én rute om gangen'); }
-  for (const sp of ['leppefisk', 'krabbe']){ clean(); K.takeStock(p, 50, sp); const m = sp === 'krabbe' ? S.cstk : S[K.SPECIES[sp].stk], kS = K.STK.K * (K.SPECIES[sp].stkK || 1);
+  for (const sp of ['leppefisk', 'krabbe']){ clean(); K.takeStock(p, 50, sp); const m = sp === 'krabbe' ? S.cstk : S[K.SPECIES[sp].stk], kS = K.STK.K * (K.SPECIES[sp].stkK || 0.25);
     t.ok(Object.keys(m).length === 4 && K.stockW(p).every(([k, w]) => Math.abs((1 - m[k]) * kS - 50 * w) < 1e-6), `${sp}: hele fangsten tas fra de fire nærmeste rutene, med vektene til stockW`); }
 }
