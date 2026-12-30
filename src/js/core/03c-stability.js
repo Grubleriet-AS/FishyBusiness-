@@ -100,8 +100,12 @@ function stabOf(type = S.boat.type, load = stabLoad()){
   // their stations, and the pull at the hauler
   const gp = load.gp || {pot:load.gear}, fish = Math.max(0, load.hold - (load.water || 0)), P = [[fish, A.hold], [load.deck, A.deck], [gp.pot || 0, A.pots], [gp.net || 0, A.net], [gp.tub || 0, A.tub], [gp.kit || 0, A.fish], [load.pull || 0, load.aft ? [0, A.stern] : A.haul]];
   for (const st of crew) P.push([STAB_P, stabSpot(A, st)]);
-  let mx = 0, mz = 0, wm = 0; for (const [kg, at] of P){ if (!(kg > 0)) continue; mx += kg * at[0]; mz += kg * at[1]; wm += kg; }
-  const list = clamp(Math.atan(mx / (D * 1000 * Math.max(GM, 0.04))), -deckEdge, deckEdge);
+  // (what stays where it is, the gear stowed on deck, the one at the helm and those resting, the crew trims her for as they stow: it lists
+  // her at most some 2 degrees, to its own side. With every net and tub at one spot she lay over all the time, the breisjark 11 degrees to
+  // port and the new hurtigsjark 6 to starboard, discord:6, 30.12.2026. What moves in the work heels her with all its weight)
+  const still = at => at === A.pots || at === A.net || at === A.tub || at === A.helm || at === A.rest, mGM = D * 1000 * Math.max(GM, 0.04), lMax = 0.035;
+  let mx = 0, ms = 0, mz = 0, wm = 0; for (const [kg, at] of P){ if (!(kg > 0)) continue; if (still(at)) ms += kg * at[0]; else mx += kg * at[0]; mz += kg * at[1]; wm += kg; }
+  const list = clamp(Math.atan(mx / mGM) + lMax * Math.tanh(ms / mGM / lMax), -deckEdge, deckEdge);
   // the trim: the hull's own centre of gravity is where she floats level with nothing aboard (as before), the load's at its places, and
   // what has no place (the water in the hull, gear not split) as a level layer: where it would sink her without trimming her (the centre
   // of buoyancy at D, less the hull's share). dzG is the load's centre forward or aft of that level one, for the 3D hull drawn (hullMove),
