@@ -78,4 +78,4 @@ async def main():
         print('sidefeil', errs); await br.close()
 
 
-asyncio.run(main())
+if __name__ == '__main__': asyncio.run(main())   # (its pictures' helpers are staaltest.py's too)
