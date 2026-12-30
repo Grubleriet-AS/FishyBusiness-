@@ -747,7 +747,8 @@ const holdIce = () => S.hold.reduce((a, x) => a + lotIce(x), 0);
 const roomPerKg = sp => lotRoom({sp, kg:1, gut:!!SPECIES[sp].whole, iced:holdRSW() && !SPECIES[sp].live});
 // a lot the deck neither guts nor ices: a live species (king crab in the tub), or the snow crab in the tanks (H3b)
 const liveLot = x => !!(x.tank || (SPECIES[x.sp] || {}).live);
-function nearestPort(p){ let best = null, bd = 1e9; for (const q of PORTS){ const d = dist(p, q.p); if (d < bd){ bd = d; best = q; } } return best; }
+// (with her type: not a small yard that does not take her, steg 326)
+function nearestPort(p, type){ let best = null, bd = 1e9; for (const q of PORTS){ if (type && yardSmall(q, type)) continue; const d = dist(p, q.p); if (d < bd){ bd = d; best = q; } } return best; }
 // the nearest yard (portKind 'verft', 01-world.js): where a tow ends, since the hull wants mending after (Jonas 08.10.2026)
 // (type: one that takes her: a small yard takes boats of up to 21 m, 06c-steder.js, and an ocean vessel goes by placeWhy)
 function nearestYard(p, type){ let best = null, bd = 1e9; for (const q of PORTS){ if (portKind(q) !== 'verft' || (type && (yardSmall(q, type) || placeWhy(q, type)))) continue; const d = dist(p, q.p); if (d < bd){ bd = d; best = q; } } return best; }
@@ -1046,6 +1047,8 @@ function arrive(w){
   // (a berth in one of the coast's harbours, shut to the players since 15.11.2026, HAVN.shut: passed as a point, never moored at; a way home
   // along the trail from before, or a plan from before, still named one, the kontroll of steg 126)
   if (w.port && typeof HAVN !== 'undefined' && HAVN.shut && isBerth(w.port)){ w.port = null; delete w.berth; log(HAVN_WHY[0], HAVN_WHY[1]); }
+  // (and a small yard that does not take her, steg 326: she stops off it, and the log says where the nearest one that does is)
+  if (w.port && yardSmall(portById(w.port), b.type)){ const y = placeWhy(portById(w.port), b.type); w.port = null; delete w.berth; log(y[0], y[1]); }
   S.trail.push({x:w.x, y:w.y, port:w.port || null});
   if (w.port){ dock(w.port, w.berth); return true; }
   pl.idx++;
@@ -1147,7 +1150,8 @@ function moorPhase(b){
   return null;
 }
 function dock(pid, berth){
-  const b = S.boat, port = portById(pid); S.tripBuff = null; if (b.gop) gopAbort('dock');
+  const b = S.boat; pid = yardFor(b.type, pid);   // (towed to a small yard that does not take her: laid at the one that does, steg 326; a route and the hand on the helm never come here with one)
+  const port = portById(pid); S.tripBuff = null; if (b.gop) gopAbort('dock');
   S.dockLog = (S.dockLog || []).concat([{t:S.t, pid, st:b.status}]).slice(-6);   // the last moorings, for «Sitter båten fast?» (unstuck)
   if (port.rorbu) rorbuSite(port);   // its berth is found before the boat is put there (07d-rorbu.js)
   if (isBerth(pid)){ havnHold(pid); b.hvDay = null; }   // a berth in a harbour: hers while she lies there, the day's due paid (07e-havn.js)
@@ -1754,7 +1758,7 @@ function towStep(H){
 }
 const TOW_FUEL = 20;
 function towDone(t){
-  const b = S.boat, port = portById(t.port); b.tow = null; TOWBUSY.delete(t); dock(port.id); hullRepair();
+  const b = S.boat, port = portById(yardFor(b.type, t.port)); b.tow = null; TOWBUSY.delete(t); dock(port.id); hullRepair();
   // a tank too low to get anywhere: the rescue boat leaves 20 L, so nobody is stuck in harbour with no diesel and no money for it (the
   // hand jig is aboard, and the next trip pays; the economy check before the launch, 16.11.2026)
   if (b.fuel < TOW_FUEL){ const add = Math.min(BOAT.fuelCap, TOW_FUEL) - b.fuel; if (add > 0.5){ b.fuel += add; log('Redningsskøyta lot deg få ' + fmt(add, 0) + ' L diesel, så du kommer deg ut igjen.', 'The rescue boat left you ' + fmt(add, 0) + ' L of diesel, so you can get out again.'); } }

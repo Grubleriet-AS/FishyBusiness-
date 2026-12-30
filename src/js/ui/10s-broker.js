@@ -93,7 +93,7 @@ var MBC = (() => {
   async function put(vid, start, buynow, hours, keep){
     const v = vesselById(vid), w = mbWhy(v); if (w) return {err:w};
     if (!MB.hours.includes(hours)) return {err:'hours'}; if (!on()) return {err:'cloud'}; if (guest()) return {err:'guest'};
-    const b = vget(v, 'boat'), yard = mbYardNear(b.pos); if (!yard) return {err:'yard'};
+    const b = vget(v, 'boat'), yard = mbYardNear(b.pos, b.type); if (!yard) return {err:'yard'};
     const kw = keep ? mbMoveWhy({v}, keep) : null; if (kw) return {err:'move', mv:kw, len:mbMoveLen({v}, keep)};
     const val0 = mbValue(v) - (keep ? mbLicKr(v) : 0), bad0 = mbPriceWhy(val0, start, buynow); if (bad0) return {err:bad0};
     const mv = keep ? mbMove({v}, keep) : null; if (mv && !mv.ok) return {err:'move', mv:mv.err};

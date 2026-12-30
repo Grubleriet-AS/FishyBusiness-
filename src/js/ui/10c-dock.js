@@ -206,12 +206,14 @@ const DOCK = (() => {
   const ANCHWHY = {land:['Land her', 'Land here'], shallow:['For grunt', 'Too shallow'], deep:['For dypt', 'Too deep'], near:['For nær land', 'Too near land'], nomap:['Kartet laster', 'Chart loading']};
   function lieItems(){
     const b = S.boat, ml = moorAll(b.pos, 0.4), mo = ml[0];
-    const moor = mo ? I('fortoy', 'naust', 'Fortøy', 'Moor', Object.assign(ml.length > 1 ? {menu:'fortoy'} : {run:() => moorGo(mo)}, {pri:mo.kind === 'rorbu' || mo.kind === 'naust' || S.energy < 40})) : null;
+    const moor = mo ? I('fortoy', 'naust', 'Fortøy', 'Moor', Object.assign(ml.length > 1 ? {menu:'fortoy'} : {run:() => moorGo(mo)}, {pri:mo.kind === 'rorbu' || mo.kind === 'naust' || S.energy < 40})) : null, nei = () => no ? I('fortoy', 'naust', 'Fortøy', 'Moor', {off:[L(no[0], no[1])], why:L('Tar opp til ' + YARD_SMALL + ' m', 'Up to ' + YARD_SMALL + ' m')}) : null;
+    // (off a small yard that does not take her, steg 326: the button stands greyed with why, not gone)
+    const sm = !mo && PORTS.find(q => yardSmall(q, b.type) && dist(q.p, b.pos) < 0.4), no = sm ? placeWhy(sm, b.type) : null;
     const sp = !b.anch && anchorSpot(b.pos), up = b.anch && b.anch.up != null ? anchorUpIn() : 0;
     const anc = b.anch && b.anch.up != null ? I('anker', 'anker', 'Hiver anker', 'Weighing', {off:[L('Ankeret er oppe om ' + up + ' min.', 'The anchor is up in ' + up + ' min.')], why:L('Oppe om ' + up + ' min', 'Up in ' + up + ' min'), on:true})
       : b.anch ? I('anker', 'anker', 'Hiv anker', 'Weigh anchor', {run:() => { weighAnchor(); refreshAll(); }, on:true})
       : !moor || (sp && sp.ok) ? I('anker', 'anker', 'Kast anker', 'Drop anchor', sp && sp.ok ? {run:() => { dropAnchor(); refreshAll(); }} : {off:[sp && anchorWhy[sp.why] ? L(anchorWhy[sp.why][0], anchorWhy[sp.why][1]) : L('Ikke her.', 'Not here.')], why:sp && ANCHWHY[sp.why] ? L(ANCHWHY[sp.why][0], ANCHWHY[sp.why][1]) : L('Ikke her', 'Not here')}) : null;
-    return {moor, anc};
+    return {moor:moor || nei(), anc};
   }
   // why the trawl cannot go out, in a word or two under the button
   const TRWWHY = {bot:['Trålen bøtes', 'Trawl being mended'], folk:['For få om bord', 'Too few aboard'], full:['Lasten er full', 'The hold is full'], drivstoff:['Tom tank', 'Empty tank'], vaer:['For mye vær', 'Too much weather'], ligg:['Hiv ankeret først', 'Weigh anchor first']};

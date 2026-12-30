@@ -976,6 +976,8 @@ D3 += ['rombilder']
 # (four tests of the same two rooms that were in no list: «changed» and the nightly never ran them, and by name they ran without 3D, where the rooms do not open)
 D3 += ['naustgltap', 'pubgltap', 'pubdpr', 'pubheng']; COVER['src/js/ui/09c-naust3d.js'] = COVER.get('src/js/ui/09c-naust3d.js', []) + ['naustgltap']; COVER['src/js/ui/09b-pub.js'] = COVER.get('src/js/ui/09b-pub.js', []) + ['pubgltap', 'pubdpr', 'pubheng']
 for _f in ('src/js/ui/09a-rom.js', 'src/js/ui/09b-pub.js', 'src/js/ui/09c-naust3d.js', 'src/js/core/07c-naust.js', 'tests/rombilder.py'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['rombilder']))
+LITE += ['verftlengde']   # (steg 326: the small yard's 21 m on every way to it)
+for _f in ('src/js/core/09k-market.js', 'src/js/core/06c-steder.js', 'src/js/core/16-helm.js', 'src/js/ui/phone/13c-megler.js', 'src/js/ui/10c-dock.js', 'tests/verftlengde.py'): COVER[_f] = COVER.get(_f, []) + ['verftlengde']
 LITE += ['lastverdi']; COVER['tests/lastverdi.py'] = ['lastverdi']   # (tilbakemelding #2038: in no list, so the nightly never ran it)
 D3 += ['pubattr']; COVER['src/js/ui/09b-pub.js'] = COVER.get('src/js/ui/09b-pub.js', []) + ['pubattr']; COVER['tests/pubattr.py'] = ['pubattr']   # (tilbakemelding #1802: in no list either)
 D3 += ['romminne']   # (klynge:161ab007, 29.12.2026: it came in no list too, and by name it was red without 3D)

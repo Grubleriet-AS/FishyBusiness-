@@ -17,8 +17,8 @@ const mktRound = p => p >= 1e6 ? Math.round(p / 25000) * 25000 : p >= 2e5 ? Math
 const mktKr = n => typeof kr === 'function' ? kr(n) : Math.round(n) + ' kr';   // (kr is the UI's; the unit tests run the core alone)
 // the place a yard is at, without «verft» (for the cards and the push: «ved verftet i Myre»)
 const mbPlace = pt => String(pt ? pt.name : '').replace(/\s+((?:små|stor)?(?:båt)?verft|slipp|fiskemottak|mottak|fiskebruk)(\s+(nord|sør|øst|vest))?( \d+)?$/i, '');
-// the yard nearest a position: where a boat put out for sale lies until the sale is over (B1)
-function mbYardNear(pos){ let best = null, bd = Infinity; for (const p of mktYards()){ const d = dist(p.p, pos); if (d < bd){ bd = d; best = p; } } return best; }
+// the yard nearest a position: where a boat put out for sale lies until the sale is over (B1); with her type, one that takes her (yardFor, steg 326)
+function mbYardNear(pos, type){ let best = null, bd = Infinity; for (const p of mktYards()){ const d = dist(p.p, pos); if (d < bd){ bd = d; best = p; } } return best && type ? portById(yardFor(type, best.id)) : best; }
 // the limits (B2): the start price from 40 % and the buy-now price up to 160 % of the boat's value; buy-now over the start
 function mbBounds(value){ return {min:Math.ceil(value * MB.startMin), max:Math.floor(value * MB.capMax)}; }
 function mbPriceWhy(value, start, buynow){ const B = mbBounds(value);
@@ -373,7 +373,8 @@ function mbApply(rows){
     }
     else if (r.kind === 'boat'){
       delete M.mb.held[r.listing];
-      const from = portById(d.from) ? d.from : portById(d.port) ? d.port : null, to = portById(d.port) ? d.port : from, v = from && mbUnpack(d.vessel, from);
+      // (a small yard that does not take her, from a sale or a bid made before the two kinds of yard: the one that does, yardFor)
+      const ty = (d.vessel || {}).type, at = id => portById(id) ? yardFor(ty, id) : null, from = at(d.from) || at(d.port), to = at(d.port) || from, v = from && mbUnpack(d.vessel, from);
       if (!v){ out.push(r.id); D.push(r.id); continue; }
       const ov = v.lic ? openVesselId() : null;   // (a right in the company: the open-group boat's catch follows the owner, § 29, as at the yard)
       if (ov && ov !== v.id){ const o = vesselById(ov); if (o) openUsedSave(vget(o, 'quota')); }
@@ -407,11 +408,17 @@ function mbApply(rows){
 // game money by the distance; she is away while he sails her (8 knots, two hours to make ready). S.mkt.del = [{vid, from, to, H1, kr}]
 // (the broker's delivery of a boat bought, B3, is the same sailing, paid as 2 % with the bid: kr 0 here)
 const mktDelKr = nm => Math.round((2000 + 80 * nm) / 100) * 100;
-function mktDelWhy(v, to){ if (!v) return 'gone'; if (v.id === S.me) return 'aboard'; const b = vget(v, 'boat'); if (b.sale) return 'sale'; if (b.status !== 'port') return 'sea'; if (b.port === to) return 'there'; if ((mktState().del || []).some(d => d.vid === v.id)) return 'busy'; if (!portById(to)) return 'port'; return null; }
+function mktDelWhy(v, to){ if (!v) return 'gone'; if (v.id === S.me) return 'aboard'; const b = vget(v, 'boat'); if (b.sale) return 'sale'; if (b.status !== 'port') return 'sea'; if (b.port === to) return 'there'; if ((mktState().del || []).some(d => d.vid === v.id)) return 'busy'; if (!portById(to)) return 'port'; if (yardSmall(portById(to), b.type)) return 'small'; return null; }
 function mktDeliver(vid, to){
   const v = vesselById(vid), why = mktDelWhy(v, to); if (why) return why; const b = vget(v, 'boat'), nm = dist(b.pos, portById(to).p) / NM, kr0 = mktDelKr(nm);
   if (spendable() < kr0) return 'cash'; book('baat', -kr0, 'Levering av «' + vget(v, 'boatName') + '»', 'Delivery of «' + vget(v, 'boatName') + '»');
   const M = mktState(); M.del = M.del || []; M.del.push({vid, from:b.port, to, H1:S.t / 60 + 2 + nm / 8, kr:kr0}); return null;
+}
+// a save from before the two kinds of yard (steg 326): a delivery and a sale by a small yard that does not take her go by the one that does, as she is
+// moved herself (yardMove, 11-boot.js). A delivery that would then end where she lies keeps its old start, so mktHour calls it off and pays back
+function mktYardFix(){
+  for (const d of (S.mkt && S.mkt.del) || []){ const v = vesselById(d.vid), ty = v && vget(v, 'boat').type; if (!ty) continue; d.to = yardFor(ty, d.to); const f = yardFor(ty, d.from); if (f !== d.to) d.from = f; }
+  for (const v of S.fleet || []){ const b = vget(v, 'boat'); if (b && b.sale && b.sale.port) b.sale.port = yardFor(b.type, b.sale.port); }
 }
 // once an hour (05-vessels.js): the deliveries that are there; and an old save's commission listings (M4, sold to NPC fishermen) withdrawn
 function mktHour(H){
@@ -419,7 +426,7 @@ function mktHour(H){
   for (const d of (M.del || []).slice()){ const v = vesselById(d.vid); if (!v){ M.del.splice(M.del.indexOf(d), 1); continue; }
     // you went aboard her, or her plan took her out: the delivery is off, and the yard pays back
     if (v.id === S.me || vget(v, 'boat').status !== 'port' || vget(v, 'boat').port !== d.from){ M.del.splice(M.del.indexOf(d), 1); if (d.kr) book('baat', d.kr, 'Levering avlyst', 'Delivery called off'); log('Leveringen av «' + vget(v, 'boatName') + '» ble avlyst' + (d.kr ? ', og verftet betalte tilbake ' + mktKr(d.kr) : '') + '.', 'The delivery of «' + vget(v, 'boatName') + '» was called off' + (d.kr ? ', and the yard paid back ' + mktKr(d.kr) : '') + '.'); continue; }
-    if (H >= d.H1){ const b = vget(v, 'boat'), q = portById(d.to); b.port = d.to; b.pos = {x:q.p.x, y:q.p.y}; b.status = 'port'; const tr = vget(v, 'trail'); if (Array.isArray(tr)) tr.push({x:q.p.x, y:q.p.y, port:d.to});
+    if (H >= d.H1){ const b = vget(v, 'boat'), to = yardFor(b.type, d.to), q = portById(to); b.port = to; b.pos = {x:q.p.x, y:q.p.y}; b.status = 'port'; const tr = vget(v, 'trail'); if (Array.isArray(tr)) tr.push({x:q.p.x, y:q.p.y, port:to});
       M.del.splice(M.del.indexOf(d), 1); log('«' + vget(v, 'boatName') + '» er levert i ' + q.name + '.', '«' + vget(v, 'boatName') + '» has been delivered at ' + q.name + '.'); } }
   if (M.own && M.own.length){ for (const o of M.own){ const v = vesselById(o.vid); if (v) log('Kystmegleren selger nå bare båter mellom spillere: «' + vget(v, 'boatName') + '» er trukket fra salg. Legg henne ut igjen i Rederi-appen.', 'Kystmegleren now sells only boats between players: the «' + vget(v, 'boatName') + '» is withdrawn. Put her out again in the Company app.'); } M.own = []; }
 }
