@@ -23,6 +23,7 @@ export function REF(glbBytes){
         let v = ct === 5120 ? dv.getInt8(o) : ct === 5121 ? dv.getUint8(o) : ct === 5122 ? dv.getInt16(o, true) : ct === 5123 ? dv.getUint16(o, true) : ct === 5125 ? dv.getUint32(o, true) : dv.getFloat32(o, true);
         if (A.normalized) v = ct === 5120 ? Math.max(v / 127, -1) : ct === 5121 ? v / 255 : ct === 5122 ? Math.max(v / 32767, -1) : ct === 5123 ? v / 65535 : v;
         out[k * n + c] = v; }
+      if ((A.extras || {}).hi){ let top = -1; for (let k = 0; k < A.count; k++){ out[k] = top + 1 - out[k]; top = Math.max(top, out[k]); } }   // (29.12.2026: the lists of corners in two bytes, mellom.mjs tight)
       return out; };
     const read = nd => {
       const pr = J.meshes[nd.mesh].primitives[0], P = acc(pr.attributes.POSITION), N = acc(pr.attributes.NORMAL), Cc = acc(pr.attributes.COLOR_0), Q = pr.attributes._PAINT != null ? acc(pr.attributes._PAINT) : null, I = acc(pr.indices);

@@ -123,7 +123,7 @@ def boat():
     warm = principled('lit', (0.9, 0.7, 0.45), rough=0.2, emit=(1.0, 0.72, 0.40), estr=4.0)
     Gl.data.materials.clear(); Gl.data.materials.append(warm)
     for o in (B, Gl):
-        o.location.x -= HJ.XM
+        o.location.x -= HJ.XM; o.location.z -= HJ.WLE          # (her frame's zero is the keel's foot since 29.12.2026)
         with bpy.context.temp_override(object=o, active_object=o, selected_objects=[o], selected_editable_objects=[o]): bpy.ops.object.transform_apply(location=True, rotation=False, scale=False)
         o.rotation_euler = (0, 0, HEAD)
     bb = [B.matrix_world @ V(c) for c in B.bound_box]

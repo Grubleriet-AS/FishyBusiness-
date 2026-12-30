@@ -31,7 +31,23 @@ export default function (t){
     // the ink follows the paint under each place, and a repainted hull or house changes it where the place lies on that paint
     const p1 = P.find(p => p.paint && p.paint.zone1 >= 0.6);
     if (p1) t.ok(nameInkLight(placeRGB(k, p1, {hull:pal('sort')})) && !nameInkLight(placeRGB(k, p1, {hull:pal('hvit')})), `${k}: på skroget blir skriften hvit når skroget males sort og svart når det males hvitt`);
+    // (29.12.2026, steg 306) and on a brim of the boat's own second paint (zone 2, «Stripefarge»): the ink stayed the one of the colour she
+    // came with, so white on a brim painted white. Seen red on all ten boats with such a brim
+    const p2 = P.find(p => p.paint && p.paint.zone1 < 0.5 && p.paint.zone3 < 0.5);
+    if (p2) t.ok(nameInkLight(placeRGB(k, p2, {stripe:pal('sort')})) && !nameInkLight(placeRGB(k, p2, {stripe:pal('hvit')})), `${k}: på bremmen blir skriften hvit når stripefargen er sort og svart når den er hvit`);
   }
+  // (29.12.2026, steg 308) the name on the wheelhouse stands clear in the view the player has of the boat, up to 30 degrees from above: on the
+  // brim's front, not on the wall under it. On teinekat, juksebat, garnsjark, snurrevad11 and snurrevad15 the brim hid the upper half of the letters
+  // and the lower half ran down onto the panes' frames. Seen red on all five before nameplaces.py gave them their places
+  { const { glbLoad } = t.K, X = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], D = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], mix = (A, B, v) => A.map((q, j) => q + (B[j] - q) * v);
+    for (const k of types){ const h = namePlaces(k).find(p => p.kind === 'house'); if (!h) continue;
+      const p = glbLoad(k).parts.lod0.p, n = h.B.length - 1, y0 = h.B[0][1], zm = h.B[n >> 1][2], T = [], hid = {};
+      for (let i = 0; i + 9 <= p.length; i += 9) if (Math.min(p[i + 2], p[i + 5], p[i + 8]) < zm + 2 && Math.max(p[i + 2], p[i + 5], p[i + 8]) > zm - 3 && Math.max(p[i + 1], p[i + 4], p[i + 7]) > y0 - 0.3 && Math.min(p[i + 1], p[i + 4], p[i + 7]) < y0 + 3) T.push(p.slice(i, i + 9));
+      const covered = (o, d) => T.some(q => { const e1 = [q[3] - q[0], q[4] - q[1], q[5] - q[2]], e2 = [q[6] - q[0], q[7] - q[1], q[8] - q[2]], pv = X(d, e2), det = D(e1, pv); if (Math.abs(det) < 1e-9) return false;
+        const tv = [o[0] - q[0], o[1] - q[1], o[2] - q[2]], u = D(tv, pv) / det; if (u < 0 || u > 1) return false; const qv = X(tv, e1), v = D(d, qv) / det; if (v < 0 || u + v > 1) return false; const w = D(e2, qv) / det; return w > 0.006 && w < 1.2; });
+      for (let i = 1; i < 12; i++) for (const f of [0.12, 0.5, 0.88]){ const q = i / 12 * n, a = Math.floor(q), b = Math.min(n, a + 1), w = mix(mix(h.B[a], h.B[b], q - a), mix(h.T[a], h.T[b], q - a), f);
+        for (const g of [0, 10, 20, 30]) if (covered(w, [0, Math.sin(g * Math.PI / 180), -Math.cos(g * Math.PI / 180)])) hid[g] = (hid[g] || 0) + 1; }
+      t.ok(!Object.keys(hid).length, `${k}: navnet på styrhuset er fritt å se rett forfra og inntil 30 grader ovenfra, ikke halvt under bremmen`, 'punkter av 33 som er skjult, etter vinkelen: ' + JSON.stringify(hid)); } }
   t.note('plassene: ' + JSON.stringify(sum));
   // the open boats without a transom for it carry the name small on their quarters
   for (const k of ['skiff', 'trebat']) if (types.includes(k)) t.ok(/^quarter quarter$/.test(sum[k]), `${k}: navnet akter på begge sider`);
@@ -42,8 +58,26 @@ export default function (t){
   // styrhusvinduet på bremen og på akterspeilet. det andre nummeret kan gjøres mindre å plasseres høyere opp på det hvite»): the name
   // on the roof brim's front face in the hull's paint, the mark on the white bulwark over the strake, its ink by the superstructure's
   // paint as the player has painted it
+  // (29.12.2026: the stern's fender hid the top of the name on both snurrevad boats, 27 and 13 % of it, and the ladder the ends of it on the
+  // havsjark, 11 %: the search for a place saw only painted faces) nothing on the model stands before the letters, seen from right astern
+  { const { facingTris, rayZ, glbPart } = t.K, bad = []; let n = 0;
+    for (const k of types){ const lod = glbHas(k) && glbPart(k, 'lod0'); if (!lod) continue; const all = facingTris(lod, 1);
+      for (const p of namePlaces(k).filter(q => q.kind === 'stern')){ n++; let c = 0, m = 0;
+        p.B.forEach((b, i) => { const u = p.T[i]; for (let j = 1; j < 8; j++){ const at = [0, 1, 2].map(q => b[q] + (u[q] - b[q]) * (0.13 + 0.74 * j / 8)), h = rayZ(all, at[0], at[1], 1); m++; if (h && h.z > at[2] + 0.01) c++; } });
+        if (c / m > 0.03) bad.push(`${k} ${p.line} ${(100 * c / m).toFixed(0)} %`); } }
+    t.ok(n > 30 && !bad.length, `ingenting står foran navnet og hjemhavna på hekken (${n} linjer)` + (bad.length ? ': ' + bad.join(', ') : '')); }
   if (types.includes('breisjark')){ const { markStrips, markRGB, stripPaint, vesselModel } = t.K, G = vesselModel('breisjark').geo, h = namePlaces('breisjark').find(p => p.kind === 'house');
-    t.ok(h && h.B === G.nameHouse[0] && h.paint && h.paint.zone1 >= 0.9, 'breisjark: navnet står på bremmens forkant, modellens egen plass, på skrogets maling', h && h.paint);
+    // (29.12.2026, steg 306: the brim is a paint zone of its own now, so it can have a colour of its own (Stripefarge), and it follows the
+    // hull's paint until it gets one. Before, the check was only that it was painted as hull; now the painted model itself is read, all
+    // three versions of it: every point of the brim red with a red hull, and white with a red hull and a white stripe colour. So on the
+    // havsjark and the two fast sjarks too, which came with brims in the hull's paint. Seen red on all four before the brims followed it)
+    t.ok(h && h.B === G.nameHouse[0] && h.paint && h.paint.zone2 >= 0.9, 'breisjark: navnet står på bremmens forkant, modellens egen plass, på bremmens maling', h && h.paint);
+    const rod = pal('rod'), hvit = pal('hvit'), brem = (k, lod, liv, want) => { const { glbModel, glbLoad } = t.K, src = glbLoad(k).parts[['lod1', 'lodm', 'lod0'][lod]], o = glbModel(k, lod, liv).o, key = (q, i) => [q.p, q.n].map(a => a.slice(i * 3, i * 3 + 3).join()).join('|'), on = new Map(); let n = 0, bad = 0;
+      for (let i = 0; i < src.zone.length; i++){ const e = key(src, i); on.set(e, src.zone[i] === 2 && src.ao[i] > 0.3 && (!on.has(e) || on.get(e) === src.ao[i]) ? src.ao[i] : 0); }   // (the painted model is cut by the lines of a design, so its points are found by where they are)
+      for (let i = 0; i < o.p.length / 3; i++){ const a = on.get(key(o, i)); if (a){ n++; if ([0, 1, 2].some(j => Math.abs(o.c[i * 4 + j] / a - want[j]) > 0.02)) bad++; } } return n > 20 && !bad; };
+    for (const k of ['sjark', 'hurtigsjark', 'sjarkny', 'breisjark']) if (types.includes(k)){ t.ok([0, 1, 2].every(l => brem(k, l, {hull:rod}, rod)), `${k}: bremmene følger skrogfargen når skroget males`);
+      t.ok([0, 1, 2].every(l => brem(k, l, {hull:rod, stripe:hvit}, hvit)) && brem(k, 2, {hull:rod, totone:hvit}, rod), `${k}: men en egen stripefarge går foran, og et tofarget skrog tar bremmene med`); }
+    t.ok(nameInkLight(placeRGB('breisjark', h, {hull:pal('sort')})) && !nameInkLight(placeRGB('breisjark', h, {hull:hvit})) && !nameInkLight(placeRGB('breisjark', h, {hull:pal('sort'), stripe:hvit})), 'breisjark: og navnet på bremmen har skrift etter den fargen, og etter stripefargen når den er valgt');
     const mk = markStrips('breisjark'), P = stripPaint('breisjark', mk[0]), lum = c => 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2];
     t.ok(mk === G.marks && P && P.zone3 >= 0.9 && lum(P.rgb) > 0.7, 'breisjark: merket står på den hvite skansen, modellens egen plass', P);
     t.ok(lum(markRGB('breisjark', null)) > 0.7 && lum(markRGB('breisjark', {house:[0.05, 0.1, 0.3]})) < 0.3, 'breisjark: merkets blekk følger overbyggets maling (hvitt gir mørke bokstaver, et mørkt malt overbygg lyse)'); }
