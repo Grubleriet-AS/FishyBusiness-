@@ -1,6 +1,6 @@
 # Autonav 2.0: ny ruteplanlegger og ny styring fra bunnen av
 
-Status: **F0, F1, F3 og F4 (steg 144, hovedleden, PR #1107) ferdige, F5 (steg 145, trafikken) er neste** (29.12.2026). F2 (steg 142) står som `pågår` i køen: stedene uten bane er lukket av steg 289, og det som er igjen, er planleggingstiden (målt i «Parene målt»: median 5–8 s, det verste paret over seks minutter). Den nye Autonav er bak `#autonav2` til hele planen er ferdig (Jonas' valg 13). Valgene er tatt (Jonas 23.11.2026, alle sju som anbefalt), fasene står i køen som steg 140–147, og grunnlinja for dagens Autonav står i «Grunnlinja» og «Det benken fant» under.
+Status: **F0, F1, F2, F3 og F4 er ferdige, F5 (steg 145, trafikken) er neste** (30.12.2026). F2 (steg 142) er avsluttet med ventetiden: ruta vises med en gang, og en kortere hentes bak («Ventetiden» sist i fila). Den nye Autonav er bak `#autonav2` til hele planen er ferdig (Jonas' valg 13). Valgene er tatt (Jonas 23.11.2026, alle sju som anbefalt), fasene står i køen som steg 140–147, og grunnlinja for dagens Autonav står i «Grunnlinja» og «Det benken fant» under.
 
 ## Hva Jonas ba om
 
@@ -1553,3 +1553,106 @@ Søket selv var først helt på grensen: 1,05–1,13 s fra Oslo til Kirkenes med
 | Bakgrunnsturen | 41 | 41 | 0 |
 
 Sju berøringer med båtmodellen var andre båter i fart. De telles for seg og er steg 145 (trafikken). Turene er seilt før søket i nettet ble raskere; de 39 lange rutene med de fire båtene er like på lengde og etapper med begge utgavene av søket.
+
+
+## Ventetiden (F2 punkt 6, steg 142, niende økt 29.–30.12.2026)
+
+Jonas 29.12.2026: «Start steg 142, ventetiden i Autonav 2.0». Samme dag målte han dagens Autonav på sitt eget nettbrett (OnePlus Pad 3): rundt 8 s fra Myre til innerst i Oslofjorden.
+
+### Hvor tiden gikk
+
+Nesten alt var det samme arbeidet hver gang: å finne veien fra kaia og ut til leden, med manøver, og inn igjen i den andre enden. Det er nå gjort på forhånd for alle stedene og båtene (`tools/leia/havn.py`) og ligger i nettfila. Det spillet gjør når spilleren trykker, er å sette sammen ferdige stykker, legge en kort vei over sjøkartets ruter der det er nærmere, og kontrollere det som kan ha endret seg. Hvordan det virker, står i `docs/systemer/autonav.md` 4.12æ.
+
+Fire grep ga mest etter det:
+
+1. **Ruta vises med en gang, og en kortere hentes bak.** Søket etter en kortere vei var det meste av ventetiden på korte turer, og oftest gir det lite: av 317 turer med en vei ble det lett etter en kortere på 134, og 68 fikk en som var mer enn 20 m kortere, 35 en som var mer enn 5 % kortere. Ruta som vises, er kontrollert og kan seiles. Kommer det en kortere, tar den plassen, men bare når spilleren ikke har rørt ruta eller kastet loss.
+2. **Et nei kommer etter ett søk,** ikke etter tre som hver så på alt. Er kartet uten vei, sier det første søket det samme som de to andre gjorde.
+3. **Den korte veien prøves tre ganger før ruta vises, ikke ti.** Av 257 korte veier kom 244 på første forsøk, 13 på andre eller tredje og ingen senere. Resten av forsøkene tas bak.
+4. **På en tur over 10 km uten ferdig vei stopper søket tidlig,** og ledens vei vises. Hele søket gjøres bak den. Og samme innseiling regnes ut én gang: ved Grimstad med ringnotbåten ble de samme 25 kilometerne regnet ut fem ganger.
+
+### Målingen var for snill
+
+De strupede tallene i «Parene målt» og i kravet fra steg 141 er tatt med nettleserens egen bremsing. Den bremser bare hovedtråden. Planleggeren søker i egne tråder, og de gikk i full fart: samme regnestykke tok 0,69 s uten og 0,73 s med bremsen i en worker, og 0,71 og 2,52 s på hovedtråden. `tools/autonav/strup.py` stanser hele sideprosessen tre firedeler av tida og bremser alt likt (2,73 og 2,96 s). Tallene under er tatt slik. De kan ikke holdes mot de eldre.
+
+Benken målte også seg selv: den spurte siden så tett om den levde, at søket fikk mindre tid. Det er rettet.
+
+### Før og etter
+
+`benk.py --autonav ny --bare-cpu`, den faste lista, skiff, sjark, 21 m og den største båten stedene tar, ett løp om gangen på en ellers stille maskin, med tidevann og fisk som benken ellers har og med de ekte dybdene (`#dybde2`). «Før» er bygget fra før steget (etter 144), målt natt til 30.12.2026 på samme måte; «nå» er målt samme dag, etter at de nye byggene (#1131) kom inn.
+
+De samme 41 turene (tolv strekninger, valgt fordi de var trege), før og etter:
+
+| Fra trykket til ruta vises | Før | Nå |
+|---|---|---|
+| Midterste tur | 5,2 s | 0,8 s |
+| Ni av ti er under | 27,5 s | 2,3 s |
+| Lengst | 199 s | 3,7 s |
+| Over 10 s | 17 | 0 |
+| Lengste stans på hovedtråden, midterste tur og verste | 0,27 s, 3,8 s | 0,11 s, 2,0 s |
+
+I sum er rutene 0,998 av lengden før, og ingen er mistet.
+
+Hele lista nå, 327 turer med en vei:
+
+| | Inntil 25 km (309 turer) | Lengre (18 turer) |
+|---|---|---|
+| Midterste tur | 0,3 s | 2,2 s |
+| Ni av ti er under | 1,5 s | 5,3 s |
+| Lengst | 8,9 s | 6,7 s |
+| Over 1 s | 55 | 14 |
+| Over 10 s | 0 | 0 |
+
+**Kravet «en tur på inntil 25 km tar under 1 s» holder for 254 av 309 turer (82 %), ikke for alle.** De tregeste er Reksund med 21-meteren (8,9 s), Tromsøbrua med tråleren på 75 m (8,1 s) og Urangsvåg med 21-meteren (5,2 s). Der er målet et punkt i sjøen i et trangt sund, ingen ferdig vei går dit, og hele sundet må letes gjennom. Av de 46 turene uten vei får 25 svaret på under 1 s, og den tregeste (Storvalen med tråleren) på 9,7 s.
+
+Maskinen er ikke like rask fra gang til gang: samme liste ga kvelden før 0,5 s for midterste korte tur. Tallene er derfor bare å holde mot hverandre, og et nettbrett kan være tregere eller raskere.
+
+De 23 tregeste havneparene fra fullmålingen 28.12.2026 og fra stikkprøvene, med de fire båtene (`par.py --bare … --strupet`): 71 ruter, midterste 2,5 s, ni av ti under 6,0 s. **Fire av dem er over taket på 10 s:**
+
+| Tur | Båt | Tid |
+|---|---|---|
+| Rennesøy småbåtverft – Finnøy storbåtverft | skiff | 18,0 s (den første veien holdt ikke hele kontrollen, og da ventes det på det strenge søket) |
+| Nordfold utstyrsbutikk – Bogøy, og hjem igjen | 21 m | 11,9 og 10,2 s (før de siste grepene 20 og 21 s) |
+| Lierstranda storbåtverft – Søndeled utstyrsbutikk | 21 m | 11,6 s (ingen ferdig vei ut for henne i dag, så søket går 26 km ut fjorden) |
+
+De kan kortes mer bare ved å vise ledens vei uten å prøve den korte først, og da får flere vanlige turer en omvei på skjermen de første sekundene. Det er ikke gjort. De to verste før det (Søndeled og Tvedestrand til Arendal med ringnotbåten, 122 og 30 s) finnes ikke lenger: verftene der tar bare båter opp til 21 m etter #1131.
+
+### Ingen rute er mistet
+
+- **Den faste lista:** alle turene som hadde en vei før steget, har det nå, i sum 0,9994 av lengden. Etter #1131 er lengdene de samme (0,9997), og bare Sykkylven verft med bunntråleren er falt bort: det er et småbåtverft nå, og tar båter opp til 21 m. 20 er mer enn 2 % og 50 m lengre: de fleste 50–160 m, den verste i prosent 9 % (91 m, Finnøy med tråleren på 75 m), den verste i meter 588 m av 11,8 km (Steinvåg, samme båt). 10 er tilsvarende kortere.
+- **Alle havner med under 7 km mellom seg,** begge veier, med skiff, sjark, 15 og 21 m: 894 turer, ingen mistet, i sum 0,997–1,001 av lengden før. 27 er mer enn 2 % lengre, den verste 9 % (85 og 286 m), og 47 er mer enn 2 % kortere.
+- **Stikkprøver av de 2 229 parene langs hele kysten** (hvert niende og hvert trettende par, 1 059 ruter): ingen mistet, i sum 0,99 og 0,98 av lengden før. To var tydelig lengre og er rettet (under). Fire er fortsatt 4–8 % lengre, den verste 40,5 nautiske mil mot 37,7. Der den ene prøvde ruta ut fra Sandshamn med 21-meteren ble lengre (29,6 mot 27,7), lå et fartøy i den ferdige veien akkurat da, og hun går rundt det.
+- **Kast loss:** hele kontrollen på hver rute som ble vist på lista, og på den som ble stående: 317 av 317 holder. På stikkprøvene holdt den første ikke hele kontrollen i rundt 1 % av turene. Den ble byttet av en streng rute 2–17 s senere, og «Kast loss» slipper henne aldri på en som ikke holder.
+- **Seilt etter #1131 og med ferdig kode** (30.12.2026), alle med begge motorene: hele lista med 327 ruter, også naust og rorbuer, og de 41 lange turene (36 ruter, 8 484 nautiske mil; på fem av dem er kaia i den ene enden for grunn for båten med de ekte dybdene). **726 av 726 seilaser kom fram, 0 treff på land, bunn, kai eller bru.** 14 berøringer var fartøy i fart, 13 av dem med båten på skjermen (steg 145).
+- **Vallersund, inn til naustet fra fjorden i sør:** fortsatt ingen vei, som før steget. Brua ved munningen av fjorden stenger på kartet. Fra Oksvoll er det vei.
+
+### Feil funnet på veien
+
+Alle er rettet i steget, og hver har en sjekk i enhetstestene som var rød før.
+
+- **En rute kunne vises og så bli borte.** Den raske runden tror på ferdige stykker som er kontrollert på forhånd, og den hele kontrollen bak sa nei. Fire grunner: kartet langs åpent vann var ikke hentet; et stykke var klarert med under 2 cm å gå på; den fjerne enden av en lang rute ble prøvd uten det samme monnet; og for båter som planer (juksebåten, hurtigsjarken) husket kontrollen at en grunne var fri i full fart, og så ikke på den igjen da hun ble sakket ned og satt 40 cm dypere. Holder den viste ruta ikke nå, planlegges den strengt med en gang, og den nye tar plassen.
+- **Farten i en del av en rute var ikke den samme som i hele ruta,** for fartene regnes for hver femte meter fra starten. Delene prøves nå også ett fartssteg til hver side.
+- **Et sted der alle de ferdige veiene er stengt i dag,** av en båt eller et bruk som ligger der, ga en feil i stedet for et nytt søk. Og et slikt sted ble ført som «ingen vei», så søket sluttet for tidlig.
+- **Den korte veien krevde dobbelt så mye vann som båten trenger.** Dybdene i kartrutene er meter og ble lest som halvmeter. Den var fra tidligere i samme økt og nådde aldri testadressen.
+- **Et søk som ble avbrutt, ble husket som svaret.** Det gir nå ingenting og huskes ikke.
+- **«Søket ble for stort» der brua er for lav** (Engenes til rorbua i Straumen): søket begynte i den åpne enden. Nå begynner det ved kaia som er stengt inne, og sier brua.
+
+- **En båt tett på siden av ruta ble ikke sett** (30.12.2026). Snarveien i kontrollen av skroget regnet med en ramme uten bredde når den så etter fartøyer som ligger stille. Ruta ut fra Lindesnes med sjarken gikk tett på en båt ved kaia der, vakta ombord så den, og hun ble liggende. 196 av 3 000 prøvde båter ble oversett, nå 0.
+- **De ekte dybdene hører til den nye Autonav** (30.12.2026). Nettet og de ferdige veiene er lagt med sjøkartets egne dybder ved havnene, som er et eget prøvevalg (`#dybde2`). Med `#autonav2` alene leste spillet de gamle, og da lå fjæra ved Helligvær på ruta til sjarken. `#autonav2` slår dem nå på selv, bak samme lås.
+- **To steder fikk en omvei** fordi ingen ferdig vei går gjennom sundet: inn til Egersund nordfra (28,2 nautiske mil mot 25,9) og ved Vega (27,5 mot 18,4). Nettet spørres nå fra begge ender i runden bak, og er omveien svært stor, letes det lenger. Ruta vises med en gang; den korte kommer etter 2–18 s.
+- **Skiffen fra Grimstad ble liggende 74 m fra kaia i Lindesnes** (30.12.2026). Et fartøy på 39 m lå der, og båten ser det først når hun er nær. Vakta stoppet henne 1,6 m fra det, og ingen vei kan begynne nærmere enn 2 m. Vakta bruker nå planleggerens egen avstand, så hun stopper mens det er plass til å gå rundt.
+- **To småbåtverft uten vei ut** (30.12.2026). De nye byggene (#1131) satte båtplassen midt på kaia. Ved Lysekloster og Gressvik lå den da i 0,6–1 m vann, og ved Lysekloster kom ingen båt ut. De er flyttet 18,5 og 4 m langs sin egen kai (`tools/steder/rett.json`). Ved Gressvik var 18,5 m først prøvd: båten kom ut, men bildet viste vann hele veien rundt verftet. Med 4 m henger det sammen med land, og de seks båtene som flyter der, er seilt ut og inn uten treff. De ferdige veiene for alle 82 stedene med ny kai er lagt på nytt, og de 738 etappene av leden nær dem er sveipt uten treff.
+- **Målebenken hoppet over elleve strekninger** fra naust og rorbuer med de ekte dybdene, for stedet finnes først når dybdene er lastet. De er seilt nå.
+- **Skriptet som lager nettet, ville skrevet en fil spillet ikke kunne lese** (`tools/leia/led.py`): det leste ikke de ferdige veiene bak i fila. Rettet og prøvd.
+
+### Vekten
+
+| Fil | Etter 144 | Nå |
+|---|---|---|
+| Siden (`index.html`, upakket), bare dette steget | 10,87 MB | 10,94 MB |
+| `hovedled` (egen fil) | 1,51 MB, 0,69 MB pakket | 2,35 MB, 1,17 MB pakket |
+
+Fila hentes fortsatt bare når den nye Autonav er på.
+
+### Åpent etter dette
+
+- **Berøringene med fartøy i fart** (14 på 726 seilaser) er trafikken, steg 145. Vakta ombord venter og går rundt, men ikke alltid i tide.
