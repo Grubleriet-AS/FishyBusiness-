@@ -59,6 +59,7 @@
 // Measured (cloudEv): tur_show when a new board is seen, tur_take, and tur_done or tur_fail with how it ended and the share of the
 // deadline used, all with the mission's id (30.10.2026, so taken, dropped, timed out and done can be told apart in admin).
 const TUR = {
+  til:new WeakMap(),   // (the last point of a route «Kjør dit» made to a boat adrift -> the mission's id, turMinute; in the page's memory only, never in the save)
   cls:{kort:{h:[0.4, 3], f:1.0}, mid:{h:[3, 7.5], f:1.1}, lang:{h:[7.5, 18], f:1.25}},   // travel in game hours (6 a real hour) and the pay factor of the boat's curve
   // the missions' economy (Jonas 19.10.2026, tilbakemelding #73, after #72): a mission where the catch is the player's (an order, the
   // season, lost gear, a survey station) pays keepF of the curve for its time on top of the fish. The supply: boardMax waiting, maxAct
@@ -592,12 +593,12 @@ function turMinute(){
       let ashore = false; try { ashore = isLandFar(m.p) || coastDistFar(m.p) < 0.03; } catch (e){}
       if (ashore){ msg(m.owner, '«' + m.boat + '» drev på land før hjelpen kom fram. Kystredningen tar henne av.', 'The «' + m.boat + '» drifted ashore before help came. The rescue service takes her off.');
         turEnd(m, false, turL('«' + m.boat + '» drev på land. Ingen bergelønn.', 'The «' + m.boat + '» drifted ashore. No salvage reward.'), 'ashore'); continue; }
-      // «Kjør dit» leads to where she lay when it was tapped (turGo marks the route's end with her id): as your boat comes near it, the route
+      // «Kjør dit» leads to where she lay when it was tapped (turSail keeps the route's end and her id in TUR.til): as your boat comes near it, the route
       // goes on to where she lies now. Before, your boat stopped up to a kilometre from her and no line went over (discord:90)
       const pl = m.vid === S.cur && b.status === 'sailing' ? S.plan : null, w = pl && pl.wps[pl.wps.length - 1];
-      if (w && w.slep === m.id && dist(w, m.p) > 0.1 && dist(b.pos, w) < 0.3 + (b.v || 0) * NM / 30){
-        const q = {x:m.p.x + Math.sin(a) * d * 2 + 0.06, y:m.p.y - Math.cos(a) * d * 2, port:null, fish:0, slep:m.id}; let clear = false; try { clear = !groundCheck(w, q); } catch (e){}
-        if (clear) pl.wps.push(q); } }
+      if (w && TUR.til.get(w) === m.id && dist(w, m.p) > 0.1 && dist(b.pos, w) < 0.3 + (b.v || 0) * NM / 30){
+        const q = {x:m.p.x + Math.sin(a) * d * 2 + 0.06, y:m.p.y - Math.cos(a) * d * 2, port:null, fish:0}; let clear = false; try { clear = !groundCheck(w, q); } catch (e){}
+        if (clear){ pl.wps.push(q); TUR.til.set(q, m.id); } } }
     if (m.vid !== S.cur) continue;
     // (not while nets, a line or pots are set or hauled: the haul took no end and no gear could be hauled after it, tilbakemelding #1707; the tow is made fast after)
     if (m.stage === 'reach' && !b.gop && ['idle', 'fishing'].includes(b.status) && (b.v || 0) < 1.5 && dist(b.pos, m.p) < 0.15){

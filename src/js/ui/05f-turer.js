@@ -125,8 +125,9 @@ async function turSail(end, toPort, o = {}){
   if (res.why){ toast(L0(res.why[0], res.why[1])); return false; }
   if (!['idle', 'port'].includes(b.status) || (S.plan && S.plan.depAt) || (!loading() && jobsHold())) return false;   // something else started while the way was found (a job queued too)
   if (S.draft && S.draft.length) S.draft = [];
-  const wps = res.wps.map((p, i) => i === res.wps.length - 1 ? {x:q ? q.p.x : p.x, y:q ? q.p.y : p.y, port:toPort, fish:o.fish || 0, ...(o.slep != null ? {slep:o.slep} : {})} : {x:p.x, y:p.y, port:null, fish:0, leia:true});
+  const wps = res.wps.map((p, i) => i === res.wps.length - 1 ? {x:q ? q.p.x : p.x, y:q ? q.p.y : p.y, port:toPort, fish:o.fish || 0} : {x:p.x, y:p.y, port:null, fish:0, leia:true});
   for (const p of o.more || []) wps.push({x:p.x, y:p.y, port:null, fish:0});
+  if (o.slep != null) TUR.til.set(wps[wps.length - 1], o.slep);
   S.plan = {wps, idx:0, speed:S.draftSpeed || BOAT.vcruise || 6, full:!!S.draftFull, returning:false};
   if (loading()){ const at = hm((S.plan.depAt = Math.max(S.t, jobsDone() || S.t) + 1) / 60); if (o.tur != null) S.plan.depTur = o.tur;   // (the mission that booked it: given up, it takes the departure with it, #829)
     log('Går når lasta er på plass, kl. ' + at + '.', 'Leaving when the freight is in place, at ' + at + '.'); toast(L0('Går når lasta er på plass, kl. ' + at + '.', 'Leaving when the freight is in place, at ' + at + '.')); }

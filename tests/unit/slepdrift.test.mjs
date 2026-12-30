@@ -20,12 +20,12 @@ export default async function (t){
   // «Kjør dit» tapped once, then the minutes until the line is over or she has lain still for three
   async function once(type, W, from, o = {}){
     const {S, b, m} = start(type, W, from, o.nm || 8, o.by); if (o.lop) m.cls = 'lop'; if (o.ground) ground = o.ground;
-    await K.get('turGo')(7); const pl = S.plan, n0 = pl.wps.length; if (o.halt) pl.halt = true; if (o.end) delete pl.wps[pl.wps.length - 1].slep; if (o.live) K.DYN.on = true;
+    await K.get('turGo')(7); let pl = S.plan; const n0 = pl.wps.length; if (o.own) S.plan = Object.assign({}, pl, {wps:pl.wps.map(w => ({...w}))}); if (o.shut) S.plan = JSON.parse(JSON.stringify(pl)); pl = S.plan; const tap = JSON.parse(JSON.stringify(pl)); if (o.live) K.DYN.on = true;
     let still = 0; const d = o.live ? K.dynState(b) : null;
     for (let i = 0; i < 900 && m.stage === 'reach' && still < 3; i++){ S.t++; K.turMinute();
       if (o.live && b.status === 'sailing'){ for (let T = 0; T < 60 && b.status === 'sailing'; T += 0.2) K.dynAuto(d, 0.2); } else if (!o.live) K.vesselStep(S.t / 60);
       if (b.status === 'idle') still++; }
-    return {st:m.stage, km:K.dist(b.pos, m.p), more:pl.wps.length - n0, vid:m.vid, cur:S.cur};
+    return {st:m.stage, km:K.dist(b.pos, m.p), more:pl.wps.length - n0, vid:m.vid, cur:S.cur, tap, end:JSON.parse(JSON.stringify(pl))};
   }
   // 1. every boat type, calm to a gale, the wind from all sides: one tap, and the line goes over
   const ALL = Object.keys(K.VESSELS), bad = []; let most = 0;
@@ -36,8 +36,16 @@ export default async function (t){
   { const b2 = []; for (const ty of ['trebat', 'snekke', 'sjark', 'kyst15']) for (const from of [90, 180, 270]){ const r = await once(ty, 10, from, {live:true, nm:4}); if (r.st !== 'tow') b2.push(ty + ' fra ' + from + ': ' + Math.round(r.km * 1000) + ' m'); }
     t.eq(b2, [], 'også med båtmodellen som styrer når spillet er åpent'); }
   // 3. a route that is not «Kjør dit» to her is the player's own, and one over a shallow is not made longer
-  { const r = await once('sjark', 8, 90, {end:true}); t.eq([r.st, r.more], ['reach', 0], 'en rute spilleren har lagt selv, røres ikke'); }
-  { const r = await once('sjark', 8, 90, {ground:(a, q) => q.slep != null && a.slep != null ? {x:q.x, y:q.y} : null}); t.eq([r.st, r.more], ['reach', 0], 'ligger det grunt vann mellom, blir ruta som før'); }
+  { const r = await once('sjark', 8, 90, {own:true}); t.eq([r.st, r.more], ['reach', 0], 'en rute spilleren har lagt selv, røres ikke'); }
+  { const r = await once('sjark', 8, 90, {ground:(a, q) => a.fish === 0 && q.fish === 0 ? {x:q.x, y:q.y} : null}); t.eq([r.st, r.more], ['reach', 0], 'ligger det grunt vann mellom, blir ruta som før'); }
+  // the save: the plan is stored with the vessel (VKEYS), so a tow's route has the very fields of a route to any other mission, also when
+  // it has been made longer; the link to her lives in the page alone (TUR.til). (Codex on b3ab40ae: a field «slep» on the route's point)
+  { const keys = pl => [Object.keys(pl).sort().join(), [...new Set(pl.wps.flatMap(w => Object.keys(w)))].sort().join()], r = await once('sjark', 8, 90), {S} = start('sjark', 8, 90, 8); S.turer.act[0].k = 'lete'; await K.get('turGo')(7); const as = keys(JSON.parse(JSON.stringify(S.plan)));
+    t.ok(r.more > 0, 'ruta er forlenget (' + r.more + ' punkter)'); t.eq([keys(r.tap), keys(r.end)], [as, as], 'den lagrede planen har de samme feltene som ruta til et leteoppdrag, ingen nye');
+    K.storeVessel(S.fleet[0]); t.ok(!/til|slep/.test(JSON.stringify(S.fleet[0].plan)), 'og flåtens kopi har ingen kobling til oppdraget'); }
+  // the page closed on the way: the route read back from the save is as any other (she stops at its end), and one more tap takes her there
+  { const r = await once('sjark', 8, 90, {shut:true}); t.eq([r.st, r.more], ['reach', 0], 'åpnet igjen underveis: ruta er som lagret, og går til der hun lå');
+    const S = K.get('S'); await K.get('turGo')(7); for (let i = 0; i < 60 && S.turer.act[0].stage === 'reach'; i++){ S.t++; K.turMinute(); K.vesselStep(S.t / 60); } t.eq(S.turer.act[0].stage, 'tow', 'og ett trykk til fester slepet'); }
   // 4. the boat sent to her takes the tow, also when another of the company's took the mission; in the race only the race's boat
   { const r = await once('trebat', 0, 0, {by:'annen'}); t.eq([r.st, r.vid === r.cur], ['tow', true], 'båten som sendes, tar slepet, også når en annen båt tok oppdraget'); }
   { const r = await once('trebat', 0, 0, {by:'annen', lop:true}); t.eq([r.st, r.vid], ['reach', 'annen'], 'i kappløpet er det løpsbåten, som før'); }
