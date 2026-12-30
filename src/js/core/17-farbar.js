@@ -20,7 +20,7 @@
 // observer (tools/autonav/benk.js) reads the raw data itself, not this, and tools/autonav/farsjekk.py holds the two against each other.
 // Metres on the grid throughout: x east, z south, psi from north clockwise (as the boat model); H game hours.
 const FARB = {C:250, cap:100, airOver:1, keel:0.5, side:2, eps:0.03, step:0.3, skip:60, slice:0.6, t0:0, live:false,
-  shore:{top:2, g:1 / 3, gMole:1 / 1.5, deep:-2.5, reach:13.5}, strip:{turn:0.13, d:1, near:1.5, least:1.2},   // (strip: farbStrip, farbSweep: radians, m, m of water, and m, the shortest looked at)
+  shore:{top:2, g:1 / 3, gMole:1 / 1.5, deep:-2.5, reach:13.5}, strip:{turn:0.13, d:1, steep:40, fine:0.02, least:1.2, cells:{v:'', g:new Map(), at:new Map()}},   // (strip: farbStrip, farbSweep: radians, m, m down for each m along, and m, the closest it asks and the shortest looked at; farbSteep)
   // a breakwater as the 3D view builds it (view3d/05-quays-breakwaters.js MOLO): its rock meets the water at mean sea level half m
   // out from a line (on the outline of one mapped as an area), and falls 1 in run from there down to foot m under it
   molo:{half:8, run:1.4, foot:6},
@@ -606,14 +606,31 @@ function farbStrip(a, b, boat, H, opt){ const W = FARB.w; if (W && !W.segs) retu
     if ((o.molo ? farbCoreD(P, o) - farbMoloR(o, boat.T + sq + kl + FARB.eps - tide + farbZC(X, Z)) : farbPolyD(P, o)) <= m && !farbGone(o, n)) return false; }
   if (opt && opt.boats && !W) try { if (farbBoatTouch(X, Z, a.psi, {L:2 * half, B:2 * half}, m, h => h, P)) return false; } catch (e){ return false; }
   return farbStripWater(a, b, boat, tide - boat.T - sq, kl + FARB.eps, farbCoast(X, Z, half + FARB.shore.reach + 2, true) >= half + FARB.shore.reach + 2); }
-// and whether there is water enough on all of it: asked every FARB.strip.d m along the lines her outline and her keel draw over the ground, and four times as close by a place with less than
-// FARB.strip.near m to spare. lvl: what is added to the chart's depth, lim: what is to be left. off: farbDepth's
+// and whether there is water enough on all of it: asked every FARB.strip.d m along the lines her outline and her keel draw over the ground, and half as far again and again wherever a bottom as steep as it is
+// there (farbSteep) would reach up to her between two of the places. Still in doubt FARB.strip.fine m apart, it is not said to be free. (Till 30.12.2026 every 25 cm by a place with under 1.5 m to spare: a
+// ridge 16 cm wide across her way lay between; the independent control.) lvl: what is added to the chart's depth, lim: what is to be left. off: farbDepth's
 function farbStripWater(a, b, boat, lvl, lim, off){ const D = FARB.strip, dx = b.X - a.X, dz = b.Z - a.Z, tr = Math.hypot(dx, dz), sa = Math.sin(a.psi), ca = Math.cos(a.psi), sb = Math.sin(b.psi), cb = Math.cos(b.psi), ask = (x, z) => farbDepth(x, z, off) + lvl;
-  const line = (x, z, u, v) => { const L = Math.hypot(u - x, v - z), n = Math.max(1, Math.ceil(L / D.d)), hx = (u - x) / n / 4, hz = (v - z) / n / 4;
-    for (let i = 0; i <= n; i++){ const px = x + hx * 4 * i, pz = z + hz * 4 * i, k = ask(px, pz); if (!(k >= lim)) return false; if (k < lim + D.near) for (let j = i ? -2 : 1; j <= (i < n ? 1 : -1); j++) if (j && !(ask(px + hx * j, pz + hz * j) >= lim)) return false; } return true; };
+  const clear = (x, z, k, u, v, q, h, g) => { if (k + q >= g * h) return true; if (h <= D.fine || g === Infinity) return false; const mx = (x + u) / 2, mz = (z + v) / 2, m = ask(mx, mz) - lim; return m >= 0 && clear(x, z, k, mx, mz, m, h / 2, g) && clear(mx, mz, m, u, v, q, h / 2, g); };
+  const line = (x, z, u, v) => { const L = Math.hypot(u - x, v - z), n = Math.max(1, Math.ceil(L / D.d)), hx = (u - x) / n, hz = (v - z) / n; let k = ask(x, z) - lim; if (!(k >= 0)) return false;
+    for (let i = 1; i <= n; i++){ const px = x + hx * i, pz = z + hz * i, q = ask(px, pz) - lim; if (!(q >= 0 && clear(px - hx, pz - hz, k, px, pz, q, L / n, farbSteep(px - hx, pz - hz, px, pz)))) return false; k = q; } return true; };
   // (straight ahead or astern her whole length draws the same few lines, one for each distance to the side she is asked at in one position, farbKeelSide; else each place of her outline and keel its own)
   if (tr > 0 && Math.abs(b.psi - a.psi) < 1e-9 && Math.abs(dx * ca + dz * sa) < 1e-3 * tr){ const on = dx * sa - dz * ca > 0, p = on ? a : b, q = on ? b : a; for (const [g, f0, f1] of farbKeelSide(boat)) if (!line(p.X + f0 * sa + g * ca, p.Z - f0 * ca + g * sa, q.X + f1 * sa + g * ca, q.Z - f1 * ca + g * sa)) return false; return true; }
   for (const [f, g] of farbKeelPts(boat, true)) if (!line(a.X + f * sa + g * ca, a.Z - f * ca + g * sa, b.X + f * sb + g * cb, b.Z - f * cb + g * sb)) return false; return true; }
+// How steep the bottom can be (m down for each m along) between two places a metre or less apart: read off the chart's own points, the cells of 5 m its measured depths come in (01b-mapdata.js sjoRead), kept
+// cell by cell. Between four points the depth goes evenly from one to the next, so it is nowhere steeper than from corner to corner; half as much again for where a window goes over into the coarser depths
+// (cells of 50 m), and never under 1, the steepest the foreshore is drawn being 1 in 1.5. Where it goes in a step (a cell the chart has as land or dry, or half in a harbour's dredged water), and where nothing
+// says what the bottom is made of (a test's), FARB.strip.steep: near four times the steepest cell with under 9 m of water in all 370 windows (11; of 8 million, 99.96 % are under 2)
+function farbSteep(x, z, u, v){ const D = FARB.strip; if (FARB.w) return FARB.w.steep ? FARB.w.steep(x, z, u, v) : D.steep; const C = D.cells, V = SJO.ver + '|' + VEC.ver + '|' + UNITA.length + '|' + FARB.nTil; if (C.v !== V || C.g.size > 2e5){ C.v = V; C.g.clear(); C.at.clear(); }
+  const node = (i, j) => { const k = i * 4194304 + j; let o = C.at.get(k); if (!o){ const px = i * 5 + 2.5, pz = j * 5 + 2.5; C.at.set(k, o = [farbDepthRaw(px, pz), inHarbour({x:px / 1000, y:pz / 1000})]); } return o; };
+  return farbSteepOn(node, x, z, u, v, (i, j) => { const k = i * 4194304 + j; let g = C.g.get(k); if (g === undefined) C.g.set(k, g = farbCellSteep(node, i, j)); return g; }); }
+// the most of g(i, j), a cell's own, over the cells the two ends are in and the one or two between them, on points node(i, j): [the depth there, whether it is in a harbour]; Infinity over a dry corner
+function farbSteepOn(node, x, z, u, v, g){ if (farbClip(x, z, u, v, (i, j) => node(i, j)[0] <= 0)) return Infinity; const i = Math.floor(x / 5 - 0.5), j = Math.floor(z / 5 - 0.5), m = Math.floor(u / 5 - 0.5), n = Math.floor(v / 5 - 0.5); let s = g(i, j); if (m !== i || n !== j) s = Math.max(s, g(m, n)); if (m !== i && n !== j) s = Math.max(s, g(i, n), g(m, j)); return s; }
+// Whether the way between the two ends goes over the corner of a square of the chart that is dry(i, j), with neither end in it: a square the chart has as land is land out to its edges, with deep water right by
+// it: by the shop in Tromsø up to 6 m of water 30 cm outside the corner of one, and there the sweep pose by pose had not seen it either (30.12.2026)
+function farbClip(x, z, u, v, dry){ const i = Math.floor(x / 5), j = Math.floor(z / 5), m = Math.floor(u / 5), n = Math.floor(v / 5); if (m === i || n === j) return false; const t = (5 * Math.max(i, m) - x) / (u - x); return Math.floor((z + (v - z) * t) / 5) === j ? dry(m, j) : dry(i, n); }
+// one cell's
+function farbCellSteep(node, i, j){ const [a, p] = node(i, j), [b, q] = node(i + 1, j), [c, r] = node(i, j + 1), [d, t] = node(i + 1, j + 1); if (!(a > 0 && b > 0 && c > 0 && d > 0) || p !== q || p !== r || p !== t) return FARB.strip.steep;
+  return Math.min(FARB.strip.steep, Math.max(1, 0.3 * Math.hypot(Math.max(Math.abs(b - a), Math.abs(d - c)), Math.max(Math.abs(c - a), Math.abs(d - b))))); }
 // The lines her keel draws straight ahead, [to the side, from, to] (m along her, from her middle): her whole length at least every 2 m across, and each place of farbKeelPts that is not on one of them, from
 // the aftermost to the foremost that far to the side. There were only the first till 30.12.2026, and a ridge under 0.42 of her beam lay between two of them (the independent control)
 function farbKeelSide(boat){ const Y = farbKeelPts(boat, true); if (!Y.side){ const n = Math.max(2, Math.ceil(boat.B / 2)), O = Array.from({length:n + 1}, (_, j) => [-boat.B / 2 + boat.B * j / n, -boat.L / 2, boat.L / 2]), G = new Map();
