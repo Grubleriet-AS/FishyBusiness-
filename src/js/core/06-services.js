@@ -385,7 +385,7 @@ function startReturn(auto, W, home, hsOver, opsKeep){
     wps.push({x:t.x, y:t.y, port:t.port || null, fish:0});
     if (t.port) break;
   }
-  if (!wps.length || !wps[wps.length - 1].port){ const np = nearestPort(b.pos); wps.push({x:np.p.x, y:np.p.y, port:np.id, fish:0}); }
+  if (!wps.length || !wps[wps.length - 1].port){ const np = nearestPort(b.pos, b.type); wps.push({x:np.p.x, y:np.p.y, port:np.id, fish:0}); }
   S.plan = {wps, idx:0, speed:S.plan ? S.plan.speed : S.draftSpeed, full:S.plan ? S.plan.full : S.draftFull, returning:true, ops};
   b.fishUntil = null;
   if (b.status === 'engine') b.prev = 'sailing'; else b.status = 'sailing';

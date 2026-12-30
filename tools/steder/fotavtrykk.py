@@ -164,10 +164,16 @@ def legacy():
     _leg = dict(roads=roads, bridges=br, piers=piers); return _leg
 
 # ---------------------------------------------------------------- places
-def unit_geo(y): return dict(E=60, B=34, basinX=66, basinZ=44) if y else dict(E=27.4, B=24.4, basinX=33.4, basinZ=26)
+# the plants with the longer quay (core/01-world.js UNIT_L; core/06b-coastports.js longShips): tests/unit/kailengde.test.mjs holds the list against the game
+LANG = {'senjahopen', 'torsken', 'mF161', 'mNT169', 'mN161', 'mR88', 'mVA90', 'mAA61', 'mT212', 'mAA74', 'mSF72', 'mR946', 'm100191'}
+# the five yards that are big ones though their quay is under 45 m (core/06c-steder.js YARD_UP; tests/unit/verft.test.mjs holds the two alike)
+VERFT_OPP = {'sv1307392_207983', 'sv1147500_174505', 'sv976778_272362', 'sv234348_1140404', 'sv762463_-634964'}
+def liten(kind, x, y, ln, was={}): k = 'sv%d_%d' % (round(x * 1000), round(y * 1000)); return bool(kind) and ln < 45 and was.get(k, k) not in VERFT_OPP   # a small yard (UNIT_V)
+def unit_geo(y, l=False, v=False): return dict(E=34, B=34, basinX=40, basinZ=26) if v else dict(E=60, B=34, basinX=66, basinZ=44) if y else dict(E=38.4, B=24.4, basinX=44.4, basinZ=26) if l else dict(E=27.4, B=24.4, basinX=33.4, basinZ=26)
 class Unit:
-    def __init__(s, id, o, u, y=False, f=None, kind='', name=''):
-        s.id = id; s.o = o; s.u = u; s.n = (-u[1], u[0]); s.y = y; s.g = unit_geo(y); s.kind = kind; s.name = name; s.f = f
+    def __init__(s, id, o, u, y=False, f=None, kind='', name='', v=False):
+        s.id = id; s.o = o; s.u = u; s.n = (-u[1], u[0]); s.y = y; s.v = v; s.g = unit_geo(y, id in LANG, v); s.kind = kind; s.name = name
+        s.f = [math.copysign(s.g['E'], v) if i % 2 == 0 and abs(v) == 27.4 else v for i, v in enumerate(f)] if f and not y else f
     def w(s, lx, lz): return (s.o[0] + s.u[0] * lx + s.n[0] * lz, s.o[1] + s.u[1] * lx + s.n[1] * lz)
     def L(s, x, z): dx = x - s.o[0]; dz = z - s.o[1]; return (dx * s.u[0] + dz * s.u[1], dx * s.n[0] + dz * s.n[1])
     def poly_land(s):
@@ -181,12 +187,12 @@ class Unit:
     def hide_poly(s):   # where onUnit(.., 3) is true: land + 3 m, plus basin
         return s.poly_land().buffer(3).union(s.poly_basin())
 
-def make_unit(id, kind, x, y, a, name=''):
+def make_unit(id, kind, x, y, a, name='', v=False):
     # a unit on the quay face (x, y km; a the normal's angle), as 06b-coastports.js and 06c-steder.js set it down
     nx, nz = math.cos(a), math.sin(a)
     if kind == 'mottak': return Unit(id, (x * 1000, y * 1000), (nz, -nx), False, [27.4, -24.4, 27.4, -28.4, -27.4, -28.4, -27.4, -24.4], 'mottak', name)
-    yd = kind == 'verft'; g = unit_geo(yd)
-    return Unit(id, (x * 1000, y * 1000), (nz, -nx), yd, [g['E'], -g['B'], g['E'], -g['B'] - 4, -g['E'], -g['B'] - 4, -g['E'], -g['B']], kind, name)
+    yd = kind == 'verft' and not v; g = unit_geo(yd, False, v)
+    return Unit(id, (x * 1000, y * 1000), (nz, -nx), yd, [g['E'], -g['B'], g['E'], -g['B'] - 4, -g['E'], -g['B'] - 4, -g['E'], -g['B']], kind, name, v)
 
 def load_places():
     P = []
@@ -223,11 +229,11 @@ def load_places():
         q = x['q']; cx = q[0] * 1000; cz = q[1] * 1000; nx_, nz_ = math.cos(q[2]), math.sin(q[2])
         P.append(Unit('m' + x['id'], (cx, cz), (nz_, -nx_), False, [27.4, -24.4, 27.4, -28.4, -27.4, -28.4, -27.4, -24.4], 'mottak', (x.get('v') or x.get('k') or x['id']))); P[-1].ref = ('m', x['id'])
     # steder (06c-steder.js)
-    S = json.load(open(R + '/src/data/steder.json'))['r']
+    SD = json.load(open(R + '/src/data/steder.json')); S = SD['r']
     for r in S:
-        x, y, a, ln, dp, kind, town = r; nx_, nz_ = math.cos(a), math.sin(a); g = unit_geo(kind)
-        P.append(Unit('s%s%d_%d' % ('v' if kind else 'b', round(x * 1000), round(y * 1000)), (x * 1000, y * 1000), (nz_, -nx_), bool(kind),
-                      [g['E'], -g['B'], g['E'], -g['B'] - 4, -g['E'], -g['B'] - 4, -g['E'], -g['B']], 'verft' if kind else 'butikk', town)); P[-1].ref = ('s', S.index(r))
+        x, y, a, ln, dp, kind, town = r; nx_, nz_ = math.cos(a), math.sin(a); v = liten(kind, x, y, ln, SD.get('was', {})); g = unit_geo(kind, False, v)
+        P.append(Unit('s%s%d_%d' % ('v' if kind else 'b', round(x * 1000), round(y * 1000)), (x * 1000, y * 1000), (nz_, -nx_), bool(kind) and not v,
+                      [g['E'], -g['B'], g['E'], -g['B'] - 4, -g['E'], -g['B'] - 4, -g['E'], -g['B']], 'verft' if kind else 'butikk', town, v)); P[-1].ref = ('s', S.index(r))
     return P, legacy_ports
 
 # ---------------------------------------------------------------- land mask (approximation of isLand: the 25 m mask)
@@ -457,7 +463,7 @@ def measure(place, env):
     if isinstance(place, Unit):
         g = place.g; zl = 24 if place.y else 14
         bz = None
-        for b0, b1 in ([(-20, 90), (30, 40)] if place.y else [(-5, 24), (16.5, 23)]):
+        for b0, b1 in ([(-20, 90), (30, 40)] if place.y else [(-1.5, 24), (21, 24)] if getattr(place, 'v', 0) else [(-5, 24), (16.5, 23)]):
             p_ = Polygon([place.w(b0 - b1 / 2, 0), place.w(b0 + b1 / 2, 0), place.w(b0 + b1 / 2, zl), place.w(b0 - b1 / 2, zl)]); bz = p_ if bz is None else bz.union(p_)
     else: bz = place.berth_poly()
     def add(kind, pg, obstacle):

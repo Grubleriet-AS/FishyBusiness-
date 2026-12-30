@@ -322,6 +322,15 @@ async function draftPlotStart(el, pl){
   if (!clear){ DRAFT_PLOT = null; draftPlotError(false); return; }
   doAct(el, pl);
 }
+// a place that does not take the boat (placeWhy): says why, and true. By a small yard (steg 326) the toast has the way out of it too: one tap
+// sets the course for the nearest yard that takes her
+function placeNei(near, type){
+  const why = placeWhy(near, type); if (!why) return false; HJQ.toastHvorfor(S.lang === 'en' ? why[1] : why[0], 'autonav');
+  const y = yardSmall(near, type) ? nearestYard(near.p, type) : null, el = $('toast'); if (!y || !el || !el.classList.contains('act')) return true;
+  const q = document.createElement('button'); q.type = 'button'; q.className = 'ph-btn p tst-btn'; q.textContent = S.lang === 'en' ? 'Go there' : 'Sett kurs dit';
+  q.addEventListener('click', e => { e.stopPropagation(); toastClear(); view.z = Math.max(view.z, PLACE_Z); view.cx = y.p.x; view.cy = y.p.y; applyView(); scheduleStatic(); leiaTo({x:y.p.x, y:y.p.y}); });
+  el.appendChild(q); return true;
+}
 async function leiaTo(pt, buoy, act){   // buoy: to a set's buoy, to haul it (the rules are not asked); act: what the boat does there (a haul)
   const b = S.boat; LEIA_ARM = false;
   if (!canEditDraft() || LEIA_BUSY) return;
@@ -338,7 +347,7 @@ async function leiaTo(pt, buoy, act){   // buoy: to a set's buoy, to haul it (th
   if (!near && !buoy) near = portByLabel(pt);
   // an ocean vessel only to a plant whose quay fits her and that takes her catch (06b-coastports.js portWhy, havsteget H0), and to a yard
   // or a shop whose quay fits her (placeWhy, Jonas 18.11.2026)
-  if (near && (near.mottak || near.havOnly || near.sted || SJO.on)){ const why = placeWhy(near, b.type); if (why){ HJQ.toastHvorfor(S.lang === 'en' ? why[1] : why[0], 'autonav'); return; } }
+  if (near && (near.mottak || near.havOnly || near.sted || SJO.on) && placeNei(near, b.type)) return;
   // from Father's naust the way starts at its berth, not by the harbour's way out from the plant (tilbakemelding #20)
   // a boat at sea a few metres up on land is pulled off it first, and the route goes from the water (core/05-vessels.js refloatSpot)
   if (!S.draft.length){ const off = refloatSpot(); if (off && !unstuck(off)) toast(S.lang === 'no' ? 'Båten ble dratt av land ut på vannet like ved.' : 'The boat was pulled off the land into the water close by.'); }

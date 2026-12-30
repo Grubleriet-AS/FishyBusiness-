@@ -6,7 +6,7 @@
   // (start price, buy-now, 1 h, 6 h, 1 day or 3 days of real time) and «Selg nå» to the broker for 90 % (B4).
   // (No real broker's name: «Kystmegleren» until there is a written agreement, CLAUDE.md.)
   let mgSel = null, mbPutSel = null, mgN = 20; const mgMsg = {};   // (mgN: the listings shown before «Vis flere», issue #1083)
-  const mgPt = Q => portById(Q.port) || {name:'', p:{x:Q.x, y:Q.y}};
+  const mgPt = Q => portById(yardFor(Q.type, Q.port)) || {name:'', p:{x:Q.x, y:Q.y}};
   const mgNm = Q => dist(S.boat.pos, mgPt(Q).p) / NM;
   const mgPct = v => Math.round(v * 100) + ' %';
   const mgBar = v => '<div class="ph-bar"><i class="' + (v < 0.6 ? 'bad' : v < 0.75 ? 'warn' : '') + '" style="width:' + Math.round(v * 100) + '%"></i></div>';
@@ -30,7 +30,7 @@
   const mgLicTag = Q => mgLic(Q) ? '<small class="mb-lic"><span class="ic-sp-tag">' + L('Hjemmel følger med', 'Right comes with her') + '</span> ' + L('hjemmelslengde ' + mgEsc(mgLic(Q).hl || mgLic(Q).id), 'quota length ' + mgEsc(mgLic(Q).hl || mgLic(Q).id)) + '</small>'
     : '<small class="mb-nolic" style="display:block;margin:2px 0"><span class="ic-sp-tag">' + L('Uten hjemmel', 'No right') + '</span></small>';
   // the yard near you: where she is delivered for 2 % (the yard nearest the boat you are aboard)
-  function mgNear(Q){ const me = vesselById(S.me) || curVessel(), y = mbYardNear(vget(me, 'boat').pos); return y && y.id !== Q.port ? y : null; }
+  function mgNear(Q){ const me = vesselById(S.me) || curVessel(), y = mbYardNear(vget(me, 'boat').pos, Q.type); return y && y.id !== mgPt(Q).id ? y : null; }
   const mgTo = Q => sub.mbto === 'near' && mgNear(Q) ? mgNear(Q).id : null;
   function mgCard(Q){
     const V = VESSELS[Q.type], P = mgP(Q), held = MBC.bids().some(b => String(b.listing) === String(Q.id));
@@ -82,15 +82,17 @@
     const w = mbWhy(v) || (!MBC.on() ? 'cloud' : MBC.guest() ? 'guest' : null);
     h.push('<button class="ph-btn" data-pa="mbput" data-id="' + v.id + '"' + (w && w !== 'cloud' && w !== 'guest' ? ' disabled data-why="' + mgEsc(mbWhyTxt(w)) + '"' : '') + '>' + L('Legg ut til salgs', 'Put out for sale') + '</button>');
     if (quick){ const q = mbQuickWhy(v); h.push('<button class="ph-btn alt" data-pa="vsell" data-id="' + v.id + '"' + (q ? ' disabled data-why="' + mgEsc(mbWhyTxt(q)) + '"' : '') + '>' + L('Selg nå til Kystmegleren · ', 'Sell now to Kystmegleren · ') + kr(mbQuick(v)) + '</button>'); }
-    if (b.status === 'port'){ const meB = vget(vesselById(S.me), 'boat'), home = S.home || HOME0, to = [];
-      if (meB && meB.status === 'port' && meB.port && meB.port !== b.port) to.push(meB.port); if (home && home !== b.port && !to.includes(home)) to.push(home);
+    if (b.status === 'port'){ const meB = vget(vesselById(S.me), 'boat'), to = [], at = meB && meB.status === 'port' ? meB.port : null;
+      // (to a small yard that does not take her: to the nearest one that does, and the reason stands above the button; steg 326)
+      for (const p of [at, S.home || HOME0]){ const id = p && yardFor(b.type, p); if (id && id !== b.port && !to.includes(id)) to.push(id); }
+      if (yardSmall(portById(at), b.type)){ const y = placeWhy(portById(at), b.type); h.push('<p class="ph-note">' + L(y[0], y[1]) + '</p>'); }
       for (const p of to){ const q = portById(p); if (!q) continue; const c = mktDelKr(dist(b.pos, q.p) / NM); h.push('<button class="ph-btn alt" data-pa="mgdel" data-id="' + v.id + '" data-to="' + p + '"' + (c > spendable() ? ' disabled' : '') + '>' + L('Få henne levert til ' + q.name + ' · ', 'Have her delivered to ' + q.name + ' · ') + kr(c) + '</button>'); } }
     return '<div class="ph-btncol mg-own">' + h.join('') + '</div>';
   }
   // «Legg ut til salgs» (B1): the start price and buy-now within the limits, the time, where she will lie, the commission; or sell now
   function mbForm(v){
     const lic = vget(v, 'lic'), keepWhy = lic ? mbMoveWhy({v}, {free:true}) : 'none', keep = mbKeepOf(v);   // (KM4: with or without the right)
-    const b = vget(v, 'boat'), V = VESSELS[b.type], val = mbValue(v) - (keep ? mbLicKr(v) : 0), B = mbBounds(val), yard = mbYardNear(b.pos), hrs = MB.hours.includes(+sub.mbhrs) ? +sub.mbhrs : 24;
+    const b = vget(v, 'boat'), V = VESSELS[b.type], val = mbValue(v) - (keep ? mbLicKr(v) : 0), B = mbBounds(val), yard = mbYardNear(b.pos, b.type), hrs = MB.hours.includes(+sub.mbhrs) ? +sub.mbhrs : 24;
     const w = mbWhy(v) || (!MBC.on() ? 'cloud' : MBC.guest() ? 'guest' : null), q = mbQuickWhy(v), st0 = Math.min(B.max, Math.max(B.min, mktRound(val))), bn0 = Math.min(B.max, mktRound(val * 1.3));
     const h = ['<div class="ph-c"><button class="ph-btn alt mkback" data-pa="mbput0" data-up>‹ ' + L('Tilbake', 'Back') + '</button><div class="ph-card vsheet mb-form"><h4>' + L('Legg ut til salgs', 'Put out for sale') + ': «' + mgEsc(vget(v, 'boatName')) + '»</h4><p class="ph-note">' + V.name[S.lang] + '</p><div class="vbig">' + vesselSVG(b.type) + '</div>'];
     // the choice (V2 A): the right follows her (taking over for continued fishing; its structure quotas follow it), or it stays in the
@@ -124,7 +126,7 @@
     A.sort(so === 'cheap' ? (a, b) => mgNow(a) - mgNow(b) : so === 'end' ? (a, b) => Date.parse(a.until) - Date.parse(b.until) : so === 'new' ? (a, b) => Date.parse(b.at) - Date.parse(a.at) : (a, b) => mgNm(a) - mgNm(b));
     if (A.length) h.push('<p class="ph-note">' + L(A.length + (A.length === 1 ? ' båt' : ' båter') + ' til salgs fra andre spillere. By herfra; hun overtas ved verftet der hun ligger, eller leveres til verftet nær deg for 2 %.', A.length + (A.length === 1 ? ' boat' : ' boats') + ' for sale from other players. Bid from here; she is taken over at the yard where she lies, or delivered to the yard near you for 2 %.') + '</p>');
     if (A.length) h.push(A.slice(0, mgN).map(mgCard).join('') + (A.length > mgN ? '<button class="ph-btn alt" data-pa="mgmore">' + L('Vis flere', 'Show more') + ' (' + (A.length - mgN) + ')</button>' : ''));
-    else { const y = mbYardNear(S.boat.pos);
+    else { const y = mbYardNear(S.boat.pos, S.boat.type);
       h.push('<div class="ph-card mb-empty"><h4>' + L('Ingen båter til salgs nå.', 'No boats for sale now.') + '</h4><p>' + L('Verftet selger nye til full pris.', 'The yard sells new ones at full price.') + '</p><p class="ph-note">' + (MBC.on() ? L('Kystmegleren formidler bare båter mellom spillere. Si hva du ser etter under «Ønsket båt», så får du beskjed når en slik legges ut.', 'Kystmegleren only brokers boats between players. Say what you are looking for under «Wanted boat», and you are told when one is put out.') : L('Kystmegleren formidler båter mellom spillere og trenger nett og innlogging.', 'Kystmegleren brokers boats between players and needs the net and a sign-in.')) + '</p>' +
         (y && !(S.boat.port === y.id && S.boat.status === 'port') ? '<button class="ph-btn" data-pa="goplace" data-id="' + y.id + '">' + L('Autonav til verftet i ' + mbPlace(y), 'Autonav to the yard in ' + mbPlace(y)) + '</button>' : '') + '</div>'); }
     const my = MBC.bids(); if (my.length) h.push('<div class="ph-card mb-bids"><h4>' + L('Dine bud', 'Your bids') + '</h4>' + my.map(b => kv('«' + mgEsc(b.name) + '»', kr(b.kr) + (b.fee ? L(' + levering ', ' + delivery ') + kr(b.fee) : '') + ' · ' + mbLeftEl(b.until))).join('') + '<p class="ph-note">' + L('Pengene er bundet hos megleren til du blir overbydd eller salget er over.', 'The money is held by the broker until you are outbid or the sale is over.') + '</p></div>');
@@ -146,7 +148,7 @@
       (hits.length ? '<button class="ph-btn" data-pa="mgsel" data-id="' + hits[0].id + '">' + L('Se den', 'See her') + '</button> ' : '') + '<button class="ph-btn alt" data-pa="mgwish0">' + L('Fjern', 'Remove') + '</button></div>';
   }
   function mgSheet(Q){
-    const V = VESSELS[Q.type], P = mgP(Q), pt = mgPt(Q), here = S.boat.port === Q.port && S.boat.status === 'port', c = mbCond(P), lic = mgLic(Q), near = mgNear(Q), to = mgTo(Q);
+    const V = VESSELS[Q.type], P = mgP(Q), pt = mgPt(Q), here = S.boat.port === pt.id && S.boat.status === 'port', c = mbCond(P), lic = mgLic(Q), near = mgNear(Q), to = mgTo(Q);
     const sec = (t, rows) => '<div class="vsec"><h5>' + t + '</h5>' + rows.filter(Boolean).join('') + '</div>', h = [];
     h.push('<div class="ph-c"><button class="ph-btn alt mkback" data-pa="mgsel" data-up>‹ ' + L('Tilbake til listen', 'Back to the list') + '</button>');
     h.push('<div class="ph-card vsheet mg-sheet"><h4>«' + mgEsc(peerBoat(Q.name)) + '» · ' + V.name[S.lang] + '</h4><p class="ph-note mg-nr">' + L('Oppføring nr. ', 'Listing no. ') + Q.id + '</p><div class="vbig">' + vesselSVG(Q.type) + '</div>');
@@ -183,7 +185,7 @@
     h.push(sec(L('Tilstand', 'Condition'), [kv(L('Skrog', 'Hull'), mgPct(c.hull)), mgBar(c.hull), kv(L('Motor', 'Engine'), mgPct(c.motor)), mgBar(c.motor), kv(L('Motortimer', 'Engine hours'), fmt(P.engH || 0, 0)), kv(L('Siste service', 'Last service'), L('ved ', 'at ') + fmt(P.svcAt || 0, 0) + L(' timer', ' hours'))]));
     const std = (V.std || []).map(q => EQUIP[q] ? EQUIP[q].name[S.lang] : q), ex = Object.entries(P.equip || {}).filter(([q, n]) => EQUIP[q] && n && !(V.std || []).includes(q)).map(([q, n]) => EQUIP[q].name[S.lang] + (EQUIP[q].multi ? ' × ' + n : ''));
     h.push(sec(L('Følger med', 'Comes with'), [kv(L('Utstyr', 'Equipment'), std.concat(ex).join(', ') || L('ingenting utover båten', 'nothing besides the boat')), P.gear ? kv(L('Håndjuksa', 'Hand jig'), L('om bord', 'aboard')) : '']));
-    h.push(sec(L('Ligger', 'Lies'), [kv(L('Ved verftet i', 'At the yard in'), pt.name), kv(L('Avstand', 'Distance'), fmt(mgNm(Q), 1) + ' nm')]) + (here || !portById(Q.port) ? '' : '<button class="ph-btn" data-pa="goplace" data-id="' + Q.port + '">' + L('Autonav dit', 'Autonav there') + '</button>'));
+    h.push(sec(L('Ligger', 'Lies'), [kv(L('Ved verftet i', 'At the yard in'), pt.name), kv(L('Avstand', 'Distance'), fmt(mgNm(Q), 1) + ' nm')]) + (here || !portById(Q.port) ? '' : '<button class="ph-btn" data-pa="goplace" data-id="' + pt.id + '">' + L('Autonav dit', 'Autonav there') + '</button>'));
     if (vesselSpec(Q.type)) h.push('<button class="ph-btn alt" data-pa="mk3d" data-k="' + Q.type + '">' + L('Se båten i 3D', 'See her in 3D') + '</button>');
     const secs = specSecs(Q.type); h.push('<details class="mg-spec"><summary>' + L('Hele databladet', 'The whole spec sheet') + '</summary>' + secs.map(([t, rows]) => sec(t, t === secs[0][0] ? rows.slice(1) : rows)).join('') + '</details>');
     return h.join('') + '</div></div>';
@@ -254,7 +256,7 @@
     if (a === 'mgmore'){ mgN += 20; return true; }
     if (a === 'mgwish'){ const c = (document.getElementById('mgWishC') || {}).value || 'open', mx = +(document.getElementById('mgWishMax') || {}).value || 0; M.wish = {cls:c, max:Math.max(0, Math.round(mx))}; MBC.wish(c, M.wish.max); if (typeof cloudEv === 'function') cloudEv('mkt_wish', {cls:c}); return true; }
     if (a === 'mgwish0'){ M.wish = null; MBC.wish(null, 0); return true; }
-    if (a === 'mgdel'){ const v = vesselById(d.id); if (!v) return true; const why = mktDeliver(v.id, d.to); if (why){ toast(why === 'cash' ? t('no_cash') : why === 'sea' ? L('Hun må ligge i havn.', 'She must lie in port.') : why === 'sale' ? L('Hun ligger til salgs.', 'She is for sale.') : L('Det går ikke nå.', 'Not now.')); return true; }
+    if (a === 'mgdel'){ const v = vesselById(d.id); if (!v) return true; const why = mktDeliver(v.id, d.to); if (why){ toast(why === 'cash' ? t('no_cash') : why === 'sea' ? L('Hun må ligge i havn.', 'She must lie in port.') : why === 'sale' ? L('Hun ligger til salgs.', 'She is for sale.') : why === 'small' ? L(...placeWhy(portById(d.to), vget(v, 'boat').type)) : L('Det går ikke nå.', 'Not now.')); return true; }
       log('En skipper fra verftet seiler «' + vget(v, 'boatName') + '» til ' + portById(d.to).name + '.', 'A skipper from the yard sails the «' + vget(v, 'boatName') + '» to ' + portById(d.to).name + '.'); if (typeof cloudEv === 'function') cloudEv('mkt_deliver', {nm:Math.round(dist(vget(v, 'boat').pos, portById(d.to).p) / NM)}); return true; }
     if (a === 'mbput'){ const v = vesselById(d.id); if (!v) return true; mbPutSel = v.id; mgSel = null; if (!DRAWER.has(String(app).split(':')[0]) && app !== 'nett'){ app = 'nett'; sub.nett = 'megler'; } return true; }
     if (a === 'mbput0'){ mbPutSel = null; return true; }

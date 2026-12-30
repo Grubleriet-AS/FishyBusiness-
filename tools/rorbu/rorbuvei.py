@@ -16,7 +16,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.pat
 os.environ['KYST_DIST'] = os.environ.get('KYST_DIST') or os.path.join(ROOT, 'dist-vec')
 sys.path.insert(0, os.path.join(ROOT, 'tests'))
 RORBU = os.path.join(ROOT, 'src', 'data', 'rorbuer.json')
-APART = 1.5
+APART = float(os.environ.get('KYST_RORBU_APART', '1.5'))   # (1.4 is the least: nearer, the game asks which quay to moor at, tests/rorbutest.py)
 # where no point APART km from the others has a way out (a rorbu behind a low bridge, Svolvær: the open water by the town is all within
 # 1.5 km of its plant, shop and yard), a second round at APART2
 APART2 = 0.8
@@ -28,12 +28,25 @@ FAST = os.environ.get('KYST_RORBU_FAST') == '1'
 # at the lowest tide (Jonas 15.11.2026: the test «på kun laveste lavvann»; tests/allesteder.py LOW): the tide held at chart datum, so a
 # point holds only when the way out is there with no flood to wait for. KYST_RORBU_TIDE=live: now or at any third hour over twelve, as before
 LOW = os.environ.get('KYST_RORBU_TIDE', 'cd') != 'live'
+# KYST_RORBU_BRATT=1 (steg 328, 29.12.2026): the ground behind the quay is asked for too, as the 3D view draws it, and a point under a cliff
+# is turned down. A rorbu stands into a slope at the back (rorbuer.py skraa) and is lifted 1.2 m at most (03-berths-naust.js siteLift), so
+# where the ground is over FRONT m at the house's front, or over WALL m a step in, it goes into the hill (rb22: 20 m of rock 6.5 m in, and
+# only the quay to see). --bratt lists the rorbuer that stand so; they are the ids for KYST_RORBU
+BRATT = os.environ.get('KYST_RORBU_BRATT') == '1' or '--bratt' in sys.argv
+FRONT, WALL = 3.9, 5.4
+# how far off the points are, km (KYST_RORBU_RINGS=0.1,0.2,... for a town where the shore left between the plant, the shop and the 4 km is short)
+RINGS = [float(x) for x in os.environ.get('KYST_RORBU_RINGS', '0.3,0.6,1,1.5,2,2.5,3,3.5,4,4.5').split(',')]
+GROUND = r"""async (id, FRONT, WALL) => { const R = RBID.get(id); await mapPreload([R.cand], [['sim', 3], ['chart', 3], ['vec', 1.5]]); await Promise.all(['view', 'fin'].flatMap(q => mapPacksIn(q, R.cand.x - 1, R.cand.y - 1, R.cand.x + 1, R.cand.y + 1)).map(mapLoad)); rorbuSite(R); if (!R.site) return null;
+  const o = R.site.o, u = R.site.u, n = [-u[1], u[0]], g = y => { let m = -99; for (const x of [-5, 0, 5]) m = Math.max(m, G3._debug.terrRaw(o[0] + u[0] * x - n[0] * y, o[1] + u[1] * x - n[1] * y)); return +m.toFixed(1); }, a = g(5), b = g(6.5);
+  return {front:a, wall:b, deep:g(12), bad:a > FRONT || b > WALL}; }"""
 
-TRY = r"""async ([id, apart, FAST, LOW]) => { const R = RBID.get(id), b = S.boat, c0 = {x:R.cand.x, y:R.cand.y}; TAB.held = true; S.tut = 0; if (LOW) tideH = (H, p) => -tideZC(p);
+TRY = r"""async ([id, apart, FAST, LOW, BRATT, FRONT, WALL]) => { const ground = GROUND; const R = RBID.get(id), b = S.boat, c0 = {x:R.cand.x, y:R.cand.y}; TAB.held = true; S.tut = 0; if (LOW) tideH = (H, p) => -tideZC(p);
   if (b.type !== 'kyst15'){ b.type = 'kyst15'; if (!S.owned.includes('kyst15')) S.owned.push('kyst15'); applyVessel(); }
   const V = VESSELS[b.type], tried = [];
   const others = PORTS.map(q => q.p).concat([...RBID.values()].filter(Q => Q.id !== id).map(Q => Q.cand));
   const dests = PORTS.filter(q => !q.havOnly);
+  // (a rorbu by a fishing harbour keeps to it: 1.5-4 km from the nearest plant, tests/placetest.py; on 29.12.2026 two of them were moved past it)
+  const plants = R.kind === 0 ? PORTS.filter(q => q.mottak).map(q => q.p) : null, off = p => { const d = Math.min(...plants.map(q => dist(q, p))); return d < 1.5 || d > 4; };
   // the way out from the rorbu as it stands (R.site found): {ok, nm, h} or {ok:false, why}
   const wayOut = async () => {
     for (const k in BERTHPOSE) delete BERTHPOSE[k];
@@ -57,17 +70,19 @@ TRY = r"""async ([id, apart, FAST, LOW]) => { const R = RBID.get(id), b = S.boat
     if (!op) op = r.wps[r.wps.length - 1]; const st = b.status; b.status = 'idle'; b.port = null; b.pos = {x:op.x, y:op.y};
     let r2 = null; try { r2 = await draftWay(op, R.p, null, id, false, null); } catch (e){} b.status = 'port'; b.port = id; b.pos = {x:R.p.x, y:R.p.y}; return !!(r2 && r2.wps); };
   const setAt = p => { R.cand = {x:p.x, y:p.y}; R.p = {x:p.x, y:p.y}; R.coast = {x:p.x, y:p.y}; R.xy = [p.x, p.y]; R.shore = [p.x, p.y]; delete R.site; RORBU.ver = (RORBU.ver || 0) + 1; delete APPROACH[id]; R.free = undefined; if (typeof QUAYF !== 'undefined') QUAYF = null; };
-  for (const rr of [0.3, 0.6, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5]){
-    const ring = []; for (let a = 0; a < 6.28; a += 0.2618){ const p = {x:c0.x + Math.cos(a) * rr, y:c0.y + Math.sin(a) * rr}; ring.push(p); }
+  for (const rr of RINGS){
+    const ring = []; for (let a = 0; a < 6.28; a += 0.2618){ const p = {x:+(c0.x + Math.cos(a) * rr).toFixed(2), y:+(c0.y + Math.sin(a) * rr).toFixed(2)}; ring.push(p);   // (the very point that is written: at 0.1 km another stretch of shore was found than the one tried, 29.12.2026)
+      }
     for (const p of ring){
-      if (others.some(o => dist(o, p) < apart)) continue;
+      if (others.some(o => dist(o, p) < apart) || plants && off(p)) continue;
       try { await mapPreload([p], [['sim', 3], ['chart', 3], ['vec', 1.5]]); if (isLand(p) || coastDist(p) > 0.25) continue; } catch (e){ continue; }
       setAt(p); let s = null; try { s = rorbuSite(R); } catch (e){} if (!s){ tried.push([rr, 'no site']); continue; }
+      if (BRATT){ const g = await ground(id, FRONT, WALL); if (!g || g.bad){ tried.push([rr, 'steep']); continue; } }
       const w = await wayOut(); { const ll = natLL(R.p); tried.push([rr, w.ok ? 'ok' : w.why, +ll.lat.toFixed(4), +ll.lon.toFixed(4)]); }
-      if (w.ok){ const ll = natLL(p); return {ok:true, x:+p.x.toFixed(1), y:+p.y.toFixed(1), rr, ll:[+ll.lat.toFixed(4), +ll.lon.toFixed(4)], nm:w.nm, h:w.h, n:tried.length}; }
+      if (w.ok){ const ll = natLL(p); return {ok:true, x:p.x, y:p.y, rr, ll:[+ll.lat.toFixed(4), +ll.lon.toFixed(4)], nm:w.nm, h:w.h, n:tried.length}; }
     }
   }
-  setAt(c0); return {ok:false, n:tried.length, last:tried.slice(-4), all:tried}; }"""
+  setAt(c0); return {ok:false, n:tried.length, last:tried.slice(-4), all:tried}; }""".replace('GROUND', GROUND).replace('RINGS', json.dumps(RINGS))
 
 def apply(logs):
     """--apply <log>...: the points from earlier --dry runs (their «  rbN  name  {...}» lines) written as one, so the rorbuer can be
@@ -98,21 +113,27 @@ def gone(ids):
 def main():
     if '--apply' in sys.argv: return apply([a for a in sys.argv[1:] if a != '--apply'])
     if '--gone' in sys.argv: return gone(sys.argv[sys.argv.index('--gone') + 1].split(','))
-    from _env import GAME, boot
+    from _env import GAME, GAME3D_MIN, boot
     from playwright.async_api import async_playwright
     D = json.load(open(RORBU))
     ids = [s for s in os.environ.get('KYST_RORBU', '').split(',') if s]
-    if not ids:
+    if not ids and '--bratt' not in sys.argv:
         R = json.load(open(os.path.join(ROOT, 'tests', 'out', 'allesteder.json')))
         ids = [r['id'] for r in R if r.get('kind') == 'rorbu' and str(r.get('why', '')).startswith(('route', 'no harbour', 'in: route'))]
     print(len(ids), 'rorbuer to move', flush=True)
     async def run():
         async with async_playwright() as p:
-            br = await p.chromium.launch(); pg = await (await br.new_context(viewport={'width': 1280, 'height': 800})).new_page()
-            await boot(pg, GAME + ('' if 'no3d' in GAME else ',no3d')); out = {}
+            br = await p.chromium.launch(args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] if BRATT else []); pg = await (await br.new_context(viewport={'width': 200, 'height': 140} if BRATT else {'width': 1280, 'height': 800})).new_page()
+            await boot(pg, GAME3D_MIN if BRATT else GAME + ('' if 'no3d' in GAME else ',no3d')); out = {}
+            if BRATT: pg.set_default_timeout(3600000); await pg.wait_for_function("G3.isActive()")
+            if '--bratt' in sys.argv:
+                for i in ids or await pg.evaluate("RORBUER.map(R => R.id)"):
+                    r = await pg.evaluate("a => (%s)(...a)" % GROUND, [i, FRONT, WALL])
+                    if not r or r['bad']: out[i] = r; print('  %-6s %-22s %s' % (i, D['r'][int(i[2:])][3], r), flush=True)
+                print(len(out), 'under a cliff:', ','.join(out)); await br.close(); return {}
             for i in ids:
-                r = await pg.evaluate(TRY, [i, APART, FAST, LOW])
-                if not r.get('ok'): r = await pg.evaluate(TRY, [i, APART2, FAST, LOW]); r['apart'] = APART2
+                r = await pg.evaluate(TRY, [i, APART, FAST, LOW, BRATT, FRONT, WALL])
+                if not r.get('ok'): print('  %s: no point %.2f km from the others: %s' % (i, APART, r.get('all')), flush=True); r = await pg.evaluate(TRY, [i, APART2, FAST, LOW, BRATT, FRONT, WALL]); r['apart'] = APART2
                 out[i] = r; print('  %-6s %-22s %s' % (i, D['r'][int(i[2:])][3], r), flush=True)
             await br.close(); return out
     res = asyncio.run(run())

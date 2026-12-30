@@ -79,7 +79,8 @@
 //   bank.auto.pst         the most of what comes in that is put aside in the tax account (BANK.autoMax); bank.leveringer the landing notes
 //                         the bank wants before a boat loan (BANK.notes)
 //   struktur.kutt.pst     what a structured right is cut by (%, STRUCT.cut); struktur.aar the years it lasts (STRUCT.years)
-//   havn.<slag>.<felt>    the places along the coast (PORTS, RORBUER): slag mottak, butikk, verft, rorbu, naust; felt antall, or what
+//   havn.<slag>.<felt>    the places along the coast (PORTS, RORBUER): slag mottak, butikk, verft (all of them), smaaverft and storverft (steg 326;
+//                         havn.smaaverft.maks the longest boat, m), rorbu, naust; felt antall, or what
 //                         they have (lever, isagn, diesel, utstyr, baater, hvile: {no:'Ja', en:'Yes'} or 0)
 const HBF_BAAT = {navn:v => v.name, lengde:v => v.len, last:v => v.holdCap, is:v => v.iceCap, marsjfart:v => v.vcruise, toppfart:v => v.vmax,
   juksa:v => v.jukseMax, garn:v => (v.gearMax || {}).garn, stamper:v => (v.gearMax || {}).stamp, mannskap:v => v.crewMax, koyer:v => v.berths,
@@ -133,15 +134,16 @@ function hbHandel(p){
 // shops, the yards (Finnsnes is both), the rorbuer, and the father's naust. What a kind has is what every place of it has (portServices)
 const HBF_HAVN = {
   mottak:() => PORTS.filter(p => p.mottak && !p.havOnly), butikk:() => PORTS.filter(p => /butikk/.test(p.sted || '')),
-  verft:() => PORTS.filter(p => /verft/.test(p.sted || '')), rorbu:() => RORBUER, naust:() => PORTS.filter(p => p.id === HOME0)};
+  verft:() => PORTS.filter(p => /verft/.test(p.sted || '')), smaaverft:() => PORTS.filter(p => p.stor === false), storverft:() => PORTS.filter(p => /verft/.test(p.sted || '') && p.stor !== false), rorbu:() => RORBUER, naust:() => PORTS.filter(p => p.id === HOME0)};
 const HBF_JA = {no:'Ja', en:'Yes'};
 function hbHavn(p){
   if (p.length !== 3 || !Object.prototype.hasOwnProperty.call(HBF_HAVN, p[1])) return undefined;
   const P = HBF_HAVN[p[1]](), alle = f => P.length > 0 && P.every(f) ? HBF_JA : 0;
   const sv = x => x.rorbu || x.id === HOME0 ? {} : {mottak:!!x.mottak && !x.havOnly, butikk:/butikk/.test(x.sted || ''), verft:/verft/.test(x.sted || '')};
   switch (p[2]){
-    case 'navn': return {mottak:{no:'Fiskemottak', en:'Fish plant'}, butikk:{no:'Utstyrsbutikk', en:'Tackle shop'}, verft:{no:'Verft', en:'Yard'}, rorbu:{no:'Rorbu', en:'Rorbu (fishermen\'s cabin)'}, naust:{no:'Fars naust', en:'Father\'s boathouse'}}[p[1]];
+    case 'navn': return {mottak:{no:'Fiskemottak', en:'Fish plant'}, butikk:{no:'Utstyrsbutikk', en:'Tackle shop'}, verft:{no:'Verft', en:'Yard'}, smaaverft:{no:'Småbåtverft', en:'Small yard'}, storverft:{no:'Storbåtverft', en:'Big yard'}, rorbu:{no:'Rorbu', en:'Rorbu (fishermen\'s cabin)'}, naust:{no:'Fars naust', en:'Father\'s boathouse'}}[p[1]];
     case 'antall': return P.length;
+    case 'maks': return p[1] === 'smaaverft' ? YARD_SMALL : undefined;   // (steg 326: the longest boat a small yard takes, m)
     case 'lever': return alle(x => sv(x).mottak);
     case 'isagn': return alle(x => sv(x).mottak && !!x.ice);
     case 'diesel': return alle(x => { const v = sv(x); return !!x.fuel && (v.mottak || v.verft); });
@@ -235,7 +237,7 @@ const HBF_TAB = {
     rader:() => LIC_OFFERS.map(o => 'hjemmel.' + (o.k || o.id))},
   // (OV6) the places along the coast and what each kind of them has (PORTS, RORBUER; portServices)
   havner:{kol:[['Sted', 'Place', 'navn'], ['Langs kysten', 'Along the coast', 'antall'], ['Lever fisk', 'Land fish', 'lever'], ['Is og agn', 'Ice and bait', 'isagn'], ['Drivstoff', 'Fuel', 'diesel'],
-    ['Redskap og utstyr', 'Gear and equipment', 'utstyr'], ['Båter og verksted', 'Boats and repairs', 'baater'], ['Hvile i land', 'Rest ashore', 'hvile']], rader:() => Object.keys(HBF_HAVN).map(k => 'havn.' + k)},
+    ['Redskap og utstyr', 'Gear and equipment', 'utstyr'], ['Båter og verksted', 'Boats and repairs', 'baater'], ['Hvile i land', 'Rest ashore', 'hvile']], rader:() => Object.keys(HBF_HAVN).filter(k => k !== 'verft').map(k => 'havn.' + k)},
   // (OV6) the nets the shop sells and their mesh (NETOPT)
   garn:{kol:[['Garn', 'Net', 'navn'], ['Maskevidde, mm', 'Mesh, mm', 'maske']], rader:() => NETOPT.map((x, i) => 'garn.' + i)},
   // the minimum sizes (§ 47) north and south of 62° N

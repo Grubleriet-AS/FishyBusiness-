@@ -9523,6 +9523,76 @@
 2026-12-29 12:42	claude/zen-lamport-jynx26	c4429d4+	driftsplan2test	FEIL	120	lite	alene	FEIL S9 30 h closed in the middle gives the same landings as open (kg and kr within 0.5 %: the same save and the same numbers, so they are alike to the kilo; 2 
 2026-12-29 12:44	claude/zen-lamport-jynx26	c4429d4+	driftsplan2test	FEIL	113	lite	alene	FEIL S9 30 h closed in the middle gives the same landings as open (kg and kr within 0.5 %: the same save and the same numbers, so they are alike to the kilo; 2 
 2026-12-29 10:38	claude/friendly-knuth-gswqdb	22c0005+	cloudtest	OK	37	lite	alene	
+2026-12-29 16:50	claude/jolly-fermi-cysiwe	fa1c1c2	shoptest	OK	16	lite	samtidig	
+2026-12-29 16:50	claude/jolly-fermi-cysiwe	fa1c1c2	rorbutest	FEIL	15	lite	samtidig	FEIL the rorbuer along the coast: one by each fishing harbour and more between, named, in three colours, known to portById but not harbours  {"n": 517, "h": 148
+2026-12-29 16:50	claude/jolly-fermi-cysiwe	fa1c1c2	looktest	OK	14	lite	samtidig	
+2026-12-29 16:50	claude/jolly-fermi-cysiwe	fa1c1c2	slippbunker	OK	9	lite	samtidig	
+2026-12-29 16:51	claude/jolly-fermi-cysiwe	fa1c1c2	hulltest	FEIL	68	lite	samtidig	FEIL 7a. by hand into the ferry: the contact in the manoeuvring model's steps, damage to your hull, and to hers when her blow is a knot or more  [{"id": "ferje"
+2026-12-29 16:53	claude/jolly-fermi-cysiwe	fa1c1c2+	rorbutest	OK	23	lite	alene	
+2026-12-29 16:55	claude/jolly-fermi-cysiwe	fa1c1c2+	signtest	OK	250	3d	alene	
+2026-12-29 16:59	claude/jolly-fermi-cysiwe	fa1c1c2+	sitetest	OK	220	3d	alene	
+2026-12-29 17:08	claude/jolly-fermi-cysiwe	6d8fe1b	yardtest	FEIL	590	3d	alene	FEIL Værøy småbåtverft, kyst21: she lies as the slip does, the bow up 0.159
+2026-12-29 17:19	claude/jolly-fermi-cysiwe	6d8fe1b+	coast3d	FEIL	642	3d	alene	sidefeil: ["Cannot read properties of null (reading '1')", "Cannot read properties of null (reading '1')", "Cannot read properties of null (reading '1')"]
+2026-12-29 17:21	claude/jolly-fermi-cysiwe	6d8fe1b+	byggflatetest	FEIL	88	3d	alene	avsluttet med kode 1
+2026-12-29 17:25	claude/jolly-fermi-cysiwe	e72703f+	skyggetest	FEIL	271	3d	alene	FEIL og bildet er som uten skyggene  {"mørkere": 0.022, "lysere": 0.011}
+2026-12-29 17:29	claude/jolly-fermi-cysiwe	e72703f+	havnelivtest	OK	213	3d	alene	
+2026-12-29 17:30	claude/jolly-fermi-cysiwe	e72703f+	pubchatstille	OK	72	3d	alene	
+2026-12-29 17:31	claude/jolly-fermi-cysiwe	34ec1a8	naustgltap	OK	65	3d	alene	
+2026-12-29 17:34	claude/jolly-fermi-cysiwe	34ec1a8	pubheng	OK	195	3d	alene	
+2026-12-29 17:35	claude/jolly-fermi-cysiwe	34ec1a8	pubdpr	OK	48	3d	alene	
+2026-12-29 17:36	claude/jolly-fermi-cysiwe	34ec1a8+	pubgltap	OK	64	3d	alene	
+2026-12-29 17:37	claude/jolly-fermi-cysiwe	34ec1a8+	naust3dtest	OK	68	3d	alene	
+2026-12-29 17:40	claude/jolly-fermi-cysiwe	34ec1a8+	rombilder	OK	197	3d	alene	
+2026-12-29 17:42	claude/jolly-fermi-cysiwe	34ec1a8+	pubtest	OK	85	3d	alene	
+2026-12-29 17:44	claude/jolly-fermi-cysiwe	34ec1a8+	pubfolk	OK	137	3d	alene	
+2026-12-29 17:46	claude/jolly-fermi-cysiwe	34ec1a8+	pubfolk2	OK	103	3d	alene	
+2026-12-29 17:48	claude/jolly-fermi-cysiwe	68ecca9	pubmidt	OK	98	3d	alene	
+2026-12-29 17:53	claude/jolly-fermi-cysiwe	68ecca9	skyggetest	FEIL	335	3d	alene	FEIL når lyset forsvinner, tones skyggen ut uten feil  ["Cannot read properties of null (reading '1')"]
+2026-12-29 17:56	claude/jolly-fermi-cysiwe	68ecca9	byggflatetest	OK	139	3d	alene	
+2026-12-29 18:00	claude/jolly-fermi-cysiwe	ccf427d	skyggetest	OK	284	3d	alene	
+2026-12-29 18:10	claude/jolly-fermi-cysiwe	15c8095	yardtest	FEIL	591	3d	alene	FEIL Værøy småbåtverft, skiff: she stands still up there, no sea rocks her 0.0126
+2026-12-29 18:19	claude/jolly-fermi-cysiwe	15c8095+	coast3d	OK	538	3d	alene	
+2026-12-29 18:22	claude/jolly-fermi-cysiwe	15c8095+	havnelivtest	OK	185	3d	alene	
+2026-12-29 18:23	claude/jolly-fermi-cysiwe	15c8095+	yardtest	FEIL	635	3d	alene	FEIL Værøy småbåtverft, kyst21: she stands still up there, no sea rocks her 0.0024
+2026-12-29 18:35	claude/jolly-fermi-cysiwe	b8e0053	yardtest	FEIL	754	3d	alene	FEIL Værøy småbåtverft, skiff: she stands still up there, no sea rocks her 0.0128
+2026-12-29 18:37	claude/jolly-fermi-cysiwe	b8e0053aa	placetest	FEIL	5	lite	alene	FEIL the rorbuer by the harbours stand 1.5-4 km from the plant 2 {'mottak': 161, 'butikk': 65, 'verft': 129, 'rorbu': 517, 'rorbu0': 148}
+2026-12-29 18:44	claude/jolly-fermi-cysiwe	b8e0053aa+	coast3d	FEIL	536	3d	alene	FEIL three rorbuer under a slope: the quay lies within 3.65 m of the mean sea and over the ground, the house stands into the slope at the back [{'k': 'rb80', 'd
+2026-12-29 18:52	claude/jolly-fermi-cysiwe	b8e0053aa+	as1valga	OK	457	3d	alene	
+2026-12-29 19:04	claude/jolly-fermi-cysiwe	b8e0053aa+	yardtest	OK	727	3d	alene	
+2026-12-29 19:12	claude/jolly-fermi-cysiwe	b8e0053aa+	rorbutest	FEIL	24	lite	samtidig	FEIL no rorbu stands within 1.4 km of a plant, shop or yard: the choice of quay to moor at does not come up  {"n": 148, "worst": 1.31}
+2026-12-29 19:12	claude/jolly-fermi-cysiwe	b8e0053aa+	bootles	OK	25	lite	samtidig	
+2026-12-29 19:12	claude/jolly-fermi-cysiwe	b8e0053aa+	byggflatetest	FEIL	44	3d	alene	avsluttet med kode 1
+2026-12-29 19:17	claude/jolly-fermi-cysiwe	b8e0053aa+	skyggetest	OK	270	3d	alene	
+2026-12-29 19:20	claude/jolly-fermi-cysiwe	b8e0053aa+	havnelivtest	OK	185	3d	alene	
+2026-12-29 19:23	claude/jolly-fermi-cysiwe	b8e0053aa+	sitetest	OK	169	3d	alene	
+2026-12-29 19:40	claude/jolly-fermi-cysiwe	b8e0053aa+	rorbutest	OK	18	lite	samtidig	
+2026-12-29 19:40	claude/jolly-fermi-cysiwe	b8e0053aa+	placetest	OK	9	lite	samtidig	
+2026-12-29 19:42	claude/jolly-fermi-cysiwe	2a4213302	byggflatetest	OK	121	3d	alene	
+2026-12-29 19:44	claude/jolly-fermi-cysiwe	2a4213302+	provetest	OK	132	3d	alene	
+2026-12-29 19:48	claude/jolly-fermi-cysiwe	2a4213302+	sitetest	OK	192	3d	alene	
+2026-12-29 19:55	claude/jolly-fermi-cysiwe	32f7710c7+	romminne	FEIL	24	lite	alene	FEIL naustet: åpent har rommet skjermens størrelse og et bilde  {"w": 300, "h": 150, "vil": [0, 0], "farger": 1, "samples": 4}
+2026-12-29 19:59	claude/jolly-fermi-cysiwe	32f7710c7+	rombilder	OK	242	3d	alene	
+2026-12-29 20:00	claude/jolly-fermi-cysiwe	32f7710c7+	naust3dtest	OK	72	3d	alene	
+2026-12-29 20:01	claude/jolly-fermi-cysiwe	32f7710c7+	naustgltap	OK	68	3d	alene	
+2026-12-29 20:02	claude/jolly-fermi-cysiwe	32f7710c7+	pubgltap	OK	76	3d	alene	
+2026-12-29 20:04	claude/jolly-fermi-cysiwe	32f7710c7+	pubtest	OK	111	3d	alene	
+2026-12-29 20:10	claude/jolly-fermi-cysiwe	32f7710c7+	romminne	OK	74	3d	alene	
+2026-12-29 20:23	claude/jolly-fermi-cysiwe	e841f7422+	rombilder	OK	266	3d	alene	
+2026-12-29 20:24	claude/jolly-fermi-cysiwe	db6de10f2	pubtest	OK	84	3d	alene	
+2026-12-29 20:25	claude/jolly-fermi-cysiwe	db6de10f2	pubgltap	OK	60	3d	alene	
+2026-12-29 20:26	claude/jolly-fermi-cysiwe	db6de10f2	romminne	OK	70	3d	alene	
+2026-12-29 20:29	claude/jolly-fermi-cysiwe	db6de10f2	pubheng	OK	186	3d	alene	
+2026-12-30 01:47	claude/jolly-fermi-cysiwe	48623d263+	lastverdi	OK	14	lite	alene	
+2026-12-30 01:52	claude/jolly-fermi-cysiwe	b58cba464	rombilder	OK	296	3d	alene	
+2026-12-30 01:54	claude/jolly-fermi-cysiwe	b58cba464	pubattr	OK	116	3d	alene	
+2026-12-30 02:05	claude/jolly-fermi-cysiwe	b58cba464	yardtest	FEIL	656	3d	alene	FEIL Nordfold småbåtverft, kyst21: she stands still up there, no sea rocks her 0.0025
+2026-12-30 02:09	claude/jolly-fermi-cysiwe	b58cba464	skyggetest	OK	258	3d	alene	
+2026-12-30 02:11	claude/jolly-fermi-cysiwe	b58cba464	byggflatetest	OK	100	3d	alene	
+2026-12-30 02:13	claude/jolly-fermi-cysiwe	b58cba464	provetest	OK	133	3d	alene	
+2026-12-30 02:27	claude/jolly-fermi-cysiwe	df4ae0287	slippbunker	OK	9	lite	samtidig	
+2026-12-30 02:27	claude/jolly-fermi-cysiwe	df4ae0287	bootles	OK	20	lite	samtidig	
+2026-12-30 02:39	claude/jolly-fermi-cysiwe	93972eba5	yardtest	OK	743	3d	alene	
+2026-12-30 02:48	claude/jolly-fermi-cysiwe	93972eba5	coast3d	OK	521	3d	alene	
 2026-12-29 17:16	claude/zen-lamport-jynx26	25b57ae0	geartest	OK	34	lite	samtidig	
 2026-12-29 17:16	claude/zen-lamport-jynx26	25b57ae0	leppetest	OK	12	lite	samtidig	
 2026-12-29 17:16	claude/zen-lamport-jynx26	25b57ae0	snokrabbetest	OK	13	lite	samtidig	
@@ -9563,3 +9633,23 @@
 2026-12-30 02:15	claude/zen-lamport-jynx26	c4531f52+	haillplass	OK	8	lite	samtidig	
 2026-12-30 02:15	claude/zen-lamport-jynx26	c4531f52+	krabbefabrikktest	OK	25	lite	samtidig	
 2026-12-30 02:15	claude/zen-lamport-jynx26	c4531f52+	trip2	OK	15	lite	samtidig	
+2026-12-30 03:16	claude/jolly-fermi-cysiwe	5c2e6ff06+	verftlengde	FEIL	16	lite	alene	FEIL ved småbåtverftet står «Fortøy» grå med grunnen for tråleren  {"off": true, "tx": "Fortøy"}
+2026-12-30 03:18	claude/jolly-fermi-cysiwe	5c2e6ff06+	verftlengde	OK	22	lite	alene	
+2026-12-30 03:20	claude/jolly-fermi-cysiwe	5c2e6ff06+	megletest	OK	34	lite	samtidig	
+2026-12-30 03:20	claude/jolly-fermi-cysiwe	5c2e6ff06+	meglerside	OK	48	lite	samtidig	
+2026-12-30 03:20	claude/jolly-fermi-cysiwe	5c2e6ff06+	havnstengt	OK	16	lite	samtidig	
+2026-12-30 03:21	claude/jolly-fermi-cysiwe	5c2e6ff06+	planhjem	OK	24	lite	samtidig	
+2026-12-30 03:21	claude/jolly-fermi-cysiwe	5c2e6ff06+	trip2	OK	19	lite	samtidig	
+2026-12-30 03:21	claude/jolly-fermi-cysiwe	5c2e6ff06+	stedertest	OK	14	lite	samtidig	
+2026-12-30 03:23	claude/jolly-fermi-cysiwe	5c2e6ff06+	verftlengde	OK	25	lite	samtidig	
+2026-12-30 03:23	claude/jolly-fermi-cysiwe	5c2e6ff06+	megletest	OK	32	lite	samtidig	
+2026-12-30 03:24	claude/jolly-fermi-cysiwe	5c2e6ff06+	meglerside	OK	46	lite	samtidig	
+2026-12-30 03:24	claude/jolly-fermi-cysiwe	5c2e6ff06+	havnstengt	OK	15	lite	samtidig	
+2026-12-30 03:24	claude/jolly-fermi-cysiwe	5c2e6ff06+	planhjem	OK	24	lite	samtidig	
+2026-12-30 03:24	claude/jolly-fermi-cysiwe	5c2e6ff06+	trip2	OK	18	lite	samtidig	
+2026-12-30 03:24	claude/jolly-fermi-cysiwe	5c2e6ff06+	stedertest	OK	17	lite	samtidig	
+2026-12-30 03:26	claude/jolly-fermi-cysiwe	5c2e6ff06+	docktest	OK	89	lite	samtidig	
+2026-12-30 03:26	claude/jolly-fermi-cysiwe	5c2e6ff06+	helmtest	OK	34	lite	samtidig	
+2026-12-30 03:26	claude/jolly-fermi-cysiwe	5c2e6ff06+	ptowslutt	OK	12	lite	samtidig	
+2026-12-30 03:26	claude/jolly-fermi-cysiwe	5c2e6ff06+	bootles	OK	22	lite	samtidig	
+2026-12-30 03:31	claude/jolly-fermi-cysiwe	5c2e6ff06+	markettest	OK	281	lite	alene	

@@ -46,8 +46,11 @@ async def main():
             await pg.wait_for_function("S.intro === true && document.getElementById('modal').hidden", timeout=60000)
             await pg.evaluate('modelsReady()')
             await pg.wait_for_function('MODELS.done', timeout=120000)
-            left = await pg.evaluate("({els:[...document.querySelectorAll('script[data-src]')].filter(e => !askOnly(e.id.slice(4))).map(e => e.id), ask:Object.keys(VESSELS).filter(askOnly), failed:MODELS.failed, bytes:DATAB.size})")
+            left = await pg.evaluate("({els:[...document.querySelectorAll('script[data-src]:not([data-ask])')].filter(e => !askOnly(e.id.slice(4))).map(e => e.id), ask:Object.keys(VESSELS).filter(askOnly), failed:MODELS.failed, bytes:DATAB.size})")
             check(not left['els'] and not left['failed'] and left['bytes'] > 0, 'every data file came in, but the boats fetched when asked for (askOnly, steg 272)', left)
+            # (the harbour buildings' near models, 1.4-3.9 MB each, are outside the start's budget, tools/oppstart/budsjett.mjs: no start may wait for one, 29.12.2026)
+            near = await pg.evaluate("({all:document.querySelectorAll('script[data-ask][id^=\"glb-\"]').length, need:[...MODELS.need].filter(k => !VESSELS[k]), types:nearTypes().filter(k => !VESSELS[k])})")
+            check(near['all'] >= 15 and not near['need'] and not near['types'], 'the start waits for none of the harbour buildings\' near models', near)
         print('sidefeil', perr)
         await br.close()
 

@@ -8,11 +8,11 @@
 // lie at, like a harbour without services: portById knows it (RBID, 01-world.js) but it is not one of the PORTS, so nothing that goes
 // through the harbours (the plants, the fuel, the shop, the NPC boats) sees it. Its stretch of shore is found the first time its map is
 // in (shoreSpot, as Father's naust), the same for everyone as it comes from the map alone: as near the point as there is a straight shore. The quay's face stands RORBU.out m out from the shoreline, parallel to it;
-// the house on its posts behind it. Three colours, picked by the id: r red, o ochre and w white (the 3D view paints the cladding, view3d.js siteModel).
+// the house on its posts behind it. Four houses in four colours each (rorbuLooks below; tools/harbour/rorbuer.py, view3d/07-harbour-unit.js siteModel).
 // Resting there (restStart, 15-energy.js) costs RORBU.kr a night, the first night when you go in, the next ones as the days go.
 const RORBU_D = /*@include(data/rorbuer.json)*/null;
-// the quay (rorbu.py QUAY): 14 m of face, its shoreline 4.4 m behind it where the bank (BANK) crosses mean sea level
-const RORBU = {kr:150, night:24 * 60, rate:100 / 6 / 60, out:4.4, hl:7, depth:3.4, look:'row'};
+// the quay (rorbuer.py QX, QY): 14 m of face, its shoreline 4.4 m behind it where the bank (BANK) crosses mean sea level
+const RORBU = {kr:150, night:24 * 60, rate:100 / 6 / 60, out:4.4, hl:7, depth:3.4};
 // (a rorbu taken away, rorbuer.json «gone», tools/rorbu/rorbuvei.py --gone: one no boat up to 15 m gets in to and out from by Autonav at
 // the lowest tide, and no shore near it where one would (Jonas 15.11.2026: «Om noen få rorbuer er umulig å få grønn har du min tillatelse
 // til å fjerne dem i sin helhet»). It keeps its place in the list, so the ids rb<i> of the others stay, and stays in RBID, so a save with a
@@ -21,7 +21,7 @@ const RORBU = {kr:150, night:24 * 60, rate:100 / 6 / 60, out:4.4, hl:7, depth:3.
 const RORBU_GONE = new Set((RORBU_D && RORBU_D.gone) || []);
 const RORBUER = ((RORBU_D && RORBU_D.r) || []).map((r, i) => {
   const id = 'rb' + i, p = {x:r[0], y:r[1]};
-  const R = {id, name:r[3] || 'Rorbua', kind:r[2], cand:p, p:{x:p.x, y:p.y}, coast:{x:p.x, y:p.y}, xy:[p.x, p.y], shore:[p.x, p.y], rorbu:true, pier:true, fuel:false, ice:false, mottak:false, pf:1, v:RORBU.look[hashStr(id) % 3]};
+  const R = {id, name:r[3] || 'Rorbua', kind:r[2], cand:p, p:{x:p.x, y:p.y}, coast:{x:p.x, y:p.y}, xy:[p.x, p.y], shore:[p.x, p.y], rorbu:true, pier:true, fuel:false, ice:false, mottak:false, pf:1, v:'rorbu:0'};
   if (RORBU_GONE.has(id)) R.gone = true;
   RBID.set(id, R); return R;
 }).filter(R => !R.gone);
@@ -36,6 +36,14 @@ function rorbuIn(x0, y0, x1, y1){
 }
 // the rorbuer within r km of p, nearest first: [{R, d}]
 const rorbuNear = (p, r) => rorbuIn(p.x - r, p.y - r, p.x + r, p.y + r).map(R => ({R, d:dist(R.cand, p)})).filter(e => e.d <= r).sort((a, b) => a.d - b.d);
+// What stands there, R.v = '<model>:<colour>' (steg 328, 29.12.2026): by a fishing harbour mostly the double cabin and the sea house made into
+// lodgings, on the lonely shores between them mostly the single cabin and the old one with its turf roof; by the id, so it is the same for everyone
+// and every time, and never the same house as the two nearest within 25 km that have theirs already, nor the nearest one's colour
+const RORBU_LOOKS = [['rorbu-d', 'rorbu-h', 'rorbu', 'rorbu-h', 'rorbu-d', 'rorbu', 'rorbu-g'], ['rorbu', 'rorbu-g', 'rorbu-d', 'rorbu-g', 'rorbu', 'rorbu-h', 'rorbu-g']];
+{ const done = new Set();
+  for (const R of RORBUER){ const h = hashStr(R.id), L = RORBU_LOOKS[R.kind ? 1 : 0], N = rorbuNear(R.cand, 25).filter(e => done.has(e.R)).slice(0, 2).map(e => e.R.v.split(':'));
+    let t = null; for (let i = 0; i < 7 && !t; i++){ const q = L[(h + i) % 7]; if (!N.some(n => n[0] === q)) t = q; }
+    let c = (h >>> 5) % 4; if (N.length && +N[0][1] === c) c = (c + 1) % 4; R.v = t + ':' + c; done.add(R); } }
 // its stretch of shore: {o (the face's middle, m), u (along the face, out to sea [-u[1], u[0]])}, or null (none there, or the map not in)
 function rorbuSite(R){
   if (typeof R === 'string') R = RBID.get(R);

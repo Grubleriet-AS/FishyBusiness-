@@ -17,6 +17,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.pat
 sys.path.insert(0, os.path.join(ROOT, 'tools', 'boats'))
 import bpy, bmesh
 from bpyutil import *
+from byggkit import mesh_arrays, write_glb, fjern   # noqa: the surfaces (tools/harbour/flater.py) in the export
 
 OUT = os.path.join(HERE, 'out')
 # Three looks (Jonas 04.10.2026: «2 blender-modeller til av fiskemottakene slik at vi får litt variasjon»). The quay, the crane, the
@@ -144,7 +145,7 @@ def quay(fine=True):
     walls = (('face', (-E, -0.002, 0), (1, 0, 0), 2 * E, (0, -1, 0)), ('west', (-E - 0.002, B, 0), (0, -1, 0), B, (-1, 0, 0)),
              ('east', (E + 0.002, 0, 0), (0, 1, 0), B, (1, 0, 0)), ('back', (E, B + 0.002, 0), (-1, 0, 0), 2 * E, (0, 1, 0)))
     for wn, org, u, L, nrm in walls:
-        for nm, z0, z1, m in (('low', WALL_BOT, -1.7, C['conc_d']), ('tide', -1.7, 0.9, C['tidal']), ('high', 0.9, QTOP - 0.9, C['conc'])):
+        for nm, z0, z1, m in (('low', WALL_BOT, -1.7, C['conc_d']), ('tide', -1.7, 0.9, C['tidal']), ('high', 0.9, QTOP - 0.84, C['conc'])):
             objs.append(plate('%s_%s' % (wn, nm), org, u, (0, 0, 1), [(0, z0), (L, z0), (L, z1), (0, z1)], m, nrm=nrm))
     if fine:
         # rubber fenders every 4 m, steel ladders, bollards on the kerb
@@ -388,10 +389,10 @@ def crane_parts():
     for k in range(3): h.append(cyl('cr_lever%d' % k, (cx + 0.57, cy - 0.08 + 0.1 * k, z + 1.25), (cx + 0.57, cy - 0.1 + 0.1 * k, z + 1.45), 0.012, C['steel'], 5))
     for k, dx in enumerate((-0.12, 0.0, 0.12)): h.append(tube('cr_hose%d' % k, [(cx + dx, cy + 0.42, z + 1.4), (cx + dx, cy + 0.36, CR_PIV - 0.6), (cx + dx * 1.5, cy + 0.15, CR_PIV + 0.3)], 0.018, C['rubber'], 5))
     house = join(h, 'CR_HOUSE')
+    # (the ram that lifts the boom goes from the column to the boom, which turn about two points: the game draws it between them,
+    # view3d/07-harbour-unit.js drawUnitParts, 29.12.2026; it was a part of the boom and ended in the air)
     # the boom sections lie along -y from the heel (towards the sea), as the game's frame has them along +z
     b1 = join([box('b1', cx - 0.24, cx + 0.24, cy - 4.8, cy + 0.3, CR_PIV - 0.28, CR_PIV + 0.28, C['crane'], 0.04),
-               cyl('b1_barrel', (cx, cy - 0.31, CR_PIV - 1.4), (cx, cy - 1.3, CR_PIV - 0.85), 0.13, C['crane'], 12),
-               cyl('b1_ram', (cx, cy - 1.2, CR_PIV - 0.9), (cx, cy - 2.2, CR_PIV - 0.32), 0.08, C['steel'], 10),
                box('b1_lug', cx - 0.12, cx + 0.12, cy - 2.4, cy - 2.0, CR_PIV - 0.42, CR_PIV - 0.27, C['crane']),
                tube('b1_hose', [(cx + 0.27, cy + 0.2, CR_PIV + 0.1), (cx + 0.27, cy - 4.6, CR_PIV + 0.1)], 0.02, C['rubber'], 5)], 'CR_BOOM1')
     b2 = join([box('b2', cx - 0.18, cx + 0.18, cy - 4.9, cy, CR_PIV - 0.21, CR_PIV + 0.21, C['crane'], 0.03),
@@ -553,6 +554,7 @@ def main():
     ex = {'frame': 'kystfiske harbour unit: x along the quay face, y up from mean sea level, z out to sea; metres', 'name': VV['name'], 'look': VAR,
           'anchors': anchors()}
     export_boat(build, to_game, to_game_n, OUT, VV['file'] + '.glb', os.path.join(ROOT, 'src', 'data', VV['file'] + '.b64'), ex, side=None, dry='dry' in sys.argv, more=more)
+    if 'dry' not in sys.argv: fjern(ROOT)   # (the simple versions and the anchors of all the buildings, src/data/bygg.b64)
 
 
 if __name__ == '__main__':

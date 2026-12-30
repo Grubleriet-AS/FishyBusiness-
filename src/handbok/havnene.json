@@ -23,7 +23,10 @@
    "bunkring",
    "bøteri",
    "kjøpe",
-   "kjøpe drivstoff"
+   "kjøpe drivstoff",
+   "småbåtverft",
+   "storbåtverft",
+   "slipp"
   ],
   [
    "harbour",
@@ -40,7 +43,10 @@
    "bunkering",
    "net loft",
    "buy",
-   "buy fuel"
+   "buy fuel",
+   "small yard",
+   "big yard",
+   "slipway"
   ]
  ],
  "blokker": [
@@ -62,8 +68,8 @@
      "**The tackle shop** sells gear, electronics, haulers and clothes, and has service ([[fiskeutstyr]], [[service-i-butikken]]). It has no fuel, unless a yard is at the same place."
     ],
     [
-     "**Verftet** selger båter, bygger om og vedlikeholder dem, og har drivstoff ([[oppgraderinger]]).",
-     "**The yard** sells boats, rebuilds and maintains them, and has fuel ([[oppgraderinger]])."
+     "**Verftet** selger båter, bygger om og vedlikeholder dem, og har drivstoff ([[oppgraderinger]]). Det er to slag. **Småbåtverftet** tar båter opp til [[havn.smaaverft.maks]] meter: et rundt merke i kartplotteren, med en liten båt på slippen. **Storbåtverftet** tar også havfiskeflåten: et større, firkantet merke med et skip under krana. Kjøper du et skip småbåtverftet ikke tar, leveres hun ved det nærmeste storbåtverftet som tar henne.",
+     "**The yard** sells boats, rebuilds and maintains them, and has fuel ([[oppgraderinger]]). There are two kinds. **The small yard** takes boats up to [[havn.smaaverft.maks]] metres: a round mark on the chart plotter, with a small boat on the slipway. **The big yard** takes the ocean fleet too: a larger, square mark with a ship under the crane. When you buy a vessel the small yard does not take, she is handed over at the nearest big yard that takes her."
     ],
     [
      "**Rorbua** og **Fars naust** selger ingenting; der hviler du ([[energi-og-hvile]]).",

@@ -556,7 +556,7 @@ function tick(){
 // replaces swapped wherever she lies in port, and a vessel for the fleet at the harbour of the one followed, or Finnsnes)
 function deliverOrder(){
   const o = S.order, k = o.type, tv = o.vid === null ? null : vesselById(o.vid || S.cur);
-  if (!tv){ S.order = null; const v = newVesselObj(k, S.boat.status === 'port' && S.boat.port ? S.boat.port : 'finnsnes'); log('Overtok ' + VESSELS[k].name.no + ' fra verftet. Hun heter «' + v.boatName + '» og ligger i ' + portById(vget(v, 'boat').port).name + '.', 'Took delivery of the ' + VESSELS[k].name.en + ' from the yard. She is called «' + v.boatName + '» and lies at ' + portById(vget(v, 'boat').port).name + '.');
+  if (!tv){ S.order = null; const v = newVesselObj(k, yardFor(k, S.boat.status === 'port' && S.boat.port ? S.boat.port : 'finnsnes')); log('Overtok ' + VESSELS[k].name.no + ' fra verftet. Hun heter «' + v.boatName + '» og ligger i ' + portById(vget(v, 'boat').port).name + '.', 'Took delivery of the ' + VESSELS[k].name.en + ' from the yard. She is called «' + v.boatName + '» and lies at ' + portById(vget(v, 'boat').port).name + '.');
     msg('Verftet', 'Den nye båten, «' + v.boatName + '», er levert og ligger klar.', 'The new vessel, the «' + v.boatName + '», has been delivered and is ready.'); save(); return; }
   const b = vget(tv, 'boat'); if (b.status !== 'port' || !b.port) return;
   S.order = null; onVessel(tv, () => PHONE.switchVessel(k)); save();
