@@ -1,6 +1,6 @@
 # Bygg 2: byggene spilleren bruker, på nytt (plan 29.12.2026)
 
-Status: **Jonas har svart på valgene 29.12.2026 (nederst), og alt er bygd samme dag, unntatt steg 332, som er klart etter at #1124 ble flettet 30.12.2026 (`start/332.md`).** Hva som ble gjort og målt, står i `docs/planer/start/320.md`–`333.md`.
+Status: **Jonas har svart på valgene 29.12.2026 (nederst), og alt er bygd samme dag, unntatt steg 332, som er klart etter at #1124 ble flettet 30.12.2026 (`start/332.md`).** Flettet i `c2eb8daa` (#1131) og på testadressen 30.12.2026 som versjon `847899e9ce9b`; slippet til spillerne venter på Jonas' måling (sperren øverst i `koen.md`). Hva som ble gjort og målt, står i `docs/planer/start/320.md`–`333.md`.
 
 ## Hva Jonas ba om
 
