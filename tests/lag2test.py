@@ -84,7 +84,7 @@ async def main():
           set('Vardø Fiskarlag'); __tap('[data-pa="lgMake"]'); await __w(60); R.org = __took();
           set(PORTS[0].name); __tap('[data-pa="lgMake"]'); await __w(60); R.place = __took(); R.placeName = PORTS[0].name;
           set('ab'); __tap('[data-pa="lgMake"]'); await __w(60); R.bad = __took(); R.sent0 = __fn('lag2_create').length;
-          R.why = [LAG2.nameWhy('Nordavind'), LAG2.nameWhy('Norges Beste'), LAG2.nameWhy('Sør-Norge'), LAG2.nameWhy('Norge'), LAG2.nameWhy('Kystens Forbund'), LAG2.nameWhy('Hav--bris'), LAG2.nameWhy(PORTS[PORTS.length - 1].name + ' kommune'), LAG2.nameWhy('Sjømat Vest')];
+          R.why = [LAG2.nameWhy('Nordavind'), LAG2.nameWhy('Norges Beste'), LAG2.nameWhy('Sør-Norge'), LAG2.nameWhy('Norge'), LAG2.nameWhy('Kystens Forbund'), LAG2.nameWhy('Hav--bris'), LAG2.nameWhy(PORTS.map(q => q.name + ' kommune').filter(n => n.length <= 24).pop()), LAG2.nameWhy('Sjømat Vest')];
           set('Sunnmørslaget'); __tap('[data-pa="lgMake"]'); await __w(250); R.srvPlace = __took(); R.keptPlace = document.getElementById('lgName').value;
           __DB.taken = true; set('Opptatt'); document.getElementById('lgName').focus(); __tap('[data-pa="lgMake"]'); await __w(250); R.takenToast = __took(); R.keptTaken = document.getElementById('lgName').value; __DB.taken = false;
           __calls.length = 0; set('  Nord   avind '); __tap('.lg-sw[data-c="4"]'); await __w(60); R.kept = document.getElementById('lgName').value; R.swOn = document.querySelector('.lg-sw.on').dataset.c;

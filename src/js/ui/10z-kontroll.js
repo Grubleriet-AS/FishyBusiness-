@@ -43,7 +43,7 @@ const KTR = (() => {
   window.addEventListener('pointerdown', () => { tabbed = false; }, true);
   window.addEventListener('keydown', e => {
     if (e.code === 'Tab') tabbed = true;
-    const fn = KEYS[e.code]; if (!fn && e.code !== 'KeyF' || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || !(S.settings && S.settings.manual)) return;
+    const fn = KEYS[e.code]; if (!fn && e.code !== 'KeyF' || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || !(S && S.settings && S.settings.manual)) return;   // (no S yet: a key on the loading screen, tests/tastboot.py)
     if (e.code === 'Space'){ mine = false; if (ownSpace()) return; }
     if (e.code === 'KeyF'){ if (e.repeat || !free()) return; if (act()){ e.preventDefault(); used('tast', 'tast'); } return; }
     if (!ready()) return; e.preventDefault(); if (e.code === 'Space') mine = true; if (e.repeat || held.has(e.code)) return;
@@ -90,7 +90,7 @@ const KTR = (() => {
     G.was = now;
   }
   function look(){
-    raf = 0; if (!(S.settings && S.settings.manual)) return;
+    raf = 0; if (!(S && S.settings && S.settings.manual)) return;   // (tick looks again when the game is there)
     const all = pads(), p = G && all.find(q => q.index === G.index && q.id === G.id);
     if (G && !p) drop(); if (!G && all.length){ const q = all.find(a => a.mapping === 'standard') || all[0]; take(q); }
     if (G && p){ const t = performance.now(), dt = Math.min(0.25, (t - G.t) / 1000); G.t = t; if (!document.hidden) poll(p, dt); }

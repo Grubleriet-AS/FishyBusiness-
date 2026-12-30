@@ -300,7 +300,7 @@
     if (FINEM && !FINEM.stale && FINEM.sx === span && FINEM.gn === n && Math.abs(cx - FINEM.cx) < span / 5 && Math.abs(cz - FINEM.cz) < span / 5) return;
     meshTask('fine', FINEM && FINEM.sx === span && FINEM.gn === n ? FINEM : null, cx - span / 2, cz - span / 2, span, n, (x, z) => terrCoarse(x, z, span / (n - 1)), (M, dirty) => { const old = FINEM; FINEM = M; FINEM.cx = cx; FINEM.cz = cz; FINEM.stale = dirty; shSeed(FINEM, old); if (old) freeMesh(old); buildPatches(); });   // (its colours are this season's already: meshEndG)
   }
-  const WEED = [0.27, 0.24, 0.13], WEED2 = [0.22, 0.2, 0.12], BARN = [0.66, 0.66, 0.62];   // rockweed and barnacles in the tidal zone
+  const WEED = [0.27, 0.24, 0.13], WEED2 = [0.22, 0.2, 0.12], BARN = [0.5, 0.49, 0.45];   // rockweed and barnacles in the tidal zone
   // the land cover's own ground (G1, coverAt): the heaths of crowberry, heather and dwarf birch (ESA's 'shrub', most of the fells along
   // the coast), the lichen and the sparse grass of the high ground ('moss'), the bogs, the fields, bare rock and gravel, and the town's
   // ground; each from its straw colour (late autumn to spring) to its summer one by grassNow
@@ -382,6 +382,8 @@
             const sat = satCol(s0, cv[i * COVS + 13], cv[i * COVS + 14]), rr = [r / Math.max(rS, 1), g / Math.max(gS, 1), b / Math.max(bS, 1)];
             // (in a town the satellites see roofs and asphalt the game draws itself: there the gardens keep more of the say)
             const sw = SATW * (1 - 0.3 * src[o + 8] / 255);   // (0.55 drew the towns' straight edges as a lighter square, Hammerfest 29.10.2026)
+            // (roofs, asphalt and concrete are nearly white from above: a town's ground, and the bare ground low by the sea, is held to a dull grey, steg 330)
+            const tk = Math.min(1, UR + BA * sstep(30, 8, y)), lum = 0.3 * sat[0] + 0.59 * sat[1] + 0.11 * sat[2]; if (tk > 0 && lum > 0.47){ const f = 1 - tk * (1 - 0.47 / lum); sat[0] *= f; sat[1] *= f; sat[2] *= f; }
             for (let q = 0; q < 3; q++) cg[q] = cg[q] * (1 - sw) + sat[q] * clamp(rr[q], 0.5, 2) * (0.96 + 0.08 * n) * sw;
             satHere = 1;
           }

@@ -85,7 +85,7 @@ async def felt(b, errs):
 
 # the harbours' anchors (24.12.2026): the harbours in the view (so the check is not empty), their signs and names drawn, the place's own sign
 # over its point, and the signs when the harbours are open to the players
-ANKERPL = ['Tunstad verft', 'Egersund', 'Bergen', 'Ålesund', 'Bodø', 'Hammerfest']
+ANKERPL = ['Tunstad småbåtverft', 'Egersund', 'Bergen', 'Ålesund', 'Bodø', 'Hammerfest']
 ANKERGO = """async (nm) => { const L = PORTS.filter(p => p.name.startsWith(nm)); if (!L.length) return null;
   // (the boat and the view first: the game lets go of the vec tiles far from both, vecPrune)
   const c = L[0].p, b = S.boat, at = {x:c.x + 6, y:c.y}; await mapNeed(at, MAPD.simR); await mapNeed(c, MAPD.simR); b.status = 'idle'; b.port = null; b.pos = at; S.plan = null; S.draft = []; b.v = 0; if (typeof G3 !== 'undefined' && G3.show) G3.show(false);
@@ -115,7 +115,7 @@ async def anker(b, errs):
             check(all(r['signs'] == 0 and not r['names'] for r in R) and R[1]['harbours'] > 0, f'{q["name"]} ({fm}): ingen havneankre og ingen havnenavn i kartet (havna {q["m"]} m unna)', [(r['z'], r['harbours'], r['signs'], r['names'][:2]) for r in R])
             check(all(r['own'] for r in R), f'{q["name"]} ({fm}): stedets eget ikon står der', [r['own'] for r in R])
             check(R[1]['open'] > 0, f'{q["name"]} ({fm}): ankrene er tilbake når havnene er åpne (HAVN.shut false)', R[1]['open'])
-            if nm in ('Tunstad verft', 'Bodø', 'Hammerfest'):
+            if nm in ('Tunstad småbåtverft', 'Bodø', 'Hammerfest'):
                 await pg.evaluate(ANKERLOOK, 14); await pg.wait_for_timeout(1500)
                 await pg.screenshot(path=os.path.join(ROOT, 'tests', 'out', f'etikett-anker-{nm.split()[0].lower().replace("ø", "o")}-{fm}.png'))
             if vw == (800, 1280):

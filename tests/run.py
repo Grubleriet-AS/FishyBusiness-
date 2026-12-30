@@ -875,6 +875,7 @@ COVER['supabase/migrations/20261215180000_juks_raffinert.sql'] = ['sqltest', 'ad
 LITE += ['flaggtest']; COVER['tests/flaggtest.py'] = ['flaggtest']; COVER['supabase/migrations/20261214200000_cb4_felles.sql'] = ['sqltest']   # CB4 (steg 236): the flag on the leaderboard, the filter and the funnel by address
 for _f in ('src/js/ui/10h-world.js', 'src/js/ui/phone/05-rigg-innst-admin.js', 'src/js/ui/phone/09-vaer-post-salg-redning.js', 'src/js/ui/phone/14-act.js'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['flaggtest']))
 LITE += ['batnavntest']; COVER['tests/batnavntest.py'] = ['batnavntest']; COVER['supabase/migrations/20261215120000_cb5_batnavn.sql'] = ['sqltest']; COVER['tests/unit/batnavn.test.mjs'] = []   # CB5 (steg 250): the boats' names through the word filter
+COVER['tests/unit/tofarget.test.mjs'] = []; COVER['tools/boats/skitt.py'] = []; COVER['tools/boats/qa/clip_skiff59.py'] = []   # BN2 (steg 300): the unit runner takes the first, and the models the tools make have tests of their own
 for _f in ('src/js/ui/08-actions.js', 'src/js/ui/10f-cloud.js', 'src/js/ui/phone/14-act.js'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['batnavntest', 'navntest']))
 
 # the loading screen's bar and hints (O3 of docs/planer/oppstart.md, #519): through the letter and «Start her» to the 3D view
@@ -951,6 +952,42 @@ for _f in ('src/js/ui/10h-world.js', 'src/js/ui/phone/09-vaer-post-salg-redning.
 D3 += ['npcminne']; COVER['tests/npcminne.py'] = ['npcminne']; COVER['src/js/view3d/20-trawl-seine.js'] = COVER.get('src/js/view3d/20-trawl-seine.js', []) + ['npcminne']   # (25.12.2026, klynge:161ab007: the other boats' models leave the page's memory once the GPU has them)
 D3 += ['egneoyne']; LONG['egneoyne'] = 900; COVER['tests/egneoyne.py'] = ['egneoyne']   # (steg 299, FP1: your own eyes on deck, the third stop of the camera button, only with the Admin app's switch)
 for _f in ('src/js/ui/10zb-egneoyne.js', 'src/js/view3d/24-cinema.js', 'src/js/view3d/25-controls.js', 'src/js/ui/05b-work.js'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['egneoyne']))
+# (29.12.2026, steg 320: the harbour buildings' surfaces, and their near models fetched when one is near)
+D3 += ['byggflatetest']
+for _f in ('src/js/view3d/07b-byggflater.js', 'src/js/view3d/07-harbour-unit.js', 'src/js/ui/11-boot.js', 'src/data/flater.b64', 'src/data/bygg.b64', 'tools/harbour/flater.py', 'tools/harbour/byggkit.py', 'tests/byggflatetest.py'):
+  COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['byggflatetest']))
+# (29.12.2026, steg 322: the shadows; steg 321 and 329: the naust and the pub as pictures round the player)
+D3 += ['skyggetest']
+for _f in ('src/js/view3d/17j-skygger.js', 'src/js/view3d/01-shaders.js', 'src/js/view3d/24-cinema.js', 'tests/skyggetest.py'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['skyggetest']))
+# (the device's own trial of the surfaces, the shadows and the mirror)
+D3 += ['provetest']
+for _f in ('src/js/view3d/17j-skygger.js', 'src/js/view3d/17l-speil.js', 'src/js/view3d/07b-byggflater.js', 'tests/provetest.py'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['provetest']))
+# (steg 330, 331 and 333: the village's houses, the life in the harbour and the mirror in the sea)
+D3 += ['havnelivtest']; LONG['havnelivtest'] = 900
+for _f in ('src/js/view3d/17k-havneliv.js', 'src/js/view3d/17l-speil.js', 'src/js/view3d/06-buildings-lights.js', 'src/js/view3d/17c-trees.js', 'tests/havnelivtest.py'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['havnelivtest']))
+# (steg 323-326: the buildings' scripts; what they make is src/data/, which has its tests, and the two kinds of yard)
+for _f in ('byggdel', 'mottak', 'verft', 'rom', 'naustrom', 'romlagre', 'pubrom', 'pubark', 'kaiting'): COVER['tools/harbour/%s.py' % _f] = []
+for _f in ('src/data/harbour-unit-v.b64', 'src/data/harbour-unit-w.b64', 'src/data/harbour-unit-y.b64', 'src/js/view3d/16-motion.js', 'tests/yardtest.py'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['yardtest']))
+# (steg 327 and 328: the three shops along the coast, Finnsnes' own and the four rorbuer)
+for _f in ('src/data/harbour-unit-s.b64', 'src/data/harbour-unit-t.b64', 'src/data/harbour-unit-u.b64', 'src/data/harbour-shop.b64'): COVER[_f] = ['unittest', 'byggflatetest', 'signtest']
+for _f in ('src/data/harbour-rorbu.b64', 'src/data/harbour-rorbu-d.b64', 'src/data/harbour-rorbu-g.b64', 'src/data/harbour-rorbu-h.b64'): COVER[_f] = ['unittest', 'byggflatetest', 'sitetest']
+for _f in ('butikker', 'rorbuer', 'lagrang'): COVER['tools/harbour/%s.py' % _f] = []
+# (steg 332: the painted steel of the ships, a program of its own in the model program's place)
+D3 += ['staaltest']; LONG['staaltest'] = 1200
+for _f in ('src/js/view3d/12b-staal.js', 'src/js/view3d/12-skiff.js', 'src/js/view3d/20-trawl-seine.js', 'tests/staaltest.py'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['staaltest']))
+# (tilbakemelding #1682: never more people drawn in an open boat than there are aboard)
+D3 += ['skiffolk']
+for _f in ('src/js/view3d/24-cinema.js', 'src/js/view3d/09-landing-deck.js', 'src/js/view3d/13-instruments.js', 'src/js/view3d/12-skiff.js', 'src/js/core/09i-look.js', 'tests/skiffolk.py'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['skiffolk']))
+D3 += ['rombilder']
+# (four tests of the same two rooms that were in no list: «changed» and the nightly never ran them, and by name they ran without 3D, where the rooms do not open)
+D3 += ['naustgltap', 'pubgltap', 'pubdpr', 'pubheng']; COVER['src/js/ui/09c-naust3d.js'] = COVER.get('src/js/ui/09c-naust3d.js', []) + ['naustgltap']; COVER['src/js/ui/09b-pub.js'] = COVER.get('src/js/ui/09b-pub.js', []) + ['pubgltap', 'pubdpr', 'pubheng']
+for _f in ('src/js/ui/09a-rom.js', 'src/js/ui/09b-pub.js', 'src/js/ui/09c-naust3d.js', 'src/js/core/07c-naust.js', 'tests/rombilder.py'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['rombilder']))
+LITE += ['verftlengde']   # (steg 326: the small yard's 21 m on every way to it)
+for _f in ('src/js/core/09k-market.js', 'src/js/core/06c-steder.js', 'src/js/core/16-helm.js', 'src/js/ui/phone/13c-megler.js', 'src/js/ui/10c-dock.js', 'tests/verftlengde.py'): COVER[_f] = COVER.get(_f, []) + ['verftlengde']
+LITE += ['lastverdi']; COVER['tests/lastverdi.py'] = ['lastverdi']   # (tilbakemelding #2038: in no list, so the nightly never ran it)
+D3 += ['pubattr']; COVER['src/js/ui/09b-pub.js'] = COVER.get('src/js/ui/09b-pub.js', []) + ['pubattr']; COVER['tests/pubattr.py'] = ['pubattr']   # (tilbakemelding #1802: in no list either)
+D3 += ['romminne']   # (klynge:161ab007, 29.12.2026: it came in no list too, and by name it was red without 3D)
+for _f in ('src/js/ui/09a-rom.js', 'src/js/ui/09b-pub.js', 'src/js/ui/09c-naust3d.js', 'tests/romminne.py'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['romminne']))
 D3 += ['pubchatstille']   # the pub's chat writes only on a change (issue #1085)
 # an answer in the background that changes nothing writes nothing in the phone (PHONE.renderQuiet; issue #1085)
 for _f in ('src/js/ui/phone/06-render.js', 'src/js/ui/phone/14-act.js', 'src/js/ui/10x-lag.js', 'src/js/ui/10k-friends.js', 'tests/stilletegning.py'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['stilletegning']))

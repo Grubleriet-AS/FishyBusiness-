@@ -104,14 +104,15 @@
       const o0 = a.out0 != null ? a.out0 : a.out || 0, Lc = o0 + ((a.out || 0) - o0) * fr, fall = ANC3.fresh ? 3 * (now - ANC3.t0) : 1e9;
       Lr = a.up != null ? Lc : fall < h ? fall : Math.max(h, Lc); ANC3.Lg = Lr; ANC3.wasUp = a.up != null;
     } else if (ANC3.Lg > 0){ ANC3.Lg = Math.max(0, ANC3.Lg - dt * Math.max(3, ANC3.Lg / 4)); Lr = ANC3.Lg; }
-    // the chain on deck from the gypsy to the hawse pipe or the roller
+    // the chain on deck from the gypsy to the hawse pipe or the roller, link by link (there is no water over it: with the water's height at
+    // +1e9 it was all under water and drawn as a black rod, 29.12.2026); a model with its own chain there says deck false
     const gy = bw.gypsy && bw.deck !== false ? bw.gypsy : null;
     if (!(Lr > 0.02)){
       ANC3.mode = 'stow'; ANC3.A = null; ANC3.links = 0; draw(stM);
-      if (gy && CH){ const to = bw.pipe || st.eye; ANC3.links = rodeDraw([rel(gy), rel(to)], dm, false, 1e9, 10, CH, Ms); drawMany(CH, Ms); }
+      if (gy && CH){ const to = bw.pipe || st.eye; ANC3.links = rodeDraw([rel(gy), rel(to)], dm, false, -1e9, 10, CH, Ms); drawMany(CH, Ms); }
       return;
     }
-    if (gy && CH) rodeDraw([rel(gy), rel(bw.pipe || bw.fair)], dm, false, 1e9, 10, CH, Ms);
+    if (gy && CH) rodeDraw([rel(gy), rel(bw.pipe || bw.fair)], dm, false, -1e9, 10, CH, Ms);
     const wy = seaH(Fw[0] + eye[0], Fw[2] + eye[2], t) - eye[1];
     let Aw, M;
     if (a && Lr >= h - 0.05){

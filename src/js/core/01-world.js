@@ -581,14 +581,14 @@ const PORTS = [
 ].map((p, i) => ({...p, i, xy:LGa(p.xy), shore:LGa(p.shore), p:LG(p.xy[0], p.xy[1]), coast:LG(p.shore[0], p.shore[1])}));
 // A harbour's name on the chart and in lists: a plant is its place and what such a place is called (Jonas 08.10.2026: «Alle mottak må
 // hete stedet + fiskemottak/mottak eller andre variasjoner av hva et fiskemottak kan kalles»), by its look where it has a harbour unit
-// (b the old fish plant: fiskebruk) and otherwise by the id, the same every time; the yards and shops carry theirs already (06c-steder.js).
+// (b and d, the old ones: fiskebruk) and otherwise by the id, the same every time; the yards and shops carry theirs already (06c-steder.js).
 // The prose keeps the place («til mottaket i Botnhamn»).
 const PLANT_WORD = ['fiskemottak', 'mottak', 'fiskemottak', 'fiskebruk'];
 function portLabel(p){
   if (!p || !p.mottak) return p ? p.name : '';
   if (p.label) return p.label;
   const U = typeof UNITS !== 'undefined' && UNITS[p.id]; let h = 0; for (const ch of p.id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  return (p.label = p.name + ' ' + (U && U.v === 'b' ? 'fiskebruk' : PLANT_WORD[h % PLANT_WORD.length]));
+  return (p.label = p.name + ' ' + (U && (U.v === 'b' || U.v === 'd') ? 'fiskebruk' : PLANT_WORD[h % PLANT_WORD.length]));
 }
 // what kind of place a harbour is, for its sign on the chart: 'mottak', 'verft' (Finnsnes too, with its boat hall), 'butikk', 'naust'
 // (Father's home without trade) or '' (any other)
@@ -618,21 +618,33 @@ const portById = id => PORTS.find(p => p.id === id) || RBID.get(id) || (PORTX ? 
 // for 10 m on), measured along every metre of the back from the view's packs (04.10.2026) where that land is within 70 m, at least
 // 4 m deep all along the back (where the shore turns away at a corner, the block's back wall stands on that apron), simplified to 1 m.
 // Its sides slope down to the seabed (view3d.js unitTerr); in the simulation it is land, as the block is.
-// v is the plant's look (tools/harbour/kaimottak.py; a when left out): c the big plant where the register's receiver takes in over
-// 5 000 t a year (Senjahopen, Husøy), b the old fish plant where it takes under 1 000 t, mostly from
-// small boats (Gryllefjord, Torsken, Brensholmen), a the plant of today elsewhere (src/data/mottak.json, 04.10.2026)
+// v is the plant that stands on it and c its colours (tools/harbour/mottak.py), set for the whole coast by what each takes in
+// (06b-coastports.js plantLooks); s a shop's unit, y a yard's (06c-steder.js)
 const UNIT = {E:27.4, B:24.4, bot:-9, basinX:33.4, basinZ:26, dredge:6.6, berth:{main:[-5, 24], bunker:[16.5, 23]}};
 // A yard's unit is a big one (Jonas 08.10.2026: «Du må lage verftet slik at den kan ta opp de aller største båtene også»): the biggest vessel,
 // the pelagic seiner, is 75 m long, 15.5 m abeam and draws 7.5 m, and the lift has to go down under her keel and out to the sides. So a face of
 // 120 m, a deck 34 m deep, a basin dredged to 13 m below chart datum (about 11.5 m at the lowest tide; the lift's deck lies 7.5 m + 0.65 m under
 // the water for her, 0.8 m lower while it is let down, and its girders reach 1.5 m deeper), the main berth long enough for her and the bunker berth east of the lift. Units
-// with y set (tools/harbour/steder.py y; 06c-steder.js) use these, the others UNIT: ugeo(U).
+// with y set (tools/harbour/verft.py y; 06c-steder.js) use these, the others UNIT: ugeo(U).
 const UNIT_Y = {E:60, B:34, bot:-14, basinX:66, basinZ:44, dredge:13, berth:{main:[-20, 90], bunker:[30, 40]}};
-const ugeo = U => U && U.y ? UNIT_Y : UNIT;
+// A plant that takes the ocean vessels over 54 m has a longer quay (steg 325, 29.12.2026: the trawler of 60 m and the seiner of 75 m stuck out 8 and 15 m
+// past the end of it; the register's quays there are 74 to 251 m): 11 m more at either end, the plant and its berths as they are. l is set in
+// 06b-coastports.js from the quay rule (portWhy).
+const UNIT_L = {...UNIT, E:38.4, basinX:44.4};
+// A small yard's (steg 326, 29.12.2026: a boat of up to 21 m, core/06c-steder.js YARD_SMALL): a face of 68 m and a deck 34 m deep; its west end is the
+// slipway or the dock under the boat hoist (tools/harbour/verft.py v, w), so the main berth lies in the middle and the fuel berth east of it
+const UNIT_V = {...UNIT, E:34, B:34, basinX:40, berth:{main:[-1.5, 24], bunker:[21, 24]}};
+const ugeo = U => U && U.y ? UNIT_Y : U && U.vs ? UNIT_V : U && U.l ? UNIT_L : UNIT;
+function unitLong(U){ U.l = 1; const e = UNIT_L.E; if (U.f) U.f = U.f.map((v, i) => i % 2 || Math.abs(v) !== UNIT.E ? v : Math.sign(v) * e); }
+// where a vessel of length L lies along a unit's face for a berth: in the middle of it, moved in only so far that she does not stick out past
+// the quay's end; how far (m) from the berth's middle. (Up to half a metre past it is left as it is: nobody sees it, and the autoliner moved 0.6 m
+// for 0.3 had no way out of the plant on Røst)
+const UNIT_END = 0.3, UNIT_OVER = 0.5;
+function unitAlong(U, kind, L){ const g = ugeo(U), b = g.berth[kind]; if (!b || Math.abs(b[0]) + L / 2 - g.E <= UNIT_OVER) return 0; const r = Math.max(0, g.E - L / 2 - UNIT_END); return clamp(b[0], -r, r) - b[0]; }
 const UNITS = {
-  botnhamn:{o:[53282.5, 23499.9], u:[-0.993, -0.116], f:[27.4,-24.4, 27.4,-70.9, 12,-65.9, 9,-61.4, 7,-28.4, -27.4,-28.4, -27.4,-24.4]}, husoy:{o:[43788.5, 19672.7], u:[-0.12, -0.993], v:'c', f:[27.4,-24.4, 27.4,-28.4, -27.4,-28.4, -27.4,-24.4]}, senjahopen:{o:[36807.1, 25112.1], u:[0.876, -0.483], v:'c', f:[27.4,-24.4, 27.4,-35.9, 9,-46.4, -2,-28.4, -9,-28.4, -27.4,-39.4, -27.4,-24.4]},
-  gryllefjord:{o:[20312.3, 39841.9], u:[-0.947, -0.32], v:'b', f:[27.4,-24.4, 27.4,-28.4, -27.4,-28.4, -27.4,-24.4]}, sommaroy:{o:[56736.6, 9544.3], u:[-0.707, -0.707], f:[27.4,-24.4, 27.4,-28.4, -27.4,-28.4, -27.4,-24.4]}, brensholmen:{o:[58576.6, 12633.9], u:[-0.766, -0.643], v:'b', f:[27.4,-24.4, 27.4,-80.4, 12,-59.4, 8,-47.9, 7,-38.9, -7,-28.4, -27.4,-28.4, -27.4,-24.4]},
-  torsken:{o:[21862.9, 42573.6], u:[0.977, 0.215], v:'b', f:[27.4,-24.4, 27.4,-32.9, 4,-28.4, -27.4,-28.4, -27.4,-24.4]}, frovag:{o:[19637.0, 71900.4], u:[0.189, -0.982], f:[27.4,-24.4, 27.4,-47.9, 13,-47.4, -10,-43.4, -21,-65.4, -24,-69.9, -27.4,-71.9, -27.4,-24.4]}
+  botnhamn:{o:[53282.5, 23499.9], u:[-0.993, -0.116], f:[27.4,-24.4, 27.4,-70.9, 12,-65.9, 9,-61.4, 7,-28.4, -27.4,-28.4, -27.4,-24.4]}, husoy:{o:[43788.5, 19672.7], u:[-0.12, -0.993], f:[27.4,-24.4, 27.4,-28.4, -27.4,-28.4, -27.4,-24.4]}, senjahopen:{o:[36807.1, 25112.1], u:[0.876, -0.483], f:[27.4,-24.4, 27.4,-35.9, 9,-46.4, -2,-28.4, -9,-28.4, -27.4,-39.4, -27.4,-24.4]},
+  gryllefjord:{o:[20312.3, 39841.9], u:[-0.947, -0.32], f:[27.4,-24.4, 27.4,-28.4, -27.4,-28.4, -27.4,-24.4]}, sommaroy:{o:[56736.6, 9544.3], u:[-0.707, -0.707], f:[27.4,-24.4, 27.4,-28.4, -27.4,-28.4, -27.4,-24.4]}, brensholmen:{o:[58576.6, 12633.9], u:[-0.766, -0.643], f:[27.4,-24.4, 27.4,-80.4, 12,-59.4, 8,-47.9, 7,-38.9, -7,-28.4, -27.4,-28.4, -27.4,-24.4]},
+  torsken:{o:[21862.9, 42573.6], u:[0.977, 0.215], f:[27.4,-24.4, 27.4,-32.9, 4,-28.4, -27.4,-28.4, -27.4,-24.4]}, frovag:{o:[19637.0, 71900.4], u:[0.189, -0.982], f:[27.4,-24.4, 27.4,-47.9, 13,-47.4, -10,-43.4, -21,-65.4, -24,-69.9, -27.4,-71.9, -27.4,-24.4]}
 };
 for (const k in UNITS){ const U = UNITS[k], l = Math.hypot(U.u[0], U.u[1]); U.id = k; U.u = LGu(U.o, [U.u[0] / l, U.u[1] / l]); U.o = LGm(U.o); U.n = [-U.u[1], U.u[0]]; }
 const UNITA = Object.values(UNITS);

@@ -1,5 +1,7 @@
 # Byggingen av trebåten: slik ble startbåten revidert (31.10.2026)
 
+**Skriptet er skrevet på nytt 28.12.2026** (`trebat-grunnlag.md` kap. 9). Kap. 1–6 under beskriver utgaven fra 31.10.2026 og er beholdt som historie; det som gjelder nå, står i toppen av `tools/boats/snekke23.py` og i kap. 7.
+
 Kort byggedokument for revisjonen av `trebat` («Trebåt 23 fot (7,0 m), 8 hk semidiesel»), skriptet `tools/boats/snekke23.py`, etter
 arbeidsmåten i `sulebas-bygging.md`. Målene, avvikslista og rundene står i `trebat-grunnlag.md`.
 
@@ -83,6 +85,14 @@ Vil vi ha den ned, er det første å ta antallet stasjoner midtskips, der skroge
 - Materialene (F2): treverket er farger og slitasje per hjørne; årringer, kalfatring og skiftende farge per bord i lengderetningen
   kommer først med teksturer.
 
+## 7. Skriptet fra 28.12.2026
+
+- **Rekkefølgen i fila:** tabellene fra tegningen og `check()`-målene, bordene og landene, materialene med tone og slitasje, motoren, roret og rorkulten, innredningen, ankrene, `check()`, `build()` og eksporten.
+- **Tre modeller fra samme kode:** `Q` 2 nær, 1 mellomavstand, 0 langt unna. Naglene, sprekkene og beslagene finnes bare nær.
+- **Kjøring:** `python3 tools/boats/qa/stubcheck.py tools/boats/snekke23.py` (sekunder, uten Blender), `python3.11 tools/boats/snekke23.py export` (rundt halvannet minutt), `QA_FAST=1 QA_EXP=0.3 python3.11 tools/boats/qa/shots.py tools/boats/snekke23.py <navn> c_bow c_in …` (rundt åtte sekunder per bilde), `python3.11 tools/boats/qa/clip_snekke23.py` (deler i hverandre; med `prov` legger den inn feil og viser at den finner dem).
+- **Tall:** 71 938 trekanter nær, 12 484 i mellomavstand, 1 921 langt unna, GLB 3,1 MB.
+
 ## Endringslogg
 
 - 31.10.2026: første versjon.
+- 28.12.2026: kap. 7, det nye skriptet.

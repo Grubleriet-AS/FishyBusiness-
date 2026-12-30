@@ -44,7 +44,7 @@ const HVN = {lim:[1.2, 1, 0.7], pen:[0, 0.2, 0.4], skip:/skjær|skjer|skjæran|g
 function havnTown(p){
   let best = null, bd = 1e9, bq = null; const take = (nm, q, lim) => { const d = dist(q, p); if (d < lim && d < bd && nm){ bd = d; best = nm; bq = q; } };
   // (the plants, shops and yards are named after the place and what they are: the place alone)
-  const place = nm => String(nm || '').replace(/\s+(utstyrsbutikk|butikk|verft|båtverft|fiskemottak|mottak|fiskebruk)$/i, '');
+  const place = nm => String(nm || '').replace(/\s+(utstyrsbutikk|butikk|(?:små|stor)?(?:båt)?verft|fiskemottak|mottak|fiskebruk)(\s+(nord|sør|øst|vest))?( \d+)?$/i, '');
   for (const q of PORTS) take(place(q.name), q.p, 6);
   if (typeof rorbuIn === 'function') for (const R of rorbuIn(p.x - 4, p.y - 4, p.x + 4, p.y + 4)) take(R.name, R.cand, 4);
   if (typeof chartNamesOf === 'function' && MAPD.core && MAPD.core.buf){ try { for (const q of chartNamesOf(MAPD.core, 'names0', 0.01, 0, 0)) if (q[2] === 0) take(q[4], {x:q[0], y:q[1]}, 8); } catch (e){} }

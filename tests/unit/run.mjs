@@ -74,7 +74,7 @@ const FNS = {};
 // a test file may also ask for scripts after the core (export const scripts = ['js/vessel3d.js']: the boat models, which need no WebGL)
 // and for the page's data elements (export const data = true: document.getElementById('glb-sjark') gives the model's base64 as the
 // built page's <script type="application/octet-stream"> does), so the models are checked in Node from src/data/ without a build
-const DATAEL = Object.fromEntries([...readFileSync(join(SRC, 'index.html'), 'utf8').matchAll(/<script id="([^"]+)" type="application\/octet-stream">@include\(([^)]+)\)<\/script>/g)].map(m => [m[1], m[2]]));
+const DATAEL = Object.fromEntries([...readFileSync(join(SRC, 'index.html'), 'utf8').matchAll(/<script id="([^"]+)" type="application\/octet-stream"(?: data-ask)?>@include\(([^)]+)\)<\/script>/g)].map(m => [m[1], m[2]]));
 const DATACACHE = {};
 function dataEl(id){ const f = DATAEL[id]; if (!f) return null; if (!(f in DATACACHE)) DATACACHE[f] = readFileSync(join(SRC, f), 'utf8'); return {textContent:DATACACHE[f]}; }
 // `stubs` from a test file (export const stubs = {location:{hash:'#seed=5', hostname:'localhost'}}) replace the defaults by name. Math is a

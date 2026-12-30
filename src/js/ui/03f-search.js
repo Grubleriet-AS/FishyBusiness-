@@ -8,6 +8,7 @@ const SRCH = {el:null, card:null, hit:null, list:null, nPk:-1, t:0, fetching:fal
 const SRCH_SEA = ['Tettsted', 'Fjord, sund eller bukt', 'Øy', 'Topp eller nes'], SRCH_SEA_EN = ['Town', 'Fjord, sound or bay', 'Island', 'Peak or cape'];
 function srchKind(p){
   const k = p.rorbu ? 'rorbu' : portKind(p) || 'havn';
+  if (k === 'verft' && yardLine(p)){ const y = yardLine(p); return [(p.stor ? 'Storbåtverft · ' : 'Småbåtverft · ') + lc1(y[0]), (p.stor ? 'Big yard · ' : 'Small yard · ') + lc1(y[1])]; }   // (steg 326)
   return {mottak:['Fiskemottak', 'Fish plant'], verft:['Verft', 'Yard'], butikk:['Utstyrsbutikk', 'Tackle shop'], naust:['Fars naust', 'Father\'s naust'], rorbu:['Rorbu', 'Rorbu'], havn:['Havn', 'Harbour']}[k];
 }
 // the chart's tiles (a joined pack, tools/map/game.py, is filed under each of its tiles; 01b-mapdata.js mapStart). Their names come

@@ -10,6 +10,8 @@ each carry a copy of, gathered once for teinekat.py, juksebat.py and garnsjark.p
     displacement   tonnes under a waterline from the sections
     smooth, sweep, lathe, rbox   a smooth curve through a table, a bent pipe, a turned part, a box with broken edges
     windows, mould_roof, mast_box   walls with round-cornered panes in rubber, a moulded roof with a visor, a moulded mast
+    Wall   one flat wall between any four corners, for windows(); a pane may lean (steg 301)
+    Sheet, tint_paint   plates whose corners carry a shade of their own, which stays under paint (steg 300, from skiff59.py)
     coil, fender, crate, rail   what lies and hangs on a working deck
 
 Frame (as every boat script): x forward from the transom's top, y to port, z up from the keel's underside; metres."""
@@ -65,9 +67,29 @@ class Mesh:
         fc.material_index = s.mi(m); fc[s.kind] = kind
         if out is not None and fc.normal.dot(V(out)) < 0: fc.normal_flip()
         return fc
-    def done(s, angle=30):
+    def agree(s):
+        """turn the faces that do not agree with their neighbours. f()'s `out` is a guess, and on a sliver nearly square to it (the under edge
+        of a lap in the middle of a stern, a stem's narrow bands) it guesses wrong: such a sliver took the light and the baked
+        shade of its other side, and stood out as a spot (the snekke, 28.12.2026). Each connected piece keeps the side most of its area has; returns how many"""
+        s.bm.faces.index_update(); s.bm.faces.ensure_lookup_table(); seen = {}; turned = 0
+        for f0 in s.bm.faces:
+            if f0.index in seen: continue
+            seen[f0.index] = 1; todo = [f0]; isl = [f0]
+            while todo:
+                f = todo.pop()
+                for l in f.loops:
+                    if len(l.edge.link_loops) != 2: continue
+                    o = l.link_loop_radial_next
+                    if o.face.index in seen: continue
+                    seen[o.face.index] = seen[f.index] * (-1 if o.vert == l.vert else 1); isl.append(o.face); todo.append(o.face)
+            keep = 1 if sum(seen[f.index] * f.calc_area() for f in isl) >= 0 else -1
+            for f in isl:
+                if seen[f.index] != keep: f.normal_flip(); turned += 1
+        return turned
+    def done(s, angle=30, agree=False):
         bmesh.ops.remove_doubles(s.bm, verts=s.bm.verts[:], dist=1e-5)
         bmesh.ops.dissolve_degenerate(s.bm, edges=s.bm.edges[:], dist=1e-6)
+        if agree: s.agree()
         return shade(obj_from_bm(s.name, s.bm, s.mats), angle)
 
 
@@ -160,10 +182,17 @@ def bend(pts, r=0.12, n=5):
         for i in range(n + 1): t = i / n; out.append((b + u * k) * (1 - t) ** 2 + b * (2 * t * (1 - t)) + (b + w * k) * t * t)
     out.append(P[-1]); return out
 
+FEW = None                   # a boat's budget for what is round: [(up to this radius, the most sides it gets), ...], the last for all the rest
+ROUND = False                # a boat whose boxes' broken edges are shaded round, from the one big face to the next (bpyutil.mesh_arrays, BEV): 24 points a box, not 96
+def round_off(A, rings):
+    """a thin pipe's ends and bends are shaded as its side is (ROUND)"""
+    if ROUND and hasattr(A, 'bev'): [f.__setitem__(A.bev, 1) for R in rings for v in R for f in v.link_faces]
+def few(r, seg): return seg if FEW is None else min(seg, next((n for q, n in FEW if r <= q), seg))
+
 def sweep(A, pts, r, m, seg=10, caps=True, closed=False, prof=None, up=None):
     """a pipe, a hose or a rope along the points with shared rings, so it reads as one bent length; prof: another section [(a, b)] in place
     of the circle (a along the side, b along up), up: the direction its b keeps to"""
-    P = [V(p) for p in pts]; n = len(P); sec = prof or [(r * math.cos(2 * math.pi * k / seg), r * math.sin(2 * math.pi * k / seg)) for k in range(seg)]; k_ = len(sec)
+    seg = few(r, seg); P = [V(p) for p in pts]; n = len(P); sec = prof or [(r * math.cos(2 * math.pi * k / seg), r * math.sin(2 * math.pi * k / seg)) for k in range(seg)]; k_ = len(sec)
     T = [((P[(i + 1) % n] - P[i - 1]) if closed else (P[min(n - 1, i + 1)] - P[max(0, i - 1)])).normalized() for i in range(n)]
     s0 = T[0].cross(V((0, 0, 1)) if abs(T[0].z) < 0.9 else V((1, 0, 0))).normalized(); R = []
     for i in range(n):
@@ -174,10 +203,11 @@ def sweep(A, pts, r, m, seg=10, caps=True, closed=False, prof=None, up=None):
         a, b = R[i], R[(i + 1) % n]; c = (P[i] + P[(i + 1) % n]) / 2
         for k in range(k_): j = (k + 1) % k_; A.f([a[k], a[j], b[j], b[k]], m, (a[k].co + a[j].co + b[j].co + b[k].co) / 4 - c)
     if caps and not closed: A.f(list(R[0]), m, -T[0]); A.f(list(R[-1]), m, T[-1])
+    if prof is None and r < 0.05: round_off(A, R)
 
 def lathe(A, c, ax, prof, m, seg=18, caps=True):
     """a turned part: prof [(along, radius)] round the axis ax from c; m a material or a list, one per band"""
-    c = V(c); s, u, d = frame_of(ax); M_ = m if isinstance(m, list) else [m] * (len(prof) - 1)
+    seg = few(max(q for _, q in prof), seg); c = V(c); s, u, d = frame_of(ax); M_ = m if isinstance(m, list) else [m] * (len(prof) - 1)
     R = [[A.v(c + d * t + (s * math.cos(2 * math.pi * k / seg) + u * math.sin(2 * math.pi * k / seg)) * max(r, 1e-4)) for k in range(seg)] for t, r in prof]
     for i in range(len(R) - 1):
         dt, dr = prof[i + 1][0] - prof[i][0], prof[i + 1][1] - prof[i][1]
@@ -186,25 +216,38 @@ def lathe(A, c, ax, prof, m, seg=18, caps=True):
     if caps:
         if prof[0][1] > 2e-3: A.f(list(R[0]), M_[0], -d)
         if prof[-1][1] > 2e-3: A.f(list(R[-1]), M_[-1], d)
+    if max(q for _, q in prof) < 0.021 and not isinstance(m, list): round_off(A, R)
 
 def obb(A, c, ax, ay, az, m, b=0.010):
     """a box round c with half-extent vectors ax, ay, az, its edges and corners broken b"""
+    if FEW and max(V(ax).length, V(ay).length, V(az).length) < 0.045 and min(V(ax).length, V(ay).length, V(az).length) < 0.008:                    # (a budget: what is as small as a hasp keeps its edges)
+        if not (ROUND and hasattr(A, 'bev')): return obox(A, c, ax, ay, az, m)
+        c, ax, ay, az = V(c), V(ax), V(ay), V(az); q = {(i, j, k): A.v(c + ax * i + ay * j + az * k) for i in (-1, 1) for j in (-1, 1) for k in (-1, 1)}
+        for s in (-1, 1): A.f([q[s, -1, -1], q[s, 1, -1], q[s, 1, 1], q[s, -1, 1]], m, ax * s); A.f([q[-1, s, -1], q[1, s, -1], q[1, s, 1], q[-1, s, 1]], m, ay * s); A.f([q[-1, -1, s], q[1, -1, s], q[1, 1, s], q[-1, 1, s]], m, az * s)
+        return
     c = V(c); E = [V(ax), V(ay), V(az)]; L = [e.length for e in E]; D = [e / l for e, l in zip(E, L)]; b = min(b, min(L) * 0.6)
     P = lambda s, k: c + sum((D[i] * (s[i] * (L[i] - (0 if i == k else b))) for i in range(3)), V())   # (the corner of the face k)
+    q = {}; vt = P; f = lambda pts, out: A.poly(pts, m, out)
+    if ROUND and hasattr(A, 'bev'):
+        def vt(s, k):
+            t = (*s, k)
+            if t not in q: q[t] = A.v(P(s, k))
+            return q[t]
+        def f(vs, out): A.f(vs, m, out)[A.bev] = 1
     for k in range(3):
         i, j = (k + 1) % 3, (k + 2) % 3
         for s in (1, -1):
-            q = []
-            for si, sj in ((-1, -1), (1, -1), (1, 1), (-1, 1)): t = [0, 0, 0]; t[k], t[i], t[j] = s, si, sj; q.append(P(t, k))
-            A.poly(q, m, D[k] * s)
+            w = []
+            for si, sj in ((-1, -1), (1, -1), (1, 1), (-1, 1)): t = [0, 0, 0]; t[k], t[i], t[j] = s, si, sj; w.append(vt(t, k))
+            f(w, D[k] * s)
         for si in (1, -1):
             for sj in (1, -1):                                  # the edge along k
-                q = []
-                for sk, f in ((-1, i), (1, i), (1, j), (-1, j)): t = [0, 0, 0]; t[k], t[i], t[j] = sk, si, sj; q.append(P(t, f))
-                A.poly(q, m, D[i] * si + D[j] * sj)
+                w = []
+                for sk, g in ((-1, i), (1, i), (1, j), (-1, j)): t = [0, 0, 0]; t[k], t[i], t[j] = sk, si, sj; w.append(vt(t, g))
+                f(w, D[i] * si + D[j] * sj)
     for sx in (1, -1):
         for sy in (1, -1):
-            for sz in (1, -1): A.poly([P((sx, sy, sz), k) for k in range(3)], m, D[0] * sx + D[1] * sy + D[2] * sz)
+            for sz in (1, -1): f([vt((sx, sy, sz), k) for k in range(3)], D[0] * sx + D[1] * sy + D[2] * sz)
 
 def rbox(A, x0, x1, y0, y1, z0, z1, m, b=0.010):
     x0, x1, y0, y1 = min(x0, x1), max(x0, x1), min(y0, y1), max(y0, y1)
@@ -230,12 +273,21 @@ def panel(A, x0, x1, y0, y1, zf, h, m, r=0.05, step=0.22, edge=None):
 
 
 # ---------- walls with round-cornered panes in black rubber, as on the photographs ----------
-def windows(A, G, H, bays, m_wall, m_in, m_rub, m_glass, fine=True, step=0.22, zk=None, grime=None):
+def windows(A, G, H, bays, m_wall, m_in, m_rub, m_glass, fine=True, step=0.22, zk=None, grime=None, nc=None, tight=False):
     """every wall of the house H as a grid with real openings. bays[i]: [('win', u0, u1, z0, z1, r) or ('door', u0, u1, z0, z1)] along
     wall i; what is between them is wall. The rubber stands proud round each pane, the glass lies 14 mm in, the reveal and the inside
-    with its trim behind. zk: a height the grid must keep (the knuckle where the front starts to rake)"""
-    n_ = 4 if fine else 1
+    with its trim behind. zk: a height the grid must keep (the knuckle where the front starts to rake). A window's 7th and 8th: how far
+    its left and its right edge lean, the head's u less the sill's. nc(i): how many pieces a pane's corner on wall i is drawn in (an even
+    number): more where the skipper sits close behind it. tight: the piece round a pane reaches 12 cm out from it and no further, and the wall
+    beside it is grid too (kyst21, 29.12.2026: round a porthole it reached the wall's corner, and the corner's shade lay in a hard-edged bar
+    a metre along the wall)"""
+    def pane(w):
+        """the opening's outline, leaning, and the upright one it came from (what the wall round it is cut after)"""
+        kind, u0, u1, z0, z1 = w[:5]; R0 = rrect((u0 + u1) / 2, (z0 + z1) / 2, u1 - u0, z1 - z0, w[5] if len(w) > 5 else 0.07, n_)
+        if len(w) < 8: return R0, R0
+        return [(pu + lerp(w[6], w[7], (pu - u0) / (u1 - u0)) * ((pz - z0) / (z1 - z0) - 0.5), pz) for pu, pz in R0], R0
     for i in range(H.n):
+        n_ = nc(i) if nc and fine else 4 if fine else 2           # (an odd number left the wall's corners open: the piece round the pane has a point of its own there)
         L = H.len(i); nr = H.nrm(i); W = sorted(bays[i] or [], key=lambda w: w[1]); cut = [0.0] + [(a[2] + b[1]) / 2 for a, b in zip(W, W[1:])] + [L]
         def quadgrid(P, us, zs_, m, out):
             q = [[A.v(P(u, z)) for z in zs_] for u in us]
@@ -254,14 +306,20 @@ def windows(A, G, H, bays, m_wall, m_in, m_rub, m_glass, fine=True, step=0.22, z
                     quadgrid(P, split(c0, u0), split(zb, zt, [z1]), m, out); quadgrid(P, split(u1, c1), split(zb, zt, [z1]), m, out); quadgrid(P, split(u0, u1), split(z1, zt), m, out)
                     if z0 > zb + 0.01: quadgrid(P, split(u0, u1), [zb, z0], m, out)
                     continue
-                za, zc = z0 - g, z1 + g
-                quadgrid(P, split(c0, c1), split(zb, za, [zk] if zk else []), m, out); quadgrid(P, split(c0, c1), split(zc, zt), m, out)
-                R = rrect((u0 + u1) / 2, (z0 + z1) / 2, u1 - u0, z1 - z0, r, n_); k = n_ + 1; N = len(R); O = []
-                box = [(c1, zc), (c0, zc), (c0, za), (c1, za)]                                  # (the corner each arc looks at, in rrect's order)
-                for q, (pu, pz) in enumerate(R):
+                za, zc = z0 - g, z1 + g; b0 = u0 - 0.12 if tight and u0 - c0 > 0.34 else c0; b1 = u1 + 0.12 if tight and c1 - u1 > 0.34 else c1; kp = [b for b in (b0, b1) if tight]
+                quadgrid(P, split(c0, c1, kp), split(zb, za, [zk] if zk else []), m, out); quadgrid(P, split(c0, c1, kp), split(zc, zt), m, out)
+                for ba, bb in ((c0, b0), (b1, c1)):
+                    if bb - ba < 0.01: continue
+                    quadgrid(P, split(ba, bb), split(za, zc), m, out); bs = b0 if bb == b0 else b1
+                    if fine: A.f([A.v(H.P(i, u, z, d - 0.0015 * (1 if side else -1))) for u, z in ((bs - 0.006, za), (bs + 0.006, za), (bs + 0.006, zc), (bs - 0.006, zc))], m, out)
+                R, R0 = pane(w); k = n_ + 1; N = len(R); O = []
+                box = [(b1, zc), (b0, zc), (b0, za), (b1, za)]                                  # (the corner each arc looks at, in rrect's order)
+                for q, (pu, pz) in enumerate(R0):
                     a, t = q // k, (q % k) / max(1, n_); bu, bz = box[a]; su, sz = (bu, pz), (pu, bz); f0, f1 = (su, sz) if a in (0, 2) else (sz, su)
                     O.append((lerp(f0[0], bu, min(1, 2 * t)), lerp(f0[1], bz, min(1, 2 * t))) if t <= 0.5 else (lerp(bu, f1[0], 2 * t - 1), lerp(bz, f1[1], 2 * t - 1)))
                 vi = [A.v(P(*p)) for p in R]; vo = [A.v(P(*p)) for p in O]
+                if fine:                                    # a strip 1.5 mm behind the two seams, where the wall's points do not meet the frame's: the dark cabin showed through them as a row of dots
+                    for z_ in (za, zc): A.f([A.v(H.P(i, u, z, d - 0.0015 * (1 if side else -1))) for u, z in ((c0, z_ - 0.006), (c1, z_ - 0.006), (c1, z_ + 0.006), (c0, z_ + 0.006))], m, out)
                 for q in range(N): j = (q + 1) % N; A.f([vi[q], vi[j], vo[j], vo[q]], m, out)
         for w in W:
             kind, u0, u1, z0, z1 = w[:5]
@@ -269,7 +327,7 @@ def windows(A, G, H, bays, m_wall, m_in, m_rub, m_glass, fine=True, step=0.22, z
                 lo = H.z0 + 0.004; e = (H.P(i, u1, z1) - H.P(i, u0, z1)).normalized()
                 for u, sg in ((u0, 1), (u1, -1)): A.poly([H.P(i, u, z0), H.P(i, u, z0, H.t), H.P(i, u, z1, H.t), H.P(i, u, z1)], m_in, e * sg)
                 A.poly([H.P(i, u0, z1), H.P(i, u1, z1), H.P(i, u1, z1, H.t), H.P(i, u0, z1, H.t)], m_in, (0, 0, -1)); continue
-            R = rrect((u0 + u1) / 2, (z0 + z1) / 2, u1 - u0, z1 - z0, w[5] if len(w) > 5 else 0.07, n_); cu, cz = (u0 + u1) / 2, (z0 + z1) / 2; N = len(R)
+            R = pane(w)[0]; cu, cz = (u0 + u1) / 2, (z0 + z1) / 2; N = len(R)
             def at(p, o, d):
                 k = math.hypot(p[0] - cu, p[1] - cz) or 1; q = offs[p]; return H.P(i, p[0] + q[0] * o, p[1] + q[1] * o, d)
             offs = {}
@@ -284,6 +342,8 @@ def windows(A, G, H, bays, m_wall, m_in, m_rub, m_glass, fine=True, step=0.22, z
                 for k in range(len(pr) - 1):
                     a, b = pr[k], pr[k + 1]; dirn = V((0, 0, 0)); o1 = (offs[R[q]][0] + offs[R[j]][0]) / 2, (offs[R[q]][1] + offs[R[j]][1]) / 2; eu = (H.P(i, u1, cz) - H.P(i, u0, cz)).normalized(); ez = (H.P(i, cu, z1) - H.P(i, cu, z0)).normalized(); od = eu * o1[0] + ez * o1[1]
                     A.f([V_[q][k], V_[j][k], V_[j][k + 1], V_[q][k + 1]], m_rub, nr * (b[0] - a[0]) + od * (b[1] - a[1]))
+            a = [A.v(at(p, -0.012, 0.0146)) for p in R]; b = [A.v(at(p, 0.0, 0.0146)) for p in R]              # the rubber's inner lip seen from inside (open, it was a bright ring round the pane)
+            for q in range(N): j = (q + 1) % N; A.f([a[q], a[j], b[j], b[q]], m_rub, -nr)
             for o0, d0, o1, d1, mm, dd in ((0.0, 0.014, 0.0, H.t, m_in, 0), (-0.004, H.t + 0.006, 0.014, H.t + 0.006, m_rub, 1)):    # the reveal, the trim inside
                 a = [A.v(at(p, o0, d0)) for p in R]; b = [A.v(at(p, o1, d1)) for p in R]
                 for q in range(N):
@@ -297,6 +357,17 @@ class Leaf:
     def len(s, i): return s.w
     def nrm(s, i): return s.H.nrm(s.i)
     def P(s, i, u, z, d=0.0): return s.H.P(s.i, s.u0 + u, z, s.off + d)
+
+class Wall:
+    """one flat wall for windows() between its foot a0 -> b0 and its head a1 -> b1 (seen from outside: left to right), u along the foot, z up the
+    slope from 0 to h, the mean of its two ends; the lines between run straight, so a wall that narrows takes its panes with it"""
+    n = 1
+    def __init__(s, a0, b0, a1, b1, t=0.04):
+        s.a0, s.b0, s.a1, s.b1 = V(a0), V(b0), V(a1), V(b1); s.t = t; s.w = (s.b0 - s.a0).length; s.h = ((s.a1 - s.a0).length + (s.b1 - s.b0).length) / 2
+        s.nn = ((s.b0 - s.a0).normalized() + (s.b1 - s.a1).normalized()).cross((s.a1 - s.a0) + (s.b1 - s.b0)).normalized(); s.z0 = s.zf = 0.0; s.zr = s.h
+    def len(s, i=0): return s.w
+    def nrm(s, i=0): return s.nn
+    def P(s, i, u, z, d=0.0): k, t = u / s.w, z / s.h; return s.a0.lerp(s.b0, k).lerp(s.a1.lerp(s.b1, k), t) - s.nn * d
 
 def door(A, G, H, i, u0, u1, zlo, zhi, C, handle=1, pane=(0.50, 0.93), side=0.115, r=0.075):
     """a shut door in its opening: the black seal all round, the moulded leaf with a round-cornered pane in rubber, a kick plate, three hinges,
@@ -330,7 +401,7 @@ def dfender(A, path, nrm, m, hw=0.040, out=0.038, closed=False):
 def flood(A, c, d, C, post=None, w=0.078, h=0.036, dep=0.030):
     """a work light at c shining along d: the case, the lens, its bracket to the height post"""
     c = V(c); d = V(d); f = V((d.x, d.y, 0)).normalized(); s = V((-f.y, f.x, 0)); obb(A, c, f * dep, s * w, (0, 0, h), C['dark'], 0.008)
-    A.poly([c + f * (dep + 0.0006) + s * a + V((0, 0, b)) for a, b in ((-w + 0.013, -h + 0.010), (w - 0.013, -h + 0.010), (w - 0.013, h - 0.010), (-w + 0.013, h - 0.010))], C['lens'], d)
+    A.poly([c + f * (dep + 0.002) + s * a + V((0, 0, b)) for a, b in ((-w + 0.013, -h + 0.010), (w - 0.013, -h + 0.010), (w - 0.013, h - 0.010), (-w + 0.013, h - 0.010))], C['lens'], d)
     if post is not None: sweep(A, [(c.x, c.y, c.z + (h if post > c.z else -h)), (c.x, c.y, post)], 0.012, C['steel'], 8)
 
 def wipers(A, H, lst, C):
@@ -345,14 +416,14 @@ def windlass(A, x, zd, C):
     lathe(A, (x, 0.10, zd + 0.15), (0, 1, 0), [(0, 0.05), (0.02, 0.05), (0.025, 0.085), (0.045, 0.085), (0.055, 0.050), (0.10, 0.045), (0.13, 0.075), (0.145, 0.075)], s, 18)
     lathe(A, (x, -0.10, zd + 0.15), (0, -1, 0), [(0, 0.05), (0.02, 0.05), (0.025, 0.09), (0.040, 0.09), (0.048, 0.062), (0.066, 0.062), (0.074, 0.09), (0.089, 0.09), (0.095, 0.03)], s, 18); return V((x + 0.05, -0.157, zd + 0.215))
 
-def chain(A, pts, m, pitch=0.034, sag=0.02):
+def chain(A, pts, m, pitch=0.034, sag=0.02, seg=8):
     """a chain along pts, its links in turn flat and on edge"""
     P = [V(p) for p in pts]; L_ = [(b - a).length for a, b in zip(P, P[1:])]; tot = sum(L_); n = int(tot / pitch)
     for k in range(n):
         d = tot * (k + 0.5) / n; i = 0; e = d
         while i < len(L_) - 1 and e > L_[i]: e -= L_[i]; i += 1
         t = (P[i + 1] - P[i]).normalized(); c = P[i] + t * e - V((0, 0, sag * math.sin(math.pi * d / tot))); sd = t.cross(V((0, 0, 1))).normalized(); w = sd if k % 2 else sd.cross(t)
-        sweep(A, [c + t * (0.023 * math.cos(a)) + w * (0.013 * math.sin(a)) for a in [2 * math.pi * j / 8 for j in range(8)]], 0.0045, m, 5, closed=True)
+        sweep(A, [c + t * (0.023 * math.cos(a)) + w * (0.013 * math.sin(a)) for a in [2 * math.pi * j / seg for j in range(seg)]], 0.0045, m, 5, closed=True)
 
 def headliner(A, x0, x1, y0, y1, zr, C, vhf=0.75):
     """the panel under the wheelhouse's roof forward: the VHF with its microphone on a curly lead, two gauges, a row of switches"""
@@ -409,17 +480,21 @@ def round_plan(poly, r, n=5):
         for j in range(n + 1): t = j / n; p = (b + u * q) * (1 - t) ** 2 + b * (2 * t * (1 - t)) + (b + w * q) * t * t; out.append((p.x, p.y))
     return out
 
-def mould_roof(A, plan, zr, h, camber, m_visor, m_roof, m_in, over=0.16, r=0.18, fine=True, back=0.10, inset=0.10, drop=0.035):
+def mould_roof(A, plan, zr, h, camber, m_visor, m_roof, m_in, over=0.16, r=0.18, fine=True, back=0.10, inset=0.10, drop=0.035, div=0.0, rows=None):
     """a moulded roof over plan (the walls' tops, the canopy aft included): the soffit, a rolled lower edge, the visor's face sloping in and
-    up, a rolled upper edge, a shallow gutter and the crowned top panel. Returns crown(x, y), the top's height"""
+    up, a rolled upper edge, a shallow gutter and the crowned top panel (div: points along the straight sides at most so far apart,
+    or the crown and the soot round a mast show the corners' diagonals as a star; rows: the top panel's inner rings, closer together under a mast's legs for the same reason). Returns crown(x, y), the top's height"""
     hw = max(p[1] for p in plan); zt = zr + h; n = 5 if fine else 1; crown = lambda x, y: zt + camber * (1 - min(1.0, (y / hw) ** 2))
-    Q = lambda o, z: [(x, y, z(x, y) if callable(z) else z) for x, y in round_plan(offset_poly(plan, o), [max(0.02, q + o) for q in (r if isinstance(r, (list, tuple)) else [r] * len(plan))], n)]
+    rp = lambda o: round_plan(offset_poly(plan, o), [max(0.02, q + o) for q in (r if isinstance(r, (list, tuple)) else [r] * len(plan))], n)
+    b = rp(0.0); cut = [max(1, math.ceil(math.dist(p, b[(i + 1) % len(b)]) / div)) if div else 1 for i, p in enumerate(b)]
+    def Q(o, z):
+        P = rp(o); P = [(lerp(p[0], q[0], k / c), lerp(p[1], q[1], k / c)) for p, q, c in zip(P, P[1:] + P[:1], cut) for k in range(c)]; return [(x, y, z(x, y) if callable(z) else z) for x, y in P]
     lo = zr - drop; up = over * 0.32; S = [(-0.05, zr - 0.002, m_in), (over - 0.035, lo, m_visor), (over - 0.010, lo + 0.004, m_visor), (over, lo + 0.020, m_visor), (over - 0.004, lo + 0.040, m_visor)] if fine else [(-0.05, zr - 0.002, m_in), (over, lo + 0.01, m_visor)]
     S += [(lerp(over - 0.004, up, t), lerp(lo + 0.040, zt - 0.030, t), m_visor) for t in ((0.33, 0.66, 1.0) if fine else (1.0,))]
     if fine: S += [(up - 0.010, zt - 0.012, m_visor), (up - 0.030, zt - 0.004, m_visor), (up - 0.075, zt - 0.004, m_roof), (up - 0.095, lambda x, y: crown(x, y) - 0.010, m_roof), (up - 0.115, crown, m_roof)]
     else: S += [(up - 0.05, crown, m_roof)]
     rings = [Q(o, z) for o, z, _ in S]; F.loft(A, rings, lambda i: S[i + 1][2], cap0=False, cap1=False, out=lambda mid, cc: V((mid.x - cc.x, mid.y - cc.y, 0.2 if mid.z > lo + 0.03 else -3.0)))
-    last = rings[-1]; cx = sum(p[0] for p in last) / len(last); K_ = (0.80, 0.58, 0.36, 0.16) if fine else (0.5,)
+    last = rings[-1]; cx = sum(p[0] for p in last) / len(last); K_ = (rows or (0.80, 0.58, 0.36, 0.16)) if fine else (0.5,)
     TR = [last] + [[(cx + (x - cx) * k, y * k, crown(0, y * k)) for x, y, _ in last] for k in K_]; F.loft(A, TR, lambda i: m_roof, cap0=False, cap1=True, out=lambda mid, cc: V((0, 0, 1)))
     A.poly([(x, y, zr - 0.002) for x, y, _ in rings[0]], m_in, (0, 0, -1)); return crown
 
@@ -686,6 +761,49 @@ def tint(o, f):
         m = mats[fc.material_index]; fc.normal_update()
         for l in fc.loops:
             t = f(l.vert.co, m, fc.normal); l[lay] = (t[0], t[1], t[2], 1.0) if t is not None else (1.0, 1.0, 1.0, 1.0)
+    bm.to_mesh(o.data); bm.free(); return o
+
+
+class Sheet(Acc):
+    """an Acc whose points carry a shade, kk at the time they are made (a seam, a rope's lay, a tread pattern): done() gives each corner
+    wear(p, m, n) times that (TINT), and the shade that stays under paint (PSH; wear's fourth, else 1)"""
+    def __init__(s, name, wear): super().__init__(name); s.wear = wear; s.k = s.bm.verts.layers.float.new('K'); s.bev = s.bm.faces.layers.int.new('BEV'); s.kk = 1.0
+    def v(s, p): q = s.bm.verts.new(p); q[s.k] = s.kk; return q
+    def done(s, angle=35, small=0.0):
+        """small: what is no bigger than this (a bolt, a hasp, a hinge) is shaded round, with one shade at each of its points: its hard edges cannot be
+        seen, and each cost the file a point of its own for every face that met there"""
+        if not len(s.bm.faces): s.bm.free(); return None
+        s.bm.faces.layers.int.new('WEE'); wee, bev = (s.bm.faces.layers.int[n] for n in ('WEE', 'BEV')); seen = set()
+        for f0 in s.bm.faces if small else ():
+            if f0 in seen: continue
+            isl = [f0]; seen.add(f0)
+            for f in isl: [(seen.add(g), isl.append(g)) for v in f.verts for g in v.link_faces if g not in seen]
+            P = [v.co for f in isl for v in f.verts]
+            if not f0[bev] and max(max(p[k] for p in P) - min(p[k] for p in P) for k in range(3)) < small: [f.__setitem__(wee, 1) for f in isl]
+        T = s.bm.loops.layers.float_color.new('TINT'); S = s.bm.loops.layers.float_color.new('PSH')
+        for fc in s.bm.faces:
+            m = s.mats[fc.material_index]; fc.normal_update(); nn = V((0, 0, 1)) if fc[wee] else fc.normal
+            for l in fc.loops:
+                t = s.wear(l.vert.co, m, nn) or [1.0, 1.0, 1.0]; k = l.vert[s.k]; h = max(0.5, min(1.0, (t[3] if len(t) > 3 else 1.0) * min(1.0, k)))
+                l[T] = (t[0] * k, t[1] * k, t[2] * k, 1.0); l[S] = (h, h, h, 1.0)
+        s.bm.verts.layers.float.remove(s.k)
+        for n, on in (('WEE', small), ('BEV', ROUND)):
+            if not on: s.bm.faces.layers.int.remove(s.bm.faces.layers.int[n])
+        o = shade(obj_from_bm(s.name, s.bm, s.mats), angle)
+        if small:
+            me = o.data; W = me.attributes['WEE'].data; sh = me.attributes.get('sharp_edge'); ek = {e.key: e.index for e in me.edges}
+            for p in me.polygons:
+                if W[p.index].value and sh: [setattr(sh.data[ek[k]], 'value', False) for k in p.edge_keys]
+        return o
+
+def tint_paint(o, f):
+    """tint() with the shade that stays under paint too: f may give a fourth number, the share of the light left on a painted face"""
+    bm = bmesh.new(); bm.from_mesh(o.data); lay = bm.loops.layers.float_color.new('TINT'); psh = bm.loops.layers.float_color.new('PSH'); mats = [s.material for s in o.material_slots]
+    for fc in bm.faces:
+        m = mats[fc.material_index]; fc.normal_update()
+        for l in fc.loops:
+            t = f(l.vert.co, m, fc.normal) or [1.0, 1.0, 1.0]; k = max(0.5, min(1.0, t[3])) if len(t) > 3 else 1.0
+            l[lay] = (t[0], t[1], t[2], 1.0); l[psh] = (k, k, k, 1.0)
     bm.to_mesh(o.data); bm.free(); return o
 
 

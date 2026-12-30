@@ -110,10 +110,14 @@ function doAct(el, checkedPlot){
     // on a route she slacks off and stops a little ahead on it (core haltPlan); by hand, or already slacking off, she stops here.
     // Held while the anchor comes up (06e-anchor.js), she has no way on: she stops at once and the anchor goes on coming up
     // (tilbakemelding #120: the route waited for the anchor, and «Stopp båten» only made a halt that waited for it too)
-    const held = !!b.anch, h = !held && !helmOn() && S.plan && !S.plan.halt ? haltPlan(G3.haltNeed()) : null;
+    // (and at once, with no easing off, where she lies waiting for a way round shallow water, or where the easing off itself would run onto
+    // land or a shoal: before, the net under Autonav took her round that too, «Går videre» after «Stopp», up against the shore again, and
+    // every further tap did nothing while she was easing off; discord:97, 30.12.2026)
+    const held = !!b.anch; let h = !held && !helmOn() && S.plan && !S.plan.halt && !S.plan.replan ? haltPlan(G3.haltNeed()) : null;
+    if (h) try { if (h.wps.some((w, k) => groundCheck(k ? h.wps[k - 1] : b.pos, w))) h = null; } catch (e){}   // (the map not in: she eases off as always)
     const rest = routeRest(h ? h.wps.length - 1 : 0);   // (the points the easing off passes are behind her when she lies still)
     if (h){ S.plan = h; log('Slakker av og stopper.', 'Easing off to a stop.'); routeKeep(rest); }
-    else if (held || !(S.plan && S.plan.halt && b.status === 'sailing')){ S.plan = null; helmOff(); b.status = 'idle'; b.v = 0; log('Stoppet båten.', 'Stopped the boat.'); routeKeep(rest); }
+    else { S.plan = null; helmOff(); b.status = 'idle'; b.v = 0; log('Stoppet båten.', 'Stopped the boat.'); routeKeep(rest); }
   }
   else if (act === 'retrace'){ if (tutOn() || jobsHold()) return; startReturn(false); }   // (from the quay too, the independent check 02.12.2026)
   else if (act === 'tow') rescue(true);
@@ -556,7 +560,7 @@ function tick(){
 // replaces swapped wherever she lies in port, and a vessel for the fleet at the harbour of the one followed, or Finnsnes)
 function deliverOrder(){
   const o = S.order, k = o.type, tv = o.vid === null ? null : vesselById(o.vid || S.cur);
-  if (!tv){ S.order = null; const v = newVesselObj(k, S.boat.status === 'port' && S.boat.port ? S.boat.port : 'finnsnes'); log('Overtok ' + VESSELS[k].name.no + ' fra verftet. Hun heter «' + v.boatName + '» og ligger i ' + portById(vget(v, 'boat').port).name + '.', 'Took delivery of the ' + VESSELS[k].name.en + ' from the yard. She is called «' + v.boatName + '» and lies at ' + portById(vget(v, 'boat').port).name + '.');
+  if (!tv){ S.order = null; const v = newVesselObj(k, yardFor(k, S.boat.status === 'port' && S.boat.port ? S.boat.port : 'finnsnes')); log('Overtok ' + VESSELS[k].name.no + ' fra verftet. Hun heter «' + v.boatName + '» og ligger i ' + portById(vget(v, 'boat').port).name + '.', 'Took delivery of the ' + VESSELS[k].name.en + ' from the yard. She is called «' + v.boatName + '» and lies at ' + portById(vget(v, 'boat').port).name + '.');
     msg('Verftet', 'Den nye båten, «' + v.boatName + '», er levert og ligger klar.', 'The new vessel, the «' + v.boatName + '», has been delivered and is ready.'); save(); return; }
   const b = vget(tv, 'boat'); if (b.status !== 'port' || !b.port) return;
   S.order = null; onVessel(tv, () => PHONE.switchVessel(k)); save();

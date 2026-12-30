@@ -2,7 +2,7 @@
 while one runs) was moved over to the bunker quay when Bunkring was pressed, and in 3D she went there still up on the platform, in the
 air. While the slip job runs, the Bunkring button is off and says why (ui/10c-dock.js bunkerItem); a tap on it leaves her on the slip.
 An engine service (not the slip) and a slip job that is done still take her over as before. At the yard of the report on Senja and at
-three yards south, mid and north. Prints OK or FEIL."""
+three yards south, mid and north, whichever kind it is (the slip and the hoist of the small yards the same, steg 326). Prints OK or FEIL."""
 import asyncio, json
 from _env import boot
 from playwright.async_api import async_playwright
@@ -12,7 +12,7 @@ YARDS = [(69.28, 17.06, 'Senja'), (59.4, 5.25, 'Rogaland'), (63.4, 8.5, 'Trønde
 
 RUN = """(([la, lo]) => {
   const b = S.boat, R = {};
-  const yards = PORTS.filter(p => portServices(p).verft && hasBunker(p.id) && UNITS[p.id] && UNITS[p.id].v === 'y');
+  const yards = PORTS.filter(p => portServices(p).verft && hasBunker(p.id) && UNITS[p.id]);   // (the big and the small ones, steg 326)
   const pt = yards.map(p => [p, natLL(p.p)]).sort((a, c) => Math.hypot(a[1].lat - la, (a[1].lon - lo) * 0.4) - Math.hypot(c[1].lat - la, (c[1].lon - lo) * 0.4))[0][0];
   R.id = pt.id; R.ll = natLL(pt.p);
   S.tut = 0; S.cash = 1e6; S.plan = null;

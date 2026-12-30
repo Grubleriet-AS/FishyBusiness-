@@ -96,7 +96,7 @@ const SPECIES = {
     pm:[19.7,24.1,20.0,42.8,26.7,27.1,23.4,26.2,30.7,38.0,38.2,43.5], sig:0.05, size:[0.45, 0.25], minKg:0, uh:1, cls:[[0, 14.4, 'Makrell']], ref:0},
   // (H3a of docs/planer/havsteget-h3-snokrabbe.md, 06.11.2026) the snow crab is fished by the player's snow crab vessel too: lic names
   // the permit that may take it (the pots' catch, 10d-snokrabbe.js, not the jig or the fish guide, so it stays npc and last in ALLSP);
-  // stk its own stock layer (S.sstk, stkK its size against the fish's). Each crab is drawn with sex, carapace width and weight (SNOC), so
+  // stk its own stock layer (S.sstk, stkK its size against the fish's, cell1 one value per cell: stockAt). Each crab is drawn with sex, carapace width and weight (SNOC), so
   // size is not used. (H3b, 06.11.2026) It is no longer landed whole: the factory splits it in two clusters (the deck's «gutting»), cooks,
   // freezes and glazes them (the freezers, BOAT.freezeT), and uh is Fiskeridirektoratet's factor from clusters to round weight for the
   // year (snoUh in 10e-krabbefabrikk.js: 1.61 to 2025, 1.49 from 2026), so the hold fills by the clusters' weight and the quota and the
@@ -106,7 +106,7 @@ const SPECIES = {
   // and over 60, 500-800 g 50, 350-500 g 30, under 350 g 5 kr/kg); the clusters' minimum price is 80 kr/kg of product (A, glazed; the
   // price report week 34/2026, a snippet), 54 kr/kg round weight with 1.49. pm and pmL: the price of the clusters and of the live crab by
   // month, kr/kg round weight, from the landing notes of several years (snoPrice in 10e-krabbefabrikk.js has the sources)
-  snokrabbe:{no:'Snøkrabbe', en:'Snow crab', npc:true, lic:'krab', shell:true, stk:'sstk', stkK:6, k:1, base:1, prod:0.3, dep:[250, 0.6], av:[1,1,1,1,1,1,1,1,1,1,1,1],
+  snokrabbe:{no:'Snøkrabbe', en:'Snow crab', npc:true, lic:'krab', shell:true, stk:'sstk', stkK:6, cell1:true, k:1, base:1, prod:0.3, dep:[250, 0.6], av:[1,1,1,1,1,1,1,1,1,1,1,1],
     pm:[104.1,107.5,110.7,101.3,74.1,72.4,70.3,77.1,83.8,90.6,97.3,104.1], pmL:[74.5,75.8,78.7,72.5,69.7,71.1,61.5,64.1,66.7,69.3,71.9,74.5], sig:0.05, size:[0.6, 0.3], minKg:0,
     get uh(){ return typeof snoUh === 'function' ? snoUh() : 1.49; },
     cls:[[0, 54, 'Klør'], [0, 54, 'Klør, bløtkrabbe'], [0, 1, 'Død snøkrabbe'], [0.8, 60, 'Levende, 800 g og over'], [0.5, 50, 'Levende, 500–800 g'], [0.35, 30, 'Levende, 350–500 g'], [0, 5, 'Levende, under 350 g']], ref:0},
@@ -339,7 +339,8 @@ function relNote(sp, kg){
 // lph (litres an hour at cruising speed, the truth the burn curve is scaled to: fuelK is derived), cabins, fac {house: open, hardtop or
 // hus; shelter over the working deck; galley: none, plate or bysse; wc; dry (drying room); mess}, stations {table, hauler: how many work
 // there at once}, crane (tonnes, 0 without), quay (-1: she lies with her port side to the quay, where her deck crane stands, F22 OB4
-// 11.11.2026; left out: starboard, 07-harbours.js berthSide). vesselDerive adds fuelK, range (nm), watch (a 2+2 watch is possible), haulers and openOk.
+// 11.11.2026; left out: starboard, 07-harbours.js berthSide), plates (true: a steel ship whose model has smooth sides, so the 3D view
+// draws the welds and the plates on them, view3d/12b-staal.js; left out where the model has its plates itself). vesselDerive adds fuelK, range (nm), watch (a 2+2 watch is possible), haulers and openOk.
 const VESSELS = {
   skiff:{name:{no:'Aluminiumsbåt 19 fot (5,9 m), 60 hk påhengs', en:'19 ft aluminium boat (5.9 m), 60 hp outboard'}, len:5.9, beam:2.45, draft:0.6, air:2.07, disp:1.0, holdCap:500, iceCap:150, fuelCap:90, hp:60, engine:{no:'60 hk påhengsmotor, bensin', en:'60 hp petrol outboard'},
     vmax:24, vcruise:18, accel:10, turnR:35, planing:true, outboard:true, diesel:false, risk:[1.0, 1.8, 10.8, 13.9], sea:0.45, crewMax:1, berths:0, tubCap:60, land:'tub', std:[],
@@ -446,7 +447,7 @@ const VESSELS = {
   snurrevad15:{name:{no:'Snurrevadbåt 14,99 m, 610 hk', en:'14.99 m Danish seiner, 610 hp'}, len:14.99, beam:6.55, draft:3.0, air:9.45, thrusters:2, disp:102, holdCap:28000, iceCap:8000, fuelCap:9000, hp:610, engine:{no:'610 hk diesel', en:'610 hp diesel'},
     vmax:10.5, vcruise:9.5, accel:2, turnR:110, planing:false, outboard:false, diesel:true, risk:[3.3, 4.8, 17, 21.5], sea:0.1, crewMax:5, berths:6, tubCap:800, land:'tub', std:['plotter', 'vhf', 'ais'],
     seine:true, rigs:['juksa'], jukseMax:4, gearMax:{}, svcH:400, svcCost:45000, svcJobH:16, cls:'kyst', price:20000000, year:2018, lock:true,
-    hullMat:'stål', hold:{kind:'rom', m3:45}, deckCargo:6000, iceMaker:0, gutMachine:0, lph:50, cabins:3, fac:{house:'hus', shelter:true, galley:'bysse', wc:true, dry:true, mess:true}, stations:{table:3, hauler:1}, crane:1,
+    hullMat:'stål', plates:true, hold:{kind:'rom', m3:45}, deckCargo:6000, iceMaker:0, gutMachine:0, lph:50, cabins:3, fac:{house:'hus', shelter:true, galley:'bysse', wc:true, dry:true, mess:true}, stations:{table:3, hauler:1}, crane:1,
     desc:{no:'Kystbåt i stål bygd for snurrevad: nettrommel under galgen akter, to tautromler på fordekket og rent arbeidsdekk med sløyebord i ly. Lasterom på 45 kubikk og køyer til seks. Tar ikke garn, line eller teiner. Krever hjemmel i lukket gruppe.', en:'A steel coastal vessel built for the Danish seine: a net drum under the gallows aft, two rope drums on the foredeck and a clear working deck with the gutting table under shelter. A 45 m3 hold and berths for six. She takes no nets, line or pots. Needs a closed-group licence.'}},
   kyst21:{name:{no:'Eldre kystbåt 21 m, garn og line', en:'Older 21 m coastal vessel, nets and line'}, len:21, beam:7.2, draft:3.4, air:10.56, thrusters:2, disp:190, holdCap:55000, iceCap:15000, fuelCap:25000, hp:900, engine:{no:'900 hk diesel', en:'900 hp diesel'},
     vmax:11, vcruise:10, accel:1.5, turnR:150, planing:false, outboard:false, diesel:true, risk:[3.8, 5.5, 18, 23], sea:0.08, crewMax:6, berths:8, tubCap:1200, land:'tub', std:['plotter', 'vhf', 'ais'],
@@ -476,25 +477,25 @@ const VESSELS = {
     // against its 4.9 MNOK of fuel in 2024), and the RSW tanks for live crab (tank: 400 m3, 40 t at 100 kg/m3; FHF 901919: «pumpes et
     // parti levende krabbe fra RSW-tank til lossekar», a 100 m3 tank; Nofima's trials at 100-200 kg/m3, snippets). provDays: provisions
     // for 30 days (the notes' frozen trips 15-28 days between landings, the live 7-15)
-    hullMat:'stål', hold:{kind:'frys', m3:900}, deckCargo:40000, iceMaker:0, gutMachine:0, freezeT:12000, plantLph:180, tank:{m3:400, kg:40000}, provDays:30, lph:400, cabins:13, fac:{house:'hus', shelter:true, galley:'bysse', wc:true, dry:true, mess:true}, stations:{table:4, hauler:2}, crane:5,
+    hullMat:'stål', plates:true, hold:{kind:'frys', m3:900}, deckCargo:40000, iceMaker:0, gutMachine:0, freezeT:12000, plantLph:180, tank:{m3:400, kg:40000}, provDays:30, lph:400, cabins:13, fac:{house:'hus', shelter:true, galley:'bysse', wc:true, dry:true, mess:true}, stations:{table:4, hauler:2}, crane:5,
     desc:{no:'Teinefartøy for snøkrabbe i Barentshavet, med fabrikk for klør og tanker for levende krabbe. Krever snøkrabbetillatelse.', en:'Pot vessel for snow crab in the Barents Sea, with a factory for the clusters and tanks for live crab. Needs a snow crab licence.'}},
   autoliner:{name:{no:'Autoliner 45 m med frysing', en:'45 m autoliner with freezing'}, len:45.4, beam:10.45, draft:3.8, air:23, thrusters:2, disp:1050, holdCap:400000, iceCap:0, fuelCap:300000, hp:3000, engine:{no:'3 000 hk diesel', en:'3,000 hp diesel'},
     vmax:13, vcruise:11, accel:1, turnR:280, planing:false, outboard:false, diesel:true, risk:[6, 9, 24, 30], sea:0.04, crewMax:14, berths:16, tubCap:2000, land:'tub', std:['plotter', 'vhf', 'ais', 'chirp', 'sonar'],
     rigs:['line'], jukseMax:0, gearMax:{garn:0, stamp:0, teine:4}, autoHooks:40000, svcH:600, svcCost:350000, svcJobH:72, mottak:['Konvensjonelle'], cls:'hav', price:70000000, priceNew:300000000, year:1999,
     crew:{key:['skipper', 'styrmann', 'maskinsjef', '2. maskinist', 'kokk', 'bas'], teams:[{role:'dekk', n:4}, {role:'fabrikk', n:4}], rot:2},
-    hullMat:'stål', hold:{kind:'frys', m3:700}, deckCargo:30000, iceMaker:0, gutMachine:2500, freezeT:15000, plantLph:95, lph:350, cabins:8, fac:{house:'hus', shelter:true, galley:'bysse', wc:true, dry:true, mess:true}, stations:{table:4, hauler:1}, crane:3,
+    hullMat:'stål', plates:true, hold:{kind:'frys', m3:700}, deckCargo:30000, iceMaker:0, gutMachine:2500, freezeT:15000, plantLph:95, lph:350, cabins:8, fac:{house:'hus', shelter:true, galley:'bysse', wc:true, dry:true, mess:true}, stations:{table:4, hauler:1}, crane:3,
     desc:{no:'Linebåt med egnemaskin som setter og trekker 40 000 kroker i døgnet, og fryser fisken om bord. Krever konsesjon for konvensjonelle havfiskefartøy.', en:'Longliner with a baiting machine that sets and hauls 40,000 hooks a day and freezes the catch aboard. Needs a licence for conventional ocean vessels.'}},
   bunntral:{name:{no:'Frysetråler 60 m med akterslipp', en:'60 m freezer trawler with a stern ramp'}, len:60.3, beam:12.5, draft:5.1, air:24.3, thrusters:2, disp:2200, holdCap:800000, iceCap:0, fuelCap:700000, hp:8000, engine:{no:'8 000 hk diesel', en:'8,000 hp diesel'},
     vmax:15, vcruise:12, accel:0.8, turnR:400, planing:false, outboard:false, diesel:true, risk:[7, 10, 26, 33], sea:0.03, crewMax:25, berths:30, tubCap:3000, land:'tub', std:['plotter', 'vhf', 'ais', 'chirp', 'sonar'],
     bt:1650, tral:true, rigs:[], jukseMax:0, gearMax:{garn:0, stamp:0, teine:4}, svcH:800, svcCost:900000, svcJobH:120, mottak:['Trål'], cls:'hav', price:150000000, priceNew:500000000, year:2004, lock:true,
     crew:{key:['skipper', 'styrmann', '2. styrmann', 'maskinsjef', '2. maskinist', 'elektriker', 'kokk', 'stuert', 'fabrikksjef'], teams:[{role:'dekk', n:4}, {role:'fabrikk', n:6}, {role:'fabrikk', n:6}], rot:2},
-    hullMat:'stål', hold:{kind:'frys', m3:1400}, deckCargo:60000, iceMaker:0, gutMachine:4000, lph:900, cabins:15, fac:{house:'hus', shelter:true, galley:'bysse', wc:true, dry:true, mess:true}, stations:{table:6, hauler:2}, crane:5,
+    hullMat:'stål', plates:true, hold:{kind:'frys', m3:1400}, deckCargo:60000, iceMaker:0, gutMachine:4000, lph:900, cabins:15, fac:{house:'hus', shelter:true, galley:'bysse', wc:true, dry:true, mess:true}, stations:{table:6, hauler:2}, crane:5,
     desc:{no:'Bunntråler for torsk, hyse, sei og uer, med fabrikk og fryselager. Krever torsketrålkonsesjon.', en:'Bottom trawler for cod, haddock, saithe and redfish, with a factory and a freezer hold. Needs a cod trawl licence.'}},
   pelagisk:{name:{no:'Ringnot- og pelagisk tråler 75 m', en:'75 m purse seiner and pelagic trawler'}, len:75, beam:15.5, draft:7.5, air:22.15, thrusters:2, disp:5000, holdCap:2000000, iceCap:0, fuelCap:650000, hp:9000, engine:{no:'9 000 hk diesel', en:'9,000 hp diesel'},
     vmax:17, vcruise:14, accel:0.8, turnR:450, planing:false, outboard:false, diesel:true, risk:[7, 10, 26, 33], sea:0.03, crewMax:12, berths:16, tubCap:3000, land:'tub', std:['plotter', 'vhf', 'ais', 'chirp', 'sonar'],
     rigs:[], jukseMax:0, gearMax:{garn:0, stamp:0, teine:4}, svcH:800, svcCost:900000, svcJobH:120, mottak:['Not', 'Trål'], cls:'hav', price:250000000, priceNew:800000000, year:2010, lock:true,
     crew:{key:['skipper', 'styrmann', 'maskinsjef', '2. maskinist', 'kokk'], teams:[{role:'dekk', n:7}], rot:1},
-    hullMat:'stål', hold:{kind:'rsw', m3:2800}, deckCargo:80000, iceMaker:0, gutMachine:0, lph:1000, cabins:8, fac:{house:'hus', shelter:true, galley:'bysse', wc:true, dry:true, mess:true}, stations:{table:2, hauler:2}, crane:5,
+    hullMat:'stål', plates:true, hold:{kind:'rsw', m3:2800}, deckCargo:80000, iceMaker:0, gutMachine:0, lph:1000, cabins:8, fac:{house:'hus', shelter:true, galley:'bysse', wc:true, dry:true, mess:true}, stations:{table:2, hauler:2}, crane:5,
     desc:{no:'Ringnotsnurper og pelagisk tråler for sild, makrell og kolmule, med kjølte sjøvannstanker (RSW). Krever ringnotkonsesjon.', en:'Purse seiner and pelagic trawler for herring, mackerel and blue whiting, with refrigerated sea water tanks (RSW). Needs a purse seine licence.'}},
   // the pilot boat of the graphics plan (docs/planer/grafikk-batmodeller.md F4, docs/skipsmodeller/sulebas-pilot-grunnlag.md): a 38.55 m
   // multi-purpose purse seiner and fly-shooter built in Blender after a real boat's build report and photographs (tools/boats/ringnot38.py);
@@ -504,7 +505,7 @@ const VESSELS = {
     vmax:13, vcruise:11, accel:1.2, turnR:200, planing:false, outboard:false, diesel:true, risk:[5, 8, 22, 28], sea:0.05, crewMax:8, berths:10, tubCap:1200, land:'tub', std:['plotter', 'vhf', 'ais', 'chirp', 'sonar'],
     rigs:[], jukseMax:0, gearMax:{garn:0, stamp:0, teine:4}, svcH:600, svcCost:450000, svcJobH:80, mottak:['Not', 'Konvensjonelle'], cls:'hav', price:95000000, priceNew:180000000, year:2014, lock:true,
     crew:{key:['skipper', 'styrmann', 'maskinsjef', 'kokk'], teams:[{role:'dekk', n:4}], rot:1},
-    hullMat:'stål', hold:{kind:'rsw', m3:420}, deckCargo:30000, iceMaker:0, gutMachine:0, lph:220, cabins:6, fac:{house:'hus', shelter:true, galley:'bysse', wc:true, dry:true, mess:true}, stations:{table:2, hauler:2}, crane:3,
+    hullMat:'stål', plates:true, hold:{kind:'rsw', m3:420}, deckCargo:30000, iceMaker:0, gutMachine:0, lph:220, cabins:6, fac:{house:'hus', shelter:true, galley:'bysse', wc:true, dry:true, mess:true}, stations:{table:2, hauler:2}, crane:3,
     desc:{no:'Kystnotbåt med ringnot og snurrevad, kjølte sjøvannstanker (RSW) og fiskepumpe. Åpent arbeidsdekk på styrbord side.', en:'Coastal purse seiner and fly-shooter with refrigerated sea water tanks (RSW) and a fish pump. An open working deck on the starboard side.'}}
 };
 const BOAT = Object.assign({}, VESSELS.skiff);

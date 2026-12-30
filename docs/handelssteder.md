@@ -30,6 +30,8 @@ Gjelder alle fiskemottak, verft, utstyrsbutikker, rorbuer og fars naust, og alle
 - **Ly:** stedene legges der de har ly for vær og vind (lav eksponering, innenfor holmer og i viker), og der det faktisk går an å seile dit (vann nok, ingen bro eller land i veien).
 - **Fiskemottakene** står på sine ekte plasser (Fiskeridirektoratets register og Råfisklaget). De flyttes ikke, bortsett fra kaifronten der den ekte plassen ikke går: under en bro (`bruflytt.py`), ute i sjøen (`landflytt.py`) eller i et basseng båten ikke kommer ut av (`lukkflytt.py`, 13.11.2026: Ålesund, Fosnavåg, Laukvik og Vengsøy), eller på for grunt vann (`kaiflytt.py`, 26.12.2026, under). Registeret, poststedet og navnet står.
 - **Verftene** står på sine ekte plasser, men kan flyttes litt (noen hundre meter) når det gir en bedre plass. Når to eller flere ligger veldig nær hverandre, fjernes noen, så kartet ikke blir rotete. Der det er langt mellom dem, settes det inn oppdiktede verft på strategiske steder: **nærmeste verft er aldri mer enn 20 nautiske mil unna** langs kysten.
+- **To slag verft (Jonas 29.12.2026: «alle opp til 21m. Da må det gjøres mer intuitivt hva som er småbåtverft og hva som er storbåterft»):** småbåtverftet tar båter opp til 21 m, storbåtverftet alle. Den ekte kailengden avgjør (45 m eller mer er stort); fem med kortere kai er store likevel, så en havbåt aldri har mer enn 90 km fra mottaket sitt til et verft som tar henne. Slaget står i navnet, i kartikonet og på bygget, og et nei sier hvor det nærmeste er og setter kursen dit med ett trykk.
+- **Båt og kai passer sammen:** naustet og rorbuene tar bare båter opp til 15 m (`SITE_MAXLEN`), småbåtverftet opp til 21 m (også når hun leveres, selges, slepes eller fortøyes for hånd: `yardFor`, `yardSmall`), og ingen båt stikker ut forbi kaia hun ligger ved (`tests/unit/kailengde.test.mjs`).
 - **Utstyrsbutikkene** plasseres fritt på strategiske steder, helst der det er folk (bygder og byer). **Én butikk per by** holder.
 - **Rorbuene** legges i ly, ikke så langt fra et fiskemottak, men ikke så nær at fortøyningen blir trøbbel (1,5–4 km fra mottaket). Spredningen langs kysten skal være som i dag.
 - **Bygningene:** der en Blender-modell settes ut, fjernes kartets egne bygg under den, så ingenting overlapper. Byggene plasseres realistisk (kai mot sjøen, bygg på land).
@@ -41,7 +43,7 @@ Gjelder alle fiskemottak, verft, utstyrsbutikker, rorbuer og fars naust, og alle
 ## Knappene ved hvert sted (Jonas 07.10.2026, andre melding)
 
 - **Fiskemottaket** har ikke lenger knappene Marked og Verft. Det tar bare imot fisk og selger is og agn, så knappene er Lever, Is og Agn (og Mannskap og Beholdning som ellers).
-- **Utstyrsbutikken** er den som står på kaia i Finnsnes i dag (modellen finnes: `tools/harbour/butikk.py`). Den skal settes ut på strategiske steder langs hele landet.
+- **Utstyrsbutikken** er den som står på kaia i Finnsnes i dag (modellen: `tools/harbour/butikker.py n`). Den skal settes ut på strategiske steder langs hele landet.
 - **Verftet** er et eget sted med egen modell (finnes ikke ennå), også satt ut på strategiske steder langs kysten.
 - **Alt som i dag ligger under Marked og Verft fordeles på de tre stedene**, etter listene over. Kartet over dagens menyer: Marked (Lever, Is, Agn) går til mottaket. Verft (Båthandel, Vedlikehold, Malerverksted og antigro/bunnsmøring og motor under Oppgrader) går til verftet. Fiskeutstyr, haler, juksamaskin, elektronikk og redning under Oppgrader, og klær, går til utstyrsbutikken.
 - **Alle tre handelsstedene har fortsatt knappen Bygd** (pub, bank, oppdrag, ansatte). Naustet og rorbuene har ingen handelsknapper.
@@ -51,7 +53,7 @@ Gjelder alle fiskemottak, verft, utstyrsbutikker, rorbuer og fars naust, og alle
 
 - Dagens spill har butikken (`shopBuy`, siden «Fiskeutstyr»), isen, agnet og verftet som menyer på kaia i **hver** havn, og alt kan nås også fra naustet. Det er det som skal rives opp.
 - **Verftet** har ingen Blender-modell. Den må lages og settes ut langs hele kysten på strategiske steder (ikke i hver havn).
-- **Utstyrsbutikken** har en modell (`tools/harbour/butikk.py`), men står bare på kaia i Finnsnes og ved naustet i en start langs kysten. Plassering langs hele kysten må avgjøres.
+- **Utstyrsbutikken** har fire modeller (`tools/harbour/butikker.py`, steg 327: handelshuset, sjøhuset og hallen langs kysten, og Finnsnes sin egen). Plassering langs hele kysten må avgjøres.
 - **Fiskemottaket** finnes alt langs hele kysten (`src/data/mottak.json`), med kai, kran og isrenne.
 
 ## Første tur (veiledningen), vedtatt 07.10.2026
