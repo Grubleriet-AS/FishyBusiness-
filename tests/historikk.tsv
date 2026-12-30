@@ -9653,3 +9653,29 @@
 2026-12-30 03:26	claude/jolly-fermi-cysiwe	5c2e6ff06+	ptowslutt	OK	12	lite	samtidig	
 2026-12-30 03:26	claude/jolly-fermi-cysiwe	5c2e6ff06+	bootles	OK	22	lite	samtidig	
 2026-12-30 03:31	claude/jolly-fermi-cysiwe	5c2e6ff06+	markettest	OK	281	lite	alene	
+2026-12-30 05:57	claude/wizardly-edison-pyxzuc	48703c783	boottest	OK	14	lite	samtidig	
+2026-12-30 05:57	claude/wizardly-edison-pyxzuc	48703c783	autonav2	OK	23	lite	samtidig	
+2026-12-30 05:57	claude/wizardly-edison-pyxzuc	48703c783	trip2	OK	13	lite	samtidig	
+2026-12-30 05:58	claude/wizardly-edison-pyxzuc	48703c783	docktest	OK	75	lite	samtidig	
+2026-12-30 05:59	claude/wizardly-edison-pyxzuc	48703c783	csptest	OK	89	lite	samtidig	
+2026-12-30 05:59	claude/wizardly-edison-pyxzuc	48703c783	maptest	OK	20	lite	samtidig	
+2026-12-30 05:59	claude/wizardly-edison-pyxzuc	48703c783	dybde2test	OK	23	lite	samtidig	
+2026-12-30 05:59	claude/wizardly-edison-pyxzuc	48703c783	stedertest	OK	8	lite	samtidig	
+2026-12-30 05:59	claude/wizardly-edison-pyxzuc	48703c783	placetest	OK	6	lite	samtidig	
+2026-12-30 05:59	claude/wizardly-edison-pyxzuc	48703c783	lybtest	FEIL	19	lite	samtidig	FEIL Longyearbyen har verft og utstyrsbutikk, navngitt etter stedet ['Longyearbyen storbåtverft', 'Longyearbyen utstyrsbutikk']
+2026-12-30 05:59	claude/wizardly-edison-pyxzuc	48703c783	lukket	OK	14	lite	samtidig	
+2026-12-30 06:01	claude/wizardly-edison-pyxzuc	48703c783	admintest	OK	77	lite	samtidig	
+2026-12-30 06:01	claude/wizardly-edison-pyxzuc	48703c783	autonavtest	FEIL	22	lite	samtidig	avsluttet med kode 1
+2026-12-30 06:01	claude/wizardly-edison-pyxzuc	48703c783	r4test	OK	7	lite	samtidig	
+2026-12-30 06:01	claude/wizardly-edison-pyxzuc	48703c783	naustleia	OK	7	lite	samtidig	
+2026-12-30 06:02	claude/wizardly-edison-pyxzuc	48703c783	utfrakai	FEIL	107	lite	samtidig	FEIL Averøy (mM155): a save with the old naust shut in (ver 2) gets it again where she gets out {'moved': False, 'oldAgain': True, 'ver2': 3, 'wayOk2': True}
+2026-12-30 06:02	claude/wizardly-edison-pyxzuc	48703c783	wpchiptest	OK	8	lite	samtidig	
+2026-12-30 06:02	claude/wizardly-edison-pyxzuc	48703c783	utryggtest	OK	12	lite	samtidig	
+2026-12-30 06:02	claude/wizardly-edison-pyxzuc	48703c783	hvorfortest	OK	88	lite	samtidig	
+2026-12-30 06:02	claude/wizardly-edison-pyxzuc	48703c783	spillsperre	OK	7	lite	samtidig	
+2026-12-30 06:02	claude/wizardly-edison-pyxzuc	48703c783	landfast	OK	6	lite	samtidig	
+2026-12-30 06:03	claude/wizardly-edison-pyxzuc	48703c783	hjelpknapptest	OK	55	lite	samtidig	
+2026-12-30 06:04	claude/wizardly-edison-pyxzuc	48703c783	dbg23o	OK	46	3d	alene	
+2026-12-30 06:04	claude/wizardly-edison-pyxzuc	48703c783	routetest	OK	48	lite	alene	
+2026-12-30 06:06	claude/wizardly-edison-pyxzuc	48703c783+	lybtest	OK	19	lite	samtidig	
+2026-12-30 06:06	claude/wizardly-edison-pyxzuc	48703c783+	autonavtest	OK	26	lite	samtidig	
