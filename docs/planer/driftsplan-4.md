@@ -1,6 +1,6 @@
 # Driftsplan 4: skipperen driver båten, du driver rederiet (plan 30.12.2026)
 
-Status: **forslag, venter på Jonas.** Ingenting er bygd. Fjerde utgave 30.12.2026, etter tre runder med innspill fra Codex (videresendt av Jonas), prøvd mot koden og tallene.
+Status: **forslag, venter på Jonas.** Ingenting er bygd. Femte utgave 30.12.2026, etter fire runder med innspill fra Codex (videresendt av Jonas), prøvd mot koden og tallene.
 
 ## 1. Hva Jonas ba om
 
@@ -94,14 +94,20 @@ Hver fase er én økt om ikke annet står, og hver er nyttig alene. **Alle fasen
 
 **De vanskelige tilfellene,** ett rederi per tilfelle, ikke ganget med alle båtene: fem båter trenger diesel og det er penger til tre; to like båter med ulikt utstyr og ulik plan; motorstopp på én av ti; båtbytte mens en annen plan lages; kvoten blir full med garn i sjøen, også når fangsten er større enn fleksen (da inndras resten, som i dag); spillet lukkes midt i setting, trekking og lossing; årsskifte mens spilleren er borte.
 
-**En feil på én båt stopper aldri de andre (eget krav).** Det holder ikke i dag: `eachVessel` (`03-simulation.js`) har ingen sperre, så kaster én båts minutt en feil, får båtene etter henne i lista ikke sitt, minutt etter minutt. Rettingen fanger feilen per båt, sender den til feillista med båttypen og lar de andre gå; den skal aldri skjules.
+**En feil på én båt stopper aldri de andre (eget krav).** Det holder ikke i dag: `eachVessel` (`03-simulation.js`) har ingen sperre, så kaster én båts minutt en feil, får båtene etter henne i lista ikke sitt, minutt etter minutt. Codex har gjenskapt det med fem båter, og et pengetrekk gjort rett før feilen ble stående. Bare å fange feilen og fortsette er derfor ikke nok: samme minutt ville blitt prøvd, og betalt, om igjen. Forslaget til D4-1b: båten som feiler to ganger på rad, legges i ro med planen på pause, feilen går til feillista med båttype og hva hun gjorde, Rederi viser at hun trenger deg, og de andre går videre.
 
-**D4-1b, rettingene,** med de samme tallene etterpå. Ingen bevisste endringer i balansen; endrer en retting nettoen med mer enn 10 % for en båt og et redskap, vises det Jonas for seg.
+**Regnskapet skal stemme i hvert tilfelle,** også uten feil: kassa er lik summen av kontoutskriften, fisken fanget er lik det som er om bord, levert, inndratt og kastet, kvoten er lik det som er levert, og lagringen gir samme tall når den lastes på nytt.
+
+**D4-1b, rettingene,** med de samme tallene etterpå. Ingen bevisste endringer i balansen; nettoen vises i prosent og kroner. Endres den med mer enn 10 % for en båt og et redskap, eller går hun fra underskudd til overskudd eller omvendt, vises det Jonas for seg.
 
 - **Først steg 267** (klart i køen, valgene tatt 16.12.2026): lik fangst åpent og lukket. I et konstruert forsøk der hvert veisøk svarte 25 sekunder for sent, mistet båten en hel tur (429 mot 1 535 kg, `docs/planer/fangst-lik.md`, `lukketvt`). Punkt 1 av 5 er ferdig.
 - **Dekningstesten** (ny `tests/plandekning.py`): hver båt til salgs med hvert redskap hun kan ha, tre steder, sju spilldøgn, åpent og lukket. Én linje per kombinasjon: leveringer, timer stille og hvorfor. Tabellen er fasiten for «virker med alt». Den går om natta, ikke ved hver endring.
 - **Rederier på 1, 2, 5 og 10 båter,** borte i 8, 24 og 56 timer: hvor lang tid det tar å spille av fraværet på en strupet prosessor. Tallet avgjør V6.
-- **Veien fra én til to båter:** hvor mange har råd, kjøper, setter i drift, driver begge etter en uke, og selger igjen. Det første tallet: 60 av 1 148 spillere med én båt har 850 000 kr på konto, prisen på den billigste båten som går uten deg (plastsjarken; lån, innbytte og bruktmarkedet er ikke regnet med).
+- **Veien fra én til to båter,** regnet med spillets egne regler (`deal`, `buylic`, regelen om åpen gruppe i `14-act.js`): hvem kan kjøpe, hvem stoppes av kvoterett, egenkapital eller gjeld, hvem har også råd til skipper, styrmann, redskap og drift, og hvor mange driver begge etter en uke. Foreløpig, av 1 149 spillere med én båt som er ferdige med veiledningen (154 til er midt i den):
+  - **890 har ingen kvoterett** og får ikke kjøpe en ekstra båt under 11 m i det hele tatt («Et rederi kan bare ha én båt i åpen gruppe»). Veien deres er en båt med kvoterett: plastsjarken med rett koster rundt 4,5 mill., og med Kystfondet trengs rundt 231 000 kr selv. 80–198 har økonomien til det; blad B kreves i tillegg og er ikke telt.
+  - **Da mister den gamle båten plassen i åpen gruppe,** og kan bare ta torsk, hyse og sei som bifangst (`openVesselId`).
+  - **259 har kvoterett.** Plastsjarken uten egen rett krever 175 000 kr selv. 16–88 kan kjøpe den; 139 har egenkapitalen, men stoppes av gjelden.
+  - Spennet kommer av at lagringens sammendrag slår sammen sparekonto og skattekonto. Bruktmarkedet, driftskostnadene og redskapet er ikke med.
 - **To rettinger som alt er laget, tas inn:** #1149 (planen langt til havs stoppet på «Velg hvor båten skal ligge hjemme», et valg siden ikke har; 141 ganger hos 8 spillere på en uke) og #1054 (båten går ut og snur for sjøen flere ganger på rad).
 - **Meldingene om redskap som ikke trekkes og båter som ikke går ut** gjenskapes og rettes: #2021, #1998, #1957, #1728, #1726, #1674, #1473, #1370, #1333, #1237, #1146, og sak #1112.
 - **«Ingen garn om bord» dag etter dag:** planen sier det én gang, med knappen til det som ordner det.
@@ -204,7 +210,8 @@ A er et nytt unntak fra «ingen kjøp fra planen» (i dag bare agn, is og diesel
 - Til da: skjermen etter fraværet sier at spillet bare har spilt av de siste 14 døgnene. I dag sier det ingenting (`catchUp`).
 
 **V7. Skal en leid skipper kunne gå alene i en båt med plass til én? Avgjøres etter D4-1**
-- Det gir flere en vei til båt nummer to, men er en endring i balansen og må sjekkes mot reglene om eier om bord i åpen gruppe.
+- Det gir gamle småbåter en ny verdi, men virkningen alene er mindre enn den ser ut til: uten egen kvoterett kan en båt med leid skipper bare ta torsk, hyse og sei som bifangst, og en rett under 7 m koster rundt 2,6 mill. «Ti billige trebåter» er derfor ikke billige. Teiner og andre arter uten kvoterett må regnes på.
+- Rammene (Codex): hvile som andre, ingen døgndrift alene, garn krever fortsatt to, ordinær lott, og båtens egne værgrenser. Regelverket sjekkes mot kildene først.
 
 ## 6. Hva spilleren får å gjøre
 
@@ -251,3 +258,4 @@ Målene er mine startverdier. I tillegg leses av (Codex' liste): hvor mange som 
 - 30.12.2026, andre utgave: Codex' innspill vurdert mot koden og tallene. Nytt: rollene, båtbyttet, ordre for redskapet i sjøen, reserven, kvoteordren (V5), langt fravær (V6), steg 267 først, og leppefisk og arter flyttet fram. Ikke tatt inn: tre grader på alle ordrer, og spørsmål ved hver overtakelse. Rettet: «glemt ror».
 - 30.12.2026, tredje utgave: Codex' andre runde. Nytt: de fem måtene å ligge stille på, slutten på stedslista, reserven som én regel for alle kjøp, ordinær kvote som grense med fleksen som buffer, resultat per båt, målene delt etter årsak, regel 7 om planene som finnes, og #1054 og #1176 i D4-1. Tatt ut: snitt ved langt fravær, og nye standarder for sjøgrensen.
 - 30.12.2026, fjerde utgave: Codex' tredje runde. Nytt: D4-1 delt i måling (a) og retting (b), de vanskelige tilfellene, kravet om at én båt aldri stopper de andre, veien til båt nummer to, og V7. Rettet: antall rederier (105, ikke 63).
+- 30.12.2026, femte utgave: Codex' fjerde runde. Nytt: båten som feiler, legges i ro, regnskapssjekken i hvert tilfelle, netto i kroner og fortegn, og terskelen for båt nummer to regnet med spillets regler. Rettet: 850 000 kr på konto var feil mål.
