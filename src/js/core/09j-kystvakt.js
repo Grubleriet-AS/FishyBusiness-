@@ -361,4 +361,4 @@ function kvFinish(){
 regelverk('no', {at:rulesAtNo, byc:ruBycNo, fjord:fjordLimitsNo, minMaal:ruMinSizeNo, minCm:minCmNo, minKg:minKgNo, minArter:Object.keys(MIN47), slipp:letGoNo,
   sesong:(sp, p, H) => sp === 'hummer' ? hummerOpenNo(p, H) : sp === 'leppefisk' ? lepOpenNo(p, H) : sp === 'uer' ? uerOpenNo(H) : sp === 'kveite' ? !kveiteClosedNo(H) && !(p && natLL(p).lat < 62) : true,
   sesongNar:(sp, p, H) => sp === 'leppefisk' ? lepWhenNo(p, H) : null,
-  tau:(p, q) => snvRopeMaxNo(p, q), begrens:p => LL(p).lat >= 62, kontroll:kvCheckNo, kort:RU_SHORT});
+  tau:snvRopeMaxNo, begrens:p => LL(p).lat >= 62, kontroll:kvCheckNo, kort:RU_SHORT});

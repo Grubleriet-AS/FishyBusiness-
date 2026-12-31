@@ -276,13 +276,13 @@ function lepDraw(p){ const q = lepMix(p).p; let r = Math.random(), k = 0;
   while (k < 2 && r >= q[k]){ r -= q[k]; k++; } const cm = Math.round((LEP.cm[k][0] + LEP.cm[k][1] * gauss(Math.random(), Math.random())) * 10) / 10;
   return {k, cm, w:LEP.w[k], ok:cm >= LEP.min[k] && !(LEP.max[k] && cm > LEP.max[k])}; }
 function minKgAt(sp, p){ return RB.minKg(sp, p); }   // (01f-land.js)
-function minKgNo(sp, p){ if (sp === 'taskekrabbe') return TASKE.kg[taskeSouth(p) ? 1 : 0]; const M = MIN47[sp]; if (!M) return SPECIES[sp].minKg || 0; return M.kg != null ? M.kg : lwKg(sp, minCmNo(sp, p)); }
+function minKgNo(sp, p){ if (sp === 'taskekrabbe') return TASKE.kg[taskeSouth(p) ? 1 : 0]; const M = MIN47[sp]; if (!M) return SPECIES[sp].minKg || 0; return M.kg != null ? M.kg : lwKg(sp, min47Cm(sp, p)); }
 // (SPECIES.minKg, the weight without a place, is set when the coast's rulebook comes in force: rbVelg, 01f-land.js)
 // a fish that goes over the side as it comes up: under the minimum size where it was caught, a halibut over maxKg (100 kg, about 200 cm)
-// or in its closed season (§ 39, kveiteClosedNo in 03-simulation.js). The jig, the jig game, the gear in the sea and the first trip ask this
+// or in its closed season (§ 39, kveiteClosed in 03-simulation.js). The jig, the jig game, the gear in the sea and the first trip ask this
 function letGo(sp, w, p, H){ return RB.slipp(sp, w, p, H); }   // (01f-land.js)
-function letGoNo(sp, w, p, H){ const s = SPECIES[sp]; return w < minKgNo(sp, p) || !!(s.maxKg && w > s.maxKg) || (sp === 'kveite' && kveiteClosedNo(H)) ||
-  (sp === 'hummer' && ((hummerAgder(p) && w >= HUM.kg[1]) || Math.random() < HUM.rogn || (H != null && !hummerOpenNo(p, H)))) || (sp === 'leppefisk' && H != null && !lepOpenNo(p, H)); }   // (S5: the wrasse's closed season, § 4; its sizes are the kind's, lepDraw in landFish)   // (S4: the maximum in the south, the roe, the season; § 12: let go at once)
+function letGoNo(sp, w, p, H){ const s = SPECIES[sp]; return w < minKgAt(sp, p) || !!(s.maxKg && w > s.maxKg) || (sp === 'kveite' && kveiteClosed(H)) ||
+  (sp === 'hummer' && ((hummerAgder(p) && w >= HUM.kg[1]) || Math.random() < HUM.rogn || (H != null && !hummerOpen(p, H)))) || (sp === 'leppefisk' && H != null && !lepOpen(p, H)); }   // (S5: the wrasse's closed season, § 4; its sizes are the kind's, lepDraw in landFish)   // (S4: the maximum in the south, the roe, the season; § 12: let go at once)
 // live fish over the quota goes back (#341; høstingsforskriften FOR-2021-12-23-3910 § 51 a, read on Lovdata 05.12.2026: «Levedyktig fangst
 // høstet i strid med bestemmelser gitt i eller med hjemmel i havressursloven. Slik fangst skal straks slippes på sjøen»): a fish that would
 // mostly be confiscated if it went in the hold now (confMore in 03l-room.js, landConf's own rules), and that is alive as it comes up. The

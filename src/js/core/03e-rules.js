@@ -673,7 +673,7 @@ function ruBlockMsg(q){ const r = rulesAt(q), b = r.items.find(x => x.block && x
 // § 47 minimum sizes (cm) where you are, for the species the game has
 function ruMinSizeNo(sp, p){
   if (sp === 'snokrabbe') return 9.5;   // (§ 47: 9.5 cm, measured over the widest part of the shell, § 46)
-  return MIN47[sp] ? minCmNo(sp, p) : null;   // § 47 for the fish: the fishing's own table (02-species-gear.js, steg 59)
+  return MIN47[sp] ? min47Cm(sp, p) : null;   // § 47 for the fish: the fishing's own table (02-species-gear.js, steg 59)
 }
 // the limits on gear in the sea inside the fjord lines where p is (§ 33, § 33a), or null outside them
 function fjordLimitsNo(p, H){ const b = ruBits(p); if (!(b & 2)) return null; const winter = ruIn2(ruMD(H == null ? S.t / 60 : H), 1101, 430);
