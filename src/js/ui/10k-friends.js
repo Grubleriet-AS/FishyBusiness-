@@ -102,7 +102,7 @@ const FRIENDS = (() => {
       const on = f.age != null && f.age < ONLINE, rm = F.rm === f.id, gr = gearOf(f);
       h.push('<div class="ph-card fr' + (on ? ' on' : '') + '"><div class="fr-row"><b><i class="fr-dot"></i>' + esc(nm(f)) + '</b><small>' + (f.boat ? '«' + esc(peerName(f.boat)) + '»' : '') + '</small></div>' +
         '<p class="ph-note">' + stTxt(f) + (f.x != null ? ' · ' + esc(where(f)) : '') + '</p>' + (gr ? '<p class="ph-note fr-gear">' + esc(gearTxt(gr)) + '</p>' : '') + '<div class="ph-btncol">' +
-        (f.x != null ? btn('frShow', L('Vis i kartet', 'Show on the chart'), '', ' data-id="' + esc(f.id) + '"') : '') + (gr ? btn('frGear', L('Vis bruket', 'Show the gear'), '', ' data-id="' + esc(f.id) + '"') : '') + (typeof LAG2 !== 'undefined' ? LAG2.frBtn(f.id) : '') +
+        (f.x != null ? btn('frShow', L('Vis i kartet', 'Show on the chart'), '', ' style="min-height:48px" data-id="' + esc(f.id) + '"') : '') + (gr ? btn('frGear', L('Vis bruket', 'Show the gear'), '', ' style="min-height:48px" data-id="' + esc(f.id) + '"') : '') + (typeof LAG2 !== 'undefined' ? LAG2.frBtn(f.id) : '') +
         btn('frRm', rm ? L('Trykk igjen for å fjerne', 'Tap again to remove') : L('Fjern venn', 'Remove friend'), rm ? 'red' : 'alt', ' data-id="' + esc(f.id) + '"') + '</div></div>');
     }
     if ((d.out || []).length){

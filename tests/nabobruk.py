@@ -59,7 +59,7 @@ async def main():
             print(ok(q['before'] == [0, 3]), name, 'without friends every other player\'s set is grey as before', q['before'])
             print(ok(q['friend'] == [1, 2, 2] and not q['names']), name, 'the friend\'s set is in her green, the others\' and the nameless one grey, and no name is in the chart', q['friend'])
             print(ok('Vennens redskap' in q['card'] and 'Spillerens redskap' in q['card2'] and 'Spillerens redskap' in q['card3']), name, 'the card says whose: a friend\'s, and a player\'s for the stranger and for the set with no name')
-            print(ok(len(q['page']) == 1 and q['btns'] == 1 and q['btnH'][0] == q['btnH'][1]), name, 'the Venner app tells of the gear near you on that friend\'s card only, with a button as tall as the app\'s others', (q['page'], q['btnH']))
+            print(ok(len(q['page']) == 1 and q['btns'] == 1 and q['btnH'][0] >= 48 and q['btnH'][1] >= 48), name, 'the Venner app tells of the gear near you on that friend\'s card only, and the two chart buttons are at least 48 px tall', (q['page'], q['btnH']))
             print(ok(q['chart']), name, '«Vis bruket» opens the chart on the gear with its card')
             print(ok(q['hdg'] is not None and abs(q['hdg']) < 1e-6), name, '«Sett ut» near the friend\'s string starts parallel to it, not on the boat\'s heading (0.3)', q['hdg'])
             print(ok(not q['clear'][1] and 'krysser' not in q['clear'][0]), name, 'beside the string there is nothing to say', q['clear'][0])
