@@ -436,6 +436,7 @@ Skrevet av `python3 tools/plan/venter.py --liste`; rediger ikke for hånd. 207 s
 - _Steg 144: prøv lange ruter med den nye Autonav (27.12.2026)_ (`144.md`, ny): **Prøv Sommarøy til Husøy med skiffen.** Den fant ingen vei før.
 - _Steg 145: alle turene med den nye Autonav, og trafikken (31.12.2026)_ (`145.md`, ny): **Åpne `https://test.detstorebla.no/#autonav2`** på nettbrettet.
 - _Steg 145: alle turene med den nye Autonav, og trafikken (31.12.2026)_ (`145.md`, ny): **Ta et oppdrag** og trykk på seilknappen. Statuslinja sier «Autonav finner veien», og hun kaster loss selv.
+- _Steg 145: alle turene med den nye Autonav, og trafikken (31.12.2026)_ (`145.md`, ny): **Møt et skip rett forfra i ei trang lei,** for eksempel i Tromsøysundet eller ved Brønnøysund. Hun skal gå litt til styrbord, passere, og gli tilbake på ruta. Ser svingen naturlig ut?
 - _148 KV1: åpen gruppes tillegg og «Torskekvoten er full»_ (`148.md`, ny): **Fanen Åpen gruppe** har en ny linje om tilleggene under tabellen.
 - _Steg 184 Radar R4: byger og nedbør på radaren_ (`184.md`, ny): **Følg med et par ekte minutter:** flekkene driver med vinden (pila ved «Vind» i stripa viser hvor den blåser). Står det et bredt bånd oppstrøms, er det en front som kommer, og regnet begynner på dekk når den når båten.
 - _Steg 184 Radar R4: byger og nedbør på radaren_ (`184.md`, ny): **Bak en holme eller et nes:** ingen nedbør i radarens skygge bak land, som for de andre ekkoene. Slå «Radarbilde» av under Innstillinger: regnet forsvinner med resten, og linja med fargene der har en ny farge for byger.

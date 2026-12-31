@@ -641,15 +641,24 @@ Planen: `docs/planer/autonav-2-0.md`, valg 10 og «Sjuende økt». Startmeldinge
 - En rute uten bane nummereres og slettes som før.
 
 **Vikeplikten på banen (`styrGive`, 22.12.2026), lik med spillet åpent og lukket:**
-- En gang i spillminuttet regnes hvert fartøy innen 2,5 km langs veiene de to går: hun langs banen (`styrPass`), den andre rett fram. Ei ferje som er framme innen åtte minutter (`n.dock`), regnes fram til kaia si, ikke forbi. Går de klar, holder hun farten. Rollene er sjøveisreglenes (`colregSit`), og holdes i tre minutter.
-- **Hun har vikeplikt:** hun prøver 70 og 40 % av farten (i havn 40 % og stille) og tar den første som gir avstanden regelen krever (`R.lim`; 40 m mellom skrogene i havn og ved forbikjøring). Hun går aldri ut av banen.
+- En gang i spillminuttet regnes hvert fartøy innen 2,5 km langs veiene de to går: hun langs banen (`styrPass`), den andre der rutetabellen har den de neste åtte minuttene, med sin egen vikemanøver lagt på (`styrTrack`; hvert tjuende sekund med spillet åpent, hvert minutt lukket), og ellers rett fram. Ei ferje som er framme innen åtte minutter (`n.dock`), regnes fram til kaia si, ikke forbi. Går de klar, holder hun farten. Rollene er sjøveisreglenes (`colregSit`), og holdes i tre minutter.
+- **Hun har vikeplikt:** hun prøver 70 og 40 % av farten (i havn 40 % og stille) og tar den første som gir avstanden regelen krever (`R.lim`; 40 m mellom skrogene i havn og ved forbikjøring). Hun blir på banen, unntatt når de to går på samme linje (under).
 - **Ei ferje som skal fra kai** (`styrLeaves`, 22.12.2026): en ferje eller Kystruta-båt som ligger ved kai innen 500 m (`GIVE.quay`), spørres etter avgangen de neste åtte minuttene (`npcStates` fram i tid, hvert minutt én gang), og `styrPass` regner med veien hennes derfra. Krysser den banen, viker hun alt før ferja går, ofte ved å bli liggende ved kaia. Før så vakta ferja som stille til hun var i sju knop, og kystbåten ut fra Gutvik ble truffet midt i passeringen (benken, bare med spillet åpent).
 - **Blir det for nært likevel** (under 15 m mellom skrogene), stopper hun der det er bedre (regel 8 e).
-- **Lavere fart hjelper ikke** (møte rett forfra, eller den andre ligger og fisker): hun holder farten. Banen er kontrollert fri.
+- **Lavere fart hjelper ikke** (den andre ligger og fisker): hun holder farten. Banen er kontrollert fri.
 - **Den andre har vikeplikt, men går rett i henne** (under 15 m mellom skrogene innen tre minutter): hun tar av farten likevel (regel 17 b).
 - Høyst 15 spillminutter for samme fartøy (`GIVE.max`). Husket per plan (`styrMem`), så to båter i flåten ikke deler tellingen.
 - **Hvorfor:** til da gjaldt utkikkens dom (`SJV.own`, 40 % gjennom hele møtet) bare med spillet åpent. Det ga 2–5 minutter forskjell mellom motorene ved Lindesnes, Vardø, Bokn og Tustna, mest for fartøy som lå og fisket. Utkikken regner som om hun holder rett kurs; på en bane svinger hun.
 - Hun gir ikke eget lydsignal på en bane (`05e-sjovei.js`): signalet sier at hun svinger, og det gjør hun ikke.
+
+**Møtt rett forfra på samme linje, eller tatt igjen bakfra av en som er raskere (`styrVik`, 31.12.2026), lik i begge motorene:**
+- **Hvorfor:** Autonav og kystens fartøy følger de samme ledene. I ei trang lei har den andre ikke plass til å svinge og saktner bare, i havn svinger den aldri, og ingen fart hun kan ha selv, åpner avstanden. De gikk gjennom hverandre (benken: Tromsdalen, Brønnøysund, Rørvik, Bodø; bare med spillet åpent, der fartøyene viker for hverandre).
+- **Hva hun gjør:** hun går til styrbord for banen (regel 14 a), følger den forskjøvet til den andre er forbi, og går tilbake. Til babord bare når den andre ikke kan svinge. Hun velger den videste forskyvningen det er plass til (60, 15 eller 0 m ut over halve skroglengdene; den siste legger skrogene langs hverandre med 15 m mellom), full fart før 70 og 40 %, nå før senere.
+- **Bare der det er kontrollert fritt:** hele veien ved siden av banen sveipes med skroget hver 20 m, med planleggerens margin (`FARB.side`), dybden ved lavvann og stukingen. Er det eksakte kartet ikke inne der (til sjøs), hentes det med en gang den andre er i sikte, tre–fire spillminutter før (`styrVikMap`). Er det ikke plass, blir hun på banen og bruker farten som før.
+- **Skrog mot skrog:** avstanden regnes mellom skrogene sekund for sekund når de er nær (`styrGap`), ikke mellom midtpunktene. Ei ferje på 112 m som svinger over linja, rekker lenger enn midten sin.
+- **Flere etter hverandre:** den nærmeste først. Neste møtes på den samme veien ved siden av, som forlenges. Hun går ikke tilbake på banen før alle hun gikk ut for, er forbi (`styrPast`, `stay`), også når en av dem saktner etterpå. Høyst 15 spillminutter.
+- **I banen:** `B.vik` (`17b-bane.js` `baneBeside`), en jevn forskyvning ut, bort og tilbake. `baneAt` legger den på, så båten, kursen og minuttsteget følger den av seg selv. Den tar ingen tid, og står aldri i lagringen.
+- Dagboka sier det én gang: «Autonav gir til styrbord for «X», som kommer i samme lei.»
 
 **Vakta (`styrWatch`, valg 1), bare mens spillet er åpent:**
 - Hører hun et tåkesignal foran, går hun høyst i minste styrefart (`sjvFogCapV`, regel 19 e).
@@ -664,6 +673,8 @@ Planen: `docs/planer/autonav-2-0.md`, valg 10 og «Sjuende økt». Startmeldinge
 **Testene:** `tests/unit/bane.test.mjs` (tikken, klokka, fartsgrensa langs banen, tåka), `styr.test.mjs` (planen på baner, ventingen, en vei igjen, vikeplikten i begge motorene), `styrtur.test.mjs` (turene som begynner av seg selv, `autoVei`, uten nettet), `kaiplass.test.mjs` (kaiplassene er spillerens), `plan.test.mjs` (regelen ved kaiplassen, taket), `farbar.test.mjs` (`d`), `autonavlaas.test.mjs` (låsen), og `tests/autonav2.py` (med flagget ved Husøy: ut som bakgrunnstur, inn med båtmodellen; trenger `dist-vec/`). Dekningen langs kysten: `python3 tools/autonav/benk.py --alle [--hver n] --autonav ny --motor bakgrunn --uten-cpu --uten-fasit`.
 
 **Rutepanelet følger banen (steg 145):** en rute som er lagt og kontrollert, får ikke gule varsler eller grå «Kast loss» fra kontrollen av rette streker mellom punktene (`draftHazards`, `estimate`). Statuslinja sier «Autonav finner veien» mens hun venter. Da vises ingen avgangstid og ingen «Kast loss»-knapp, bare «Avbryt»: hun kaster loss selv når banen er klar (`styrHeld`; står ikke i lagringen, så en lagring tatt imens og åpnet uten flagget følger værkontrollen som ellers). Knappen «Samme vei hjem» heter «Tilbake til havna» med flagget, for hun går den beste veien, ikke sporet.
+
+**Ingen vei, eller ikke noe svar (`autoVei`, 31.12.2026):** driftsplanen drar en båt ut på dypt vann når det ikke finnes noen vei videre (`plan2NoWay`). `autoVei` sier derfor `unsure` når søket ikke kunne svare: kartet var ikke hentet, søket ble for stort, eller et fartøy lå i veien. Bare land, grunne, bru og for trangt regnes som «ingen vei» (`drLegPut`).
 
 **Ikke bygd ennå:** «Hopp» regner tid og pris etter den gamle farten langs punktene (egen PR til Jonas).
 
