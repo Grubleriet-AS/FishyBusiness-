@@ -710,6 +710,17 @@ function plan2WatchWhy(st, aboard, short){
 }
 // the buoy sets the plan has: those aboard and those on the gear in the sea (they come back aboard with the haul)
 function p2Kits(){ const pg = S.pgear; return ((pg && pg.kits ? pg.kits.n : 0) || 0) + (typeof mySets === 'function' ? mySets().length : 0); }
+// no access to cod, haddock and saithe without you aboard (the open group, J-30-2026 § 35; a second vessel: none): bycatch at most, and with
+// halibut gear the plan fishes halibut. What becomes of the rest goes by the gear (relLive, 02-species-gear.js): alive back from the jig and
+// mostly from the line, confiscated from the nets. [no, en] or null; the page says it as soon as the gear is chosen (check3, D4-1b: before, only
+// once the places were found, and «confiscated» whatever the gear)
+function plan2AccessWarn(o, me){
+  if (S.lic || !RIGS[o.rig] || o.rig === 'teiner' || (S.cur === openVesselId() && me) || (S.boat.kgear && !kveiteClosed(S.t / 60))) return null;
+  const k = p2Kind(o), rest = !k ? ['resten slippes levende ut igjen', 'the rest goes back alive'] : k === 'line' ? ['det meste av resten slippes levende ut igjen, og det som er dødt, blir inndratt', 'most of the rest goes back alive, and what is dead is confiscated'] : ['resten blir inndratt', 'the rest is confiscated'];
+  const free = [' Arter uten kvote, som lange, brosme og breiflabb, kan hun levere som vanlig.', ' Species without a quota, such as ling, tusk and anglerfish, she lands as usual.'];
+  return S.cur !== openVesselId() ? ['Båten har ikke adgang til å fiske torsk, hyse og sei. De kan bare være bifangst, høyst 10 % av landingen, og ' + rest[0] + '.' + free[0] + ' Med kveiteutstyr fisker planen kveite.', 'The boat has no access to fish cod, haddock and saithe. They can only be bycatch, at most 10% of the landing, and ' + rest[1] + '.' + free[1] + ' With halibut gear the plan fishes halibut.']
+    : ['I åpen gruppe må du være om bord for å fiske torsk, hyse og sei. Uten deg kan de bare være bifangst, høyst 10 % av landingen, og ' + rest[0] + '. Kjøp kveiteutstyr i butikken, så fisker planen kveite når du ikke er med.', 'In the open group you must be aboard to fish cod, haddock and saithe. Without you they can only be bycatch, at most 10% of the landing, and ' + rest[1] + '. Buy halibut gear at the shop, and the plan fishes halibut when you are not along.'];
+}
 function plan2Check(o, st){
   st = st || plan2StateOf(o); const E = [], Wn = [], G = [], kind = p2Kind(o), no = gL, hp = portById(o.home), sno = p2Sno(o);
   // each reason has the place that mends it (GUI review U13): a row of the page, the Crew page, the quota, or the way to the shop or the yard
@@ -735,10 +746,7 @@ function plan2Check(o, st){
     if (kind === 'garn' && st.crewMax < 1) ER(no('Garn krever to om bord, og båten har ikke plass til flere.', 'Nets need two aboard, and the boat has no room for more.'), 'rig'); }
   // (the snow crab's fields are checked at the season's next open hour: the close season is the plan's to wait out, H3c)
   { const r = drRulesWhy({fields:F, jigs:J, rig:o.rig, jig:o.jig}, sno ? p2SnoSeason(S.t / 60, 0).openAt : S.t / 60, true); if (r) ER(gL(r.no, r.en), r.fix === 'quota' ? 'quota' : 'places'); }
-  // no access to cod, haddock and saithe without you aboard (the open group, J-30-2026 § 35; a second vessel: none): bycatch at most, and with halibut gear the plan fishes halibut
-  if (!S.lic && o.rig !== 'teiner' && (S.cur !== openVesselId() || !st.me.aboard) && !(S.boat.kgear && !kveiteClosed(S.t / 60)))
-    Wn.push(S.cur !== openVesselId() ? no('Båten har ikke adgang til å fiske torsk, hyse og sei. De kan bare være bifangst, høyst 10 % av landingen, og resten blir inndratt. Med kveiteutstyr fisker planen kveite.', 'The boat has no access to fish cod, haddock and saithe. They can only be bycatch, at most 10% of the landing, and the rest is confiscated. With halibut gear the plan fishes halibut.')
-      : no('I åpen gruppe må du være om bord for å fiske torsk, hyse og sei. Uten deg kan de bare være bifangst, høyst 10 % av landingen, og resten blir inndratt. Kjøp kveiteutstyr i butikken, så fisker planen kveite når du ikke er med.', 'In the open group you must be aboard to fish cod, haddock and saithe. Without you they can only be bycatch, at most 10% of the landing, and the rest is confiscated. Buy halibut gear at the shop, and the plan fishes halibut when you are not along.'));
+  { const w = plan2AccessWarn(o, st.me.aboard); if (w) Wn.push(no(w[0], w[1])); }
   if (!st.me.aboard && !st.lag){ if (st.crewMax < 2) Wn.push(no('Båten har plass til bare én i mannskapet, så planen går bare når du er om bord.', 'The boat has room for only one crew, so the plan runs only when you are aboard.'));
     // (both named, one ashore for a while, time off or a second job: the engine waits for them, so Start is not refused as if nobody were
     // named, and the page says who is away; tilbakemelding #1500)
