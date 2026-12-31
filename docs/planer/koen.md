@@ -23,6 +23,7 @@ Spillet er live. Porten for de første brukerne og lanseringslinja er arkivert (
 
 ## Øktene som kjører
 
+- `claude/fiske-i-lag-1207` (Marius' økt 31.12.2026): steg 347 FL-1, fiske i lag 1 (#1219). Eier ny `src/js/core/10h-nabobruk.js`, `src/js/ui/10-gear-ui.js` (`gearSvg`, `otherGearCard`), `src/js/ui/03d-setmode.js`, `src/js/ui/10k-friends.js`, ny `tests/unit/nabobruk.test.mjs`, ny `tests/nabobruk.py`; i `src/index.html` og `tests/run.py` bare én linje hver
 - `ccr-013bxxie-121` (Jonas' økt 16.11.2026): steg 121 FB3, føttene i gange. Eier `src/js/deckcrew.js`, `src/js/view3d/08-plants.js` (`drawWorker` og sjøbein-hjelperne over den), i `src/js/view3d/20-trawl-seine.js` bare `drawDeckCrew` og `npcCrewDraw`, `tests/crewwalk.py`, `tests/sjobein.py`, ny `tests/unit/fotgli.test.mjs` og ny `tests/fotgli.py`. Ikke `ui/phone/07-patch.js` (118 eier den; patchnotatet står i raden). **Endret av steg 309 med Jonas' ja (28.12.2026, PR #1125):** `seaLines`, `seaLegs`, `unclip` og `footOk` i `deckcrew.js` og hofta i `drawWorker` (`folk-om-bord.md`, «Målene langs dekket» og «Trangt trinn og fot i stamp»); foten som lander for lavt ned et høyt trinn (`crewclip`, sak #142), hører til denne økta.
 
 
