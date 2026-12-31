@@ -942,7 +942,7 @@ Handlingsrommet: one layer between the rules and the screen (steg 149, K1 of doc
 - **301** why can I not? One table for the reasons a purchase or a move can give: the words deal() (notes, eq, cap), kmBuyWhy and kmWhy
   - 354 `rmWhy(code, ctx)`
 
-## `src/js/core/04-crew.js` (876 linjer)
+## `src/js/core/04-crew.js` (877 linjer)
 
 crew: people with skills, habits and moods
 
@@ -969,73 +969,73 @@ crew: people with skills, habits and moods
 - **227** the trip's limits on an ocean vessel (H2b of docs/planer/havsteget-h2-autoline.md, 05.11.2026). The fuel, the bait, the hooks for
   - 233 `tripHome(b = S.boat)`
   - 238 `tripLeft(b = S.boat)`
-  - 255 `tripHour()`
-- **265** the ocean vessel's crew as anonymous teams (H2b of docs/planer/havsteget-h2-autoline.md, V3 A; Jonas 05.11.2026: the teams
-  - 278 `lagOf()`
-  - 288 `lagPeople()`
-  - 305 `lagOnDeck(H, under)`
-  - 310 `lagMeal()`
-  - 313 `lagLanded(kr)`
-- **327** the provisions of an ocean vessel (H2b; Jonas 05.11.2026: «Fylles ved avgang»): the ship's chandler fills the stores aboard when she
-  - 336 `provOf(b = S.boat)`
-  - 337 `provFill()`
-  - 343 `provMinute()`
-  - 345 `crewHireWhy()`
-  - 348 `lottParty(forCatch = false)`
-  - 361 `lottSplit(D)`
-  - 381 `payMates()`
-  - 386 `weekKr(len)`
-  - 387 `lotWeek(c, H = S.t / 60)`
-  - 393 `crewAboard(H, all)`
-  - 396 `biDaysTxt(c)`
-  - 399 `crewBiOff(H)`
-  - 401 `crewEff(c, H, hs, g = 'juksa')`
-- **408** what lifts or drags a person's effort just now, besides what they can and who they are (Jonas 23.10.2026: «dette skal være dynamisk
-  - 414 `crewDrive(c, H, hs)`
-  - 443 `crewDrag(c, H, hs)`
-  - 452 `crewEffort(c, H, hs)`
-- **459** samhold: how the crew aboard pull together (Jonas 23.10.2026: «Samhold ja, men det må gjøres intuitivt»), 0-100 per vessel (S.team,
-  - 464 `crewTeam()`
-  - 469 `teamHour(H, on, hs, food)`
-  - 488 `teamLine()`
-  - 496 `teamEff(team, me = true, g = 'juksa')`
-  - 498 `compat(a, b)`
-  - 511 `crewById(id)`
-  - 514 `holdNet()`
-  - 523 `crewSettle(c)`
-  - 541 `crewQuit(c, why, whyEn)`
-- **544** Ø11.9 the employment agreement (L7; docs/systemer/sjofart-og-lover.md 2.4 and kap. 10): skipsarbeidsloven, LOV-2013-06-21-102
-  - 555 `avtAddMonths(t, n)`
-  - 561 `crewAvt(c)`
-  - 568 `crewPos(c)`
-  - 571 `crewFrist(c, t = S.t)`
-  - 584 `crewNotice(c, gr)`
-  - 593 `crewOppTick(c)`
-  - 601 `crewStay(c)`
-  - 613 `crewGrunn(c)`
-  - 621 `crewLetGo(c)`
-  - 644 `crewMoveTrip(from, to)`
-  - 651 `crewMove(c, vid)`
-- **676** Named folk on the coast (Jonas 06.11.2026): real people who have asked to be in the game, as crew to hire at their home quay
-  - 686 `namedAge(n, H)`
-  - 687 `namedMake(n)`
-  - 692 `namedTaken(nid)`
-  - 693 `namedTick(B)`
-  - 702 `borsTick(H)`
-  - 712 `crewRumour()`
-- **716** the bunk at sea (Mannskapsstyring S3, V4 A, Jonas 09.12.2026; #849: two apprentices on the plastsjark came down from red only at the
-  - 735 `bunkCtx(H)`
-  - 739 `bunkOrd(X)`
-  - 741 `bunkWake()`
-  - 744 `bunkTick(H)`
-  - 756 `bunkMinute()`
-  - 763 `crewSeaFat(c, fishing, workF, night)`
-  - 764 `crewTick(H)`
-  - 837 `codRoom(H)`
-- **839** the crew fly to and from Svalbard (H1b R7, 05.11.2026; docs/planer/havsteget-h1b-rammen.md V4 B)
-  - 853 `flyIn(c)`
-  - 862 `flyOut(c)`
-  - 870 `flyTick()`
+  - 256 `tripHour()`
+- **266** the ocean vessel's crew as anonymous teams (H2b of docs/planer/havsteget-h2-autoline.md, V3 A; Jonas 05.11.2026: the teams
+  - 279 `lagOf()`
+  - 289 `lagPeople()`
+  - 306 `lagOnDeck(H, under)`
+  - 311 `lagMeal()`
+  - 314 `lagLanded(kr)`
+- **328** the provisions of an ocean vessel (H2b; Jonas 05.11.2026: «Fylles ved avgang»): the ship's chandler fills the stores aboard when she
+  - 337 `provOf(b = S.boat)`
+  - 338 `provFill()`
+  - 344 `provMinute()`
+  - 346 `crewHireWhy()`
+  - 349 `lottParty(forCatch = false)`
+  - 362 `lottSplit(D)`
+  - 382 `payMates()`
+  - 387 `weekKr(len)`
+  - 388 `lotWeek(c, H = S.t / 60)`
+  - 394 `crewAboard(H, all)`
+  - 397 `biDaysTxt(c)`
+  - 400 `crewBiOff(H)`
+  - 402 `crewEff(c, H, hs, g = 'juksa')`
+- **409** what lifts or drags a person's effort just now, besides what they can and who they are (Jonas 23.10.2026: «dette skal være dynamisk
+  - 415 `crewDrive(c, H, hs)`
+  - 444 `crewDrag(c, H, hs)`
+  - 453 `crewEffort(c, H, hs)`
+- **460** samhold: how the crew aboard pull together (Jonas 23.10.2026: «Samhold ja, men det må gjøres intuitivt»), 0-100 per vessel (S.team,
+  - 465 `crewTeam()`
+  - 470 `teamHour(H, on, hs, food)`
+  - 489 `teamLine()`
+  - 497 `teamEff(team, me = true, g = 'juksa')`
+  - 499 `compat(a, b)`
+  - 512 `crewById(id)`
+  - 515 `holdNet()`
+  - 524 `crewSettle(c)`
+  - 542 `crewQuit(c, why, whyEn)`
+- **545** Ø11.9 the employment agreement (L7; docs/systemer/sjofart-og-lover.md 2.4 and kap. 10): skipsarbeidsloven, LOV-2013-06-21-102
+  - 556 `avtAddMonths(t, n)`
+  - 562 `crewAvt(c)`
+  - 569 `crewPos(c)`
+  - 572 `crewFrist(c, t = S.t)`
+  - 585 `crewNotice(c, gr)`
+  - 594 `crewOppTick(c)`
+  - 602 `crewStay(c)`
+  - 614 `crewGrunn(c)`
+  - 622 `crewLetGo(c)`
+  - 645 `crewMoveTrip(from, to)`
+  - 652 `crewMove(c, vid)`
+- **677** Named folk on the coast (Jonas 06.11.2026): real people who have asked to be in the game, as crew to hire at their home quay
+  - 687 `namedAge(n, H)`
+  - 688 `namedMake(n)`
+  - 693 `namedTaken(nid)`
+  - 694 `namedTick(B)`
+  - 703 `borsTick(H)`
+  - 713 `crewRumour()`
+- **717** the bunk at sea (Mannskapsstyring S3, V4 A, Jonas 09.12.2026; #849: two apprentices on the plastsjark came down from red only at the
+  - 736 `bunkCtx(H)`
+  - 740 `bunkOrd(X)`
+  - 742 `bunkWake()`
+  - 745 `bunkTick(H)`
+  - 757 `bunkMinute()`
+  - 764 `crewSeaFat(c, fishing, workF, night)`
+  - 765 `crewTick(H)`
+  - 838 `codRoom(H)`
+- **840** the crew fly to and from Svalbard (H1b R7, 05.11.2026; docs/planer/havsteget-h1b-rammen.md V4 B)
+  - 854 `flyIn(c)`
+  - 863 `flyOut(c)`
+  - 871 `flyTick()`
 
 ## `src/js/core/05-vessels.js` (1780 linjer)
 
@@ -1439,7 +1439,7 @@ The plan's shared parts (Ø12 C, 08.11.2026). The old operations plan (23.10.202
 - **87** a closed place at the hour H (Jonas 23.10.2026); o: {fields, jigs, rig, jig}. (plan2Check asks it; the quota is not the plan's
   - 89 `drRulesWhy(o, H)`
 
-## `src/js/core/06g-plan2.js` (733 linjer)
+## `src/js/core/06g-plan2.js` (762 linjer)
 
 Driftsplan 2: the day is the plan (26.10.2026, docs/planer/driftsplan-2/02-design.md). Part 1: the model, the day and the check.
 
@@ -1465,29 +1465,31 @@ Driftsplan 2: the day is the plan (26.10.2026, docs/planer/driftsplan-2/02-desig
   - 206 `plan2Watch(H)`
   - 207 `plan2Roles(st)`
 - **213** the ocean vessel's day (H2c of docs/planer/havsteget-h2-autoline.md, 05.11.2026): the autoline in a loop on the fields, round the
-  - 221 `p2AutoEnd(o, st)`
-  - 231 `planDayAuto(o, H0, st)`
-- **287** the day. H0: the hour the day begins (the departure). Returns {t0, steps:[{t, k, …}], end, why:[no, en], skipped:[{id, no, en}]}.
-  - 291 `p2TripLen(o)`
-  - 292 `p2TripLast(o, dayIndex)`
-  - 297 `p2LandsToday(o, dayIndex)`
-  - 306 `planFullHold()`
-  - 336 `planFjord(kind, standing, H)`
-- **374** gear of hers in the sea that is on no place of the plan (D4-1b no. 3): set by a plan before this one (the place or the gear changed,
-  - 380 `plan2Old(o, st, H)`
-  - 397 `plan2OldNoWay(o, q)`
-  - 408 `plan2NoWayTo(o, q)`
-  - 421 `plan2OldAt(id)`
-  - 423 `plan2NoGear(o, st, kind)`
-  - 432 `planDay(o, H0, st, timing)`
-- **617** the day as text: [[clock, no, en], …], one line a step, the skipped places and the reason last
-  - 618 `planDayText(o, day)`
-- **655** the check: errors keep the plan from being switched on, warnings only inform (as driftCheck; the rhythm's rules from Jonas 26.10.2026)
-  - 659 `plan2WatchWhy(st, aboard, short)`
-  - 676 `p2Kits()`
-  - 677 `plan2Check(o, st)`
+  - 224 `p2HavIn(o, st, gear, haulH)`
+  - 233 `p2HavShort(o, st, I, dayH)`
+  - 248 `p2AutoEnd(o, st)`
+  - 258 `planDayAuto(o, H0, st)`
+- **314** the day. H0: the hour the day begins (the departure). Returns {t0, steps:[{t, k, …}], end, why:[no, en], skipped:[{id, no, en}]}.
+  - 318 `p2TripLen(o)`
+  - 319 `p2TripLast(o, dayIndex)`
+  - 324 `p2LandsToday(o, dayIndex)`
+  - 333 `planFullHold()`
+  - 363 `planFjord(kind, standing, H)`
+- **401** gear of hers in the sea that is on no place of the plan (D4-1b no. 3): set by a plan before this one (the place or the gear changed,
+  - 407 `plan2Old(o, st, H)`
+  - 424 `plan2OldNoWay(o, q)`
+  - 435 `plan2NoWayTo(o, q)`
+  - 448 `plan2OldAt(id)`
+  - 450 `plan2NoGear(o, st, kind)`
+  - 459 `planDay(o, H0, st, timing)`
+- **644** the day as text: [[clock, no, en], …], one line a step, the skipped places and the reason last
+  - 645 `planDayText(o, day)`
+- **682** the check: errors keep the plan from being switched on, warnings only inform (as driftCheck; the rhythm's rules from Jonas 26.10.2026)
+  - 686 `plan2WatchWhy(st, aboard, short)`
+  - 703 `p2Kits()`
+  - 704 `plan2Check(o, st)`
 
-## `src/js/core/06h-plan2-engine.js` (992 linjer)
+## `src/js/core/06h-plan2-engine.js` (993 linjer)
 
 Driftsplan 2, part 2: the engine (26.10.2026, docs/planer/driftsplan-2/02-design.md chapter 2). It follows the day that planDay
 
@@ -1510,66 +1512,66 @@ Driftsplan 2, part 2: the engine (26.10.2026, docs/planer/driftsplan-2/02-design
 - **140** the plan's own log (#539; 9 of 22 reports on the plan said it stopped or stood still without them seeing why, and only the last
   - 153 `plan2Note(o, kind, k, no, en)`
   - 166 `plan2Tick(o, H, s)`
-  - 179 `plan2DayEv(o, D)`
-  - 187 `p2On(vid, fn)`
-  - 190 `plan2MakeErr(o, vid, err)`
-  - 192 `plan2LogWhen(t, now)`
-  - 198 `plan2MetaFit(M, max)`
-  - 205 `plan2Brief(o)`
-  - 215 `plan2Pause(o)`
-  - 226 `plan2Delete(o)`
-  - 229 `plan2Start(o)`
-  - 241 `plan2HandJig()`
-  - 242 `plan2Resume(o)`
-  - 251 `plan2CrewWhy(o, work)`
-  - 268 `plan2Wx()`
-  - 273 `plan2WxAhead(o, H, dur, pts, L)`
-  - 287 `plan2WxPts(o, T, from)`
-  - 292 `plan2WxWait(o, wx, H)`
-  - 299 `plan2WxFirstOk(o, H, dur, pts)`
-- **300** shelter without a search (part 3): back the way she came to the last place or port she passed, and from a place the kept leg to its
-  - 303 `plan2Shelter(W, hsOver)`
-  - 333 `plan2WxHome(o, H, wx)`
-- **360** you need rest, and the quay she lies at gives you none (an open boat in shelter at a small harbour, a home quay with no bed), or she
-  - 371 `plan2Bed(o, here = plan2Here(o)`
-  - 387 `plan2BedMap(o, R, H)`
-  - 394 `plan2BedSell(o, B, here)`
-  - 399 `plan2BedGo(o, H)`
-  - 433 `plan2TakesIn()`
-  - 434 `plan2MeIn(o, b, H)`
-  - 456 `plan2Cut(o, why)`
-  - 469 `plan2RulesWhy(o, H, placesOnly)`
-  - 478 `plan2RulesOpenAt(o, H)`
-- **479** the engine: each minute, on each vessel (05-vessels.js calls it)
-  - 481 `plan2Step(H)`
-  - 490 `plan2Minute(o, H, b)`
-  - 513 `plan2Decide(o, H)`
-  - 544 `plan2MeRest(o, H)`
-  - 556 `plan2SkipGiven()`
-  - 566 `p2DayEnd(d)`
-  - 568 `plan2Boundary(o, H)`
-  - 596 `plan2Spent(o, H)`
-  - 609 `plan2NewDay(o, H)`
-  - 641 `plan2CostDay(o, r)`
-  - 644 `plan2Caught(o, tr)`
-  - 645 `plan2StatDay(o, d)`
-- **646** a trip: the steps from i0 to the next port call, as waypoints on the kept legs
-  - 647 `plan2Trip(o, D, i0)`
-  - 736 `plan2JobsHold()`
-  - 750 `plan2Afloat(o, H, far)`
-  - 758 `plan2NoWay(o, H, need)`
-  - 775 `plan2Go(o, H, i0)`
-  - 845 `plan2BedKeep(pl)`
-  - 847 `plan2Sea(o, H)`
-  - 902 `plan2WorkStop(o, H, W, hs)`
-  - 913 `plan2WorkWait(o, H, wx, pts, port)`
-  - 924 `plan2Landed(pid, k)`
-  - 936 `plan2Report(pid, kg, total, landed)`
-  - 952 `plan2Bait(o, s)`
-  - 972 `plan2Egn(o, s)`
-  - 979 `plan2WatchTick(H)`
+  - 180 `plan2DayEv(o, D)`
+  - 188 `p2On(vid, fn)`
+  - 191 `plan2MakeErr(o, vid, err)`
+  - 193 `plan2LogWhen(t, now)`
+  - 199 `plan2MetaFit(M, max)`
+  - 206 `plan2Brief(o)`
+  - 216 `plan2Pause(o)`
+  - 227 `plan2Delete(o)`
+  - 230 `plan2Start(o)`
+  - 242 `plan2HandJig()`
+  - 243 `plan2Resume(o)`
+  - 252 `plan2CrewWhy(o, work)`
+  - 269 `plan2Wx()`
+  - 274 `plan2WxAhead(o, H, dur, pts, L)`
+  - 288 `plan2WxPts(o, T, from)`
+  - 293 `plan2WxWait(o, wx, H)`
+  - 300 `plan2WxFirstOk(o, H, dur, pts)`
+- **301** shelter without a search (part 3): back the way she came to the last place or port she passed, and from a place the kept leg to its
+  - 304 `plan2Shelter(W, hsOver)`
+  - 334 `plan2WxHome(o, H, wx)`
+- **361** you need rest, and the quay she lies at gives you none (an open boat in shelter at a small harbour, a home quay with no bed), or she
+  - 372 `plan2Bed(o, here = plan2Here(o)`
+  - 388 `plan2BedMap(o, R, H)`
+  - 395 `plan2BedSell(o, B, here)`
+  - 400 `plan2BedGo(o, H)`
+  - 434 `plan2TakesIn()`
+  - 435 `plan2MeIn(o, b, H)`
+  - 457 `plan2Cut(o, why)`
+  - 470 `plan2RulesWhy(o, H, placesOnly)`
+  - 479 `plan2RulesOpenAt(o, H)`
+- **480** the engine: each minute, on each vessel (05-vessels.js calls it)
+  - 482 `plan2Step(H)`
+  - 491 `plan2Minute(o, H, b)`
+  - 514 `plan2Decide(o, H)`
+  - 545 `plan2MeRest(o, H)`
+  - 557 `plan2SkipGiven()`
+  - 567 `p2DayEnd(d)`
+  - 569 `plan2Boundary(o, H)`
+  - 597 `plan2Spent(o, H)`
+  - 610 `plan2NewDay(o, H)`
+  - 642 `plan2CostDay(o, r)`
+  - 645 `plan2Caught(o, tr)`
+  - 646 `plan2StatDay(o, d)`
+- **647** a trip: the steps from i0 to the next port call, as waypoints on the kept legs
+  - 648 `plan2Trip(o, D, i0)`
+  - 737 `plan2JobsHold()`
+  - 751 `plan2Afloat(o, H, far)`
+  - 759 `plan2NoWay(o, H, need)`
+  - 776 `plan2Go(o, H, i0)`
+  - 846 `plan2BedKeep(pl)`
+  - 848 `plan2Sea(o, H)`
+  - 903 `plan2WorkStop(o, H, W, hs)`
+  - 914 `plan2WorkWait(o, H, wx, pts, port)`
+  - 925 `plan2Landed(pid, k)`
+  - 937 `plan2Report(pid, kg, total, landed)`
+  - 953 `plan2Bait(o, s)`
+  - 973 `plan2Egn(o, s)`
+  - 980 `plan2WatchTick(H)`
 
-## `src/js/core/06i-plan2-sno.js` (235 linjer)
+## `src/js/core/06i-plan2-sno.js` (236 linjer)
 
 Driftsplan 2 for the snow crab vessel (H3c of docs/planer/havsteget-h3-snokrabbe.md, 06.11.2026)
 
@@ -1580,9 +1582,9 @@ Driftsplan 2 for the snow crab vessel (H3c of docs/planer/havsteget-h3-snokrabbe
   - 64 `p2SnoQLeft(H, live)`
   - 71 `p2SnoState(o, st)`
   - 78 `p2SnoEnd(o, st)`
-  - 94 `planDaySno(o, H0, st)`
-  - 204 `p2SnoText(o, s, pl, kl, at)`
-  - 216 `p2SnoCheck(o, st, ER, Wn)`
+  - 95 `planDaySno(o, H0, st)`
+  - 205 `p2SnoText(o, s, pl, kl, at)`
+  - 217 `p2SnoCheck(o, st, ER, Wn)`
 
 ## `src/js/core/06k-plan3.js` (554 linjer)
 

@@ -426,7 +426,8 @@ async def main():
           const o = S.ops = plan2New({home, rig:'line', jig:true, places:[D2.juks('j1', J[0]), D2.felt('f1', F[0], 4, 10, 'hyse')], dep:6, land:{mode:'near', port:null, when:'trip'}}); o.M = D2.plant(o);
           const d = D2.dry(o, D2.T0 / 60 + 3); R.dryText = d.text; const ks = d.day.steps.map(s => s.k); R.order = ks; const jk = d.day.steps.find(s => s.k === 'juks'), st = d.day.steps.find(s => s.k === 'sett'); R.jigH = jk ? Math.round(jk.h * 10) / 10 : null; R.setAfterJig = !!(jk && st && st.t > jk.t); R.dayH = Math.round((d.day.home - d.day.t0) * 10) / 10;
           const err = await D2.make(o); if (err) return {err}; o.on = true;
-          const Lr = await D2.run(2 * 1440, 'open', 'S16'); R.gear = Lr.gearLog.map(g => [g.set, g.haul, g.soak]); R.fin = Lr.fin; R.days = Lr.days.map(x => x.text); return R; })()""")
+          // (the line is not lost in the weather here: gearHour's own chance took it at 11:00 on day 2, 54 minutes before she came to haul it, 31.12.2026)
+          const ga = gearAdrift; let Lr; gearAdrift = () => {}; try { Lr = await D2.run(2 * 1440, 'open', 'S16'); } finally { gearAdrift = ga; } R.gear = Lr.gearLog.map(g => [g.set, g.haul, g.soak]); R.fin = Lr.fin; R.days = Lr.days.map(x => x.text); return R; })()""")
         if L.get('err'): print('FEIL S16 plan2Make:', L['err'])
         else:
             print('  dagen:', L['dryText']); print('  redskap:', L['gear'])

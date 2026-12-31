@@ -172,6 +172,7 @@ function plan2Tick(o, H, s){
   if (s === 'act' && o.blk && /^w:/.test(o.blk.s) && P2LOG.stall.includes(o.blk.s) && S.t - (P2_BLKL.get(o.blk) || o.blk.t) <= 1) return;
   const B = o.blk && o.blk.s === s ? o.blk : (o.blk = {s, t:S.t, said:false}); if (/^w:/.test(s)) P2_BLKL.set(B, S.t);
   if (B.said || !(s.startsWith('g:') || P2LOG.stall.includes(s)) || S.t - B.t < P2LOG.stallH * 60) return;
+  if (s === 'g:landing' && p2Hav() && S.boat.land && S.t <= S.boat.land.until) return;   // (an ocean trip's fish takes longer than that to land: no word while it goes as reckoned)
   B.said = true; const st = s.startsWith('g:st:') ? s.slice(5) : null, sw = P2STATUS[st] || [st, st], why = st ? ['båten ' + sw[0], 'she is ' + sw[1]] : P2STALL[s.startsWith('g:') ? s.slice(2) : s] || [s, s];
   plan2Note(o, 'stall', s, 'Planen har stått i ro i ' + P2LOG.stallH + ' timer: ' + why[0] + '.', 'The plan has stood still for ' + P2LOG.stallH + ' hours: ' + why[1] + '.');
 }
