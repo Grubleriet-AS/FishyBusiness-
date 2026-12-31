@@ -2608,7 +2608,7 @@ The pub's poker, the engine (Puben 2 P3, steg 194; docs/planer/puben-2.md, Jonas
   - 220 `lagKvFull(sp, H)`
   - 224 `lagKvState()`
 
-## `src/js/core/11-route.js` (810 linjer)
+## `src/js/core/11-route.js` (816 linjer)
 
 ---------- Autonav (once «Følg leia»): a route along the fairway ----------
 
@@ -2630,31 +2630,31 @@ The pub's poker, the engine (Puben 2 P3, steg 194; docs/planer/puben-2.md, Jonas
   - 183 `leiaNearCell(G, p, sd, km = 1, free)`
   - 190 `leiaHeap()`
   - 201 `leiaSwap(run)`
-  - 205 `leiaYield(ms)`
-  - 206 `leiaAway(pr)`
-  - 208 `leiaSlice(st, t0, at)`
-  - 211 `leiaSearch(G, s, t, sd, st)`
-  - 243 `leiaFind(from, to, sd, st, near)`
-  - 262 `leiaFind1(from, to, sd, st, pad, c0)`
-  - 315 `leiaCorridor(pp, R, c, sd, st)`
-  - 331 `leiaCorridor1(pp, bb, R, c, sd, st, first, last)`
-  - 350 `leiaHarbourClr(pt, ports)`
-  - 356 `leiaPortsBy(p, q)`
-  - 360 `leiaLegOk(p, q, sd, margin)`
-  - 387 `leiaLegOkL(p, q, sd, margin, tick)`
-  - 398 `legSliver(p, q, L, hp, hq, runs)`
-  - 404 `leiaLegFail(p, q, tick, endP, endQ, strict)`
-  - 429 `rockOnLeg(a, b, r)`
-  - 438 `leiaMend(P, sd, st, strict)`
-  - 479 `leiaStraighten(P, sd, margin, st)`
-  - 507 `leiaPull(P, sd, st)`
-  - 541 `leiaRoute(a, b, aPort, bPort, opt)`
-  - 592 `leiaLaneMend(a, wps, aPort, bPort)`
-  - 614 `leiaSplit(a, b, aPort, bPort, opt, r0)`
-  - 647 `leiaLane(p, goal, km)`
-  - 678 `leiaPocket(p, sd)`
-  - 695 `leiaPocketOut(e, sd, st)`
-  - 716 `leiaRoute0(a, b, aPort, bPort, pocket, opt0)`
+  - 206 `leiaYield(ms)`
+  - 207 `leiaAway(pr)`
+  - 214 `leiaSlice(st, t0, at)`
+  - 217 `leiaSearch(G, s, t, sd, st)`
+  - 249 `leiaFind(from, to, sd, st, near)`
+  - 268 `leiaFind1(from, to, sd, st, pad, c0)`
+  - 321 `leiaCorridor(pp, R, c, sd, st)`
+  - 337 `leiaCorridor1(pp, bb, R, c, sd, st, first, last)`
+  - 356 `leiaHarbourClr(pt, ports)`
+  - 362 `leiaPortsBy(p, q)`
+  - 366 `leiaLegOk(p, q, sd, margin)`
+  - 393 `leiaLegOkL(p, q, sd, margin, tick)`
+  - 404 `legSliver(p, q, L, hp, hq, runs)`
+  - 410 `leiaLegFail(p, q, tick, endP, endQ, strict)`
+  - 435 `rockOnLeg(a, b, r)`
+  - 444 `leiaMend(P, sd, st, strict)`
+  - 485 `leiaStraighten(P, sd, margin, st)`
+  - 513 `leiaPull(P, sd, st)`
+  - 547 `leiaRoute(a, b, aPort, bPort, opt)`
+  - 598 `leiaLaneMend(a, wps, aPort, bPort)`
+  - 620 `leiaSplit(a, b, aPort, bPort, opt, r0)`
+  - 653 `leiaLane(p, goal, km)`
+  - 684 `leiaPocket(p, sd)`
+  - 701 `leiaPocketOut(e, sd, st)`
+  - 722 `leiaRoute0(a, b, aPort, bPort, pocket, opt0)`
 
 ## `src/js/core/11b-obstacles.js` (556 linjer)
 
