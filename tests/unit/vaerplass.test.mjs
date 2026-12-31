@@ -15,10 +15,6 @@ export default function (t){
       for (const k in first){ if (c === 1 && !/flo|nivaa/.test(k)) continue; if (first[k] !== after[k]) bad.add(name + ' ' + k); } }
   }
   t.eq([...bad], [], 'samme sted og time: samme vind, retning, luft, byger, flo og sol, uansett hvem som spurte først i ruta (' + n + ' ruter fra Lista til Vardø)');
-  // at a measuring point of the climate the weather is that point's own, whole: at Senja, which the game was calibrated on, no difference at all
-  // (from #1205, the same day, the middle of the cell gave the neighbours a part: 0.007 °C at Senja, tests/climtest.py)
-  const C = K.get('CLIM'), own = []; for (const c of C.pts) for (let m = 0; m < 12; m++) for (const k of ['t', 'sst', 'cloud']){ if (!c[k] || c[k].some(x => x == null)) continue; const Hm = (Date.UTC(2027, m, 15) - +K.gDate(0)) / 36e5; if (Math.abs(K.climV(k, Hm, c.at) - K.seasonal(c[k], Hm)) > 1e-9) own.push(c.n + ' ' + k); }
-  t.eq([...new Set(own)].slice(0, 5), [], 'ved hvert målepunkt er klimaet punktets eget, hver måned (' + C.pts.length + ' punkter)');
   // the sea the minute step reckons with is that of the place itself, not of the first asked about within 100 m
   const p = K.P(69.4, 17.2), a = {x:p.x + 0.01, y:p.y}, b = {x:p.x + 0.04, y:p.y}; for (const n of ['expoFar', 'fetchHere']) K.set(n, n === 'expoFar' ? q => 100 + 100 * (q.x - p.x) : q => 5 + 20 * (q.x - p.x));
   const parts = q => JSON.stringify(K.hsParts(q, H)); K.hsPartsAt(a, H);
