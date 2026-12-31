@@ -843,10 +843,16 @@ function stockAt(p, sp, H){
 // cell wherever it stood, but strings in four cells would count four times in the corner between them, and not divided (near 0) a corner
 // would give four times what the middle does. 0.7 is set by the catch, old against new, at the best places along the coast
 // (tests/teineuke.py): a first haul brings 1.00-1.17 of what it did, with few pots as with many, and a week 0.97-1.29
+// (discord:105, 31.12.2026) That is for one string's own hole. A ground fished down evenly has no hole, and the four cells counted up to
+// four times there too: at 0.6 all over, the pots got 0.27 on average and 0.1 in a corner, where they had got 0.6. So o, what is missing
+// 3 km off to the four sides (at most e), counts once, and only what is missing beyond it is the string's own hole
 function stockNear(p, sp){
-  const m = S && S[SPECIES[sp].stk || 'cstk']; if (!m || SPECIES[sp].cell1) return 1; let e = 0, q = 0;
-  for (const [k, w] of stockW(p)){ e += (1 - stkGet(m, k)) * w; q += w * w; }
-  return Math.max(0.1, 1 - e / q ** STK.near) / (1 - e * STK.soft);
+  const m = S && S[SPECIES[sp].stk || 'cstk']; if (!m || SPECIES[sp].cell1) return 1; let q = 0;
+  const gone = (x, y) => { let e = 0; for (const [k, w] of stockW({x, y})) e += (1 - stkGet(m, k)) * w; return e; }, d = 1.5 * STK.c, e = gone(p.x, p.y);
+  if (!e) return 1;
+  for (const [, w] of stockW(p)) q += w * w;
+  const o = Math.min(e, (gone(p.x - d, p.y) + gone(p.x + d, p.y) + gone(p.x, p.y - d) + gone(p.x, p.y + d)) / 4);
+  return Math.max(0.1, 1 - o - (e - o) / q ** STK.near) / (1 - e * STK.soft);
 }
 // npc: the local fleet's take (stockHour), which every game works out for itself; what the player's own boats take is also kept for
 // the other players (the shared world V2).
