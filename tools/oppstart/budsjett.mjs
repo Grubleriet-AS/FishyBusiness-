@@ -3,12 +3,12 @@
 // the app's build, KYST_PWA=1, which compresses it).
 //   side          the page itself
 //   for_brevet    the page and the data the start waits for before Father's letter (ui/11-boot.js dataEarly: the pictures but the
-//                 items' and the tattoos', the figures, the grounds' shapes, the speed limits, the starter boat)
+//                 items' and the tattoos', the figures, the grounds' shapes, the speed limits, the starter boat, the coast's two packs)
 //   for_3d        and the data the 3D view waits for (ui/11-boot.js dataLate: all but the other boat types' models; a boat type is a
 //                 model with a picture of its own for the yard, pic-<type>). Not the ones the page marks data-ask (ask: 1): they are
 //                 fetched when their reader asks for them (the net of fairways, the near models of the harbour buildings, the surfaces)
 // Not the map's packs: which ones a start fetches depends on where it starts (tools/oppstart/maal.py measures them).
-const EARLY = id => (/^pic-/.test(id) && id !== 'pic-items' && id !== 'pic-tat') || ['glb-worker', 'felt-s', 'fart-r', 'glb-trebat'].includes(id);
+const EARLY = id => /^kyst-/.test(id) || (/^pic-/.test(id) && id !== 'pic-items' && id !== 'pic-tat') || ['glb-worker', 'felt-s', 'fart-r', 'glb-trebat'].includes(id);
 
 export function sizes(dataFiles, pageBytes, pageBr){
   const ids = new Set(dataFiles.map(f => f.id)), boat = id => /^glb-/.test(id) && id !== 'glb-trebat' && ids.has('pic-' + id.slice(4));
