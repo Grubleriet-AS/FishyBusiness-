@@ -234,6 +234,7 @@ Bitene er talt etter kystlinje; med sjøen rundt blir det noe flere (Skottland g
 
 - **VK6, havnene:** id-en på en havn utenfor Norge starter med kysten og en bindestrek (`skottland-lerwick`), høyst 40 tegn, bokstaver, tall, `_` og `-`. En havn uten det stopper oppstarten (`kystHavner`).
 - **VK7, fisket:** `world_get` gir de 4 000 rutene der de andre har tatt mest, samlet for alle kyster. Når flere kyster er åpne, må den spørre om området rundt båtene, ellers fyller den ene kysten plassen til den andre. Det krever en ny funksjon på serveren ved siden av den gamle.
+- **VK9, byggene** (fra VK5 del a): de vanlige husene på Shetland får spillets norske farger, røde, hvite og gule trehus. Lerwick og Scalloway er grå stein og lys puss, og en stor hall på kaia blir tegnet som et hus med fem etasjer vinduer. Fargene og hallene må følge kysten.
 - **VK10, starten:** i dag må alle båtene i en lagring være på kysten spillet er på (`saveFremmed`). Skal en spiller ha båter på to kyster, løses det opp her, sammen med hjemstedet, skatten og kvotene.
 - **VK11, åpningen:** nødbremsen setter spillet tilbake til utgaven før. Er det en utgave uten den nye kysten, kommer ikke spillerne der inn før en ny utgave er ute; lagringen deres er trygg. Åpningen av en kyst bør derfor slippes for seg, uten andre endringer i samme utgave.
 - **Bølge 4, vestkysten av Canada og USA:** kysten trenger en egen ramme, lagt på en ledig plass i det felles kartet. Serveren tar imot plasser innen 5 000 km fra midten, og x fra 2 600 til 5 000 er ledig.
