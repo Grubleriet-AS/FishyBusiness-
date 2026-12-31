@@ -335,6 +335,51 @@ function plan2WxHome(o, H, wx){
   if (!depart()){ S.plan = null; if (!wx) r.replan = true; plan2Wait(o, 'cant', 'Båten kom ikke av sted. Prøver igjen om en halv time.', 'The boat could not leave. Trying again in half an hour.', H + 0.5); }
   return true;
 }
+// ---- you need rest, and the quay she lies at gives you none (an open boat in shelter at a small harbour, a home quay with no bed, a rorbu
+// you have no money for): the nearest place that does, your naust or a rorbu (Jonas 21.12.2026 and 26.12.2026: «Nærmeste rorbu»). Before,
+// she lay there for good: the hours of rest were 0 where there was no rest to be had, so the departure was put off half an hour at a
+// time and your energy never rose (Driftsplan 4 D4-1b no. 2, 31.12.2026). A rorbu's night counts DRP3.homeKm.rorbu km against it, as when the plan chooses
+// its home, and without the money for it your naust may lie further off, as far as the tank takes her. {to, pend, poor}: the place, a
+// rorbu whose map is still being fetched, or that only the money for the rorbu is missing
+const P2_BEDMAP = new Map();   // (rorbu id: when its map was last asked for; not saved)
+function plan2Bed(o, R0 = DRP2.bedKm){
+  const b = S.boat, here = plan2Here(o), got = [], cost = spendable() >= RORBU.kr, v = Math.max(1, BOAT.vcruise || 7), R1 = cost ? R0 : Math.max(R0, Math.min(DRP2.bedKmPoor, (b.fuel || 0) / Math.max(0.2, fuelLph(v, 6)) * v * NM * 0.7)), km = p => kmTrue(here.p, p);
+  const noWay = (id, p) => { const L = o.legs && o.legs[drLK(here.p, here.port, p, id)]; return !!(L && L.none && S.t - (L.t || 0) < 60); };   // (no way there was found: the next nearest, tried again after an hour)
+  for (const id of new Set([S.home || HOME0, o.home])){ const p = portById(id); if (p && id !== here.port && !isRorbu(id) && p2MeRate(id, false) > 0 && km(p.p) <= R1 && !noWay(id, p.p)) got.push({id, p:p.p, name:p.name, d:km(p.p)}); }
+  got.sort((a, q) => a.d - q.d); const near = got[0] || null, less = d => !near || d + DRP3.homeKm.rorbu < near.d;
+  let poor = false, n = 0;
+  if (siteFits(b.type)) for (const {R} of rorbuNear(here.p, R0)){
+    if (R.id === here.port){ poor = poor || !cost; continue; } if (!less(km(R.cand))) break;
+    if (!cost){ poor = true; break; }
+    if (!mapReadyAt(R.cand, 0.8 + NAUST_WAY.km)){ const t0 = P2_BEDMAP.get(R.id); if (t0 != null && S.t - t0 >= 0 && S.t - t0 < 60 && !DRBUSY.has(S.cur)) continue; return {to:null, pend:R, poor}; }
+    if (rorbuUsable(R) && siteFits(b.type, R.id) && !noWay(R.id, R.p)) return {to:{id:R.id, p:R.p, name:R.name, d:km(R.p), rorbu:true}, pend:null, poor}; if (++n >= 12) break; }
+  return {to:near, pend:null, poor};
+}
+// off to that bed. True when she is on her way, or waits for the way, the weather or the money and says so; false when the quay she lies
+// at will do (or it is not your rest that is missing)
+function plan2BedGo(o, H){
+  const b = S.boat, here = plan2Here(o); if (!here.port || BOAT.cls === 'hav' || !meAboard() || S.energy == null || energyOff() || skipOn() || resting() || p2MeRate(here.port) > 0 || plan2JobsHold()) return false;
+  const r = o.run || (o.run = {day:null, i:0, trip:null, wait:null}), B = plan2Bed(o), en = Math.round(S.energy);
+  if (B.pend){ const vid = S.cur; plan2Wait(o, 'route', 'Finner nærmeste sted du kan hvile …', 'Finding the nearest place you can rest …', H + 10 / 60);
+    if (!DRBUSY.has(vid)){ P2_BEDMAP.set(B.pend.id, S.t); DRBUSY_T.set(vid, Date.now()); DRBUSY.set(vid, mapNeed(B.pend.cand, 0.8 + NAUST_WAY.km).catch(() => {}).finally(() => { DRBUSY.delete(vid); DRBUSY_T.delete(vid); })); } return true; }
+  // (no money for a bed and fish aboard: landed first, where she lies or at the plan's plant, and the bed is looked for again after it)
+  const M = !B.to && B.poor && holdTotal() >= 0.5 && portById(o.M) || null, sell = M && o.M !== here.port && !plantFor(portById(here.port), b.type) ? {id:o.M, p:M.p, name:M.name, sell:true} : null, to = B.to || sell;
+  if (M && !sell && startLanding(true)){ plan2Wait(o, 'open', 'Leverer fisken her først: du må hvile, og har ikke ' + kr(RORBU.kr) + ' til en natt på rorbua.', 'Landing the fish here first: you must rest, and do not have ' + kr(RORBU.kr) + ' for a night at the rorbu.', H + 0.5); r.replan = true; return true; }
+  if (!to){ const w = B.poor ? ['du har ikke ' + kr(RORBU.kr) + ' til en natt på rorbua, og naustet ditt er for langt unna. Planen venter til du har pengene', 'you do not have ' + kr(RORBU.kr) + ' for a night at the rorbu, and your boathouse is too far off. The plan waits until you have the money'] : ['her får du ikke hvilt, og det er ingen rorbu i nærheten som tar båten. Ta henne selv til et sted du kan hvile', 'there is no rest for you here, and no rorbu near by takes the boat. Take her to a place you can rest yourself'];
+    plan2Wait(o, 'energy', 'Du må hvile før neste tur (' + en + ' % energi), men ' + w[0] + '.', 'You must rest before the next trip (' + en + ' % energy), but ' + w[1] + '.', H + 1); return true; }
+  const L = drLeg(o, here.p, here.port, to.p, to.id);
+  if (!L){ plan2Wait(o, 'route', 'Finner veien til ' + to.name + ' …', 'Finding the way to ' + to.name + ' …', H + 10 / 60); drFetch(o, [{a:here.p, ap:here.port, b:to.p, bp:to.id}]); return true; }
+  const pts = (L.w || []).map(z => ({x:z[0], y:z[1]})), dur = Math.max(1, L.h || 1), all = [here.p].concat(pts, [to.p]), at0 = plan2WxPts(o, {pts:all, wps:all.slice(1)}, here.p), wx = plan2WxAhead(o, H, Math.min(dur, DRP2.fcH), at0);
+  if (!wx.ok){ const at = plan2WxFirstOk(o, H, dur, at0), t1 = at != null ? at : H + DRP2.late, why = ['sjøen på veien blir ' + fmt(wx.h, 1) + ' m, og grensen er ' + fmt(wx.lim, 1) + ' m', 'the sea on the way gets to ' + fmt(wx.h, 1) + ' m, and the limit is ' + fmt(wx.lim, 1) + ' m'];
+    plan2Wait(o, 'wx', 'Du må hvile, og ' + (to.sell ? 'fisken må leveres først, i ' : 'nærmeste sted er ') + to.name + '. Venter på været: ' + why[0] + '. Prøver igjen kl. ' + driftClock(driftHod(t1)) + '.', 'You must rest, and ' + (to.sell ? 'the fish must be landed first, at ' : 'the nearest place is ') + to.name + '. Waiting for the weather: ' + why[1] + '. Trying again at ' + driftClock(driftHod(t1)) + '.', t1); r.replan = true; return true; }
+  if (r.day && !r.replan && r.closed !== r.t0){ r.closed = r.t0; plan2CostDay(o, r); } r.i = r.day ? r.day.steps.length : 0; r.day = null; r.trip = null; r.replan = true; autoRestock();
+  const wps = pts.map(z => ({x:z.x, y:z.y, port:null, fish:0, leia:true})).concat([{x:to.p.x, y:to.p.y, port:to.id, fish:0}]);
+  S.plan = {wps, idx:0, speed:BOAT.vmax, full:true, returning:true, ops:true, opsK:'ly', unsafe:wps.map(() => false), p2:{from:r.i, to:r.i, ly:true, start:{x:here.p.x, y:here.p.y, port:here.port}}};
+  if (to.sell) plan2Wait(o, 'mehome', 'Du må hvile, og har ikke ' + kr(RORBU.kr) + ' til en natt på rorbua. Går til ' + to.name + ' og leverer fisken først.', 'You must rest, and do not have ' + kr(RORBU.kr) + ' for a night at the rorbu. Going to ' + to.name + ' to land the fish first.', null);
+  else plan2Wait(o, 'mehome', 'Du må hvile før neste tur, og her får du ikke det. Går til ' + (to.rorbu ? 'rorbua i ' + to.name + ' (' + kr(RORBU.kr) + ' natta).' : to.name + ' og hviler der.'), 'You must rest before the next trip, and there is no rest for you here. Going to ' + (to.rorbu ? 'the rorbu in ' + to.name + ' (' + kr(RORBU.kr) + ' a night).' : to.name + ' to rest.'), null);
+  if (!depart() && !(S.plan && S.plan.depAt)){ S.plan = null; plan2Wait(o, 'cant', 'Båten kom ikke av sted. Prøver igjen om en halv time.', 'The boat could not leave. Trying again in half an hour.', H + 0.5); }
+  return true;
+}
 // you alone aboard at sea, asleep or with no more energy than the way in and an hour to spare (tilbakemelding #1364 and #1367,
 // 16.12.2026): asleep alone she only drifts (05-vessels.js sleepAlone), with no haul and no turning from the weather, and plan2Cut's
 // hauls within three hours came before the way home. On a trip the work left is dropped and she goes on to where the day laid the trip
@@ -490,8 +535,11 @@ function plan2Boundary(o, H){
   { const st = plan2RulesWhy(o, dep); if (st){ if (st.k === 'closed'){ const at = plan2RulesOpenAt(o, dep); if (at != null){ const d = gDate(at); plan2Wait(o, 'closed', st.no + ' Planen venter til ' + d.getUTCDate() + '.' + (d.getUTCMonth() + 1) + '.', st.en + ' The plan waits until ' + d.getUTCDate() + '.' + (d.getUTCMonth() + 1) + '.', Math.min(at, H + 24), at); return; } } plan2Stop(o, st.k, st.no, st.en, st.fix); return; } }
   // (your rest is needed and she lies at sea, not at anchor: the plan gives you no bunk there (plan2MeRest), so home first; before, she
   // waited out there hour after hour, your energy ran down to 0 and the gear stood, tilbakemelding #1653)
-  if (spent && meAboard() && S.energy < DRP2.enMin + DRP2.enH * DRP2.minDay && !S.boat.anch && !resting() && plan2WxHome(o, H, null)) return;
-  if (H < dep - 1 / 60){ plan2Wait(o, 'dep', (spent ? 'Mannskapet hviler. ' : '') + 'Neste tur går kl. ' + driftClock(driftHod(dep)) + (dep - H > 20 ? ' i morgen' : '') + '.', (spent ? 'The crew rest. ' : '') + 'The next trip goes at ' + driftClock(driftHod(dep)) + (dep - H > 20 ? ' tomorrow' : '') + '.', dep); if (spent) r.replan = true; return; }
+  // (and lying at a quay with no rest for you: to the nearest place that has, plan2BedGo)
+  if (spent && meAboard() && S.energy < DRP2.enMin + DRP2.enH * DRP2.minDay && !S.boat.anch && !resting() && (plan2WxHome(o, H, null) || plan2BedGo(o, H))) return;
+  // (who rests: with you worn out it said the crew did, also alone aboard)
+  const who = !spent ? ['', ''] : !(meAboard() && S.energy != null && S.energy < p2MeNeed() - 0.5) ? ['Mannskapet hviler. ', 'The crew rest. '] : crewAboard(null, true).length ? ['Mannskapet og du hviler. ', 'The crew and you rest. '] : ['Du hviler. ', 'You rest. '];
+  if (H < dep - 1 / 60){ plan2Wait(o, 'dep', who[0] + 'Neste tur går kl. ' + driftClock(driftHod(dep)) + (dep - H > 20 ? ' i morgen' : '') + '.', who[1] + 'The next trip goes at ' + driftClock(driftHod(dep)) + (dep - H > 20 ? ' tomorrow' : '') + '.', dep); if (spent) r.replan = true; return; }
   plan2NewDay(o, H);
 }
 // the rest a day made again needs first (day rhythm): 0 while the crew and you have DRP2.minDay of work left, else the hours until the
@@ -651,6 +699,7 @@ function plan2Go(o, H, i0){
   if (i0 === 1 && meAboard() && S.energy != null && !(o.rhythm === 'watch' && b.status !== 'port' && restWhere(b) === 'koye')){ const seaH = D.home != null ? D.home - D.t0 : DRP2.watch, need = Math.min(100, DRP2.enMin + DRP2.enH * seaH);   // (round the clock: your watch, you sleep in the bunk the other)
     if (S.energy < need - 0.5){ if (!b.anch && !resting() && plan2WxHome(o, H, null)) return;   // (no rest at sea: home first, #1653)
       const here = plan2Here(o), rate = resting() ? restRate(b) * 60 : Math.max(restRate(b) * 60, b.anch ? p2MeRate(null, true) : p2MeRate(here.port)), hours = rate > 0 ? (need - S.energy) / rate : null;   // (you go in to rest by yourself, plan2MeRest)
+      if (hours == null && plan2BedGo(o, H)) return;
       if (hours == null && here.port && isRorbu(here.port) && spendable() < RORBU.kr){ plan2Wait(o, 'energy', 'Du har ' + Math.round(S.energy) + ' % energi og trenger ' + Math.round(need) + ' % til dagen, men ikke ' + kr(RORBU.kr) + ' til en natt på rorbua. Planen venter til du har pengene.', 'You have ' + Math.round(S.energy) + ' % energy and need ' + Math.round(need) + ' % for the day, but not ' + kr(RORBU.kr) + ' for a night at the rorbu. The plan waits until you have the money.', H + 1); return; }
       if (hours == null){ plan2Wait(o, 'energy', 'Du har ' + Math.round(S.energy) + ' % energi og trenger ' + Math.round(need) + ' % til dagen. Hvil i naustet, på en rorbu eller i køya først.', 'You have ' + Math.round(S.energy) + ' % energy and need ' + Math.round(need) + ' % for the day. Rest in the boathouse, at a rorbu or in the bunk first.', H + 1); return; }
       const at = H + hours; plan2Wait(o, 'energy', 'Du må hvile til kl. ' + driftClock(driftHod(at)) + ' før dagen kan begynne (' + Math.round(S.energy) + ' % energi, dagen trenger ' + Math.round(need) + ' %).', 'You must rest until ' + driftClock(driftHod(at)) + ' before the day can begin (' + Math.round(S.energy) + ' % energy, the day needs ' + Math.round(need) + ' %).', at); return; } }
