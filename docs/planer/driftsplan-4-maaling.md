@@ -84,6 +84,7 @@ Linebåten og snøkrabbebåten har turer på flere uker og måles for seg over 4
 - **Regnetiden følger antall båter nesten rett opp:** 2,0–2,2 sekunder per båt og spilldøgn med fem og ti båter. Rundt 80 % av ventingen er ren regning.
 - **Etter en natt borte er det greit til og med to båter.** Med fem er det et halvt minutt, med ti over ett. Etter en helg er det minutter fra fem båter og oppover.
 - **V6 (anbefaling):** taket på 56 timer heves ikke før avspillingen er raskere. Regningen per båt må ned først. Å heve taket nå gjør ventingen lengre for dem med flest båter. Hvor mange som rammes, er ikke slått opp her.
+- **Én av de fem linebåtene leverte ingenting på 14 spilldøgn.** Det er feilen med fullt bløggekar: fra time 24 er alle tre om bord 100 % slitne, lasta står på 2 125 kg, og lina blir stående halvveis inne. I et rederi er det altså nok med én slik båt for at spilleren kommer tilbake til en låst båt.
 - Den første raden kan ha fått noen sekunder for mye (andre prøver gikk samtidig i starten) og kjøres om igjen (`tid2`).
 
 ## Lønner båt nummer to seg?
