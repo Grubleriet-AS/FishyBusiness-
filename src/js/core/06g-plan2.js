@@ -403,7 +403,7 @@ const p2LandAs = o => o.rhythm === 'watch' && !p2Watch(o) ? 'trip' : (o.land || 
 // tried again the next (plan2NoWay, 06h-plan2-engine.js). Its gear stands. Only a search that said so (why), not one that failed itself
 function plan2NoWayTo(o, q){
   const c = drCK(q, null), D = [], out = new Set(), port = k => k.startsWith('p:');
-  for (const k in o.legs || {}){ const L = o.legs[k]; if (L && L.none && L.why && S.t - (L.t || 0) < 1440) D.push(k.split('>')); }
+  for (const k in o.legs || {}){ const L = o.legs[k]; if (L && L.none && DR_NOWAY.has(L) && S.t - (L.t || 0) < 1440) D.push(k.split('>')); }
   // (no way between it and a harbour: it is the one shut in. Between two at sea it is the one she was to, unless the one she was from is
   // shut in itself: the way from a place that is shut in says nothing of the next)
   for (const [a, b] of D){ if (port(b) && !port(a)) out.add(a); if (port(a) && !port(b)) out.add(b); }

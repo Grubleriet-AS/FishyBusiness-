@@ -161,14 +161,15 @@ function plan2Note(o, kind, k, no, en){
   return e;
 }
 // the plan's state this minute (plan2Minute) into the day's minutes and the silent-state watch
+const P2_BLKL = new WeakMap();   // (o.blk: the last minute of the wait; not in the save)
 function plan2Tick(o, H, s){
   const d = gDate(H).toISOString().slice(0, 10);
   if (o.dag && o.dag.d !== d){ plan2DayEv(o, o.dag); o.dag = null; }
   const D = o.dag || (o.dag = {d, m:{}}); D.m[s] = (D.m[s] || 0) + 1;
   // (the minute it tries again, 'act', does not begin a wait anew: «Finner veien …» every ten minutes for days never got to the three hours
   // the word is said after, D4-1b no. 5)
-  if (s === 'act' && o.blk && /^w:/.test(o.blk.s) && P2LOG.stall.includes(o.blk.s) && S.t - (o.blk.l || o.blk.t) <= 1) return;
-  const B = o.blk && o.blk.s === s ? o.blk : (o.blk = {s, t:S.t, said:false}); if (/^w:/.test(s)) B.l = S.t;
+  if (s === 'act' && o.blk && /^w:/.test(o.blk.s) && P2LOG.stall.includes(o.blk.s) && S.t - (P2_BLKL.get(o.blk) || o.blk.t) <= 1) return;
+  const B = o.blk && o.blk.s === s ? o.blk : (o.blk = {s, t:S.t, said:false}); if (/^w:/.test(s)) P2_BLKL.set(B, S.t);
   if (B.said || !(s.startsWith('g:') || P2LOG.stall.includes(s)) || S.t - B.t < P2LOG.stallH * 60) return;
   B.said = true; const st = s.startsWith('g:st:') ? s.slice(5) : null, sw = P2STATUS[st] || [st, st], why = st ? ['båten ' + sw[0], 'she is ' + sw[1]] : P2STALL[s.startsWith('g:') ? s.slice(2) : s] || [s, s];
   plan2Note(o, 'stall', s, 'Planen har stått i ro i ' + P2LOG.stallH + ' timer: ' + why[0] + '.', 'The plan has stood still for ' + P2LOG.stallH + ' hours: ' + why[1] + '.');
@@ -714,7 +715,7 @@ function plan2Trip(o, D, i0){
 // 02.12.2026: a save with the loading and landing still in the queue at sea, alone at anchor; they are done at the next quay)
 function plan2JobsHold(){ return jobsLive().length > 0 && (S.boat.status === 'port' || (typeof seaWork === 'function' && seaWork())); }
 // she is free and the step is a trip: the crew, the yard, the rules, the rig, the way and the weather, then off
-// A way that was looked for and is not there (drLegPut's why). Before 31.12.2026 the plan asked for it again every ten minutes for good and
+// A way that was looked for and is not there (DR_NOWAY, drLegPut). Before 31.12.2026 the plan asked for it again every ten minutes for good and
 // said nothing: players' boats stood so for up to seven days (D4-1b no. 5). Now, in this order:
 // 1. she lies on the land or in water too shallow for her: pulled out to the nearest water where she floats, as a tap on the chart does it
 //    (refloatSpot), or out to safe water, as «Sitter båten fast?» (unstuckSpot), and the plan goes on from there
@@ -725,7 +726,7 @@ function plan2JobsHold(){ return jobsLive().length > 0 && (S.boat.status === 'po
 // 5. a harbour: said, and tried again every hour (the ice goes, the tide comes)
 // Moved twice in a day at most (P2_OFF, this session only). True when it is dealt with: the caller is done for this minute
 const P2_OFF = new WeakMap(), P2_RELAY = new WeakMap(), P2_NOWAY = {h:1, off:2};   // (P2_RELAY: the minute and the number of places left out when the day was last laid without them)
-const plan2Dead = (o, q) => { const L = o.legs[drLK(q.a, q.ap, q.b, q.bp)]; return !!(L && L.none && L.why && S.t - (L.t || 0) < 60); };
+const plan2Dead = (o, q) => { const L = o.legs[drLK(q.a, q.ap, q.b, q.bp)]; return !!(L && L.none && DR_NOWAY.has(L) && S.t - (L.t || 0) < 60); };
 function plan2Afloat(o, H, far){
   const m = P2_OFF.get(o) || [], n = m.filter(t => S.t - t >= 0 && S.t - t < 1440); if (n.length >= P2_NOWAY.off) return false;
   const near = far ? null : refloatSpot(), p0 = {x:S.boat.pos.x, y:S.boat.pos.y}, at0 = S.unstuckAt;
