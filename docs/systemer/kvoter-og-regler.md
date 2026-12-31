@@ -340,7 +340,9 @@ Reglene er et lands lov, så de følger kysten som er inne, og ikke spillet. `co
 - **En ny regel på breddegrad** skrives i regelverksfilene. `tests/unit/land.test.mjs` teller breddegradene ellers i koden og er rød ved en ny.
 - **Kvotene og oppgjøret** (del b, 31.12.2026) kommer fra samme regelverk: `RB.kvote` (adgang, inndragning, kvotene som vises, plass igjen, vederlag, blåkveite, leppefisk), `RB.trekk`, `RB.mva` og `RB.skatt`. `access()`, `landConf`, `rmMeters`, `turRoom` og `taxOf` heter det samme som før og spør regelverket.
 - **De norske ordningene** (gruppene, blad B, ferskfiskordningen, kvotemarkedet, strukturkvotene, kvotesamarbeidet, havtillatelsene) spør `kvNorsk()` og finnes ikke på en annen kyst. Ny kode som bruker `licQ`, `codLimits().base`, `ffPlan` eller `openVesselId`, må spørre den først. `land.test.mjs` er rød når en norsk kvotefunksjon blir spurt på prøvekysten, og `tests/quotatest.py` åpner sidene der.
-- **Fortsatt norsk** etter del b: tabellen nederst i `docs/planer/start/343.md`.
+- **Navnene, årstidene og kortene** (del c, 31.12.2026) står i samme bok: `ord` (tilsynet, kystvakta, salgslaget, skatten, hjemlene i tekstene, kystens deler), `aar` (sesongene, datoene, fellesfiskeriene, festivalen), `laer` og `sted` (Regler-appen). En tekst som nevner en etat, skriver den aldri selv: den bruker `ORD.tilsyn[0]`, `ordC` først i en setning, `ordG` for eieformen, `lovR('<nøkkel>', språk)` for hjemmelen i parentes, og `ordT` for en tekst med `{tilsyn}` i.
+- **En sjekk er rød når prøvekysten viser et norsk navn:** et år med meldinger, avis, radio og kalender i `land.test.mjs`, og alle sidene på telefonen på begge språk i `quotatest.py` (lista `NAVN`, unntakene i `UNNTAK` med grunn).
+- **Fortsatt norsk** etter del c: tabellen nederst i `docs/planer/start/343.md`.
 
 ## 5.28 Regelmotoren langs hele kysten (R2 av regelplanen, 05.10.2026)
 

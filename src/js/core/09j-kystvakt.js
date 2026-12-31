@@ -394,7 +394,7 @@ regelverk('no', {at:rulesAtNo, byc:ruBycNo, fjord:fjordLimitsNo, minMaal:ruMinSi
     hav:['Havinstituttet', 'the Ocean Institute'], sjofart:['Sjøfartsdirektoratet', 'the Norwegian Maritime Authority'], kart:['Kartverket', 'Kartverket'], nett:'fiskeridir.no',
     kilde:() => ['Fra Fiskeridirektoratets reguleringskart og forskriftene (hentet ' + RU.made + '). De stengte feltene er et øyeblikksbilde fra den dagen.', 'From the Directorate of Fisheries\' regulation map and the regulations (fetched ' + RU.made + '). The closed fields are a snapshot from that day.'],
     landsdeler:LANDSDEL_NO, landsdel:landsdelNo, deler:DELER_NO, del:delNo,
-    lov:{slipp:['høstingsforskriften § 51 a', 'harvesting regulations § 51 a'], leppefisk:['§ 8', '§ 8'], leider:['§ 63', '§ 63'], mob:['sjøloven § 475 og skipssikkerhetsloven § 47', 'the Maritime Code § 475 and the Ship Safety Act § 47'],
+    lov:{land:['høstingsforskriften § 51', 'høstingsforskriften § 51'], slipp:['høstingsforskriften § 51 a', 'harvesting regulations § 51 a'], leppefisk:['§ 8', '§ 8'], leider:['§ 63', '§ 63'], mob:['sjøloven § 475 og skipssikkerhetsloven § 47', 'the Maritime Code § 475 and the Ship Safety Act § 47'],
       sos:['sjøloven § 135 er plikten', 'the Maritime Code § 135 is the duty']},
     sjo:{near:[' På fiskefartøy under 15 m omkom 13 av 14 som falt over bord på ti år.', ' On fishing boats under 15 m, 13 of 14 who fell overboard in ten years died.', 'Sjøfartsdirektoratet, ulykkestallene', 'The Norwegian Maritime Authority, the accident figures'],
       mob:['', '', 'FOR-2013-11-22-1404 §§ 43 og 63', 'FOR-2013-11-22-1404 §§ 43 and 63'], mobB:['', '', 'FOR-2000-06-13-660 §§ 7-5 og 7-10', 'FOR-2000-06-13-660 §§ 7-5 and 7-10'],
