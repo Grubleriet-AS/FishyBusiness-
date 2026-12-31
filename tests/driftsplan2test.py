@@ -311,12 +311,15 @@ async def main():
             print(ok(out3 and hauls and all(g['soak'] >= 6 for g in hauls) and L['ops']['on'] and not L['ops']['stop']), 'S4 day 2: she goes out again when the wind drops, hauls the line that stood, and the plan is still on', [out3, [(g['set'], g['soak']) for g in hauls], L['ops']['on']])
             print(ok(L['LR'] == 0), 'S4 no route was searched while the plan ran (the shelter used the kept legs)', L['LR'])
         print('== S5: energien. Deg om bord med 0 % kl. 03:00; så mannskapet slitne midt på dagen.')
-        L = await pg.evaluate("""(async () => { D2.reset(25); const home = D2.boat('sjark', 2, true); D2.gear('line', 4); S.pgear.bait = {makrell:60}; await mapNeed(portById(home).p, 14);
+        S5 = lambda at, fat: pg.evaluate("""(async ([at, fat]) => { D2.reset(25); const home = D2.boat('sjark', 2, true); D2.gear('line', 4); S.pgear.bait = {makrell:60}; await mapNeed(portById(home).p, 14);
           const F = D2.spots(2, 4, 12), J = D2.spots(1, 2.5, 4);
           const o = S.ops = plan2New({home, rig:'line', jig:true, places:[D2.felt('f1', F[0], 2, 6), D2.felt('f2', F[1], 2, 6), D2.juks('j1', J[0])], dep:5, land:{mode:'near', port:null, when:'trip'}});
           const err = await D2.make(o); if (err) return {err}; o.on = true; S.energy = 0;
-          let dep = null; const hook = i => { if (dep == null && S.boat.status === 'unmooring') dep = S.t; if (dep != null && S.t === dep + 240) for (const c of S.crew) c.fatigue = 75; };   // four hours after the departure: the line has stood two, and is due in four
-          const L = await D2.run(1440 + 600, 'open', 'S5e', hook); L.err = err; return L; })()""")
+          let dep = null; const hook = i => { if (dep == null && S.boat.status === 'unmooring') dep = S.t; if (dep != null && S.t === dep + at) for (const c of S.crew) c.fatigue = fat; };
+          const L = await D2.run(1440 + 600, 'open', 'S5e', hook); L.err = err; return L; })""", [at, fat])
+        # tired (72) with strength left when the line is due: five hours and a half after the departure, the line has stood four. Till 31.12.2026 they were
+        # set to 75 after four hours; that is worn out (85, DRP2.worn, D4-1b no. 6) before the line is due, and has a check of its own below
+        L = await S5(330, 73)
         if L.get('err') and not L.get('ev'): print('FEIL S5e plan2Make:', L['err'])
         else:
             print(tl(L, 60)); [print('   ' + d['at'] + ' | ' + ' | '.join(d['text'][:10])) for d in L['days']]
@@ -327,6 +330,11 @@ async def main():
             cut = logs(L, 'Mannskapet er slitne'); hauls = [g for g in L['gearLog'] if g['haul']]
             d1h = [g for g in hauls if g['set'].startswith('D1')]; d1l = [g for g in L['gearLog'] if g['set'].startswith('D1') and g.get('lost') and not g['haul']]   # (a line lost in the weather, as in S1)
             print(ok(cut and len(d1h) >= 1 and len(d1h) + len(d1l) == 2 and all(5.9 <= g['soak'] <= 7 for g in d1h) and logs(L, 'Fortøyd i Finnsnes')), 'S5 the tired crew end the day: no more jigging, the line is still hauled when due (within 3 h), then in', [cut[:1], [(g['set'], g['soak']) for g in d1h]])
+        W = await S5(240, 75)
+        if W.get('err') and not W.get('ev'): print('FEIL S5w plan2Make:', W['err'])
+        else:
+            g1 = [(g['set'], g['haul'], g['soak'], bool(g.get('lost'))) for g in W['gearLog'] if g['set'].startswith('D1')]; up = [g for g in g1 if g[1]]
+            print(ok(logs(W, 'Mannskapet er utslitt') and len(g1) == 2 and len(up) >= 1 and all(g[1].startswith('D2') and g[2] <= 24 for g in up) and all(g[1] or g[3] for g in g1)), 'S5 worn out (85) before the line is due: it stands, they rest, and it is hauled next morning within the day it may stand', [logs(W, 'Mannskapet er utslitt')[:1], g1])
         print('== S6: døgndrift med fire på kyst15, 48 timer')
         L = await pg.evaluate("""(async () => { D2.reset(26); const home = D2.boat('kyst15', 4, false); await mapNeed(portById(home).p, 14);
           const J = D2.spots(2, 4, 12);
@@ -391,14 +399,17 @@ async def main():
           const o = S.ops = plan2New({home, rig:'juksa', jig:true, places:[D2.juks('j1', J[0])], dep:H, land:{mode:'near', port:null, when:'trip'}});
           R.check = plan2Check(o).errors.map(String); setSkipper(S.crew[0].id); setMate(S.crew[1].id); const err = await D2.make(o); if (err) return {err};
           for (const c of S.crew){ delete c.sk; delete c.mate; }
-          o.on = true; await D2.run(5, 'closed', 'S20a'); R.stop = o.stop && o.stop.k; R.on = o.on;
+          // (one hand left, nobody to appoint: the plan stops and asks for more; with the two of them it appoints them itself, D4-1b no. 6)
+          const C2 = S.crew; S.crew = [C2[0]]; o.on = true; await D2.run(5, 'closed', 'S20a'); R.stop = o.stop && o.stop.k; R.on = o.on;
+          S.crew = C2; for (const c of S.crew){ delete c.sk; delete c.mate; } o.stop = null; o.on = true; o.hold = 0; await D2.run(5, 'closed', 'S20a2'); { const sk = crewSkipper(), mt = crewMate(); R.two = {on:o.on, stop:o.stop && o.stop.k, sk:!!sk, mate:!!mt && mt !== sk, said:(o.log || []).some(e => e.kind === 'roles')}; }
           const h2 = D2.boat('skiff', 1, false), o2 = S.ops = plan2New({home:h2, rig:'juksa', jig:true, places:[D2.juks('j1', J[0])], dep:H, land:{mode:'near', port:null, when:'trip'}});
           S.me = S.cur; const err2 = await D2.make(o2); if (err2) return {err:err2}; S.me = 'nobody'; o2.on = true;
           await D2.run(30, 'closed', 'S20b'); R.one = o2.run && o2.run.wait && o2.run.wait.k; R.oneOn = o2.on; R.left = S.boat.status;
           S.me = S.cur; await D2.run(120, 'closed', 'S20c'); R.withMe = S.boat.status !== 'port' || !!S.plan; R.withMeSt = S.boat.status; return R; })()""")
         if r.get('err'): print('FEIL S20 plan2Make:', r['err'])
         else:
-            print(ok(any('skipper' in e for e in r['check']) and r['stop'] == 'roles' and not r['on']), 'S20 without you aboard a skipper and a mate must be appointed: the check says so, and the engine stops without them', [r['check'], r['stop'], r['on']])
+            print(ok(any('skipper' in e for e in r['check']) and r['stop'] == 'roles' and not r['on']), 'S20 without you aboard a skipper and a mate must be appointed: the check says so, and the engine stops when there is nobody to appoint', [r['check'], r['stop'], r['on']])
+            print(ok(r['two'] == {'on': True, 'stop': None, 'sk': True, 'mate': True, 'said': True}), 'S20 two aboard and neither appointed: the plan appoints them, says so and goes on', r['two'])
             print(ok(r['one'] == 'one' and r['oneOn'] and r['left'] == 'port' and r['withMe']), 'S20 a boat with room for one hand waits in port while you are ashore, and goes out with you aboard', r)
         # ---- Jonas' round of 27.10.2026: the line's kind per field and the units owned (points 2 and 4), the order of the places (5), the
         # string's heading from the chart (3), and round the clock with you as the skipper and three crew (the question)

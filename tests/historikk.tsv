@@ -9813,3 +9813,4 @@
 2026-12-31 15:08	claude/uvaersnu-179823588514143	6222a8035	sleeptest	OK	12	lite	samtidig	
 2026-12-31 15:08	claude/uvaersnu-179823588514143	6222a8035	trip2	OK	12	lite	samtidig	
 2026-12-31 15:11	claude/uvaersnu-179823588514143	6222a8035	driftsplan2test	FEIL	163	lite	alene	FEIL S5 the tired crew end the day: no more jigging, the line is still hauled when due (within 3 h), then in [[['D1 12:50', 'Mannskapet er slitne. Avslutter juk
+2026-12-31 15:25	claude/uvaersnu-179823588514143	9bb946565	havplantest	FEIL	1312	lite	alene	FEIL the week played as catchUp plays it (the game closed): 90580 kg against 73071 kg open, 24.0 %
