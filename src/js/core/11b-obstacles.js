@@ -411,7 +411,7 @@ function obsSafe(a, b, ref){
   // it stands in for had: by Tustna that leg ran into the harbour, where no rock is asked, and the way round stepped out of it, 9 m from
   // two, tests/allpairs.py 16.11.2026. A drawn route keeps the rule above, trip2 under Gisundbrua)
   if (HIND.auto && !inHarbour(b) && rockOnLeg(a, b, 0.0125)) return false;
-  const sd = safeDepth(), h = legHazardMemo(a, b, sd);
+  const sd = leiaSafe(), h = legHazardMemo(a, b, sd);
   // (the second try round a thing, obsDetourAny: a leg deep enough for the boat and 8 m from rocks will do, where none as good as the
   // drawn leg goes round it; that leg ran over the mark; 13 m from rocks, above)
   if (HIND.clrMin) return h.minD >= Math.min(sd, leiaLim()) - 0.2;
@@ -475,7 +475,7 @@ function obsWays(o, a, b){
 // it her radius times tan(half the turn) and half her length for the wheel to go over, and a leg between two corners both their shares
 // (her radius taken as two and a half times her length: the 21 m coastal vessel turns on 47-54 m, dynCal)
 function obsTurnable(a, w, b, pre){
-  const Lk = (BOAT.len || 8) / 1000, R = 2.5 * Lk, q = (pre ? [pre] : []).concat([a], w, [b]); let prev = 0;
+  const Lk = (leiaBoat().len || 8) / 1000, R = 2.5 * Lk, q = (pre ? [pre] : []).concat([a], w, [b]); let prev = 0;
   for (let i = 1; i < q.length; i++){ const l = dist(q[i - 1], q[i]); let nxt = 0;
     if (i < q.length - 1){ const ux = q[i].x - q[i - 1].x, uy = q[i].y - q[i - 1].y, vx = q[i + 1].x - q[i].x, vy = q[i + 1].y - q[i].y, n = Math.hypot(ux, uy) * Math.hypot(vx, vy);
       const th = n > 0 ? Math.min(2.6, Math.acos(clamp((ux * vx + uy * vy) / n, -1, 1))) : 0; nxt = th > 0.15 ? R * Math.tan(th / 2) + 0.5 * Lk : 0; }
@@ -486,7 +486,7 @@ function obsTurnable(a, w, b, pre){
 // round); [] when a-b is clear already, null when no way was found
 function obsDetour(a, b, depth = 3, ref){
   if (!legClear(a, b) || (ref && !obsSafe(a, b, ref))) return null;   // the legs it makes are no worse than the one given (the route's)
-  if (!ref){ const h = legHazardMemo(a, b, safeDepth()); ref = {minD:h.minD, rocks:h.rocks, a, b}; }
+  if (!ref){ const h = legHazardMemo(a, b, leiaSafe()); ref = {minD:h.minD, rocks:h.rocks, a, b}; }
   const o = obsSegHit(a, b); if (!o) return [];
   if (depth <= 0) return null;
   for (const w of obsWays(o, a, b)){
@@ -514,7 +514,7 @@ function obsRoute0(a, wps){
     const pre = out.length > 1 ? out[out.length - 2] : out.length ? a : null;
     let d = obsDetourAny(p, q), k = i;
     if (!d || !obsTurnable(p, d, q, pre)) for (let j = i + 1; j <= Math.min(i + 2, wps.length - 1) && !wpStop(wps[j - 1]); j++){
-      const sd = safeDepth(), legs = [[p, wps[i]]]; for (let m = i + 1; m <= j; m++) legs.push([wps[m - 1], wps[m]]);
+      const sd = leiaSafe(), legs = [[p, wps[i]]]; for (let m = i + 1; m <= j; m++) legs.push([wps[m - 1], wps[m]]);
       const ref = {minD:Infinity, rocks:0, rock:Infinity, a:p, b:wps[j]};
       for (const [u, v] of legs){ const h = legHazardMemo(u, v, sd); ref.minD = Math.min(ref.minD, h.minD); if (h.rocks){ ref.rocks = Math.max(ref.rocks, h.rocks); ref.rock = Math.min(ref.rock, obsRock(u, v)); } }
       if (!ref.rocks) ref.rock = undefined;
@@ -537,7 +537,7 @@ async function obsLoad(pts, ms = 4000){
   const t0 = performance.now();
   while (performance.now() - t0 < ms){
     if (tiles.every(([tx, ty]) => vecTile(tx, ty))) return;
-    await new Promise(r => setTimeout(r, 60));
+    await leiaYield(60);
   }
 }
 // while a boat sails: the leg she is on checked against the things there now (the packs near her come as she does), once per

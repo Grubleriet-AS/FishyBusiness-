@@ -33,20 +33,16 @@ function drLeg(o, a, ap, b, bp){
   if (!ap && !bp){ let clean = false; try { clean = !groundCheck(a, b); } catch (e){} if (clean){ const d = dist(a, b); return {w:[], h:drH(d), d}; } }
   return null;
 }
+// the ways that were searched for and are not there, told apart from a search that failed itself (the map was not in). Not in the save:
+// after a reload the plan asks once more
+const DR_NOWAY = new WeakSet();
 function drLegPut(o, key, r, a, b){
-  o.legs[key] = r && r.wps && !r.why && r.wps.length ? {w:r.wps.slice(0, -1).map(q => [+q.x.toFixed(4), +q.y.toFixed(4)]), d:Math.round(drLegD(r.wps, a) * 1000) / 1000, t:S.t} : Object.assign({none:true, t:S.t}, r && r.why ? {why:1} : null);   // (why: searched for and not there; without it the search itself failed, the map was not in)
+  o.legs[key] = r && r.wps && !r.why && r.wps.length ? {w:r.wps.slice(0, -1).map(q => [+q.x.toFixed(4), +q.y.toFixed(4)]), d:Math.round(drLegD(r.wps, a) * 1000) / 1000, t:S.t} : {none:true, t:S.t}; if (r && r.why) DR_NOWAY.add(o.legs[key]);
   const ks = Object.keys(o.legs); if (ks.length > DRP.legsMax){ ks.sort((x, y) => (o.legs[x].t || 0) - (o.legs[y].t || 0)); for (const k of ks.slice(0, ks.length - DRP.legsMax)) delete o.legs[k]; }
 }
-// a way for one boat of the company, with her own draught whichever boat is followed (11-route.js LEIA_B): begun while she is bound, after
-// the searches under way for other boats have ended (15 s at most), and done again when one for another boat came on top of it
-async function drRoute(vid, a, b, ap, bp){
-  let r = null;
-  for (let n = 0; n < 4; n++){
-    for (const t0 = Date.now(); LEIA_RUN.some(q => q.vid !== vid) && Date.now() - t0 < 15000;) await new Promise(f => setTimeout(f, 20));
-    r = await p2On(vid, () => leiaRoute(a, b, ap || null, bp || null)); if (!r || !r.mixed) break;
-  }
-  return r;
-}
+// a way for one boat of the company, begun while she is bound: the search keeps her draught and height, whichever boat is followed
+// (11-route.js leiaSwap)
+const drRoute = (vid, a, b, ap, bp) => p2On(vid, () => leiaRoute(a, b, ap || null, bp || null));
 // every way asked for is there: the plan that stands «Finner veien …» goes on in this minute, not when its ten are over (V2 A in
 // docs/planer/fangst-lik.md: they cost 2.3 % of the catch each time a way was missing, however fast it was found)
 function drFound(o, pairs){ const w = o.run && o.run.wait; if (o.on && w && w.k === 'route' && o.hold && pairs.every(q => { const L = o.legs[drLK(q.a, q.ap, q.b, q.bp)]; return L && !L.none; })) o.hold = 0; }
