@@ -2,6 +2,9 @@
   slutter  the skipper signs off with two hands left aboard (sjark). Before: the plan stopped and she lay at the quay.
   vakt     a 15-metre boat round the clock with four aboard, and one of them hurt and ashore. Before: the watches ended, and the plan went on
            round the clock with nobody resting.
+  vaktslutt  the same boat, and the fourth signs off for good.
+  tre      the same boat with three from the first day: what the plan earns, and how worn out they get.
+  dag      the same boat with the plan the game makes for three aboard, nobody leaves: nothing is to change here.
   bytte    the plan made for a second boat while you go back to the first in the middle of it. The places, the plant and the ways are to be
            those of the same plan made with you on her.
   KYST_LITE=1 KYST_DIST=<bygg> python3 tests/driftsplan4/planmann.py [--dager 3] [--prov slutter,vakt,bytte]"""
@@ -23,9 +26,9 @@ JS = """async J => { const w0 = performance.now(), start = () => LAB.fresh(5, Ma
       let pl; try { pl = await LAB.plan('garn', M.id, null, false); } finally { window.plan3Make = real; } LAB.follow(B); const r = Object.assign({M:M.name, why:pl.why || null, laget:!!(S.ops && plan2Made(S.ops))}, shape(S.ops)); LAB.follow(A); r.andre = JSON.stringify(S.crew.map(c => [c.sk || false, c.mate || false])) === JSON.stringify(crewA); return r; };
     const a = await one(false), b = await one(true), same = JSON.stringify(a) === JSON.stringify(b); return {M:a.M, how:J.how, likt:same, laget:b.laget, uten:a, bytte:same ? undefined : b, on:same && b.laget, turer:9, s:Math.round((performance.now() - w0) / 100) / 10}; }
   const t = J.how !== 'slutter' ? 'kyst15' : 'sjark', rig = 'garn', M = await mk(t, rig, false), pl = await LAB.plan(rig, M.id, null, false); if (pl.why || !S.ops) return {M:M.name, why:pl.why || '?'};
-  const o = S.ops; S.crew = S.crew.slice(0, J.how === 'vakt' || J.how === 'fire' ? 4 : 3); if (J.how === 'vakt' || J.how === 'fire'){ o.rhythm = 'watch'; o.land.when = 'full'; o.made = {key:plan2Key(o), t:S.t}; } plan2Start(o);
+  const o = S.ops; const four = /^(vakt|fire)/.test(J.how); S.crew = S.crew.slice(0, four ? 4 : 3); if (four){ o.rhythm = 'watch'; o.land.when = 'full'; o.made = {key:plan2Key(o), t:S.t}; } if (J.how === 'dag'){ plan3Derive(o); o.made = {key:plan2Key(o), t:S.t}; } plan2Start(o);
   LAB.count(); const T0 = S.t, n0 = S.stats.trips, kr0 = S.cash; let left = null, tired = 0, still = 0; const L0 = S.book ? S.book.length : 0, tr = []; let pi = null;
-  for (let h = 0; h < J.days * 24; h++){ if (h === 20){ if (J.how === 'slutter') crewQuit(crewSkipper()); else if (J.how === 'vakt'){ const c = S.crew[3]; c.off = true; c.offUntil = S.t + 30 * 1440; } left = S.crew.length; }
+  for (let h = 0; h < J.days * 24; h++){ if (h === 20){ if (J.how === 'slutter') crewQuit(crewSkipper()); else if (J.how === 'vaktslutt') crewQuit(S.crew[3]); else if (J.how === 'vakt'){ const c = S.crew[3]; c.off = true; c.offUntil = S.t + 30 * 1440; } left = S.crew.length; }
     const r = await LAB.play(60, 'closed', 5); if (r.left) return {M:M.name, why:'spilles ikke ferdig'}; { const pl = S.plan; if (J.dbg) tr.push([h, S.boat.status, pl ? pl.opsK + (pl.returning ? 'R' : '') + (pl.cut || '') : '-', (o.run && o.run.day ? o.run.day.steps.map(x => x.k).join('.') : ''), Math.round(holdTotal()), Math.round(S.cash - kr0), Math.max(...S.crew.map(c => Math.round(c.fatigue)))].join(' ')); } tired = Math.max(tired, ...S.crew.filter(c => !c.off).map(c => c.fatigue)); if (h > 20 && S.boat.status === 'port') still++; }
   const A = LAB.answer(S.cur, J.days); return {M:M.name, how:J.how, igjen:left, on:o.on, stop:o.stop && o.stop.k, turer:S.stats.trips - n0, kg:Math.round(A.kg || 0), kr:Math.round(S.cash - kr0), slitneste:Math.round(tired), kai:still, sk:(crewSkipper() || {}).name || null, mt:(crewMate() || {}).name || null, log:(o.log || []).filter(e => /utnevn|stoppet/.test(e.no)).map(e => e.no).slice(-2), tr:J.dbg ? tr : undefined, dbg:J.dbg ? (o.log || []).map(e => Math.round((e.t - T0) / 6) / 10 + ' ' + e.no).slice(-40) : undefined, vent:o.run && o.run.wait && o.run.wait.no, s:Math.round((performance.now() - w0) / 100) / 10}; }"""
 

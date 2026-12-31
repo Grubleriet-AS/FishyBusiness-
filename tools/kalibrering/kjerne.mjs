@@ -19,7 +19,7 @@ export function core(names = []){
   let frø = 17; const w = {Math:Object.assign(Object.create(Math), {random:() => (frø = frø * 16807 % 2147483647) / 2147483647}), document:{getElementById:() => null, querySelector:() => null, querySelectorAll:() => [], createElement:() => ({style:{}, getContext:() => null}), addEventListener:noop, readyState:'complete', hidden:false, body:{}, documentElement:{}},
     localStorage:{getItem:() => null, setItem:noop, removeItem:noop}, navigator:{userAgent:'node', language:'nb'}, location:undefined, addEventListener:noop, matchMedia:() => ({matches:false, addEventListener:noop}),
     requestAnimationFrame:() => 0, setInterval:() => 0, Worker:undefined, Image:function (){}, Audio:function (){}, screen:{width:1280, height:800},
-    fetch:async url => { const b = readFileSync(join(GAME, String(url).split('?')[0].replace(/^map\//, ''))); return {ok:true, status:200, json:async () => JSON.parse(b.toString('utf8')), arrayBuffer:async () => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)}; }};
+    fetch:async url => { const b = readFileSync(join(GAME, String(url).split('?')[0].replace(/^map\//, ''))); return {ok:true, status:200, body:new Blob([b]).stream(), json:async () => JSON.parse(b.toString('utf8')), arrayBuffer:async () => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)}; }};
   w.window = w.self = w; globalThis.fflate = {inflateSync:b => new Uint8Array(zlib.inflateRawSync(b))};
   const P = Object.keys(w), all = [...new Set([...NEED, ...names])];
   return new Function(...P, src + `\nconst K = {set:(n, v) => { K.v = v; eval(n + ' = K.v'); }}; for (const n of ${JSON.stringify(all)}) { try { K[n] = eval(n); } catch (e) {} } K.S = () => S; return K;`)(...P.map(k => w[k]));

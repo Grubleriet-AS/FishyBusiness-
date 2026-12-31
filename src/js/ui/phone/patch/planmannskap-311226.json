@@ -1,5 +1,6 @@
 ["planmannskap-311226", "31.12.2026 16:00", "Driftsplanen går videre når skipperen slutter", "The plan goes on when the skipper signs off", [
   ["Slutter skipperen eller styrmannen mens det er minst to igjen om bord, utnevner planen en ny av dem selv og sier hvem det ble. Er det for få igjen, får du beskjed om å ansette.", "If the skipper or the mate signs off with at least two left aboard, the plan appoints a new one from them and tells you who. If too few are left, it asks you to hire."],
-  ["En båt på døgndrift som får færre enn fire om bord, går dagturer med hvile til dere er fire igjen.", "A boat working round the clock that gets fewer than four aboard makes day trips with rest until you are four again."],
+  ["Slutter den fjerde på en båt med døgndrift, går den dagturer med hvile til dere er fire igjen. Er én bare i land noen dager, går vaktene videre med dem som er om bord.", "If the fourth hand on a boat working round the clock signs off, she makes day trips with rest until you are four again. If one is only ashore for some days, the watches go on with those aboard."],
+  ["Er mannskapet utslitt når ei lenke er trukket, står resten av redskapet til de har hvilt.", "If the crew are worn out when a string is in, the rest of the gear stands until they have rested."],
   ["Bytter du båt mens en driftsplan lages, blir planen laget med riktig båts redskap og folk.", "If you change boats while a plan is being made, it is made with the right boat's gear and crew."]
 ]]
