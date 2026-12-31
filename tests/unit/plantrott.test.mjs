@@ -98,10 +98,12 @@ export default function (t){
       t.ok(w4.length > 5 && !w4.some(x => sent.includes(x)), 'døgndrift med køyer og nok til vaktene (deg og tre) sendes ikke hjem, i ' + w4.length + ' tilfeller');
       t.ok(w3.length > 5 && w3.every(x => sent.includes(x) || x.n.tr === x.o.tr) && w3.some(x => sent.includes(x)), 'med to ved siden av deg går ikke vaktene rundt: hun går hjem for å hvile, ' + w3.filter(x => sent.includes(x)).length + ' av ' + w3.length + ' tilfeller'); }
     t.ok(!stopped.size, 'ingen av planene stoppet underveis: sammenlikningen gjelder planer som går' + (stopped.size ? ' (' + [...stopped].slice(0, 5).join(', ') + ')' : ''));
-    // 3. what «Nå» promises: rest at home only where there is rest for you (the naust, a rorbu with money for it, bunks aboard)
-    { const quay = K.PORTS.find(p => p.mottak && !K.isRorbu(p.id) && p.id !== (S.home || K.HOME0)), say = (type, crew, hp) => { const o = at(type, 'juksa', 'day', crew, 'sea', 22); o.home = hp; o.made = {key:K.plan2Key(o)}; real(o, S.t / 60, null); return [o.run.wait.no, o.run.wait.en]; };
-      for (const crew of [0, 1]){ const n = say('skiff', crew, quay.id), y = say('sjark', crew, quay.id);
+    // 3. what «Nå» promises: rest at home only where there is rest for you (the naust, a rorbu, bunks aboard); your naust is out of reach here,
+    // for with a bed in reach she goes there and not to such a home (plan2Bed, tests/unit/planhvile.test.mjs)
+    { const quay = K.PORTS.find(p => p.mottak && !K.isRorbu(p.id) && p.id !== (S.home || K.HOME0)), far = K.PORTS.filter(p => p.mottak && K.kmTrue(p.p, FF) > 300)[0], say = (type, crew, hp, own) => { const o = at(type, 'juksa', 'day', crew, 'sea', 22); o.home = hp; if (own) S.home = own; o.made = {key:K.plan2Key(o)}; real(o, S.t / 60, null); return [o.run.wait.no, o.run.wait.en]; };
+      for (const crew of [0, 1]){ const n = say('skiff', crew, quay.id, far.id), m = say('skiff', crew, quay.id, hid), y = say('sjark', crew, quay.id);
         t.ok(!/hviler der/.test(n[0]) && /får du ikke hvilt/.test(n[0]) && /no rest for you there/.test(n[1]), 'åpen båt, hjemmet er en vanlig kai, ' + (crew ? 'med mannskap' : 'alene') + ': lover ikke hvile der', n);
+        t.ok(new RegExp('Går til ' + H0.name + ' og hviler der').test(m[0]), 'åpen båt, naustet ditt 30 km unna og hjemmet en kai uten hvile, ' + (crew ? 'med mannskap' : 'alene') + ': til naustet (31.12.2026)', m);
         t.ok(/ og hviler der/.test(y[0]), 'båt med køyer ved samme kai: hviler der', y); } }
   } finally { for (const n in keep) K.set(n, keep[n]); S.ops = null; S.plan = null; S.sleep = null; S.rest = null; S.crew = []; S.sets = []; }
 }
