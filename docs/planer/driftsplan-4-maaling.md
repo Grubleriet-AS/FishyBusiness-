@@ -87,6 +87,38 @@ Linebåten og snøkrabbebåten har turer på flere uker og måles for seg over 4
 - **Én av de fem linebåtene leverte ingenting på 14 spilldøgn.** Det er feilen med fullt bløggekar: fra time 24 er alle tre om bord 100 % slitne, lasta står på 2 125 kg, og lina blir stående halvveis inne. I et rederi er det altså nok med én slik båt for at spilleren kommer tilbake til en låst båt.
 - Den første raden kan ha fått noen sekunder for mye (andre prøver gikk samtidig i starten) og kjøres om igjen (`tid2`).
 
+## Færre garn i sjøen gir mer penger
+
+`plandekning.py --navn garn21-*`: 15- og 21-metringen med garn, sju spilldøgn i mars, spillet lukket, tre frø. Kroner i døgnet etter lott og drift, med tapt redskap trukket fra. Fet er best.
+
+| Båt | Sted | En fjerdedel | Halvparten | Tre fjerdedeler | Alt (dagens plan) | Trekk for sent med alt |
+|---|---|---:|---:|---:|---:|---:|
+| 15-metringen (160 garn) | Nord | 18 200 | 26 600 | **31 400** | 18 400 | 19 av 26 |
+| | Midt | 9 000 | 17 600 | **22 500** | 15 600 | 15 av 56 |
+| | Sør | 4 800 | **7 900** | 6 100 | 5 200 | 17 av 59 |
+| 21-metringen (240 garn) | Nord | **5 500** | 3 200 | 1 800 | −900 | 27 av 27 |
+| | Midt | 17 600 | **24 700** | 19 200 | 14 800 | 21 av 47 |
+| | Sør | 6 800 | 11 100 | **13 100** | 3 800 | 30 av 39 |
+
+- **Alt garnet i sjøen er aldri best.** Både halvparten og tre fjerdedeler slår dagens plan på alle seks. Den beste mengden gir 2 600–12 900 kr mer i døgnet.
+- **Grunnen er kvaliteten og tapene:** fisken blir stående for lenge (21-metringen i sør får 9 kr kiloen med alt og 17 med tre fjerdedeler), og mer redskap går tapt i uvær.
+- **21-metringen i nord henter for sent også med en fjerdedel** (25 av 31). Der er det ikke mengden: hun ventet på været en tredjedel av tiden og seilte 26 timer mot 15 i midten. Tallene i nord spriker mest (−13 900 til 5 700 med alt).
+- **Tre frø og én uke i mars.** Retningen er lik på alle seks, men den beste andelen er ikke én fast prosent. Regelen bør derfor være «så mye mannskapet rekker å hente i tide», ikke «tre fjerdedeler».
+
+## Teinekatamaranen gjennom året
+
+`plandekning.py --navn teinekat-*`: sju spilldøgn i juni, september og november, to frø (mars står i tabellen over alle båtene). Kroner i døgnet, redskapstap ikke trukket fra.
+
+| Redskap | Nord (jun / sep / nov) | Midt | Sør |
+|---|---:|---:|---:|
+| Juksa | 22 800 / 23 700 / 24 200 | 21 000 / 17 400 / 15 400 | 20 100 / 20 000 / 18 500 |
+| Teiner | 11 000 / 7 900 / 16 100 | 100 / 700 / 500 | 400 / −400 / 400 |
+| Garn | 2 300 / 3 300 / 3 100 | 900 / 400 / 800 | 1 200 / 700 / 1 200 |
+
+- **Båten som er laget for teiner, tjener mest på juksa** på alle tre stedene og i alle tre sesongene. Teinene lønner seg i nord og går omtrent i null ellers.
+- Planen står riktig: ingen stopp, nesten ingen sene trekk. Dette er balanse, ikke en feil i driftsplanen.
+- **Det er viktig for fiskeriåret:** å gå over til teiner når kvoten er tatt, hjelper bare i nord med dagens tall.
+
 ## Lønner båt nummer to seg?
 
 `planreder.py --navn reder2`: 80 kjøringer, 30 spilldøgn i mars, to frø, samme mannskap i begge. Netto etter lott, drift og renter, før skatt, avdrag og premier (Skreifestivalen i mars ga 3 000–15 000 kr i noen av kjøringene i nord; den er flaks og er tatt ut 31.12.2026). Alle båtene går med samme redskap. (Breiflabbraden er fra første runde, `--navn reder`.)
@@ -132,17 +164,17 @@ Avdrag kommer i tillegg. Avdrag og renter til sammen er 44 700 kr i måneden for
 | Trebåten byttet i plastsjark med rett | 4 193 | +2 153 | 6 840 | +4 407 | 364 |
 | **Havsjarken med rett alene** | 6 786 | | 9 341 | | |
 | + plastsjark uten rett (leid mannskap) | 6 545 | −241 | 8 372 | −969 | 306 |
-| + plastsjark med egen rett (leid mannskap) | 6 708 ¹ | −78 ¹ | 8 572 | −769 | 1 173 |
+| + plastsjark med egen rett (leid mannskap) ¹ | 7 273 | +799 | 8 572 | −769 | 1 173 |
 | Havsjarken byttet i garnsjark, retten med | 4 879 | −1 907 | 6 334 | −3 007 | 68 |
 
-Egne penger er kjøpet med redskapet. ¹ Plastsjarken manglet styrmann fra døgn 99 og sto resten av året («Feilene målingen har funnet»), så raden er for lav. Trebåten alene i nord sto de siste 26 døgnene, og trebåten ved siden av plastsjarken i sør de siste 49. Det er trolig hvilefeilen: den siste turen ble avbrutt halvveis, og båten lå deretter i havn og ventet på neste avgang uten stopp eller beskjed. **To av fire trebåter med deg om bord endte året slik.** De to radene er derfor noe for lave. Turene lot seg ikke gjenskape på minuttet, så sammenhengen er lest av mønsteret, ikke sett.
+Egne penger er kjøpet med redskapet. ¹ Nord er snittet av to nye år med hvert sitt frø (`aar-s4`, `aar-s0`): +139 og +1 458, mot 6 786 og 6 163 for havsjarken alene. I det første året manglet plastsjarken styrmann fra døgn 99 og sto resten av tiden («Feilene målingen har funnet»), så det er byttet ut. Trebåten alene i nord sto de siste 26 døgnene, og trebåten ved siden av plastsjarken i sør de siste 49. Det er trolig hvilefeilen: den siste turen ble avbrutt halvveis, og båten lå deretter i havn og ventet på neste avgang uten stopp eller beskjed. **To av fire trebåter med deg om bord endte året slik.** De to radene er derfor noe for lave. Turene lot seg ikke gjenskape på minuttet, så sammenhengen er lest av mønsteret, ikke sett.
 
 **Det året sier:**
 
 - **Å bytte opp fra trebåten lønner seg klart.** En større båt med kvoterett som du kjører selv, dobler til tredobler inntekten.
-- **Å legge til en båt er ikke avgjort.** Ved siden av trebåten gir det lite i nord og 872 000 kr i sør, ved siden av havsjarken tap i sør. **Raden for havsjark og plastsjark i nord kan ikke brukes** (rettet 31.12.2026; her sto først at det er tap): plastsjarken tjente 394 000 kr på 99 døgn og sto så stille. Den samme båten ved siden av trebåten tjente 446 000 på de samme døgnene og 1 987 000 på resten av året. Hadde hun gått hele året, ville raden trolig vist pluss 1,5 millioner eller så. Den kjøres om igjen med to frø (`aar-s4`, `aar-s0`).
+- **Å legge til en båt lønner seg i nord og ikke i sør når begge fisker på samme sted.** Ved siden av havsjarken ga plastsjarken med egen rett i snitt 799 000 kr mer i nord, for 1 173 000 kr i egne penger, og 769 000 mindre i sør. De to årene i nord spriker mye (+139 000 og +1 458 000). Ved siden av trebåten er det 72 000 i nord og 872 000 i sør. Plastsjarken tjente 2 071 000 og 2 222 000 kr for seg i nord, men havsjarken tjente 1 768 000 og 601 000 mindre enn alene, fordi de deler bestanden. (Overslaget på 1,5 millioner som sto her, regnet ikke med det og var for høyt.)
 - **Hvorfor trebåt og plastsjark med leid mannskap gir så mye mindre enn å kjøre plastsjarken selv** (Codex' spørsmål; 2 054 000 kr i nord, 3 772 000 i sør): i nord fanger plastsjarken like mye uten deg (316 mot 325 tonn). Forskjellen er lotten: mannskapet får 5 938 000 av 8 735 000 kr når du er borte, 4 032 000 av 9 144 000 når du er med og har din egen part. Mot å bare ha trebåten er det et tap til: hun går fra 2 040 000 til −107 000 kr, fordi hun mister plassen i åpen gruppe når rederiet får en kvoterett. I sør kommer det i tillegg at plastsjarken leverer mindre (415 mot 581 tonn), med to båter på samme bestand.
-- **I sør taper den første båten mer enn den andre tjener.** Plastsjarken med egen rett tjener 1 648 000 kr før renter, men havsjarken går fra 9 341 000 til 7 087 000 på samme sted. De fisker på den samme bestanden. **Om båt nummer to lønner seg på et annet felt, er ikke målt over et år,** og det er det viktigste åpne spørsmålet om rederiet.
+- **I sør taper den første båten mer enn den andre tjener,** med ett frø. Plastsjarken med egen rett tjener 1 648 000 kr før renter, men havsjarken går fra 9 341 000 til 7 087 000 på samme sted. De fisker på den samme bestanden. **Om båt nummer to lønner seg på et annet felt, er ikke målt over et år,** og det er det viktigste åpne spørsmålet om rederiet.
 - **I nord er torskekvoten med fleksen tatt etter 19–41 spilldøgn** (3–7 ekte døgn), for båt nummer to etter 27–33. Båtene ligger ikke stille etterpå; de fisker videre 320–342 døgn, men inntekten faller til en tredjedel eller halvparten.
 - **Etter det går det meste av fisken ut igjen.** Havsjarken i nord leverer 499 tonn og slipper 1 557 tonn (torsk og sei over kvoten). Planen går ikke over til noe den har lov til å lande, og sier det ikke.
 - **I sør tar juksa aldri torskekvoten;** der leveres det jevnt hele året.
@@ -214,7 +246,7 @@ Alle hører til D4-1b. Ingen er rettet.
 | Feil forklaring når redskapet er på drift eller tapt | Dreggene slipper i uvær, og redskapet driver i 48 spilltimer (åtte timer på klokka) før det er tapt for godt. En av rederiets båter med radar kan finne det så lenge. Planen sier «ingen garn om bord» hele uka i stedet: den leter bare innen 0,5 km fra feltets midte, og de tapte lenkene i målingen sto 0,65 og 2,07 km unna. Teksten den har for tapt, sier dessuten «meld det» også mens det fortsatt kan finnes | `06g-plan2.js` (`planDay`), `10-gear.js` (`gearAdrift`, `GDRIFT`) | «Ingen garn om bord» dag etter dag |
 | Båt uten rett fisker for ingenting | Prøven på 14 døgn: 137 timer fiske, 23 tonn sluppet ut, 19 kg beholdt. Advarselen kommer når planen lages, ikke under drift | `06g-plan2.js` (`plan2Check`) | Ukjent |
 
-**Dette holdt:** årsskiftet, spillet lukket midt i setting, trekking og lossing, motorstopp på én av ti, og to like båter med ulikt redskap. Tilfellene kjøres på nytt med de rettede skriptene.
+**Dette holdt:** årsskiftet, spillet lukket midt i setting, trekking og lossing, motorstopp på én av ti (båten går videre etterpå, og de andre merker det ikke), og to like båter med ulikt redskap. Kjørt på nytt med de rettede skriptene. I motorprøven sto en annen båt fast i 72 timer: det er linebåten med fullt bløggekar, og hun gjør det uansett motorstoppet.
 
 ## Færre folk om bord
 
