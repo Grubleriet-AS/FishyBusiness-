@@ -338,7 +338,9 @@ Reglene er et lands lov, så de følger kysten som er inne, og ikke spillet. `co
 - **Spillet spør de samme funksjonene som før:** `rulesAt`, `ruByc`, `fjordLimits`, `ruMinSize`, `ruShort`, `min47Cm`, `minKgAt`, `letGo`, `hummerOpen`, `lepOpen`, `lepWhen`, `kveiteClosed`, `uerOpen`, `snvRopeMax` og `kvCheck`. De sender spørsmålet videre til regelverket som gjelder (`RB`). De norske svarene heter det samme med `No` til slutt.
 - **Et nytt land** får sitt eget `regelverk('<land>', {…})` og en linje i `KYST_LAND`. Hva det må svare på, står øverst i `01f-land.js`. Mangler landet, regelverket eller ett av svarene, stopper oppstarten med en feil. Ingen kyst får Norges regler i det stille.
 - **En ny regel på breddegrad** skrives i regelverksfilene. `tests/unit/land.test.mjs` teller breddegradene ellers i koden og er rød ved en ny.
-- **Fortsatt norsk** etter del a: tabellen nederst i `docs/planer/start/343.md`.
+- **Kvotene og oppgjøret** (del b, 31.12.2026) kommer fra samme regelverk: `RB.kvote` (adgang, inndragning, kvotene som vises, plass igjen, vederlag, blåkveite, leppefisk), `RB.trekk`, `RB.mva` og `RB.skatt`. `access()`, `landConf`, `rmMeters`, `turRoom` og `taxOf` heter det samme som før og spør regelverket.
+- **De norske ordningene** (gruppene, blad B, ferskfiskordningen, kvotemarkedet, strukturkvotene, kvotesamarbeidet, havtillatelsene) spør `kvNorsk()` og finnes ikke på en annen kyst. Ny kode som bruker `licQ`, `codLimits().base`, `ffPlan` eller `openVesselId`, må spørre den først. `land.test.mjs` er rød når en norsk kvotefunksjon blir spurt på prøvekysten, og `tests/quotatest.py` åpner sidene der.
+- **Fortsatt norsk** etter del b: tabellen nederst i `docs/planer/start/343.md`.
 
 ## 5.28 Regelmotoren langs hele kysten (R2 av regelplanen, 05.10.2026)
 

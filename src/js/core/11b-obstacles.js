@@ -17,11 +17,11 @@
 const HIND = {C:250, idx:null, key:'', list:[], stamp:0, ctx:null, br:new WeakMap()};
 // how high the boat stands over the water (m; an estimate from her length: a 7 m snekke 2.5 m, a 15 m sjark 5 m, a 28 m ocean boat
 // 10 m), and 1 m for the tide and the sea
-const obsAir = () => Math.min(16, Math.max(2, (BOAT.len || 8) * 0.35)) + 1;
+const obsAir = () => Math.min(16, Math.max(2, (leiaBoat().len || 8) * 0.35)) + 1;   // (leiaBoat: in a search the boat it is for, else the one followed; 11-route.js)
 // how near a leg may pass (m): half the boat's beam and a margin, which grows with her length (13.11.2026, tests/allesteder.py: the 21 m
 // coastal vessel on Autonav cut the turn under the bridge at Reine and by a mark at Bøvågen and struck them at 3-5 knots with 6 m; a long
 // boat swings wider off the line in a turn)
-const obsClr = () => HIND.clrMin ? (BOAT.beam || 3) / 2 + 2 : (BOAT.beam || 3) / 2 + Math.max(6, (BOAT.len || 8) * 0.5);
+const obsClr = () => HIND.clrMin ? (leiaBoat().beam || 3) / 2 + 2 : (leiaBoat().beam || 3) / 2 + Math.max(6, (leiaBoat().len || 8) * 0.5);
 // a way round with the full margin first, and where there is none (a narrow lead with marks on both sides: Bøvågen, 13.11.2026, where the
 // leg was left passing 4 m from a mark and she struck it), one with two metres beside her half beam; null when neither is found
 function obsDetourAny(a, b){ let d = obsDetour(a, b); if (d) return d; HIND.clrMin = true; try { d = obsDetour(a, b); } finally { HIND.clrMin = false; } return d; }
@@ -360,7 +360,7 @@ function obsDist(o, ax, az, bx, bz){
 // route being planned (a boat lying at a pier, a route that ends at the naust's quay): what the end itself lies within obsOwn of
 // (before 18.11.2026 everything whose middle was within 40 m of an end, and the hunt found the route's last leg through the piers by
 // the harbour point: Dønna, Sleneset, the autonav routine)
-const obsOwn = () => (BOAT.beam || 3) / 2 + 2;
+const obsOwn = () => (leiaBoat().beam || 3) / 2 + 2;
 function obsCounts(o, air){
   if (o.t === 2 && o.under >= air) return false;
   const c = HIND.ctx; if (c && c.free){ const r = obsOwn(); for (const p of c.free) if (obsDist(o, p[0], p[1], p[0], p[1]) < r) return false; }
@@ -411,7 +411,7 @@ function obsSafe(a, b, ref){
   // it stands in for had: by Tustna that leg ran into the harbour, where no rock is asked, and the way round stepped out of it, 9 m from
   // two, tests/allpairs.py 16.11.2026. A drawn route keeps the rule above, trip2 under Gisundbrua)
   if (HIND.auto && !inHarbour(b) && rockOnLeg(a, b, 0.0125)) return false;
-  const sd = safeDepth(), h = legHazardMemo(a, b, sd);
+  const sd = leiaSafe(), h = legHazardMemo(a, b, sd);
   // (the second try round a thing, obsDetourAny: a leg deep enough for the boat and 8 m from rocks will do, where none as good as the
   // drawn leg goes round it; that leg ran over the mark; 13 m from rocks, above)
   if (HIND.clrMin) return h.minD >= Math.min(sd, leiaLim()) - 0.2;
@@ -427,7 +427,7 @@ function obsWays(o, a, b){
   const clr = obsClr(), ax = a.x * 1000, az = a.y * 1000, bx = b.x * 1000, bz = b.y * 1000, out = [], km = (x, z) => ({x:x / 1000, y:z / 1000});
   if (o.B){
     // under the bridge: in the middle of a gap between its piers where the deck is high enough, from a point off it on each side
-    const B = o.B, air = obsAir(), need = clr + 4, D = Math.max(45, (BOAT.len || 8) * 1.5 + 20), gaps = [];
+    const B = o.B, air = obsAir(), need = clr + 4, D = Math.max(45, (leiaBoat().len || 8) * 1.5 + 20), gaps = [];
     let s0 = null; const cut = [];
     for (const d of B.deck){ if (d.under >= air){ if (s0 === null) s0 = d.s0; } else if (s0 !== null){ cut.push([s0, d.s0]); s0 = null; } }
     if (s0 !== null) cut.push([s0, B.tot]);
@@ -475,7 +475,7 @@ function obsWays(o, a, b){
 // it her radius times tan(half the turn) and half her length for the wheel to go over, and a leg between two corners both their shares
 // (her radius taken as two and a half times her length: the 21 m coastal vessel turns on 47-54 m, dynCal)
 function obsTurnable(a, w, b, pre){
-  const Lk = (BOAT.len || 8) / 1000, R = 2.5 * Lk, q = (pre ? [pre] : []).concat([a], w, [b]); let prev = 0;
+  const Lk = (leiaBoat().len || 8) / 1000, R = 2.5 * Lk, q = (pre ? [pre] : []).concat([a], w, [b]); let prev = 0;
   for (let i = 1; i < q.length; i++){ const l = dist(q[i - 1], q[i]); let nxt = 0;
     if (i < q.length - 1){ const ux = q[i].x - q[i - 1].x, uy = q[i].y - q[i - 1].y, vx = q[i + 1].x - q[i].x, vy = q[i + 1].y - q[i].y, n = Math.hypot(ux, uy) * Math.hypot(vx, vy);
       const th = n > 0 ? Math.min(2.6, Math.acos(clamp((ux * vx + uy * vy) / n, -1, 1))) : 0; nxt = th > 0.15 ? R * Math.tan(th / 2) + 0.5 * Lk : 0; }
@@ -486,7 +486,7 @@ function obsTurnable(a, w, b, pre){
 // round); [] when a-b is clear already, null when no way was found
 function obsDetour(a, b, depth = 3, ref){
   if (!legClear(a, b) || (ref && !obsSafe(a, b, ref))) return null;   // the legs it makes are no worse than the one given (the route's)
-  if (!ref){ const h = legHazardMemo(a, b, safeDepth()); ref = {minD:h.minD, rocks:h.rocks, a, b}; }
+  if (!ref){ const h = legHazardMemo(a, b, leiaSafe()); ref = {minD:h.minD, rocks:h.rocks, a, b}; }
   const o = obsSegHit(a, b); if (!o) return [];
   if (depth <= 0) return null;
   for (const w of obsWays(o, a, b)){
@@ -514,7 +514,7 @@ function obsRoute0(a, wps){
     const pre = out.length > 1 ? out[out.length - 2] : out.length ? a : null;
     let d = obsDetourAny(p, q), k = i;
     if (!d || !obsTurnable(p, d, q, pre)) for (let j = i + 1; j <= Math.min(i + 2, wps.length - 1) && !wpStop(wps[j - 1]); j++){
-      const sd = safeDepth(), legs = [[p, wps[i]]]; for (let m = i + 1; m <= j; m++) legs.push([wps[m - 1], wps[m]]);
+      const sd = leiaSafe(), legs = [[p, wps[i]]]; for (let m = i + 1; m <= j; m++) legs.push([wps[m - 1], wps[m]]);
       const ref = {minD:Infinity, rocks:0, rock:Infinity, a:p, b:wps[j]};
       for (const [u, v] of legs){ const h = legHazardMemo(u, v, sd); ref.minD = Math.min(ref.minD, h.minD); if (h.rocks){ ref.rocks = Math.max(ref.rocks, h.rocks); ref.rock = Math.min(ref.rock, obsRock(u, v)); } }
       if (!ref.rocks) ref.rock = undefined;
@@ -527,7 +527,7 @@ function obsRoute0(a, wps){
 }
 // the coast's packs along a way (km points), and the tiles decoded: a route is checked against what is there, so the packs come
 // first (at most ms milliseconds; a build without them, the artifact's, has Senja's embedded things only)
-async function obsLoad(pts, ms = 4000){
+function* obsLoadG(pts, ms = 4000){
   if (!MAPD.man || !pts.length) return;
   const T = MAPD.man.tile, want = new Set();
   for (let i = 0; i < pts.length; i++){ const p = pts[i], q = pts[Math.min(pts.length - 1, i + 1)], n = Math.max(1, Math.ceil(dist(p, q) / (T / 2)));
@@ -537,9 +537,10 @@ async function obsLoad(pts, ms = 4000){
   const t0 = performance.now();
   while (performance.now() - t0 < ms){
     if (tiles.every(([tx, ty]) => vecTile(tx, ty))) return;
-    await new Promise(r => setTimeout(r, 60));
+    yield leiaTurn(60);
   }
 }
+function obsLoad(pts, ms){ return leiaCo(obsLoadG(pts, ms)); }
 // while a boat sails: the leg she is on checked against the things there now (the packs near her come as she does), once per
 // waypoint and change of the packs; a way round goes in before the next waypoint. Any route, drawn or found.
 function obsSail(pl, b){

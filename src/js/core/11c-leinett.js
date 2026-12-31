@@ -50,7 +50,7 @@ function lnetPath(srcs, dsts){
   return {nodes:out.reverse(), cost:bc};
 }
 // the sim and chart packs under a run of points (the legs are checked on them)
-async function lnetLoad(P){
+function* lnetLoadG(P){
   const need = new Set(), jobs = [];
   // (along each leg in pieces of 5 km, not its whole box: a 1 000 km leg over open sea loaded every pack on the coast it lies across,
   // H1b R6 05.11.2026)
@@ -59,14 +59,15 @@ async function lnetLoad(P){
       for (const pk of mapPacksIn('sim', x0, y0, x1, y1)) if (!need.has(pk)){ need.add(pk); jobs.push(mapLoad(pk)); }
       for (const pk of mapPacksIn('chart', x0, y0, x1, y1)) if (!need.has(pk)){ need.add(pk); jobs.push(coastEnsure(pk)); }
       for (const pk of mapPacksIn('sjo', x0, y0, x1, y1)) if (!need.has(pk)){ need.add(pk); jobs.push(sjoEnsure(pk)); } } }   // (the chart's own depths by the harbours, only with the try-out on)
-  await Promise.all(jobs);
+  yield Promise.all(jobs);
 }
+function lnetLoad(P){ return leiaCo(lnetLoadG(P)); }
 // from p to node i: a clean straight leg, else a short search, else the fine lane ([points from p to the node], length) or null
-async function lnetAccess(p, i, sd, st, straight){
-  const q = lnetPt(i); await lnetLoad([p, q]);
-  if (!(await leiaLegFail(p, q))) return {pts:[p, q], L:dist(p, q)};
+function* lnetAccessG(p, i, sd, st, straight){
+  const q = lnetPt(i); yield lnetLoad([p, q]);
+  if (!(yield leiaLegFail(p, q))) return {pts:[p, q], L:dist(p, q)};
   if (straight) return null;   // (a node ahead: only by a clean straight leg)
-  const r = await leiaFind1(p, q, sd, st, 2);
+  const r = yield leiaFind1(p, q, sd, st, 2);
   let pts = r && !r.why && r.length ? [p].concat(r, [q]) : null;
   // a harbour among islets, its 100 m cells shut: the fine lane on the 25 m mask right up to the node (LNET.fine km at most)
   let lane = false;
@@ -75,6 +76,7 @@ async function lnetAccess(p, i, sd, st, straight){
   let L = 0; for (let k = 1; k < pts.length; k++) L += dist(pts[k - 1], pts[k]);
   return {pts, L, lane};
 }
+function lnetAccess(p, i, sd, st, straight){ return leiaCo(lnetAccessG(p, i, sd, st, straight)); }
 // the way from `from` to `to` by the net: the points from from to to, or with a baked net {pre, net, post} (the way onto it, its
 // nodes, the way off it), or null (too short a way, no net near, or no way through it)
 // The way off the net to an end far out at sea (H1b R6, 05.11.2026: Tromsø to Svalbard, Båtsfjord to the Pechora Sea; the net is the
@@ -88,22 +90,22 @@ function lnetDists(srcs){
   while (H.size()){ const u = H.pop(); if (done[u]) continue; done[u] = 1; const a = LNET.adj[u]; for (let k = 0; k < a.length; k += 2){ const v = a[k], nd = D[u] + a[k + 1]; if (nd < D[v]){ D[v] = nd; F[v] = u; H.push(v, nd); } } }
   return {D, F};
 }
-async function lnetExit(A, end, sd, st){
+function* lnetExitG(A, end, sd, st){
   const {D, F} = lnetDists([...A].map(([i, r]) => [i, r.L])), cand = [];
   for (let i = 0; i < LNET.n; i++) if (isFinite(D[i])) cand.push([i, D[i] + Math.hypot(LNET.X[i] - end.x, LNET.Y[i] - end.y)]);
   cand.sort((a, b) => a[1] - b[1]);
   let tries = 0;
   for (const [i] of cand){ if (++tries > LNET.exitTry) break; const q = lnetPt(i);
     // (land every 200 m first: most nodes in the fjords fail there at once)
-    await lnetLoad([q, end]); let ok = false; try { const n = Math.ceil(dist(q, end) / 0.2); let land = false; for (let k = 1; k < n && !land; k++) land = isLand({x:q.x + (end.x - q.x) * k / n, y:q.y + (end.y - q.y) * k / n}); ok = !land && !leiaIceLeg(q, end) && leiaLegOk(q, end, sd, 0); } catch (e){}
+    yield lnetLoad([q, end]); let ok = false; try { const n = Math.ceil(dist(q, end) / 0.2); let land = false; for (let k = 1; k < n && !land; k++) land = isLand({x:q.x + (end.x - q.x) * k / n, y:q.y + (end.y - q.y) * k / n}); ok = !land && !leiaIceLeg(q, end) && leiaLegOk(q, end, sd, 0); } catch (e){}
     if (ok){ const nodes = []; for (let v = i; v !== -1; v = F[v]) nodes.push(v); nodes.reverse(); st.exit = {tries, km:+D[i].toFixed(1)}; return {nodes, cost:D[i], post:[q, end]}; } }
   // none clean all the way (the far end lies behind land: a fjord on Svalbard): of the same nodes, the best whose leg is clean for at
   // least a third of the way out of the coast, and from there the grid's search to the end (leiaFind: coarse, then the corridor only
   // where the coarse steps are not clean)
   tries = 0;
   for (const [i] of cand){ if (++tries > LNET.exitTry) break; const q = lnetPt(i), L = dist(q, end);
-    let f = null; try { f = await leiaLegFail(q, end); } catch (e){ continue; } if (f && dist(q, f) < Math.min(60, L / 3)) continue;
-    const cells = await leiaFind(q, end, sd, st); if (!cells || cells.why) continue;
+    let f = null; try { f = yield leiaLegFail(q, end); } catch (e){ continue; } if (f && dist(q, f) < Math.min(60, L / 3)) continue;
+    const cells = yield leiaFind(q, end, sd, st); if (!cells || cells.why) continue;
     const nodes = []; for (let v = i; v !== -1; v = F[v]) nodes.push(v); nodes.reverse(); st.exit = {tries, km:+D[i].toFixed(1), grid:true}; return {nodes, cost:D[i], post:[q].concat(cells, [end])}; }
   // none clean for a third either (H1b R8, 05.11.2026: from Tromsø every straight line to Isfjorden crosses an island within a few km;
   // it worked only in the months with ice, when the ice off Svalbard was the first thing the line met): the grid's search from the
@@ -111,35 +113,36 @@ async function lnetExit(A, end, sd, st){
   // the coarse search was shut in from every node near the town, also to a point 100 km out)
   tries = 0; const open = cand.filter(([i]) => { try { return dcCellFar(lnetPt(i)) >= LNET.exitOpen; } catch (e){ return false; } }).slice(0, LNET.exitGrid);
   for (const [i] of cand.slice(0, Math.ceil(LNET.exitGrid / 2)).concat(open)){ if (++tries > LNET.exitGrid * 2) break; const q = lnetPt(i);
-    const cells = await leiaFind(q, end, sd, st); if (!cells || cells.why) continue;
+    const cells = yield leiaFind(q, end, sd, st); if (!cells || cells.why) continue;
     const nodes = []; for (let v = i; v !== -1; v = F[v]) nodes.push(v); nodes.reverse(); st.exit = {tries, km:+D[i].toFixed(1), grid:true, any:true}; return {nodes, cost:D[i], post:[q].concat(cells, [end])}; }
   st.exit = {tries, none:true}; return null;
 }
-async function lnetRoute(from, to, sd, st){
+function lnetExit(A, end, sd, st){ return leiaCo(lnetExitG(A, end, sd, st)); }
+function* lnetRouteG(from, to, sd, st){
   if (!LNET || dist(from, to) < LNET.min) return null;
   const a = lnetNear(from, LNET.near, LNET.tries), b = lnetNear(to, LNET.near, LNET.tries);
   // one end far from the net and the way long (H1b R6): along the net from the other end and straight out (lnetExit)
   if ((!a.length || !b.length) && (a.length || b.length) && dist(from, to) >= LNET.exitKm){
     const fwd = a.length > 0, near = fwd ? from : to, far = fwd ? to : from, A = new Map();
-    for (const [i] of fwd ? a : b){ const r = await lnetAccess(near, i, sd, st); if (r) A.set(i, r); }
-    for (const [i] of lnetAhead(near, far, LNET.ahead, LNET.aheadN, A)){ const r = await lnetAccess(near, i, sd, st, true); if (r){ A.set(i, r); st.ahead = (st.ahead || 0) + 1; } }
+    for (const [i] of fwd ? a : b){ const r = yield lnetAccess(near, i, sd, st); if (r) A.set(i, r); }
+    for (const [i] of lnetAhead(near, far, LNET.ahead, LNET.aheadN, A)){ const r = yield lnetAccess(near, i, sd, st, true); if (r){ A.set(i, r); st.ahead = (st.ahead || 0) + 1; } }
     if (!A.size) return null;
-    const ex = await lnetExit(A, far, sd, st); if (!ex) return null;
+    const ex = yield lnetExit(A, far, sd, st); if (!ex) return null;
     const pre = A.get(ex.nodes[0]).pts, net = ex.nodes.map(lnetPt);
     st.net = {nodes:ex.nodes.length, km:+ex.cost.toFixed(1), baked:LNET.baked, exit:true};
     let sf = 0; for (let k = 1; k < ex.nodes.length; k++) if (LNET.soft.has(ex.nodes[k - 1] * LNET.n + ex.nodes[k])) sf++;
     const lane = !!A.get(ex.nodes[0]).lane, rev = P => P.slice().reverse();
-    if (LNET.baked && BOAT.draft + LEIA.minOver <= LNET.bakedDraft + 1e-6 && sd <= LNET.bakedSd + 1e-6)
+    if (LNET.baked && leiaBoat().draft + LEIA.minOver <= LNET.bakedDraft + 1e-6 && sd <= LNET.bakedSd + 1e-6)
       return fwd ? {pre, net, post:ex.post, soft:sf, preLane:lane, postLane:false} : {pre:rev(ex.post), net:rev(net), post:rev(pre), soft:sf, preLane:false, postLane:lane};
-    const pts = pre.slice(0, -1).concat(net, ex.post.slice(1)); await lnetLoad(pts); return fwd ? pts : rev(pts);
+    const pts = pre.slice(0, -1).concat(net, ex.post.slice(1)); yield lnetLoad(pts); return fwd ? pts : rev(pts);
   }
   if (!a.length || !b.length) return null;
   const A = new Map(), B = new Map();
-  for (const [i] of a){ const r = await lnetAccess(from, i, sd, st); if (r) A.set(i, r); }
-  for (const [i] of b){ const r = await lnetAccess(to, i, sd, st); if (r) B.set(i, r); }
+  for (const [i] of a){ const r = yield lnetAccess(from, i, sd, st); if (r) A.set(i, r); }
+  for (const [i] of b){ const r = yield lnetAccess(to, i, sd, st); if (r) B.set(i, r); }
   // and the nodes ahead, in the direction of the other end, by a clean straight leg
-  for (const [i] of lnetAhead(from, to, LNET.ahead, LNET.aheadN, A)){ const r = await lnetAccess(from, i, sd, st, true); if (r){ A.set(i, r); st.ahead = (st.ahead || 0) + 1; } }
-  for (const [i] of lnetAhead(to, from, LNET.ahead, LNET.aheadN, B)){ const r = await lnetAccess(to, i, sd, st, true); if (r){ B.set(i, r); st.ahead = (st.ahead || 0) + 1; } }
+  for (const [i] of lnetAhead(from, to, LNET.ahead, LNET.aheadN, A)){ const r = yield lnetAccess(from, i, sd, st, true); if (r){ A.set(i, r); st.ahead = (st.ahead || 0) + 1; } }
+  for (const [i] of lnetAhead(to, from, LNET.ahead, LNET.aheadN, B)){ const r = yield lnetAccess(to, i, sd, st, true); if (r){ B.set(i, r); st.ahead = (st.ahead || 0) + 1; } }
   if (!A.size || !B.size) return null;
   const path = lnetPath([...A].map(([i, r]) => [i, r.L]), [...B].map(([i, r]) => [i, r.L])); if (!path) return null;
   const s = path.nodes[0], e = path.nodes[path.nodes.length - 1];
@@ -148,8 +151,9 @@ async function lnetRoute(from, to, sd, st){
   // a baked net's legs are taken as they are: only the ways onto and off it want the map under them
   // (only for a boat the bake's checks hold for: no deeper than its draught and safe depth; a deeper one has the legs checked here)
   // (its soft legs counted as the grid's search counts them, st.soft: on a way short enough the grid's own way is then compared)
-  if (LNET.baked && BOAT.draft + LEIA.minOver <= LNET.bakedDraft + 1e-6 && sd <= LNET.bakedSd + 1e-6){ let sf = 0; for (let k = 1; k < path.nodes.length; k++) if (LNET.soft.has(path.nodes[k - 1] * LNET.n + path.nodes[k])) sf++; return {pre, net, post, soft:sf, preLane:!!A.get(s).lane, postLane:!!B.get(e).lane}; }
+  if (LNET.baked && leiaBoat().draft + LEIA.minOver <= LNET.bakedDraft + 1e-6 && sd <= LNET.bakedSd + 1e-6){ let sf = 0; for (let k = 1; k < path.nodes.length; k++) if (LNET.soft.has(path.nodes[k - 1] * LNET.n + path.nodes[k])) sf++; return {pre, net, post, soft:sf, preLane:!!A.get(s).lane, postLane:!!B.get(e).lane}; }
   const pts = pre.slice(0, -1).concat(net, post.slice(1));
-  await lnetLoad(pts);
+  yield lnetLoad(pts);
   return pts;
 }
+function lnetRoute(from, to, sd, st){ return leiaCo(lnetRouteG(from, to, sd, st)); }
