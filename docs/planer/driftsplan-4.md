@@ -99,6 +99,8 @@ Hver fase er én økt om ikke annet står, og hver er nyttig alene. **Alle fasen
 | Løser et problem | ny vei, avbrutt arbeid, hvile |
 | Trenger deg | penger, folk, utstyr, et valg |
 
+**Hun venter bare på noe som kan endre seg av seg selv** (Codex 31.12.2026): været, ståtida, et mannskap som blir uthvilt. Du får aldri mer energi ved en kai uten seng, så det er ikke en ventegrunn, men et problem å løse: båten går til nærmeste sted der du får sove, når sjøen tillater det. Finnes det ikke, sier skipperen hva som mangler.
+
 «Arbeider» betyr at arbeidet går framover. I dag sier `plan2Tick` «sea» også når ingenting skjer, så vakten på stillstand (`P2LOG.stall`) ser det ikke. Målingen har derfor en egen sjekk: redskapsarbeid uten framgang i over tre timer er FEIL.
 
 ### D4-1: Båten går alltid (to til tre økter)
@@ -130,6 +132,7 @@ Hver fase er én økt om ikke annet står, og hver er nyttig alene. **Alle fasen
   - Spennet kommer av at lagringens sammendrag slår sammen sparekonto og skattekonto. Bruktmarkedet, driftskostnadene og redskapet er ikke med.
 - **To rettinger som alt er laget, tas inn:** #1149 (planen langt til havs stoppet på «Velg hvor båten skal ligge hjemme», et valg siden ikke har; 141 ganger hos 8 spillere på en uke) og #1054 (båten går ut og snur for sjøen flere ganger på rad).
 - **Meldingene om redskap som ikke trekkes og båter som ikke går ut** gjenskapes og rettes: #2021, #1998, #1957, #1728, #1726, #1674, #1473, #1370, #1333, #1237, #1146, og sak #1112.
+- **Hvilen du ikke kan få** (funnet 31.12.2026): `p2MeRestH` svarer 0 timer både når du er uthvilt og når stedet ikke har noen hvile, så planen tror den bare må vente litt til. Gjelder enhver kai uten seng, også hjemhavna planen selv har valgt (`plan3Home` gir et slikt sted dårligere poeng, men utelukker det ikke), og en rorbu du ikke har råd til (Codex, bekreftet i koden). Prøves på tre steder langs kysten, og **på en lagring der båten alt ligger fast**: hun skal komme seg videre etter oppdateringen uten at spilleren gjør noe.
 - **«Ingen garn om bord» dag etter dag:** planen sier det én gang, med knappen til det som ordner det. **«På drift» og «tapt» er to meldinger** (Codex 31.12.2026): på drift kan en båt med radar finne det i 48 spilltimer, og skipperen sier hvor lenge; tapt skal meldes til Kystvakten.
 - **Ferdig når, for påliteligheten** (Codex 31.12.2026): måles både samlet og per båt og redskap. En kombinasjon som låser seg gang på gang, er en kritisk feil uansett hvor bra snittet er; i dag hurtigsjarken med line.
 - **Antall garn etter det mannskapet rekker** er en endring i oppførselen, ikke en feilretting. Den måles i 1a og avgjøres for seg etter rettingene.

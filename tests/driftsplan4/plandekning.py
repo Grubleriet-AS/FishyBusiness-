@@ -73,11 +73,16 @@ async def main():
     print('sidefeil', errs[:5])
     show(res); tapt(whole)
 
+def netto(r):
+    """The run's kroner, the same everywhere: without the festival's prizes, and less the gear the weather took that no radar has found (adrift at the
+    end or gone for good). The hands bear a part of a loss through their share, so without it a boat that loses gear looks richer."""
+    g = r.get('red') or {}; return r['net'] - r['book'].get('annet', 0) - g.get('kr', 0) + g.get('foundKr', 0)
+
 def pairs(R):
     """Open against closed, the same start and seed, beside what luck alone does: the same boat closed with another seed."""
     pct = lambda a, b: abs(a - b) / max((abs(a) + abs(b)) / 2, 1) * 100; G = {}
     for r in R: G.setdefault((r['t'], r['rig'], r['sted'], r.get('crew')), {})[(r['mode'], r['seed'])] = r
-    kr = lambda r: r['net'] - r['book'].get('annet', 0) - (r.get('red') or {}).get('kr', 0)   # (without the festival's prizes, and less the gear lost: the hands bear a part of it, so without it a loss looks like a gain)
+    kr = netto
     P = [(g[('closed', s)], g[('open', s)]) for g in G.values() for s in {k[1] for k in g} if ('closed', s) in g and ('open', s) in g]
     if not P: return
     Q = [(a[1], b[1]) for g in G.values() for a, b in itertools.combinations([(k, x) for k, x in g.items() if k[0] == 'closed'], 2)]
@@ -92,17 +97,17 @@ def tapt(R):
     G = {}
     for r in R:
         if r.get('red') and r['rig'] != 'juksa': G.setdefault((r['rig'], r['mode']), []).append(r)
-    if G: print('\nredskap  måte    båter  trekk  i tide  sent, vær  sent, annet  timer for sent (vær)  står på overtid  driver nå  tapt  tapt kr/døgn  risiko %/døgn i sjøen')
+    if G: print('\nredskap  måte    båter  trekk  i tide  sent, vær  sent, annet  timer for sent (vær)  står på overtid  driver nå  funnet  tapt for godt  tapt kr/døgn  risiko %/døgn i sjøen')
     for (k, m), v in sorted(G.items()):
         s = lambda f: sum(f(r) for r in v); h = s(lambda r: r['red']['h'])
-        print(f"{k:8} {m:7} {len(v):5} {s(lambda r: r['hauls']):6} {s(lambda r: r['hauls'] - r['late']):7} {s(lambda r: r['lateWx']):10} {s(lambda r: r['late'] - r['lateWx']):12} {s(lambda r: r['lateH']):14} ({s(lambda r: r['wxH'])}) {s(lambda r: len(r['over'])):16} {s(lambda r: r['drift']):10} {s(lambda r: r['red']['n']):5} {s(lambda r: r['red']['kr']) / s(lambda r: r['days']):12.0f} {100 * 24 * s(lambda r: r['red']['risk']) / max(h, 1):10.2f}")
+        print(f"{k:8} {m:7} {len(v):5} {s(lambda r: r['hauls']):6} {s(lambda r: r['hauls'] - r['late']):7} {s(lambda r: r['lateWx']):10} {s(lambda r: r['late'] - r['lateWx']):12} {s(lambda r: r['lateH']):14} ({s(lambda r: r['wxH'])}) {s(lambda r: len(r['over'])):16} {s(lambda r: r['drift']):10} {s(lambda r: r['red'].get('found', 0)):7} {s(lambda r: r['red']['n'] - r['red'].get('found', 0) - r['drift']):14} {s(lambda r: r['red']['kr'] - r['red'].get('foundKr', 0) - r.get('driftKr', 0)) / s(lambda r: r['days']):13.0f} {100 * 24 * s(lambda r: r['red']['risk']) / max(h, 1):10.2f}")
 
 def show(res):
     """One line a boat, gear and place: closed (the mean of the seeds), and the difference open against closed."""
     print('\nbåt         redskap  sted  tak   kr/døgn  åpent  tur  kg levert  fiske t/d  seil t/d  liter/d  trekk sene(maks)  sluppet kg  om bord  uten framgang t  stille t/d og hvorfor')
     order = lambda r: (list(PLACES).index(r['sted']), r['t'], r['rig'], r.get('crew') or 0)
     # (the prize from the skrei festival in March, 'annet', is luck, not the plan's)
-    res = [{**x, 'perDay':(x['net'] - x['book'].get('annet', 0)) / x['days']} if 'perDay' in x and x.get('book') else x for x in res]
+    res = [{**x, 'perDay':netto(x) / x['days']} if 'perDay' in x and x.get('book') else x for x in res]
     seen = []
     for r in sorted(res, key=order):
         k = (r['t'], r['rig'], r['sted']); f = r.get('crew')

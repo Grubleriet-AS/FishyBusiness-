@@ -70,7 +70,7 @@ def show(res):
     res = [r for r in res if 'v' in r and not r.get('left')]
     # (the interest is booked with no boat named, so on the one you follow: it is the company's, and stands for itself. The company's net has it.
     # The prize from the skrei festival in March, 3 000-15 000 kr, 'annet', is luck once a year, and is in neither)
-    com = lambda v: v['net'] - v['book'].get('annet', 0); own = lambda v: com(v) - sum(v['book'].get(k, 0) for k in ('renter', 'rente', 'regnskap'))
+    com = lambda v: v['net'] - v['book'].get('annet', 0) - (v.get('red') or {}).get('kr', 0) + (v.get('red') or {}).get('foundKr', 0); own = lambda v: com(v) - sum(v['book'].get(k, 0) for k in ('renter', 'rente', 'regnskap'))
     print('\nkr per 30 spilldøgn                                                     netto (spenn)         per båt            lott    renter  mot én båt   egne penger, redskap, lån')
     for s, r in sorted({(x['sted'], x['rig']) for x in res}):
         N = {}
