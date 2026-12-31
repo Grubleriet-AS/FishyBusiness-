@@ -399,7 +399,7 @@ Målene er mine startverdier. I tillegg leses av (Codex' liste): hvor mange som 
 - #1054 holder `core/06h-plan2-engine.js` til den er flettet.
 
 - 1 302 av 1 407 spillere har én båt. D4-1 til D4-3 og D4-6 treffer alle; D4-4 treffer 105 i dag. Det som viser om planen lykkes, er hvor mange som kjøper og bruker båt nummer to. (Første utgave sa 63 av 1 455: `players.fleet` føres bare for dem som har gitt samtykke.)
-- Arbeidsgrenen slippes ikke til spillerne før Jonas har målt byggene på telefonen (`docs/spill-dette/bygg-2.md`, punkt 5). Alt her når bare testadressen til det er gjort.
+- Sperren mot slipp av arbeidsgrenen er borte (31.12.2026: Jonas droppet målingen av byggene på telefonen, og slippet gikk). Det som flettes hit, går til spillerne med neste slipp.
 
 ## 8. Hva planen ikke gjør
 
