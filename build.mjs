@@ -14,6 +14,7 @@ import { settInn as patchfiler } from './tools/ci/patchfil.mjs';
 import { lesAlle as handbokSider, pakke as handbokPakke } from './tools/handbok/sider.mjs';
 import { bygg as handbokNett } from './tools/handbok/nett.mjs';
 import { del as patchDel } from './tools/oppstart/patchdel.mjs';
+import { del as kystDel, forut as kystForut } from './tools/oppstart/kystdel.mjs';
 import { side, maal, lesKilde, form as del, tabell, TABELLER } from './tools/ci/byggmerke.mjs';   // (the build's own marks, read one way by the build and the unit tests)   // (the patch notes in files of their own, steg 238)
 import { brotliCompressSync, gzipSync, constants as ZC } from 'node:zlib';
 import { krymp } from './tools/oppstart/krymp.mjs';
@@ -76,7 +77,9 @@ try { for (const n of TABELLER) tabell(html, n); } catch (e) { console.error(e.m
 // rest, which go to patch.json beside it. Before the compile check, so the page that is checked is the one that goes out
 let PATCHD = null;
 if (!ONE) try { PATCHD = patchDel(html, tabell(html, 'PATCH')); } catch (e) { console.error('build: ' + e.message); process.exit(1); }
-const html1 = PATCHD ? PATCHD.html : html;
+// the coast's data out of the page (VK2, steg 341, tools/oppstart/kystdel.mjs): two data elements more, written to data/ with the rest below
+let html1 = PATCHD ? PATCHD.html : html;
+if (!ONE) try { html1 = kystDel(html1).html; } catch (e) { console.error('build: ' + e.message); process.exit(1); }
 // every script must compile as a whole: the core and UI files share one script, so a name declared twice at the top level
 // (which node --check on each file cannot see) stops the page. Here it stops the build instead.
 for (const m of html1.matchAll(/<script>([\s\S]*?)<\/script>/g)){
@@ -109,6 +112,7 @@ if (!ONE){
       writeFileSync(join(DATAOUT, file + '.gz'), gzipSync(bytes, {level:9})); hashTime(join(DATAOUT, file + '.br')); hashTime(join(DATAOUT, file + '.gz')); }
     return `<script id="${id}" type="application/octet-stream"${attrs} data-src="data/${file}" data-b="${bytes.length}"></script>`;
   });
+  try { page = kystForut(page); } catch (e) { console.error('build: ' + e.message); process.exit(1); }
   // the rooms as photographs (src/data/rom/*, tools/harbour/rom.py): pictures (and the pub's depth) as they are, listed in the page (ui/09a-rom.js) and fetched
   // only by the one who opens the room. KYST_ONE has none of them, and shows the rooms' models
   const ROMD = join(SRC, 'data', 'rom'), rom = {};

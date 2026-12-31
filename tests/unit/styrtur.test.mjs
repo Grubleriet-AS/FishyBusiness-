@@ -83,7 +83,12 @@ export default async function (t){
       PLAN.on = true; r = await K.autoVei(A, Z, null, home.id, opt); const e = r.wps[r.wps.length - 1]; t.ok(old === 1 && asked === 1 && r.R.bane && Math.hypot(e.x - HP.x, e.y - HP.y) < 1e-4 && Math.abs(r.nm * 1852 - Math.hypot(900, 200)) < 5, 'med det svarer den nye: banens lengde, og punkter helt fram', [old, asked, r.nm]);
       none = true; r = await K.autoVei(A, Z, null, home.id); t.ok(r.why && old === 1, 'finner den ingen vei, sies det, og den gamle spørres ikke', [r.why, old]);
       r = await K.autoVei(A, Z, null, home.id, {last:true}); t.ok(r.nm === 1 && old === 2, 'bare den som må fram (redningsskøyta), får den gamle da', [r.nm, old]);
-      t.ok(!K.styrWaiting(), 'og ingenting henger igjen i det tida borte venter på'); none = false; K.set('leiaRoute', lv); }
+      t.ok(!K.styrWaiting(), 'og ingenting henger igjen i det tida borte venter på');
+      // the day plan pulls a boat out that finds no way (06h-plan2-engine.js plan2NoWay): only where the search says there is none, not where it could not tell
+      const pb = K.get('planBane'), DR = K.get('DR_NOWAY'), says = async R => { K.set('planBane', async () => R); const o = {legs:{}}; K.drLegPut(o, 'x', await K.drRoute(S.cur, A, Z, null, home.id), A, Z); return o.legs.x.none && DR.has(o.legs.x); };
+      t.ok(await says({why:['a', 'b'], cause:'land'}) && await says({why:['a', 'b'], cause:'grunt'}), 'land eller grunt i veien: planen får vite at det ikke finnes noen vei');
+      const un = []; for (const R of [null, {why:['a', 'b'], cause:'ukjent'}, {why:['a', 'b'], cause:'feil'}, {why:['a', 'b'], cause:'båt'}, {why:['a', 'b'], cause:'led'}, {why:['a', 'b'], cause:'trangt', far:true}]) un.push(await says(R));
+      t.ok(un.every(v => v === false), 'kunne ikke søket svare (kartet, størrelsen, et fartøy i veien), er det ikke det samme', un); K.set('planBane', pb); none = false; K.set('leiaRoute', lv); }
     // ---- a boat of the fleet whose answer comes while another is bound ----
     quay(); LANDQ.away = false; K.storeVessel(K.curVessel()); const v1 = K.curVessel(), v2 = JSON.parse(JSON.stringify(v1)); v2.id = 'v2'; v2.crew = [{id:'c1', name:'Kari', role:'skipper'}]; S.fleet.push(v2); S.me = v1.id;
     shut(); let pl2, n2; K.onVessel(v2, () => { K.set('crewAboard', K.get('crewAboard')); S.crew = v2.crew; pl2 = S.plan = trip(); n2 = S.stats.trips; const ca = K.get('crewAboard'); K.set('crewAboard', () => [1]); try { K.depart(); } finally { K.set('crewAboard', ca); } });

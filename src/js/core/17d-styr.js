@@ -190,15 +190,17 @@ function styrAsk(pl, b){ if (pl.b2w || pl.manual || pl.halt || !planOn() || b.po
 // What the old Autonav gave (11-route.js leiaRoute): {wps, nm} from a to b (aPort, bPort: harbours at the ends), or {why:[no, en]}. With #autonav2 the way is
 // the checked bane's, wps the few points it turns at (opt.fine: close along it, for something drawn along the way) and R the bane; she sails banes searched when
 // she goes, so this is for how far it is, whether it can be reached, and what is shown. opt: quick (the ways found at once), type (another hull), last (nothing
-// found: the old Autonav's way, for the rescue and a boat that must get somewhere)
+// found: the old Autonav's way, for the rescue and a boat that must get somewhere). unsure: the search could not tell (the map was not in,
+// it grew too large, a vessel lay in the way), which is not the same as no way there: the day plan pulls a boat out that finds none (06h-plan2-engine.js plan2NoWay)
 function autoVei(a, b, aPort, bPort, opt){ if (!planOn()) return leiaRoute(a, b, aPort, bPort, opt); const o = opt || {}, B = S.boat, ty = o.type || B.type, kn = o.type ? undefined : BOAT.vmax, job = {}, A = {x:a.x, y:a.y}, Z = {x:b.x, y:b.y}, naust = aPort && B.port === aPort && berthKind(B) === 'naust';
   STYR_PENDING.set(job, {pl:null, ms:Date.now()});
+  let said = null; const find = async (...q) => { const r = await planBane(...q); if (r && !r.bane) said = r; return r; };   // (styrFind keeps banes only: here its reason counts)
   return (async () => { let R = null; try { for (const q of [aPort, bPort]) if (q) await styrMap(q);
       const from = aPort ? planEnd(aPort, ty, naust ? 'naust' : 'main') : null, to = bPort ? planEnd(bPort, ty, o.berth === 'naust' ? 'naust' : 'main') : null, p = from || A, z = to || Z;
-      R = await styrFind(planBane, {x:p.x, y:p.y}, {x:z.x, y:z.y}, ty, {kn, from, to, end:true, hour:S.t / 60, later:!!o.quick}); } catch (e){ console.error(e); } finally { STYR_PENDING.delete(job); }
+      R = await styrFind(find, {x:p.x, y:p.y}, {x:z.x, y:z.y}, ty, {kn, from, to, end:true, hour:S.t / 60, later:!!o.quick}); } catch (e){ console.error(e); } finally { STYR_PENDING.delete(job); }
     if (R && R.bane) return {wps:o.fine ? R.pts.map(q => ({x:q.x, y:q.y})) : styrThin(R.bane.Q), nm:R.nm, R};
     if (o.last) return leiaRoute(a, b, aPort, bPort);
-    return {why:R && R.why || ['Autonav fant ingen trygg vei dit.', 'Autonav found no safe way there.']}; })(); }
+    const N = R || said, no = {why:N && N.why || ['Autonav fant ingen trygg vei dit.', 'Autonav found no safe way there.']}; if (!N || N.far || !['land', 'grunt', 'bru', 'trangt'].includes(N.cause)) no.unsure = true; return no; })(); }
 // a bane's corners in km, the ones less than 10 m off the line between their neighbours left out
 function styrThin(Q){ const keep = new Uint8Array(Q.length), at = [[0, Q.length - 1]]; keep[Q.length - 1] = 1;
   while (at.length){ const [i, j] = at.pop(), dx = Q[j][0] - Q[i][0], dz = Q[j][1] - Q[i][1], L2 = dx * dx + dz * dz; let far = 10, m = -1;

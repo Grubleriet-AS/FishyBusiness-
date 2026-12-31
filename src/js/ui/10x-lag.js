@@ -370,7 +370,7 @@ const LAG2 = (() => {
   // (the meters are read once for a drawing of the page, not once an offer)
   const fullSet = () => { if (!KV.full || Date.now() - KV.fullAt > 2000){ KV.full = {}; KV.fullAt = Date.now(); for (const sp of ['hyse', 'sei', 'snokrabbe', 'blakveite', 'snabeluer']) try { KV.full[sp] = lagKvFull(sp, S.t / 60); } catch (e){ KV.full[sp] = false; } } return KV.full; };
   const spFull = (sp, p) => !!fullSet()[sp] && (sp === 'snokrabbe' || n62(p));
-  const n62 = p => { try { return LL(p.p).lat >= 62; } catch (e){ return true; } };
+  const n62 = p => { try { return !kvNorsk() || LL(p.p).lat >= 62; } catch (e){ return true; } };
   const otherOn = () => { if (G.other && Date.now() - (G.otherAt || 0) > 600000) G.other = false; return !!G.other; };
   const noCod = p => otherOn() && !G.aq && n62(p);   // (the cod set aside at this plant; a search shows everything)
   function kvBtn(){

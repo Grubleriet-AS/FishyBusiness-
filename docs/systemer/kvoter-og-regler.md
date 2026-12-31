@@ -331,6 +331,17 @@ Jonas' V4: «Gjør det som blir mest riktig, og passer spillet i et fremtidspers
 - **Lange og brosme for 28 m og over** (`lbShare`, `lbStop`, `lbNews` i `03d-quota.js`; J-128-2026 og Fiskeridirektoratets forslag for 2027, sak 15/2026 i reguleringsmøtet 4.–5.11.2026): lange inntil 35 % av hver fangst og landing hele året, brosme fritt til gruppekvoten er tatt (stoppen trekkes hvert år mellom 6. august og 11. september, som 2026 og 2025) og deretter 15 %. Fiskeridirektoratet varsler stoppen tre dager før. Regler-appen viser det (`lb28`). Andelen sjekkes ved landing, ikke per hal.
 - **Landingene fra havbåtene** sendes til den felles verden som egen gruppe (`hav`; serveren fører dem som `none`), så de ikke teller i lukket gruppes toppliste og ukas beste fisker.
 
+## 5.27 Regelverket hører til kysten (steg 343 del a, VK3, 31.12.2026)
+
+Reglene er et lands lov, så de følger kysten som er inne, og ikke spillet. `core/01f-land.js` har landet per kyst (`KYST_LAND`) og regelverket per land. Norges skrives inn sist i `09j-kystvakt.js` med `regelverk('no', {…})`.
+
+- **Spillet spør de samme funksjonene som før:** `rulesAt`, `ruByc`, `fjordLimits`, `ruMinSize`, `ruShort`, `min47Cm`, `minKgAt`, `letGo`, `hummerOpen`, `lepOpen`, `lepWhen`, `kveiteClosed`, `uerOpen`, `snvRopeMax` og `kvCheck`. De sender spørsmålet videre til regelverket som gjelder (`RB`). De norske svarene heter det samme med `No` til slutt.
+- **Et nytt land** får sitt eget `regelverk('<land>', {…})` og en linje i `KYST_LAND`. Hva det må svare på, står øverst i `01f-land.js`. Mangler landet, regelverket eller ett av svarene, stopper oppstarten med en feil. Ingen kyst får Norges regler i det stille.
+- **En ny regel på breddegrad** skrives i regelverksfilene. `tests/unit/land.test.mjs` teller breddegradene ellers i koden og er rød ved en ny.
+- **Kvotene og oppgjøret** (del b, 31.12.2026) kommer fra samme regelverk: `RB.kvote` (adgang, inndragning, kvotene som vises, plass igjen, vederlag, blåkveite, leppefisk), `RB.trekk`, `RB.mva` og `RB.skatt`. `access()`, `landConf`, `rmMeters`, `turRoom` og `taxOf` heter det samme som før og spør regelverket.
+- **De norske ordningene** (gruppene, blad B, ferskfiskordningen, kvotemarkedet, strukturkvotene, kvotesamarbeidet, havtillatelsene) spør `kvNorsk()` og finnes ikke på en annen kyst. Ny kode som bruker `licQ`, `codLimits().base`, `ffPlan` eller `openVesselId`, må spørre den først. `land.test.mjs` er rød når en norsk kvotefunksjon blir spurt på prøvekysten, og `tests/quotatest.py` åpner sidene der.
+- **Fortsatt norsk** etter del b: tabellen nederst i `docs/planer/start/343.md`.
+
 ## 5.28 Regelmotoren langs hele kysten (R2 av regelplanen, 05.10.2026)
 
 - **Blåkveite (07.10.2026):** for line og garn (eller arten) nord for 62° N på 400 m og dypere: `bk5o` (åpent, med perioden og maksimalkvoten), `bk5c` (stengt: bare bifangst, 7 %), `bkB` (uten blad B), `bk7` (28 m og over: bare bifangst). Dypere enn 1000 m blokkeres bunnredskap (`bk1000`: «nye fiskeområder» krever egen tillatelse etter forskrift om bunnredskap). Minstemål 45 cm i `ruMinSize`. Regler-appen har arten som eget valg.

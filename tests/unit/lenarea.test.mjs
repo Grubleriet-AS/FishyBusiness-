@@ -14,7 +14,10 @@ export default function (t){
   t.eq(K.lenArea(K.VESSELS.breisjark.len).length, 0, 'breisjarken har ingen');
   // the same limits as the check itself: one table, RU_LEN, read by rulesAt and lenArea (the kontroll 28.11.2026: a regex on the source
   // would not see a changed limit); a changed limit changes the card, and rulesAt has no length of its own left
-  const src = K.rulesAt.toString(), f0 = K.RU_LEN.f31; K.RU_LEN.f31 = 16; const moved = K.lenArea(15).length; K.RU_LEN.f31 = f0;
+  const src = K.rulesAtNo.toString(), f0 = K.RU_LEN.f31; K.RU_LEN.f31 = 16; const moved = K.lenArea(15).length; K.RU_LEN.f31 = f0;
   t.ok(moved === 0 && K.lenArea(15).length === 1, 'lenArea leser grensene fra RU_LEN');
   t.ok(/RU_LEN\.f31\b/.test(src) && /RU_LEN\.j32c/.test(src) && !/len >= 15|len < 21|len >= 21|len < 28/.test(src), 'rulesAt leser de samme grensene og har ingen egne igjen');
+  // … and its answer moves with the table (steg 343): a boat of 15.5 m inside the fjord lines, with the limit at 15 and at 16 m
+  K.set('S', K.newState()); const inne = K.P(69.5, 18.4), f31 = () => K.rulesAt({p:inne, H:K.get('S').t / 60, len:15.5, gear:'garn', sp:'torsk'}).items.some(i => i.k === 'f31'), foer = f31();
+  K.RU_LEN.f31 = 16; const etter = f31(); K.RU_LEN.f31 = f0; t.eq([foer, etter, f31()], [true, false, true], 'svaret fra rulesAt følger grensen i tabellen');
 }

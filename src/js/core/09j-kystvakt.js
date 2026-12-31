@@ -249,7 +249,8 @@ function kvMostSp(sets){ const kg = {}; for (const s of sets) for (const sp in (
 // what she asks: the blocking rules of the place for every gear in the sea and the jig where the boat fishes, the nets and hooks inside
 // the fjord lines, the bycatch without access, the cod beyond the quota, and gear that has stood past its tending. Returns the remarks with
 // their sources, and what was looked at
-function kvCheck(b){
+function kvCheck(b){ return Object.assign({items:[], gear:[], nets:0, hooks:0, tot:0, sets:0, hav:null, auto:0}, RB.kontroll(b)); }   // (the coast's own, 01f-land.js; Norway's below)
+function kvCheckNo(b){
   const H = S.t / 60, len = (typeof BOAT !== 'undefined' && BOAT.len) || 7, out = [], seen = {}, add = (k, no, en, ref, url) => { if (seen[k]) return; seen[k] = 1; out.push({k, no, en, ref, url}); };
   const sets = (S.sets || []).filter(s => s.vid === S.cur && !s.lost && s.a && s.b), hand = !(S.equip && S.equip.jukse > 0), most = kvMostSp(sets);
   const probe = (p, gear, sp, mesh) => { let r = null; try { r = rulesAt({p, H, len, gear, sp, hand, mesh}); } catch (e){} if (r) for (const it of r.items) if (it.block && it.v === 'no' && it.k !== 'skag') add(it.k, it.no, it.en, it.ref, it.url); };
@@ -356,3 +357,34 @@ function kvFinish(){
   if (typeof toast === 'function') toast(ok ? gL('Kystvakta: alt i orden.', 'Coast guard: all in order.') : gL('Kystvakta har merknader. Se meldingen.', 'The coast guard has remarks. See the message.'));
   if (typeof hooks !== 'undefined' && hooks.onNpcChange) try { hooks.onNpcChange(); } catch (e){}
 }
+// ---- Norway's rules for the gear (asked by 10-gear.js: brfClosed, setNei, tend) ----
+// § 39: «Det er forbudt å fiske breiflabb med garn nord for 62° N i tidsrommet fra og med 20. desember til og med 20. mai» (the day in
+// Norwegian winter time, UTC+1; in May the line falls an hour before midnight in summer time)
+function brfClosedNo(p, H){ if (!p || natLL(p).lat < 62) return false; const g = gDate(H + 1), m = g.getUTCMonth(), d = g.getUTCDate(); return m < 4 || (m === 4 && d <= 20) || (m === 11 && d >= 20); }
+function setNeiNo(x, p){ const H = S.t / 60;
+  if (x.pot === 'lep'){ const mx = lepRegl(p).n;
+    if (!lepOpen(p, H)){ const w = lepWhen(p, H); return [gL('Leppefisket er stengt. Det åpner ' + w[0] + ' og stenger 20. oktober kl. 20 (' + w[2] + ' § 4).', 'The wrasse fishery is closed. It opens on ' + w[1] + ' and closes on 20 October at 20:00 (' + w[2] + ' § 4).')]; }
+    if (lepLeft() < 1) return [gL('Leppefiskkvoten for i år er tatt: ' + fmtC(LEP.q) + ' stk. i åpen gruppe (§ 3).', 'This year\'s wrasse quota is taken: ' + fmtC(LEP.q) + ' in the open group (§ 3).')];
+    if (lepInSea() + x.n > mx) return [gL('Et fartøy kan ha høyst ' + mx + ' teiner for leppefisk i sjøen ' + (mx === LEP.n[0] ? 'fra svenskegrensa til og med Agder' : 'fra Rogaland og nordover') + ' (§ 16). ' + lepInSea() + ' står i sjøen.', 'A vessel may have at most ' + mx + ' wrasse pots in the sea ' + (mx === LEP.n[0] ? 'from Sweden to and with Agder' : 'from Rogaland north') + ' (§ 16). ' + lepInSea() + ' are in the sea.')]; }
+  if (x.ty === 'breiflabb' && brfClosedNo(p, H)) return [gL('Det er forbudt å fiske breiflabb med garn nord for 62° N fra 20. desember til og med 20. mai (høstingsforskriften § 39).', 'Fishing anglerfish with nets north of 62° N is forbidden from 20 December to 20 May (høstingsforskriften § 39).')];
+  // høstingsforskriften § 28 tredje ledd: «Hvert fartøy kan fangste med maksimalt 8 000 teiner» (snow crab)
+  if (x.sno && snoInSea() + x.n > SNOC.max) return [gL('Et fartøy kan fangste snøkrabbe med høyst ' + fmtC(SNOC.max) + ' teiner (høstingsforskriften § 28). ' + fmtC(snoInSea()) + ' står i sjøen.', 'A vessel may fish snow crab with at most ' + fmtC(SNOC.max) + ' pots (høstingsforskriften § 28). ' + fmtC(snoInSea()) + ' are in the sea.')];
+  return null;
+}
+function roktNo(s, a, mid){
+  // (S5) J-246-2025 § 18: wrasse pots are tended every day but Sundays and holidays (the game asks it after 26 hours, Sundays too)
+  if (isLepSet(s) && a >= 26 && !(s.warn & 8)){ s.warn |= 8; setLog(s, 'Leppefiskteinene har stått i over et døgn. De skal røktes hver dag, unntatt søndager og helligdager (§ 18).', 'The wrasse pots have stood for over a day. They must be tended every day but Sundays and holidays (§ 18).'); }
+  if (a >= 96 && soakKind(s) === 'brf' && !(s.warn & 1)){ s.warn |= 1; setLog(s, 'Breiflabbgarna har stått i fire døgn. De skal røktes minst hver fjerde dag.', 'The monkfish nets have stood for four days. They must be tended at least every fourth day.'); }
+  // the Greenland halibut's gear on the edge is tended at least every other day (Høstingsforskriften § 18; Fiskeridirektoratet's
+  // information on the fishery in 2026)
+  if (a >= 48 && s.kind !== 'teine' && s.depth > 300 && !(s.warn & 4)){ s.warn |= 4; msg('Fiskeridirektoratet', 'Påminnelse: garn og line på blåkveitefeltene skal røktes minst annenhver dag. ' + GEAR[s.kind].no + ' ved ' + coordStr(mid) + ' har stått i to døgn.', 'Reminder: nets and line on the Greenland halibut grounds must be tended at least every other day. The ' + GEAR[s.kind].en.toLowerCase() + ' at ' + coordStr(mid) + ' has stood for two days.'); }
+  if (a >= 96 && s.kind !== 'teine' && !(s.warn & 2)){ s.warn |= 2; msg('Fiskeridirektoratet', 'Påminnelse: garn og line for kveite og breiflabb skal røktes minst hver fjerde dag. ' + GEAR[s.kind].no + ' ved ' + coordStr(mid) + ' har stått i ' + fmt(a / 24, 0) + ' døgn.', 'Reminder: nets and line for halibut and monkfish must be tended at least every fourth day. ' + GEAR[s.kind].en + ' at ' + coordStr(mid) + ' has stood for ' + fmt(a / 24, 0) + ' days.'); }
+}
+// Norway's rulebook (01f-land.js), here since this is the last of the files that write it out
+regelverk('no', {at:rulesAtNo, byc:ruBycNo, fjord:fjordLimitsNo, minMaal:ruMinSizeNo, minCm:minCmNo, minKg:minKgNo, minArter:Object.keys(MIN47), slipp:letGoNo,
+  sesong:(sp, p, H) => sp === 'hummer' ? hummerOpenNo(p, H) : sp === 'leppefisk' ? lepOpenNo(p, H) : sp === 'uer' ? uerOpenNo(H) : sp === 'breiflabb' ? !brfClosedNo(p, H) : sp === 'kveite' ? !kveiteClosedNo(H) && !(p && natLL(p).lat < 62) : true,
+  sesongNar:(sp, p, H) => sp === 'leppefisk' ? lepWhenNo(p, H) : null,
+  tau:snvRopeMaxNo, begrens:p => LL(p).lat >= 62, kontroll:kvCheckNo, kort:RU_SHORT, setNei:setNeiNo, rokting:roktNo, paamelding:s => { if (s.hu) hummerReg(); if (isLepSet(s)) lepAgree(); },
+  kvote:{norsk:true, adgang:accessNo, inndras:landConfNo, maalere:rmMetersNo, plass:turRoomNo, vederlag:sp => CONF_NOPAY.includes(sp) ? 0 : CONF_PAY,
+    blakveite:p => natLL(p).lat >= 62, leppefisk:p => ({q:LEP.q, n:LEP.n[p && hummerAgder(p) ? 0 : 1], min:LEP.min, max:LEP.max})}, trekk:TREKK_NO, mva:MVA_NO, skatt:TAX_NO});
+onCoast(bkMerk);   // (06b-coastports.js; the rulebook in force is chosen by now, whenever the coast came)

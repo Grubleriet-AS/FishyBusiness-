@@ -30,7 +30,8 @@ function noCrewText(){ const v = !meAboard() && typeof vesselById === 'function'
     : ['Båten har ikke mannskap. Uten deg om bord trenger den folk.', 'The boat has no crew. Without you aboard it needs hands.']; }
 // what the bound vessel may land of cod, haddock and saithe: 'lukket' with a closed-group right, 'open' on the open-group vessel when
 // the owner was aboard for the trip, otherwise 'none': bycatch only (J-30-2026 § 35)
-function access(){ if (S.lic) return 'lukket'; return S.cur === openVesselId() && S.tripOwner !== false ? 'open' : 'none'; }
+function access(){ return RB.kvote.adgang(); }
+function accessNo(){ if (S.lic) return 'lukket'; return S.cur === openVesselId() && S.tripOwner !== false ? 'open' : 'none'; }
 const BYCATCH = {share:0.1, cod:2000};
 function vesselValue(v){ const b = vget(v, 'boat'), eq = vget(v, 'equip') || {}; return Math.round(VESSELS[b.type].price * 0.7 + (eq.motor90 ? EQUIP.motor90.price * 0.5 : 0) + licValue(vget(v, 'lic')) * 0.95); }
 // a vessel added to the fleet: default state, in port with 40 % fuel; the bigger boats come with a plotter and VHF
@@ -683,7 +684,8 @@ function sampleFish(sp, p, H){
 function clsOf(sp, kg){ const c = SPECIES[sp].cls; for (let i = 0; i < c.length; i++) if (kg >= c[i][0]) return i; return c.length - 1; }
 // directed fishing for redfish is only allowed with jigs in June–August for boats under 15 m; otherwise only as bycatch
 // halibut is closed north of 62° N from 20 December to 20 April (høstingsforskriften § 39); live halibut must be released
-function kveiteClosed(H){ const g = gDate(H), m = g.getUTCMonth(), d = g.getUTCDate(); return (m === 11 && d >= 20) || m < 3 || (m === 3 && d <= 20); }
+function kveiteClosed(H, p){ return !RB.sesong('kveite', p, H); }   // (the coast's own, 01f-land.js; Norway's below)
+function kveiteClosedNo(H){ const g = gDate(H), m = g.getUTCMonth(), d = g.getUTCDate(); return (m === 11 && d >= 20) || m < 3 || (m === 3 && d <= 20); }
 // fishing for halibut: big pilk and heavy line; halibut takes it far more often, other fish rarely, and it bites best around slack tide.
 // pilk: whether the halibut pilk is on; by default when halibut is chosen with the halibut gear aboard (jigTake in 10-gear.js asks for either)
 function targetF(sp, H, pilk){
@@ -691,7 +693,8 @@ function targetF(sp, H, pilk){
   if (sp !== 'kveite') return 0.2;
   const cur = Math.abs(tideH(H + 0.5) - tideH(H - 0.5)); return 9 * (1.4 - 0.8 * clamp(cur / 0.35, 0, 1));
 }
-function uerOpen(H){ const m = gDate(H).getUTCMonth(); return m >= 5 && m <= 7; }
+function uerOpen(H, p){ return RB.sesong('uer', p, H); }   // (the coast's own, 01f-land.js; Norway's below)
+function uerOpenNo(H){ const m = gDate(H).getUTCMonth(); return m >= 5 && m <= 7; }
 // How much fish of a species there is at a point and hour: 30 × density × effort is kg an hour (one person with a hand jig is effort 2).
 // It is split in three so the echo-sounder heat map can share the work between species: what the place gives (denPlace, once
 // per point), what the hour gives (denTime, once per hour), and the species' own sum (denSp). density() gives the same numbers.
@@ -1068,12 +1071,15 @@ const BLADB = {days:10, kr:136549};
 // (1,6 % from 1.1.2026, folketrygdloven § 23-5; it pays the fishers' social security above 7,6 % and the employer's tax on crew wages),
 // the fisheries research levy (1,35 %), the resource levy to the state (0,42 %) and the control levy (0,22 %, not yet taken from
 // vessels under 15 m). The crew's share is reckoned on what is left (an assumption: the crew agreements reckon it after the common costs)
-const TREKK = {lag:0.0043, pens:0.004, prod:0.016, forsk:0.0135, ress:0.0042, ktrl:0.0022};
+const TREKK_NO = {lag:0.0043, pens:0.004, prod:0.016, forsk:0.0135, ress:0.0042, ktrl:0.0022, ktrlLen:15};
+let TREKK = null;
+let MVA = null;
+let TAX = null;   // the country's own, in force with the rulebook (rbVelg, 01f-land.js); a levy the country has not is 0
 // VAT on the first-hand sale through the sales organisation: 11,11 % (merverdiavgiftsloven § 5-8) of the gross less the public levies
 // (the same page), only for a fisher in the VAT register, who settles it with the state himself; the game passes it straight on.
 // A business must register when its sales pass 50 000 kr in twelve months (merverdiavgiftsloven § 2-1); a fisher's business is then a
 // sole proprietorship (enkeltpersonforetak) in the Central Coordinating Register (Enhetsregisteret), which needs no company to fish.
-const MVA = {rate:0.1111, limit:50000};
+const MVA_NO = {rate:0.1111, limit:50000};
 // ---------- the books (Økonomi 2, Ø1, 27.10.2026, docs/planer/okonomi/02-design.md) ----------
 // Every krone in or out goes through book(): a cost is negative, an income positive. The categories of the result feed S.stats.revenue
 // and S.stats.costs (which the tax, the plan's day statistics and the stats panel read), the year's sums in S.stats.y[year] (the
@@ -1195,11 +1201,12 @@ function bankDay(H){
 // estimate). Founding the company in the year splits it: the profit until then is the sole proprietor's.
 // The rates are 2026's (regjeringen.no «Skattesatser 2026», Sticos, Sands; Lovdata and Skatteetaten shut from here, found by search
 // 04.10 and 27.10.2026). Each payment is told by Skatteetaten a week before, and is taken from the tax account first (taxPay).
-const TAX = {alm:0.22, pfrad:114540, trygd:0.076, tlow:99650, trinn:[[226100, 0.017], [318300, 0.04], [725050, 0.137], [980100, 0.168], [1467200, 0.178]],
+const TAX_NO = {av:taxOfNo, alm:0.22, pfrad:114540, trygd:0.076, tlow:99650, trinn:[[226100, 0.017], [318300, 0.04], [725050, 0.137], [980100, 0.168], [1467200, 0.178]],
   fisk:{share:0.30, max:160000, days:130}, as:{rate:0.22, capital:30000, fee:5570, books:30000}, dep:0.14, depF:1, skjerm:0.035, min:2000, change:0.2, warnD:7,
   enkT:[[2, 15], [5, 15], [8, 15], [11, 15]], enkSettle:[5, 20], asT:[[1, 15], [3, 15]], asSettle:[9, 20]};
 // the tax of a profit P: form 'ENK' or 'AS', days fishing, the shielding deduction (ENK), the loss carried forward
-function taxOf(P, form, days, skj = 0, carry = 0){
+function taxOf(P, form, days, skj = 0, carry = 0){ return TAX.av(P, form, days, skj, carry); }
+function taxOfNo(P, form, days, skj = 0, carry = 0){
   const R = {P:Math.round(P), carry:0, fd:0, skj:0, alm:0, tryg:0, trinn:0, sum:0}; R.carry = Math.round(Math.min(Math.max(0, P), carry || 0)); P -= R.carry; if (P <= 0) return R;
   if (form === 'AS'){ R.alm = Math.round(P * TAX.as.rate); R.sum = R.alm; return R; }
   R.fd = days >= TAX.fisk.days ? Math.round(Math.min(P * TAX.fisk.share, TAX.fisk.max)) : 0;
@@ -1382,15 +1389,15 @@ function mvaCheck(total){
 }
 function trekkOf(total, len){
   const lag = Math.round(total * TREKK.lag), g = total - lag, r = k => Math.round(g * TREKK[k]);
-  const t = {lag, pens:r('pens'), prod:r('prod'), forsk:r('forsk'), ress:r('ress'), ktrl:len >= 15 ? r('ktrl') : 0};
+  const t = {lag, pens:r('pens'), prod:r('prod'), forsk:r('forsk'), ress:r('ress'), ktrl:len >= TREKK.ktrlLen ? r('ktrl') : 0};
   t.sum = t.lag + t.pens + t.prod + t.forsk + t.ress + t.ktrl; return t;
 }
 function fmInit(){ const F = {n:0, last:-1, kr:0, b:false}; for (const s of S.sales || []){ const d = Math.floor(s.t / 1440); if (d !== F.last){ F.n++; F.last = d; } F.kr += s.total || 0; }
   F.b = !!(S.lic || (S.fleet || []).some(v => v.lic)) || (F.n >= BLADB.days && F.kr >= BLADB.kr); return F; }
-function fmLand(total){ const F = S.fm || (S.fm = fmInit()), d = Math.floor(S.t / 1440); if (d !== F.last){ F.n++; F.last = d; } F.kr += total;
+function fmLand(total){ if (!kvNorsk()) return; const F = S.fm || (S.fm = fmInit()), d = Math.floor(S.t / 1440); if (d !== F.last){ F.n++; F.last = d; } F.kr += total;
   if (!F.b && F.n >= BLADB.days && F.kr >= BLADB.kr){ F.b = true;
     if (typeof cloudEv === 'function') cloudEv('bladb', {});   /* (steg 153, the funnel: the day blad B is reached, against the first right) */ msg('Fiskeridirektoratet', 'Du er ført på blad B i fiskermanntallet: fiske er hovedyrket ditt. Nå kan du kjøpe en båt med deltakeradgang i lukket gruppe, og Kystfondet kan toppfinansiere det første kjøpet. Se Båthandel under Verft.', 'You are on blad B of the fishermen\'s register: fishing is your main occupation. You can now buy a boat with a closed-group right, and Kystfondet can top up the financing of the first one. See the boat market in the yard.'); } }
-const bladB = () => !!(S.fm && S.fm.b);
+const bladB = () => kvNorsk() && !!(S.fm && S.fm.b);
 // loans: Kystbanken lends against the fleet; Innovasjon Norge tops up the first closed-group purchase with a risk loan at a higher rate
 // (the share and the rate are estimates, not checked against their terms)
 const LOANS = {loan:{who:'Kystbanken', rate:0.069}, loanIN:{who:'Kystfondet', rate:0.089}};
@@ -1563,12 +1570,12 @@ function undoBuyApply(d){
   return r;
 }
 function lenGroup(){ const L = BOAT.len || 5.8; return L < 8 ? 0 : L < 10 ? 1 : 2; }
-function codLimits(H){ if (H == null) H = S.t / 60; if (S.lic){ const c = licQ(S.lic, H).torsk + codFlex(H); return {max:c, guar:c}; } const O = yearQuota(yearH(H)).open, g = lenGroup(), A = openAdd(H), base = {max:(O.max[g] + openMaxAdd(H)) * 1000, guar:O.guar[g] * 1000};
+function codLimits(H){ if (H == null) H = S.t / 60; if (!kvNorsk()) return {max:Infinity, guar:Infinity}; if (S.lic){ const c = licQ(S.lic, H).torsk + codFlex(H); return {max:c, guar:c}; } const O = yearQuota(yearH(H)).open, g = lenGroup(), A = openAdd(H), base = {max:(O.max[g] + openMaxAdd(H)) * 1000, guar:O.guar[g] * 1000};
   // the open group: § 21's quota for the vessel's length, and on top of it the coastal-fishing scheme and the age addition (J-161-2026 §§ 22 and 23; 03d-quota.js openAdd)
   return {max:base.max + A.sum, guar:base.guar + A.sum, base, add:A}; }
 // the open group's maximum-quota fishing is stopped when the group quota is estimated fished (the stop and the raises are worked out in
 // 03d-quota.js); after the stop only the guaranteed quota is left. A closed-group vessel quota is never stopped.
-function codOpen(H){ if (S.lic) return true; const sd = codStopDoy(yearH(H)); return sd == null || doyH(H) < sd; }
+function codOpen(H){ if (S.lic || !kvNorsk()) return true; const sd = codStopDoy(yearH(H)); return sd == null || doyH(H) < sd; }
 function codLimitNow(H){ const l = codLimits(H); return codOpen(H) ? l.max : l.guar; }
 // ---- haill: luck from the quay. Fresh goods: full effect for two days, fading to nothing on day seven. Sold for real money only (test mode now) or won at the pub. ----
 // Two kinds (the user's list 04.10.2026), bought (for real money; a test now) or won at the pub, and kept in a store until you switch one
@@ -1736,9 +1743,9 @@ function custNear(c){
 }
 function repOf(id){ return (S.rep && S.rep[id] != null) ? S.rep[id] : 50; }
 // Greenland halibut is ordered in the direct fishery, until the stop is announced, by a boat that may fish it and has line or nets
-function bkOrderable(H){ const s = bkSeason(yearH(H)), g = S.pgear; return H >= s.open && H < s.notice && bladB() && BOAT.len < 28 && !!g && (!!(g.nets && g.nets.length) || ['bank', 'hyse'].some(k => g.lines && g.lines[k] && g.lines[k].n > 0)); }
-// every plant north of 62° N orders it (Jonas 07.10.2026: «Alle mottak skal kunne ta i mot blåkveite»)
-function bkPlant(id){ const q = portById(id); return !!(q && q.mottak !== false && natLL(q.p).lat >= 62); }
+function bkOrderable(H){ const s = kvNorsk() ? bkSeason(yearH(H)) : null, g = S.pgear; return (s ? H >= s.open && H < s.notice && bladB() && BOAT.len < 28 : RB.sesong('blakveite', null, H)) && !!g && (!!(g.nets && g.nets.length) || ['bank', 'hyse'].some(k => g.lines && g.lines[k] && g.lines[k].n > 0)); }
+// every plant north of 62° N orders it (Jonas 07.10.2026: «Alle mottak skal kunne ta i mot blåkveite»); on another coast those that take it in
+function bkPlant(id){ const q = portById(id); return !!(q && q.mottak !== false && RB.kvote.blakveite(q.p, !!(q.mk && q.mk.sp && q.mk.sp.blakveite))); }
 function custSp(c){ return c.big && bkPlant(c.port) && !c.sp.includes('blakveite') ? c.sp.concat('blakveite') : c.sp; }
 function spCatchable(sp, H){ if (SPECIES[sp].npc) return false; if (sp === 'blakveite') return bkOrderable(H); if (sp === 'kveite' && kveiteClosed(H)) return false; if (sp === 'uer' && !uerOpen(H)) return false; if (sp === 'kveite' && !S.boat.kgear) return false;
   const s = SPECIES[sp]; let a = seasonal(s.av, H); if (sp === 'torsk') a += seasonal(s.skrei, H); return a >= 0.6; }
