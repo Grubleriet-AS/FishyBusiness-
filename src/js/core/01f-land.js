@@ -22,7 +22,7 @@ function regelverk(land, bok){
 }
 // the coast's rulebook comes in force, and the species get its minimum weights (SPECIES.minKg, without a place)
 function rbVelg(){
-  const land = KYST_LAND[COAST_IN.id], bok = land && Object.hasOwn(REGELVERK, land) ? REGELVERK[land] : null;
+  const land = KYST_LAND[COAST_IN.id], bok = land && REGELVERK[land];
   if (!bok) throw new Error('regelverk: kysten ' + COAST_IN.id + ' har ikke noe eget');
   RB = bok; for (const sp of RB.minArter) SPECIES[sp].minKg = RB.minKg(sp);
 }
