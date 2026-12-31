@@ -55,6 +55,7 @@ export default function (t){
     Object.assign(Z.boat, {port:havn.id, status:'port', pos:{...havn.p}}); Z.hold = [['torsk', 900], ['makrell', 100], ['blakveite', 100], ['sei', 400]].map(([sp, kg]) => ({sp, kg, n:9, cls:SP[sp].ref, bled:true, iced:true, fresh:96, hr:0}));
     h('sell')(); const L = Z.lastSale; salg.push([h('yearH')(H), Math.round(L.confKg), L.tk.sum === Math.round(L.total * 0.05) && L.tk.lag === L.tk.sum, L.mva, Z.hold.length]); }
   t.eq([2027, 2028].map(y => { const A = salg.filter(x => x[0] === y); return [A.filter(x => !x[1]).length, [...new Set(A.slice(5).map(x => x[1]))]]; }), [[5, [100]], [5, [100]]], 'landets egen makrellkvote: fem leveringer går hele, så inndras den, og den er ny etter nyttår; torsken, seien og blåkveita går hele (' + salg.length + ' leveringer)');
+  t.eq([h('rmStage')(), (() => { const s = Z.sales; Z.sales = s.slice(0, 5); const r = h('rmStage')(); Z.sales = s; return r; })(), h('bladB')()], [2, 1, false], 'trinnene i appene følger landingene, uten det norske registeret');
   t.ok(salg.length === 21 && salg.every(x => x[2] && x[3] === 0 && x[4] === 0), 'oppgjøret har landets 5 % til salgsleddet, ingen norske avgifter og ingen mva');
   const E = Z.txY[2027].enk; t.ok(E.P > 1000 && E.R.sum === Math.round(E.P * 0.1), 'årsskiftet regner landets skatt, 10 % av overskuddet (' + E.R.sum + ' av ' + E.P + ' kr)');
   for (let i = 0; i < 24 * 25; i++){ Z.t += 60; h('hourly')(); } t.ok(E.settled, 'skatteoppgjøret kommer på landets dag, 31. januar');

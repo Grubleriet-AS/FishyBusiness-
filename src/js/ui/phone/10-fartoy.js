@@ -172,6 +172,9 @@
     const ids = LIC_OFFERS.map(O => O.id).filter((x, i, a) => a.indexOf(x) === i);   // the rights in order (several boats share h10)
     const top = Math.max(-1, ...S.fleet.map(v => vget(v, 'lic')).filter(Boolean).map(l => ids.indexOf(l.id))), O = LIC_OFFERS.find(x => x.id === ids[top + 1]);
     if (O && !hav && kvNorsk()){ const pr = VESSELS[O.ves].price + licValue(O), x = deal(pr, tradeIn(), innOK()); steps.push({n:O[S.lang], need:x.eqMin, bank:true, cap:x.why === 'cap', a:'fartoy', price:pr}); }
+    // (a coast without Norway's rights, VK3 del b: the next boat up is the cheapest that is longer than the fleet's longest)
+    if (!kvNorsk()){ const len = Math.max(...S.fleet.map(v => (VESSELS[vget(v, 'boat').type] || {}).len || 0)), c = Object.keys(VESSELS).filter(k => ['open', 'kyst'].includes(VESSELS[k].cls) && !VESSELS[k].lock && VESSELS[k].len > len).sort((a, b) => VESSELS[a].price - VESSELS[b].price)[0];
+      if (c){ const x = deal(VESSELS[c].price, tradeIn()); steps.push({n:VESSELS[c].name[S.lang], need:x.eqMin, bank:true, cap:x.why === 'cap', a:'fartoy', price:VESSELS[c].price}); } }
     // (steg 148b, T7: the 14.99 m coastal vessel at her hull's price stood here as a step of its own. Without a right she may only take cod,
     // haddock and saithe as bycatch, so the ladder led a newcomer to a boat without access; the rights above reach her with h14)
     // the company (Jonas 09.10.2026): the Rederi app opens with it; after the boats, so the ladder comes first
@@ -363,7 +366,7 @@
     if (atKind('verft')) h.push('<p class="ph-note st-fit">' + (usedN ? L('Brukte båter ved denne kaia: ' + usedN + ' (nederst på siden). Flere hos', 'Used boats at this quay: ' + usedN + ' (at the bottom of the page). More at') : L('Brukte båter fra andre spillere:', 'Used boats from other players:')) + ' <button type="button" class="ic-more" data-pa="open" data-a="nett" data-s="megler">' + L('Kystmegleren ›', 'Kystmegleren ›') + '</button></p>');   // (the way to the broker stays within reach above the list)
     // (steg 152) the tabs in plain words, and the coastal and the ocean fleet under «Mer» until the player has a quota of their own (the
     // coastal fleet) or a coastal vessel (the ocean); a tab that is open stays a tab
-    const tabNeed = {kyst:3, hav:4}, tabAll = [['open', 'Småbåter', 'Small boats'], ['lic', 'Med kvoterett', 'With a quota right'], ['kyst', 'Kystflåten', 'Coastal fleet'], ['hav', 'Havfiske', 'Ocean']].filter(x => kvNorsk() || (x[0] !== 'lic' && x[0] !== 'hav')), tabLater = tabAll.filter(x => tabNeed[x[0]] && !stShow(tabNeed[x[0]]) && x[0] !== tab);
+    const tabNeed = {kyst:kvNorsk() ? 3 : 2, hav:4}, tabAll = [['open', 'Småbåter', 'Small boats'], ['lic', 'Med kvoterett', 'With a quota right'], ['kyst', 'Kystflåten', 'Coastal fleet'], ['hav', 'Havfiske', 'Ocean']].filter(x => kvNorsk() || (x[0] !== 'lic' && x[0] !== 'hav')), tabLater = tabAll.filter(x => tabNeed[x[0]] && !stShow(tabNeed[x[0]]) && x[0] !== tab);
     h.push('<div class="ph-sub mk">' + tabAll.filter(x => !tabLater.includes(x)).map(([k, no, en]) => '<button class="' + (tab === k ? 'on' : '') + '" data-pa="mktab" data-s="' + k + '">' + L(no, en) + '</button>').join('') + '</div>' +
       (tabLater.length ? stMer('baater', L('Mer: større båter', 'More: bigger boats'), '<div class="ph-btncol">' + tabLater.map(([k, no, en]) => '<button class="ph-btn alt" data-pa="mktab" data-s="' + k + '">' + L(no, en) + ' ›</button>').join('') + '</div>') : ''));
     const bn = '«' + S.boatName + '»', ti = tradeIn();

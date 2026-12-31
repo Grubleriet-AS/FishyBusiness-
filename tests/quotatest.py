@@ -98,7 +98,7 @@ TRADE = """(async () => { const R = {}, y = yearH(S.t / 60), tap = q => { const 
 # quota of 500 kg, nothing of Norway's). Every page of the phone and the yard's boats are opened: the Kvote app stopped with an error there
 BOK = re.search(r'const BOK = `([\s\S]*?)`;', open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'unit', 'land.test.mjs'), encoding='utf-8').read()).group(1)
 KYST = """(async bok => { KYST_LAND.norge = 'xx'; regelverk('xx', (0, eval)('(' + bok + ')')); RB = REGELVERK.xx; rbVelg();
-  const R = {kast:[], sider:0, norsk:[]}, w = () => new Promise(r => setTimeout(r, 150)), RX = /.{0,40}(?:åpen gruppe|lukket gruppe|felleskvoten|kvoterett|hjemmel|strukturkvote|ferskfiskordning|fjordlinja|blad B|havtillatelse|62°|merverdiavgift|trygdeavgift|trinnskatt|∞).{0,30}/gi;
+  const R = {kast:[], sider:0, norsk:[], neste:Object.values(VESSELS).filter(V => V.len > BOAT.len && !V.lock).map(V => V.name.no)}, w = () => new Promise(r => setTimeout(r, 150)), RX = /.{0,40}(?:åpen gruppe|lukket gruppe|felleskvoten|kvoterett|hjemmel|strukturkvote|ferskfiskordning|fjordlinja|blad B|havtillatelse|62°|merverdiavgift|trygdeavgift|trinnskatt|∞).{0,30}/gi;
   const les = (navn, e) => { for (const x of e.textContent.match(RX) || []) R.norsk.push(navn + ': ' + x); }, view = () => document.getElementById('phView'), dr = document.getElementById('drawerBody'), all = q => [...document.querySelectorAll(q)];
   S.tut = 0; S.cash = 5e6; S.boat.status = 'port'; quotaState().makrell = 120;
   for (const a of ['rederi', 'profil', 'social', 'lag', 'drift', 'ordl', 'nett', 'salg', 'kvote', 'regler', 'kaiboden', 'merker', 'folk', 'sesong', 'guide', 'handbok', 'vaer', 'post', 'meld', 'redning', 'patch', 'innst', 'bank', 'fartoy'])
@@ -107,6 +107,9 @@ KYST = """(async bok => { KYST_LAND.norge = 'xx'; regelverk('xx', (0, eval)('(' 
   const y = PORTS.find(q => q.sted === 'verft'); PHONE.show(false); Object.assign(S.boat, {port:y.id, pos:{...y.p}, berth:'main'}); renderActs(); DOCK.open('fartoy'); await w(); les('verft', dr);
   const alle = dr.querySelector('[data-pa=mksel]:not([data-k])'); if (alle){ alle.click(); await w(); } R.baater = all('#drawerBody [data-pa=mktab]').map(e => e.dataset.s);
   for (const t of R.baater){ dr.querySelector('[data-pa=mktab][data-s=' + t + ']').click(); await w(); les('fane ' + t, dr); const k = dr.querySelector('[data-pa=mksel][data-k]'); if (k){ k.click(); await w(); les('ark ' + t, dr); const b = dr.querySelector('[data-pa=mksel]:not([data-k])'); if (b){ b.click(); await w(); } } }
+  // the way up without Norway's rights: the landings open the coastal fleet, and the next longer boat is the goal
+  const op = () => { DOCK.open('fartoy'); const a = dr.querySelector('[data-pa=mksel]:not([data-k])'); if (a) a.click(); const e = [...dr.querySelectorAll('.ph-sub [data-pa=mktab]')].find(x => x.dataset.s === 'open'); if (e) e.click(); return [...dr.querySelectorAll('.ph-sub [data-pa=mktab]')].map(x => x.dataset.s).join(); };
+  S.settings.rmAll = false; S.settings.rmMax = 0; S.equip.jukse = 1; S.boat.gear = true; S.sales = []; const for0 = op(); S.sales = [...Array(12)].map((_, i) => ({t:S.t - (12 - i) * 1440, v:S.cur, port:y.id, kg:900, total:15000, sp:[]})); R.opp = [for0, op(), [...document.querySelectorAll('#drawerBody .ph-card')].map(e => e.textContent).find(x => /Neste mål/.test(x)) || ''];
   return R; })"""
 
 async def main():
@@ -162,6 +165,7 @@ async def main():
         print(ok(k['sider'] == 24 and not k['kast']), 'another coast: every page of the phone opens', k['kast'][:3])
         print(ok(k.get('faner') == ['mine', 'pris', 'land'] and len(k.get('kort') or []) == 1 and 'Makrell' in k['kort'][0] and '0,50 t' in k['kort'][0] and '0,38 t' in k['kort'][0]), 'another coast: the Kvote app shows the country\'s own quota, what is landed and what is left', k.get('faner'), k.get('kort'))
         print(ok(k.get('baater') == ['open', 'kyst'] and not k['norsk']), 'another coast: the Kvote app, the bank, the fleet and the yard\'s boats say nothing of Norway\'s groups, rights, schemes and taxes', k.get('baater'), k['norsk'][:3])
+        print(ok(k['opp'][:2] == ['open', 'open,kyst'] and any(n in k['opp'][2] for n in k['neste'])), 'another coast: ten landing days open the coastal fleet, and the next longer boat is a goal', k['opp'], k['neste'])
         print('errors:', errs[:5]); await br.close()
 
 asyncio.run(main())

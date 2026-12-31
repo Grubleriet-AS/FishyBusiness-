@@ -120,7 +120,7 @@ function rmStage(){
   if (types.some(t => cls(t) === 'hav') || lics.some(l => l.hav)) return 5;
   if (types.some(t => cls(t) === 'kyst') || fleet.length > 1 || lics.some(l => (l.st && l.st.length) || l.two)) return 4;
   if (S.company || lics.length || (S.licFree && S.licFree.length)) return 3;
-  return bladB() ? 2 : 1;
+  return (kvNorsk() ? bladB() : fmInit().b) ? 2 : 1;   // (a country without the register: the same landings, counted from the landing notes)
 }
 
 // ---- the open group's cod limit now for a boat of this length (codLimitNow for a boat that is not the bound one)
