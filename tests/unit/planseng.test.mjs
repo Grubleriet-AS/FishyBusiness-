@@ -7,11 +7,11 @@ export default function (t){
   const K = t.K; K.set('S', K.newState()); const S = K.get('S'), b = S.boat, KM = K.get('DRP2').bedKm || 60;
   const keep = {}; for (const n of ['drLeg', 'drFetch', 'depart', 'mapReadyAt', 'plan2JobsHold', 'mapNeed', 'hsAt', 'plan2NewDay', 'startLanding']) keep[n] = K.get(n);
   // (the rorbuer's shores are found from the map's blocks, which are not in here: every one found, or none)
-  const RR = K.get('RORBUER'), site0 = RR.map(R => R.site), beds = on => RR.forEach(R => { R.site = on ? {o:[R.cand.x * 1000, R.cand.y * 1000], u:[1, 0]} : null; });
+  const RR = K.get('RORBUER'), site0 = RR.map(R => R.site), beds = on => RR.forEach(R => { R.site = on ? {o:[R.cand.x * 1000, R.cand.y * 1000], u:[1, 0]} : null; }), MD = K.get('MAPD'), man0 = MD.man;
   try {
     S.lang = 'no'; S.me = S.cur; S.tut = 0; b.type = 'trebat'; K.applyVessel(); S.crew = [];
     let fetched = [], sea = 0.5, laid = 0;
-    K.set('mapReadyAt', () => true); beds(true); K.set('hsAt', () => sea); K.set('plan2NewDay', () => { laid++; });
+    K.set('mapReadyAt', () => true); MD.man = man0 || {tile:8, block:8}; beds(true); K.set('hsAt', () => sea); K.set('plan2NewDay', () => { laid++; });
     K.set('drFetch', (o, pairs) => { fetched = fetched.concat(pairs); }); K.set('drLeg', (o, a, ap, p) => ({w:[[(a.x + p.x) / 2, (a.y + p.y) / 2]], h:2, d:K.kmTrue(a, p)}));
     K.set('depart', () => { b.status = 'sailing'; b.port = null; return true; });
     // an ordinary harbour with a rorbu within the reach, and your home far away: south, middle and north
@@ -52,6 +52,8 @@ export default function (t){
     // 5c. no money, no fish, and the naust 60 km off or more: there, when the tank takes her, else not
     { let o = lie(q.id, q.id, 10, 0); const N = K.PORTS.filter(z => !z.rorbu).map(z => ({z, d:K.kmTrue(z.p, q.p)})).filter(z => z.d > 90 && z.d < 130)[0]; S.home = N.z.id; o.home = far; b.fuel = K.get('BOAT').fuelCap; K.plan2Boundary(o, H()); const full = end() && end().port;
       o = lie(q.id, q.id, 10, 0); S.home = N.z.id; o.home = far; b.fuel = 3; K.plan2Boundary(o, H()); t.ok(full === N.z.id && !S.plan && o.run.wait.k === 'energy', 'uten penger: naustet ' + N.d.toFixed(0) + ' km unna når tanken holder, ellers venter hun', [full, N.z.id, o.run.wait && o.run.wait.no]); b.fuel = K.get('BOAT').fuelCap; }
+    // 5d. the map's index not in yet (a game just opened, the other unit tests): no rorbu can be judged, and nothing falls over
+    { const o = lie(q.id, far, 10, 50000), m = MD.man; MD.man = null; let err = null; try { K.plan2Boundary(o, H()); } catch (e){ err = String(e); } MD.man = m; t.ok(!err && !S.plan && o.run.wait, 'kartets innhold ikke hentet ennå: hun venter, og ingenting faller', err || (o.run.wait && o.run.wait.no)); }
     // 6. the weather on the way over her limit: she waits for it, and says it is the way to the bed that holds her
     { const o = lie(q.id, far, 10, 50000); sea = 3; K.plan2Boundary(o, H()); t.ok(!S.plan && o.run.wait.k === 'wx' && /nærmeste sted er/.test(o.run.wait.no) && o.run.replan, 'for høy sjø på veien dit: hun venter på været', o.run.wait.no);
       sea = 0.5; S.t = o.hold * 60 + 1; K.plan2Step(H()); t.ok(end() && K.isRorbu(end().port), 'været slipper: hun går', end() && end().port); }
@@ -64,5 +66,5 @@ export default function (t){
     { let o = lie(q.id, far, 90, 50000); K.plan2Boundary(o, H()); t.ok(!S.plan && laid > 0, 'uthvilt: dagen legges med en gang, som før');
       o = lie(q.id, q.id, 10, 50000); K.plan2Boundary(o, H()); t.ok(!S.plan && o.run.wait.k === 'dep' && /^Du hviler\. Neste tur/.test(o.run.wait.no), 'ved ditt eget naust: hun blir liggende, og du hviler der, som før', o.run.wait && o.run.wait.no);
       b.type = 'sjark'; K.applyVessel(); o = lie(q.id, far, 10, 50000); K.plan2Boundary(o, H()); t.ok(!S.plan && o.run.wait.k === 'dep', 'båt med køyer: du hviler om bord ved kaia, som før', o.run.wait && o.run.wait.no); b.type = 'trebat'; K.applyVessel(); }
-  } finally { for (const n in keep) K.set(n, keep[n]); RR.forEach((R, i) => { R.site = site0[i]; }); b.type = 'sjark'; K.applyVessel(); S.ops = null; S.plan = null; S.hold = []; }
+  } finally { MD.man = man0; for (const n in keep) K.set(n, keep[n]); RR.forEach((R, i) => { R.site = site0[i]; }); b.type = 'sjark'; K.applyVessel(); S.ops = null; S.plan = null; S.hold = []; }
 }

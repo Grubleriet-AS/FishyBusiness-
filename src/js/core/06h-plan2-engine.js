@@ -348,7 +348,7 @@ function plan2Bed(o, R0 = DRP2.bedKm){
   for (const id of new Set([S.home || HOME0, o.home])){ const p = portById(id); if (p && id !== here.port && !isRorbu(id) && p2MeRate(id, false) > 0 && km(p.p) <= R1 && !noWay(id, p.p)) got.push({id, p:p.p, name:p.name, d:km(p.p)}); }
   got.sort((a, q) => a.d - q.d); const near = got[0] || null, less = d => !near || d + DRP3.homeKm.rorbu < near.d;
   let poor = false, n = 0;
-  if (siteFits(b.type)) for (const {R} of rorbuNear(here.p, R0)){
+  if (siteFits(b.type) && MAPD.man) for (const {R} of rorbuNear(here.p, R0)){   // (MAPD.man: before the map's index is in, no rorbu's shore can be judged)
     if (R.id === here.port){ poor = poor || !cost; continue; } if (!less(km(R.cand))) break;
     if (!cost){ poor = true; break; }
     if (!mapReadyAt(R.cand, 0.8 + NAUST_WAY.km)){ const t0 = P2_BEDMAP.get(R.id); if (t0 != null && S.t - t0 >= 0 && S.t - t0 < 60 && !DRBUSY.has(S.cur)) continue; return {to:null, pend:R, poor}; }
