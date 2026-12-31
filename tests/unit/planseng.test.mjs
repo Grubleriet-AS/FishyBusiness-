@@ -52,6 +52,18 @@ export default function (t){
     // 5c. no money, no fish, and the naust 60 km off or more: there, when the tank takes her, else not
     { let o = lie(q.id, q.id, 10, 0); const N = K.PORTS.filter(z => !z.rorbu).map(z => ({z, d:K.kmTrue(z.p, q.p)})).filter(z => z.d > 90 && z.d < 130)[0]; S.home = N.z.id; o.home = far; b.fuel = K.get('BOAT').fuelCap; K.plan2Boundary(o, H()); const full = end() && end().port;
       o = lie(q.id, q.id, 10, 0); S.home = N.z.id; o.home = far; b.fuel = 3; K.plan2Boundary(o, H()); t.ok(full === N.z.id && !S.plan && o.run.wait.k === 'energy', 'uten penger: naustet ' + N.d.toFixed(0) + ' km unna når tanken holder, ellers venter hun', [full, N.z.id, o.run.wait && o.run.wait.no]); b.fuel = K.get('BOAT').fuelCap; }
+    // 5c2. little money (Codex' review of #1186): the pump leaves the price of the bed, with the real bunkering at the quay, and she is never
+    // sent out on a tank that does not take her there, however near it is
+    { const pt = K.portById(q.id), f0 = pt.fuel, i0 = pt.ice, dep = K.get('depart'), cap = K.get('BOAT').fuelCap; pt.ice = false;
+      K.set('depart', () => { if (K.portBusy(b)){ S.plan.depAt = S.t + 1; return false; } b.status = 'sailing'; b.port = null; return true; });
+      const run = (money, fuel, sells) => { pt.fuel = sells; const o = lie(q.id, far, 10, money); b.gear = true; b.fuel = fuel; b.fueling = null; b.shift = null; b.after = null; K.plan2Boundary(o, H()); const g = end() && end().port; let n = 0; for (; n < 600 && (b.shift || b.fueling); n++){ S.t++; K.quayMinute(); K.plan2Step(H()); } const x = {g, bed:!!g && K.isRorbu(g), cash:S.cash, fuel:b.fuel, no:o.run.wait && o.run.wait.no}; b.fueling = null; b.shift = null; b.after = null; return x; };
+      const a = run(200, cap - 20, true); t.ok(a.bed && a.cash >= 150 && a.cash < 165 && a.fuel > cap - 20, '200 kr og 20 liter ledig på tanken: hun fyller for det som er over, og har til rorbua', a);
+      const c = run(500, 0.2, true); t.ok(c.bed && c.cash >= 150 && c.cash < 165 && c.fuel > 20, '500 kr og tom tank: hun fyller for 350 kr og går', c);
+      const d = run(5000, 0.2, true); t.ok(d.bed && d.fuel > cap - 0.6, 'penger nok: full tank som før', d);
+      const e = run(5000, 0.2, false); t.ok(!e.g && /tanken holder ikke/.test(e.no), 'tom tank der det ikke selges drivstoff: hun blir liggende, og planen sier det', e);
+      const N = K.PORTS.filter(z => !z.rorbu && z.id !== q.id).map(z => ({z, d:K.kmTrue(z.p, q.p)})).filter(z => z.d > 5 && z.d < 55).sort((x, y) => x.d - y.d)[0], home = fuel => { pt.fuel = false; const o = lie(q.id, N.z.id, 10, 0); o.home = N.z.id; b.fuel = fuel; K.plan2Boundary(o, H()); return {g:end() && end().port, no:o.run.wait && o.run.wait.no}; };
+      const u = home(0.2), v = home(cap); t.ok(!u.g && /tanken holder ikke/.test(u.no) && v.g === N.z.id, 'uten penger, naustet ' + N.d.toFixed(0) + ' km unna: hjem med full tank, aldri ut med tom', [u, v]);
+      pt.fuel = f0; pt.ice = i0; b.fuel = cap; K.set('depart', dep); }
     // 5d. the map's index not in yet (a game just opened, the other unit tests): no rorbu can be judged, and nothing falls over
     { const o = lie(q.id, far, 10, 50000), m = MD.man; MD.man = null; let err = null; try { K.plan2Boundary(o, H()); } catch (e){ err = String(e); } MD.man = m; t.ok(!err && !S.plan && o.run.wait, 'kartets innhold ikke hentet ennå: hun venter, og ingenting faller', err || (o.run.wait && o.run.wait.no)); }
     // 6. the weather on the way over her limit: she waits for it, and says it is the way to the bed that holds her
