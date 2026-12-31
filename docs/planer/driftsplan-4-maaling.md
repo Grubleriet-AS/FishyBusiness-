@@ -53,7 +53,7 @@ Avdrag kommer i tillegg. Avdrag og renter til sammen er 44 700 kr i måneden for
 | Juksa etter det hun får lov til, sør | 89 000 / 123 000 | 101 000 / 143 000 | 82 000 / 130 000 | 63 000 / 93 000 |
 | Kveite med juksa, nord | stengt | 8 000 / 21 000 | 11 000 / 49 000 | 50 000 / 104 000 |
 | Kveite med juksa, midt | stengt | 67 000 / 139 000 | 51 000 / 95 000 | 64 000 / 131 000 |
-| Kveite med juksa, sør | stengt | 17 000 / 32 000 | 29 000 / 55 000 | 8 000 / 27 000 |
+| Kveite med juksa, sør | forbudt | forbudt | forbudt | forbudt |
 | Breiflabbgarn, nord | stengt | 15 000 / 28 000 | 53 000 / 77 000 | 40 000 / 64 000 |
 | Breiflabbgarn, midt | stengt | 19 000 / 40 000 | 31 000 / 39 000 | 48 000 / 59 000 |
 | Breiflabbgarn, sør | 5 000 / 15 000 | 17 000 / 34 000 | 12 000 / 27 000 | 16 000 / 23 000 |
@@ -63,7 +63,16 @@ Avdrag kommer i tillegg. Avdrag og renter til sammen er 44 700 kr i måneden for
 
 - **Det finnes nesten alltid noe som lønner seg,** men ikke det samme overalt: juksa i sør hele året og i midt fra juni, kveite og breiflabb i nord om høsten. Avdrag og renter på en plastsjark uten rett er 7 900 kr i måneden.
 - **I nord om våren er det ingenting for juksa,** og kveite og breiflabb er stengt.
-- **To båter i samme ring deler fisken.** Med juksa i sør i mars tjener plastsjarken rundt 89 000 kr alene, og 28 000 kr når havsjarken fisker i samme ring (`planreder.py`, S1). Tapene i tabellen over for båt nummer to uten rett gjelder altså en som gjør det samme på samme sted som den første. Spredt drift måles etter D4-1b.
+- **Kveite sør for 62° N er forbudt hele året** (høstingsforskriften § 39, lest i Lovdata 31.12.2026; funnet av Codex). Spillet lar deg likevel fiske den (se feilene under). De målte tallene, 8 000–55 000 kr, er tatt ut av tabellen.
+- **To båter på samme sted deler fisken.** Målt rent på nytt etter en innvending fra Codex (`plandekning.py --uten --baat plastsjark --redskap juksa --sted sor --dager 31 --mann 105`): samme mannskap, samme sted, samme startdato, 30 spilldøgn, to frø, juksa i sør i mars.
+
+  | Plastsjark uten rett | Netto på 30 spilldøgn |
+  |---|---:|
+  | Alene | 82 000 (75 000–89 000) |
+  | Med havsjarken på samme sted | 28 000 (26 000–31 000) |
+
+  Første døgn er forskjellen en femtedel; fra andre døgn er den over halvparten, fordi feltet er fisket ned. Havsjarken taper også: 563 000 mot 633 000 kr. Rederiet gikk derfor 42 000 kr ned med båt nummer to. Fisket hun et annet sted, ville det grovt vært 80 000 kr opp før avdrag. Det er regnet, ikke målt; spredt drift måles etter D4-1b.
+- **Tapene i «Lønner båt nummer to seg?» gjelder altså to båter som gjør det samme på samme sted.**
 - Krabbe og sjøkreps med teiner måles for seg (teinekatamaranen).
 - **Kontrollene:** regnskapet, fisken, drivstoffet og framgangen holder i alle 192. Kontrollen «samme lagring ved starten» slo ut i 48 av 96 par, men bare på telleren for antall lagringer og på hvilke merker spilleren alt hadde fått (båten, mannskapet og utstyret). Ingen av dem rører fangst eller penger, og skriptet ser bort fra dem fra neste kjøring.
 
@@ -79,6 +88,7 @@ Alle hører til D4-1b. Ingen er rettet.
 | Planen lages med feil båts redskap | Bytter du båt mens planen lages, brukes den andre båtens redskap, og hun kan bli rigget om | `06h-plan2-engine.js` (`plan2Make`), `06k-plan3.js` (`plan3Make`) | Ukjent |
 | «Finner veien …» i dagevis | Båten ligger der kartet har dybde 0 ved land, og veien ut finnes ikke. Den prøves på nytt hvert tiende minutt, og du får ikke vite det | `06d-plan-felles.js` (`drFetch`) | 16 døgn med over ti timer siste uke |
 | Fiskeriet stenger mens planen går | Breiflabb med garn er forbudt nord for 62° N fra 20. desember til 20. mai. Planen vet det ikke: båten går ut hver dag, prøver å sette, får nei og går hjem. Laget 12. desember og spilt 14 døgn: 21 forsøk, og rundt 2 600 kr tapt hver dag hun er ute. Regelen er merket som et varsel og ikke som stengt, så `plan2RulesWhy` slipper henne ut. Steder og arter som er merket stengt, stopper planen som de skal | `03e-rules.js` (`bf39`), `06h-plan2-engine.js` (`plan2RulesWhy`) | Ukjent |
+| Kveite kan fiskes i sør | § 39 forbyr det hele året sør for 62° N, og Regler-appen sier det samme. Men fangsten, jukseutstyret og planen spør `kveiteClosed(H)`, som bare ser på datoen. En båt uten kvoterett med leid skipper og kveiteutstyr settes til og med på kveite av planen selv. Regelen i Regler-appen mangler merket som stopper planen (Codex). Lå i backloggen fra steg 59, da ikke sjekket mot Lovdata | `03-simulation.js` (`kveiteClosed`), `03e-rules.js` (`kv39`), `06h-plan2-engine.js` (:669) | Ukjent |
 | Båt uten rett fisker for ingenting | Prøven på 14 døgn: 137 timer fiske, 23 tonn sluppet ut, 19 kg beholdt. Advarselen kommer når planen lages, ikke under drift | `06g-plan2.js` (`plan2Check`) | Ukjent |
 
 **Dette holdt:** årsskiftet, spillet lukket midt i setting, trekking og lossing, motorstopp på én av ti, og to like båter med ulikt redskap. Tilfellene kjøres på nytt med de rettede skriptene.

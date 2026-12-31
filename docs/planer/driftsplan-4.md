@@ -130,7 +130,17 @@ Hver fase er én økt om ikke annet står, og hver er nyttig alene. **Alle fasen
 - **To rettinger som alt er laget, tas inn:** #1149 (planen langt til havs stoppet på «Velg hvor båten skal ligge hjemme», et valg siden ikke har; 141 ganger hos 8 spillere på en uke) og #1054 (båten går ut og snur for sjøen flere ganger på rad).
 - **Meldingene om redskap som ikke trekkes og båter som ikke går ut** gjenskapes og rettes: #2021, #1998, #1957, #1728, #1726, #1674, #1473, #1370, #1333, #1237, #1146, og sak #1112.
 - **«Ingen garn om bord» dag etter dag:** planen sier det én gang, med knappen til det som ordner det.
-- **Fiskeriet stenger mens planen går** (funnet i målingen 31.12.2026): breiflabbgarn nord for 62° N fra 20. desember. Skipperen trekker det som står, leverer, venter til det åpner og sier fra. I dag går hun ut hver dag, får nei og går hjem, og taper rundt 2 600 kr hver gang.
+- **Fiskeriet stenger mens planen går** (funnet i målingen 31.12.2026): breiflabbgarn nord for 62° N fra 20. desember. I dag går hun ut hver dag, får nei og går hjem, og taper rundt 2 600 kr hver gang. **Samme regel for alle sesongfiskerier** (Codex), også når fiskeriåret kommer:
+
+  | Sesongen | Skipperen |
+  |---|---|
+  | nærmer seg slutten | setter ikke noe som ikke kan trekkes før den stenger |
+  | stenger | trekker det som står, innenfor reglene, og leverer |
+  | er stengt | venter og sier hvorfor, og når det åpner |
+  | åpner igjen | går videre av seg selv når ordren fortsatt gjelder |
+
+  Planen leter i dag etter åpningen bare 31 dager fram (`plan2RulesOpenAt`) og stopper helt når den er lenger unna; breiflabben er stengt i fem måneder.
+- **Kveite sør for 62° N** (Codex, sjekket mot Lovdata 31.12.2026): forbudt hele året etter høstingsforskriften § 39. `kveiteClosed` må se på stedet og ikke bare datoen, i fangsten, utstyret og planen. Egen PR med patchnotat, for den tar bort et fiske noen i sør kan drive i dag; hvor mange det gjelder, sjekkes først.
 - Filer: `core/06d`, `06g`, `06h`, `06k`. Ferdig når alle kombinasjonene leverer eller sier hvorfor de ikke kan, og åpent og lukket gir samme landinger.
 
 - **De åpne PR-ene i de samme filene først:** #1054 har konflikt bare i kodekartet, som lages på nytt av et skript; de 21 linjene i `06h-plan2-engine.js` og enhetstesten tas inn før steg 267 bygger der. #1176 (Start fordeler redskap kjøpt etter at planen ble laget) tas med.
@@ -167,7 +177,7 @@ Hver fase er én økt om ikke annet står, og hver er nyttig alene. **Alle fasen
 - **Alle båtene i én liste:** hva hver gjør nå og neste gang noe skjer, i går (kilo, kroner, timer på sjøen) og om hun trenger deg. De som trenger deg, står øverst med knappen som ordner det.
 - **Resultat per båt:** inntekt, utgifter med lott og netto før skatt, siste 7 og 30 spilldøgn og per døgn, med postene bak. Lån, regnskap og naust står som «Felles» og deles ikke ut på båtene. Siden viser tallene, ikke hva du bør gjøre. Kontoutskriften har båten på hver linje, men holder bare de siste 250 (`LEDGER_N`), så det trengs en liten døgnsum per båt i lagringen (Jonas' ja på PR-en).
 - **Kvoten per båt, med skipperens ordre** (Codex' idé): ordinær kvote og fleks som to streker, hvor mange kilo som er tatt av neste år, redskapet i sjøen og når det trekkes, og hva skipperen kommer til å gjøre, med «Endre ordre».
-- **Kopier oppsettet:** ny båt kan få planen fra en annen, med redskapet hun selv har.
+- **Kopier oppsettet:** ny båt kan få planen fra en annen, med redskapet hun selv har. Er feltet et rederiet alt fisker på, sier spillet det (Codex): «To andre båter i rederiet fisker allerede i dette området. Flere båter på samme felt kan redusere fangsten.» Det samme når ringen settes for hånd. Bare om egne båter, og aldri at et sted er nedfisket (`CLAUDE.md`). At båtene deler fisken, er en del av spillet og endres ikke.
 - **Start klare båter og pause alle.**
 - **Skipperen steller motoren,** og **rederiet har en reserve:** ett beløp på kontoen som ingen plan handler under. Regelen står ett sted og spørres av alle planens kjøp: diesel (hvert minutt pumpa går, `07-harbours.js`), is, agn, egning, rorbu og service. Båtene går etter tur på samme konto, så fem som bunkrer samtidig, holder samme grense. Lott, skatt, lån og forsikring stoppes ikke av den. Stopper reserven et kjøp, sier båten fra og står øverst i lista. Rekkefølgen når flere trenger penger: diesel og agn før service.
 - **For rederier som finnes:** reserven er 0, service er av, og kassakreditten brukes som i dag, til spilleren har svart.
@@ -273,7 +283,7 @@ A er et nytt unntak fra «ingen kjøp fra planen» (i dag bare agn, is og diesel
   | Line (61 %) | 35 611 kr | 36 458 kr | 20 333 → 15 250 kr |
   | Garn (56 %) | 40 889 kr | 41 667 kr | 18 667 → 14 000 kr |
 
-  Trivselen merker ikke den lavere lotten: det mannen venter å tjene (`lotWeek`), deles på like mange. Med dagens regler er avløseren altså nesten gratis, og da er han ikke et valg, men noe alle bør ha. Skal han være et valg, må han koste noe som finnes på ekte. Det avgjøres sammen med målingen.
+  Trivselen merker ikke den lavere lotten: det mannen venter å tjene (`lotWeek`), deles på like mange. Med dagens regler er avløseren altså nesten gratis i lott. **Ingen egen avgift** (Codex 31.12.2026): han hentes på mannskapsbørsen som andre, kan være vanskelig å få tak i, har egne ferdigheter, sykdom, fridager og trivsel, og kan si opp. Lavere lott gjør også at de som sparer til egen båt, bruker lengre tid på det (`lifeEarn`). At en reder etter hvert har avløser på alle båtene, er progresjon. Virkningen måles før noe annet vurderes.
 - **Hva han er verdt, er ikke målt.** Havsjarken tjente 10 000 kr (nord, juksa), 35 000 (sør, juksa), 106 000 (sør, line) og 157 000 (nord, line) mer på 30 spilldøgn med døgndrift, men det var med tre mann og uten hvilevakter som virket (feilen i D4-1b). Med fire går vaktene på ordentlig, så arbeid, hvile og oppgjør blir andre (Codex).
 - Det er en balanseendring og måles for seg, etter D4-1b.
 

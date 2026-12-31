@@ -19,7 +19,7 @@ HAV = {'autoliner': {'nord': (70.3, 19.0, 71.0, 17.0), 'midt': (62.47, 6.15, 62.
 
 def args():
     a = argparse.ArgumentParser(); a.add_argument('--navn', default='dagens'); a.add_argument('--dager', type=int, default=7); a.add_argument('--baat'); a.add_argument('--redskap'); a.add_argument('--sted')
-    a.add_argument('--fro', default='5'); a.add_argument('--modus', default='closed,open'); a.add_argument('--dato', default='2028-03-06'); a.add_argument('--arb', type=int, default=3); a.add_argument('--uten', action='store_true', help='no right: the boat number two of a company, with what she may land all of'); a.add_argument('--folk', help='hired hands aboard, 1,2,3 (else all she has bunks for)')
+    a.add_argument('--fro', default='5'); a.add_argument('--modus', default='closed,open'); a.add_argument('--dato', default='2028-03-06'); a.add_argument('--arb', type=int, default=3); a.add_argument('--uten', action='store_true', help='no right: the boat number two of a company, with what she may land all of'); a.add_argument('--mann', type=int, default=5, help='which hands: 105 are those of the second boat in planreder.py'); a.add_argument('--folk', help='hired hands aboard, 1,2,3 (else all she has bunks for)')
     return a.parse_args()
 
 async def main():
@@ -41,7 +41,7 @@ async def main():
                     for fro in map(int, A.fro.split(',')):
                         for mode, folk in [(m, f) for m in A.modus.split(',') for f in (map(int, A.folk.split(',')) if A.folk else [None])]:
                             if folk and folk > crew: continue
-                            jobs.append(dict(sted=sted, t=t, rig=rig, la=w[0], lo=w[1], gla=w[2] if len(w) > 2 else None, glo=w[3] if len(w) > 2 else None, me=crew < 2, crew=folk, lic=not A.uten, mode=mode, seed=fro, days=A.dager, date=[y, m - 1, d, 3]))
+                            jobs.append(dict(sted=sted, t=t, rig=rig, la=w[0], lo=w[1], gla=w[2] if len(w) > 2 else None, glo=w[3] if len(w) > 2 else None, me=crew < 2, crew=folk, mann=A.mann, lic=not A.uten, mode=mode, seed=fro, days=A.dager, date=[y, m - 1, d, 3]))
         n = len(jobs); it = iter(jobs)
         async def worker():
             b, pg = await LAB.page(p, errs, boot); k = 0
