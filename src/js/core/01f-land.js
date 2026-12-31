@@ -70,3 +70,24 @@ const ordG = (k, i) => ORD[k][i] + (i ? /s$/.test(ORD[k][1]) ? '\'' : '\'s' : /[
 const ordFra = f => { if (!RB || kvNorsk()) return ''; const k = ['tilsyn', 'vakt', 'tapt', 'lagnavn', 'skatt', 'foretak', 'hav', 'sjofart'].find(n => ORD[n][0] === f); return k ? ordC(ORD[k][1]) : ''; };
 const ordT = (s, i) => s.replace(/\{([A-Za-zæøå]+)\}/g, (m, k) => { const w = ORD[k[0].toLowerCase() + k.slice(1)]; return !w ? m : k[0] === k[0].toUpperCase() ? ordC(w[i]) : w[i]; });
 onCoast(() => { if (Object.keys(REGELVERK).length) rbVelg(); });
+// ---- which coast a boat and a harbour belong to (VK4, steg 345, 31.12.2026) ----
+// A boat has her coast in the save (kyst, one of VKEYS in 03-simulation.js). A boat without one is on Norway's coast, as every boat was before
+// there were others, and nothing is written for Norway: a save from before is the same, sign for sign. Her gear is hers (vid) and so is
+// its coast. A harbour's id says which coast it is on: «skottland-lerwick», the coast's id (letters alone) and a hyphen first; the
+// Norwegian ones, older than the other coasts, never begin so (kystHavner stops the start on a harbour that says another coast than the one that is in), so a row from
+// the server with a harbour in it (a landing, a boat for sale) needs no field of its own. A cell of the sea needs none either: its key is its
+// place in the one map (gridKey, 00-proj.js), and the North Sea is the same cell for a boat from Norway and one from Scotland
+// (tests/unit/kystlagring.test.mjs has every coast that is to come).
+const KYST0 = 'norge';
+const kystInne = () => COAST_IN.id || COAST_PACK.id;   // the coast the game is on, or, before its pack is in, the one the start fetches
+const boatKyst = v => v && v.kyst || KYST0;
+const portKyst = id => (/^([a-z]+)-/.exec(id) || [0, KYST0])[1];
+function kystMerk(v){ if (kystInne() !== KYST0) v.kyst = kystInne(); }   // a new boat, bought or begun with
+function kystHavner(){ for (const p of PORTS) if (portKyst(p.id) !== kystInne()) throw new Error('kysten ' + kystInne() + ': havna ' + p.id + ' må starte med kysten sin'); }
+// what in a save this page cannot open, or '': a save of a later kind ('v3'), or a boat on a coast that is not in ('skottland'). load()
+// (ui/02-format-state.js) stops the start on it: played on from here, the boat would be moved to the nearest harbour of this coast and saved
+function saveFremmed(o){
+  if (!o || typeof o !== 'object') return ''; if (o.v > 2) return 'v' + o.v;
+  for (const v of o.fleet && o.fleet.length ? o.fleet : [o]) if (boatKyst(v) !== kystInne()) return boatKyst(v);
+  return '';
+}

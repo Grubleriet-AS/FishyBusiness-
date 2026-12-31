@@ -731,6 +731,15 @@ function plan2CostDay(o, r){ const d = gDate(r.t0).toISOString().slice(0, 10), D
 function plan2Caught(o, tr){ if (!tr || tr.kg0 == null) return; const kg = Math.round(holdTotal() - tr.kg0); if (kg <= 0) return; const D = plan2StatDay(o, gDate(S.t / 60).toISOString().slice(0, 10)); for (const X of [D, o.stats.sum]){ X.caught = (X.caught || 0) + kg; X.out = (X.out || 0) + 1; } }
 function plan2StatDay(o, d){ let D = o.stats.days.find(x => x.d === d); if (!D){ D = {d, trips:0, kg:0, kr:0, lott:0, cost:0, conf:0, sp:{}, port:{}}; o.stats.days.push(D); while (o.stats.days.length > 60) o.stats.days.shift(); } return D; }
 // ---- a trip: the steps from i0 to the next port call, as waypoints on the kept legs
+// the heading a string is tried on first where the place has none of its own: the way she comes in to it by the plan's own points, so it lies
+// the same with the game open (the manoeuvring model brings her in on another course) and shut (docs/planer/fangst-lik.md, V1 A). A build
+// from before does not know it and goes by the boat's course, as it did. Rounded to a degree; north when there is nothing to come from.
+// It lies in the trip (S.plan.wps[].act.dir) and so in the player's save, kystfiske_v2: player data, `hoy` in tools/ci/risiko.py (Jonas said
+// yes to the field and to the test address 31.12.2026; the release to the players waits for him)
+function plan2SetDir(wps, from, a){
+  for (let k = wps.length; k >= 0; k--){ const p = k ? wps[k - 1] : from; if (p && dist(p, a) > 0.05) return Math.round(Math.atan2(a.x - p.x, -(a.y - p.y)) * 180 / Math.PI) * Math.PI / 180; }
+  return 0;
+}
 function plan2Trip(o, D, i0){
   const here = plan2Here(o), kind = p2Kind(o), auto = !!D.auto, wps = [], need = [], pts = here.port ? [here.p] : []; let prev = here.p, prevPort = here.port, h = 0, to = i0, kindK = 'fish', noJig = false, ended = false;
   // (out at sea the first leg begins where she lies, and the legs are kept by their ends to the metre (drLK): she drifts while it is
@@ -786,7 +795,7 @@ function plan2Trip(o, D, i0){
     // (the autoline is set again by the haul from the hauling port as before, also on Driftsplan 3: a field is one string of up to 13 km,
     // and the haul that fell is not searched again on the ocean vessels)
     if (s.k === 'sett'){ const q = P(s.pid), pv = D.steps[i - 1]; if ((!v5 || auto) && pv && pv.k === 'trekk' && !pv.old && pv.pid === s.pid && (kind !== 'line' || s.again)) continue;   // nets, pots and the autoline are set again by the haul
-      const a = goQ(q); pts.push(a); wps.push({x:a.x, y:a.y, port:null, fish:0, act:{op:'cycle', kind, n:s.n, fid:s.pid, final:true, only:'set', spec:kind === 'line' ? {lk:s.lk || q.lk || 'hyse'} : null, hdg:q.hdg != null ? q.hdg : null}}); h += s.h; }
+      const a = goQ(q); pts.push(a); wps.push({x:a.x, y:a.y, port:null, fish:0, act:{op:'cycle', kind, n:s.n, fid:s.pid, final:true, only:'set', spec:kind === 'line' ? {lk:s.lk || q.lk || 'hyse'} : null, hdg:q.hdg != null ? q.hdg : null, ...(q.hdg == null ? {dir:plan2SetDir(wps, here.p, a)} : {})}}); h += s.h; }
     else if (s.k === 'trekk'){ const q = P(s.old || s.pid); if (!q) continue; const a = goQ(q); pts.push(a);   // (a string from before that is no longer in the sea, plan2OldAt)
       if (s.wait > 1 / 60){ wps.push({x:a.x, y:a.y, port:null, fish:Math.max(0.1, Math.round(s.wait * 10) / 10)}); if (!p2Jig(o)) noJig = true; h += s.wait; }   // she is there before the soak is up: jigs (or waits) by the gear until then
       wps.push({x:a.x, y:a.y, port:null, fish:0, act:{op:'cycle', kind:q.old ? q.kind : kind, n:s.n, fid:q.old ? q.fid : s.pid, final:q.old || (v5 && !auto) || !(s.reset && (kind !== 'line' || s.lk === 'auto')), only:'haul', due:s.due != null ? s.due : s.t, ...(q.old ? {old:s.old} : {})}}); h += s.h; }   // (old: the string itself; its own field id as well, for a build from before that takes the trip on from the save)
