@@ -26,6 +26,7 @@ export default function (t){
   t.near(Math.cos(K.nbHdg(P(10.5, 5), south, [friend], 2) - south), 1, 1e-9, 'peker båten sørover, legges strengen parallelt sørover');
   t.near(Math.abs(Math.sin(K.nbHdg(P(10.5, 9), Math.PI / 2, [friend], 2))), 0, 1e-9, 'også fra tvers blir den parallell');
   t.eq(K.nbHdg(P(15, 9), north, [friend], 2), null, 'lenger unna enn 2 km gjelder båtens egen kurs');
+  t.eq(K.nbHdg(P(10.5, 9), 1, [{a:P(10.4, 9), b:P(10.4, 9)}], 2), null, 'et sett uten lengde har ingen retning å følge');
 
   K.PEERGEAR.length = 0; K.NPCGEAR.length = 0; K.PEERGEAR.push(friend, other); K.NPCGEAR.push(npc);
   t.eq(K.nbWarn(P(0, 0), P(1, 0), ['Kari']), null, 'en streng i åpent vann får ingen linje');

@@ -44,13 +44,12 @@ const PLANMAP = (() => {
     bar.hidden = false;
     // (steg 349: a string of the plan that crosses or crowds someone else's gear, said once; the ring can be moved)
     let near = null; for (const q of o.places) if (!near && q.st && q.at) near = nbWarn(q.st, {x:2 * q.at.x - q.st.x, y:2 * q.at.y - q.st.y}, typeof FRIENDS !== 'undefined' ? FRIENDS.names() : []);
-    if (near) near += L(' Flytt ringen litt, så går de klar.', ' Move the ring a little and they go clear.');
     const d = fmt(DRP3.ring[plan3GearKey(o.rig)], 1), far = fmt(DRP3.ring2.max * plan3RingKm(o.rig) / NM, 1);
     const where = which === 2 ? (o.ring2 ? L('Ring 2 ligger ' + PLAN2UI.ringName(o.ring2) + '. Trykk et annet sted for å flytte den.', 'Ring 2 lies ' + PLAN2UI.ringName(o.ring2) + '. Tap elsewhere to move it.') : L('Trykk i sjøen der ring 2 skal ligge, innen ' + far + ' nm fra den første og med åpent vann imellom.', 'Tap the sea where ring 2 is to lie, within ' + far + ' nm of the first and with open water between.'))
       : o.ring ? L('Ringen ligger ' + PLAN2UI.ringName(o.ring) + '. Trykk et annet sted for å flytte den.', 'The ring lies ' + PLAN2UI.ringName(o.ring) + '. Tap elsewhere to move it.') : L('Trykk i sjøen der båten skal fiske.', 'Tap the sea where the boat is to fish.');
     bar.innerHTML = '<div class="pm-h"><b>' + (which === 2 ? L('Driftsplan: ring 2 for «', 'Operations plan: ring 2 for «') : L('Driftsplan: stedet for «', 'Operations plan: the place for «')) + S.boatName + '»</b><button type="button" data-pm="done">' + L('Ferdig', 'Done') + '</button></div>' +
       '<div class="pm-t"><span class="pm-hint">' + (busy ? L('Sjekker ringen …', 'Checking the ring …') : where) + ' ' + L('Ringen er ' + d + ' nm over for ' + plan3GearWord(o.rig)[0] + '.', 'The ring is ' + d + ' nm across for ' + plan3GearWord(o.rig)[1] + '.') + '</span></div>' +
-      (msg ? '<div class="pm-day pm-why">' + msg + '</div>' : '') + (!msg && near ? '<div class="pm-day pm-near">' + near + '</div>' : '');
+      (msg ? '<div class="pm-day pm-why">' + msg + '</div>' : '') + (!msg && near ? '<div class="pm-day pm-near">' + pinEsc(near) + '</div>' : '');
     return true;
   }
   bar.addEventListener('click', e => { const b = e.target.closest('[data-pm]'); if (b && !b.disabled && b.dataset.pm === 'done') close(); });

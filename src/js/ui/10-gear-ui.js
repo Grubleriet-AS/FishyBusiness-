@@ -179,6 +179,7 @@ function gearSvg(u){
   // A friend's are in the green of her boat (steg 349); the name stays on the card (Jonas 02.11.2026)
   for (const s of PEERGEAR){
     const dash = s.k === 'line' ? ' stroke-dasharray="' + (5 * u) + ' ' + (3 * u) + '"' : s.k === 'teine' ? ' stroke-dasharray="' + (1.5 * u) + ' ' + (3 * u) + '"' : '', fr = friendGear(s);
+    if (fr) g.push('<line x1="' + s.a.x + '" y1="' + s.a.y + '" x2="' + s.b.x + '" y2="' + s.b.y + '" class="gline peer gcase" stroke="#0f5a35" stroke-width="' + (4.2 * u) + '"/>');   // (a dark casing: the green must show on the heat map's green)
     g.push('<line x1="' + s.a.x + '" y1="' + s.a.y + '" x2="' + s.b.x + '" y2="' + s.b.y + '" class="gline peer' + (fr ? ' friend' : '') + '" stroke="' + (fr ? FRIEND_COL : '#8d9aa3') + '" stroke-width="' + ((fr ? 2.2 : 1.8) * u) + '"' + dash + '/>');
     for (const e of [s.a, s.b]) g.push('<circle cx="' + e.x + '" cy="' + e.y + '" r="' + ((fr ? 3.8 : 3.2) * u) + '" class="buoy peer' + (fr ? ' friend' : '') + '" fill="' + (fr ? FRIEND_COL : '#a9b4bb') + '" stroke-width="' + (1.1 * u) + '"/>');
   }

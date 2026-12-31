@@ -18,7 +18,7 @@ function nbFriend(s, names){ const k = nbKey(s && s.user); return !!k && (names 
 // the heading along the nearest of the sets within km of p, turned the way that lies closest to h0; null when none is near
 function nbHdg(p, h0, sets, km){
   let best = null, bd = km;
-  for (const s of sets){ if (!s || !s.a || !s.b) continue; const d = segDist(p, s.a, s.b); if (d < bd){ bd = d; best = s; } }
+  for (const s of sets){ if (!s || !s.a || !s.b || dist(s.a, s.b) < 1e-6) continue; const d = segDist(p, s.a, s.b); if (d < bd){ bd = d; best = s; } }
   if (!best) return null;
   const h = Math.atan2(best.b.x - best.a.x, -(best.b.y - best.a.y));
   return Math.cos(h - (h0 || 0)) >= 0 ? h : h + Math.PI;
