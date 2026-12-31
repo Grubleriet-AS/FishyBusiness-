@@ -52,6 +52,8 @@ async def main():
             print(ok(b['loan'] == b['want'] and b['own'] == b['eq'] and abs(b['left'] - (b['had'] - b['own'])) <= 2 ),
                   'the purchase lends what «Minst mulig» gives, the rest of the money stays, ', b)
             # the next purchase starts at «Alt jeg kan» again
+            # (the moment of the purchase comes 60 ms after it and shuts the drawer, BUYM: seen out first, or the tap lands on a shut drawer)
+            await pg.wait_for_function("BUYM.on", timeout=5000); await pg.evaluate("BUYM.close(true)"); await pg.wait_for_function("!BUYM.on", timeout=5000)
             await pg.evaluate(SHEET, [1000000, 7000000, 'kyst15', 'h14', True])
             again = await pg.evaluate("(() => { const q = " + BTN + "; if (!q || q.disabled) return null; q.click(); const b = document.querySelector('#ownPickR'); return b ? b.value : null; })()")
             print(ok(again == '1000'), 'after a purchase the slider is back at «alt du kan»', again)

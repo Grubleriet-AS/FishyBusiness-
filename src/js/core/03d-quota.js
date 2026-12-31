@@ -148,7 +148,7 @@ function openUsedLoad(){ const q = quotaState(), O = S.openUsed; if (O && O.y ==
 // the access (deltakerforskriften 2026 § 20): a registered vessel under 13 m, the owner aboard as skipper. The closed group's vessel
 // quotas need a right the game does not have; the group's set-aside of 650 t and its stop (§ 27) are not in the game
 const MAKQ = {open:10000, len:13};
-function makLimit(acc){ return acc !== 'none' && S.tripOwner !== false && (BOAT.len || 0) < MAKQ.len ? MAKQ.open : 0; }   // (the owner aboard, § 20: also for a boat whose cod is the closed group's)
+function makLimit(acc){ if (!kvNorsk()) return Infinity; return acc !== 'none' && S.tripOwner !== false && (BOAT.len || 0) < MAKQ.len ? MAKQ.open : 0; }   // (the owner aboard, § 20: also for a boat whose cod is the closed group's)
 // the words when mackerel comes aboard a boat with none (§ 23: no bycatch of mackerel beyond the vessel's own quota)
 function makNoAccess(){ return (BOAT.len || 0) >= MAKQ.len
   ? ['Makrell på kroken: båter på 13 meter og over har ingen makrellkvote, og makrellen blir inndratt ved levering (J-191-2026 § 23). Flytt deg, eller fisk høyt i sjøen.', 'Mackerel on the hooks: boats of 13 metres and over have no mackerel quota, and the mackerel is confiscated at the landing (J-191-2026 § 23). Move, or fish high in the water.']
@@ -344,7 +344,7 @@ function ffPlan(y, acc){
   return FFC[key] = P.sort((a, b) => a[0] - b[0]); }
 // the share now for the boat that is bound (acc: for a group by name, as the open group's page shows it to everyone). An ocean permit
 // has no fresh-fish scheme: §§ 17 and 25 add to the coastal groups' quotas (§ 16 and §§ 21, 22 and 24), not to §§ 7 and 13
-function ffPct(H, acc){ if (acc == null && S.lic && HAVLIC[S.lic.id]) return 0;
+function ffPct(H, acc){ if (!kvNorsk()) return 0; if (acc == null && S.lic && HAVLIC[S.lic.id]) return 0;
   const d = doyH(H); let p = 0; for (const [d0, v] of ffPlan(yearH(H), acc)) if (d >= d0) p = v; return p; }
 
 // ---- the closed group's register: a fixed number of rights (1 622 in the cod fishery north of 62° N on 17.10.2025, case document
@@ -642,6 +642,7 @@ function havQ(l, H){
 // in the register; null when it can be taken
 function havLicWhy(type){
   const id = havLicFor(type); if (!id) return null; const P = HAVLIC[id];
+  if (!kvNorsk()) return ['Havfiskefartøy er ikke til salgs på denne kysten ennå.', 'Ocean vessels are not for sale on this coast yet.'];
   if (!bladB()) return [P.no + ' krever blad B i fiskermanntallet. Se Papirer.', 'A ' + P.en.toLowerCase() + ' needs blad B of the fishermen\'s register. See Papers.'];
   if ((npcReg()[id] || 0) <= 0) return ['Registeret har ingen ' + P.no.toLowerCase() + ' igjen å selge.', 'The register has no ' + P.en.toLowerCase() + ' left to sell.'];
   return null;
@@ -691,7 +692,7 @@ function lbStop(y){ const k = y + ':' + (S.qseed || 0); if (LBC[k] != null) retu
 function lbShare(sp, H){ if (sp === 'lange') return LBQ.lange; if (sp === 'brosme') return H >= lbStop(yearH(H)) ? LBQ.brosme : 1; return 1; }
 // Fiskeridirektoratet's notice of the tusk stop, 3 days before (for the vessels of 28 m and over)
 function lbNews(H){
-  if (!(BOAT.len >= 28)) return; const y = yearH(H), st = lbStop(y), Q = quotaState(); Q.lbTold = Q.lbTold || 0;
+  if (!(BOAT.len >= 28) || !kvNorsk()) return; const y = yearH(H), st = lbStop(y), Q = quotaState(); Q.lbTold = Q.lbTold || 0;
   if (!(Q.lbTold & 1) && H >= st - LBQ.notice * 24 && H < st){ Q.lbTold |= 1; msg('Fiskeridirektoratet', 'Fisket etter brosme for fartøy på 28 m og over stoppes ' + dayStr(st) + ', fordi gruppekvoten er tatt. Etter det er inntil 15 % brosme lov som bifangst. Lange er bare lov som bifangst, inntil 35 %, hele året.', 'The tusk fishery for vessels of 28 m and over stops ' + dayStr(st) + ', as the group quota is taken. After that, up to 15 % tusk is allowed as bycatch. Ling is only allowed as bycatch, up to 35 %, all year.'); }
 }
 // the saithe a conventional ocean vessel without gillnet-saithe access may land as bycatch (J-187-2026 § 14, J-254-2026 § 14: 25 %; 50 %
@@ -730,9 +731,9 @@ function bkAllow(H, bk, all){
   const wk = weekOfH(H), wtot = B.wk === wk ? B.wtot : 0, wbk = B.wk === wk ? B.wbk : 0;
   return Math.min(bk, room, Math.max(0, BKQ.by * (wtot + all) - wbk));
 }
-function bkLanded(H, bk, all){ const B = bkState(H), wk = weekOfH(H); if (B.wk !== wk){ B.wk = wk; B.wtot = 0; B.wbk = 0; } B.wtot += all; B.wbk += bk; B.v[S.cur] = (B.v[S.cur] || 0) + bk; }
+function bkLanded(H, bk, all){ if (!kvNorsk()) return; const B = bkState(H), wk = weekOfH(H); if (B.wk !== wk){ B.wk = wk; B.wtot = 0; B.wbk = 0; } B.wtot += all; B.wbk += bk; B.v[S.cur] = (B.v[S.cur] || 0) + bk; }
 // the announcements: the opening on the day, the stop 3 days before (Kystposten and a message from Fiskeridirektoratet)
-function bkNews(H){
+function bkNews(H){ if (!kvNorsk()) return;
   const y = yearH(H), s = bkSeason(y), B = bkState(H), own = BOAT.len < 28 && havVes(S.lic, 'blakveite', H) == null, mx = fmt(bkMax(BOAT.len, y) / 1000, 1); B.told = B.told || 0;   // (own: the maximum quota is said only to a boat it is for; steg 32a)
   if (!(B.told & 1) && H >= s.open && H < s.stop){ B.told |= 1; msg('Fiskeridirektoratet', 'Direktefisket etter blåkveite er åpnet for fartøy under 28 m.' + (own ? ' Maksimalkvoten er ' + mx + ' tonn for din båt.' : '') + ' Fisket stoppes når gruppekvoten er tatt.', 'The direct fishery for Greenland halibut is open for vessels under 28 m.' + (own ? ' The maximum quota is ' + mx + ' tonnes for your boat.' : '') + ' It is stopped when the group quota is taken.'); }
   if (!(B.told & 2) && H >= s.notice && H < s.stop){ B.told |= 2; msg('Fiskeridirektoratet', 'Direktefisket etter blåkveite stoppes ' + dayStr(s.stop) + '. Redskapen skal være på land innen da.', 'The direct fishery for Greenland halibut stops ' + dayStr(s.stop) + '. The gear must be ashore by then.'); }
@@ -804,7 +805,7 @@ function sorRoom(k, q, acc){ const Q = SORQ[k]; if (!Q || (Q.open && acc === 'no
 // the cod aboard that goes on a cap, whatever gear took it
 function sorAb(k){ const c = (S.boat && S.boat.byc) || {}; let n = 0; for (const z in c) if (z === k || (SORQ[z] || {}).cap === k) n += c[z].cod || 0; return n; }
 // … and with the cod aboard from the zone taken off (the vessel now: what she may still catch on the cap)
-function sorLeft(k){ let q = null, acc = 'open'; try { q = quotaState(); acc = sorAcc(); } catch (e){}
+function sorLeft(k){ if (!kvNorsk()) return 0; let q = null, acc = 'open'; try { q = quotaState(); acc = sorAcc(); } catch (e){}
   return Math.max(0, sorRoom(k, q, acc) - sorAb(k)); }
 // what a landing does with the cod counted in the zones with a cap. byc: the hold's count ({nsjo:{kg, cod}, skag4:{kg, cod}}, round
 // weight as caught), codHold: the cod aboard that is not already taken as bycatch elsewhere (kg as it lies, so gutted cod weighs less
