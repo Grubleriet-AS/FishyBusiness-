@@ -1,0 +1,86 @@
+# Driftsplan 4, D4-1a (docs/planer/driftsplan-4.md, 30.12.2026): the operations plan as it is, with every boat for sale and every gear she
+# can have, at three places along the coast, seven game days, open and closed. A measurement to be read, not a check of the game: one line
+# a boat and gear, and everything in tests/out/plandekning-<name>.json. Two things are checks and print OK/FEIL: the books (S.cash moves
+# only by bookAll, the cod landed is all accounted for on the quota, _planlab.py), and that every run was played to its end.
+#   KYST_DIST=<whole coast> python3 tests/driftsplan4/plandekning.py [--navn dagens] [--dager 7] [--baat sjark,kyst15] [--redskap line] [--sted nord]
+#                                                        [--fro 5,6] [--modus closed,open] [--dato 2028-03-06] [--arb 3]
+# The boats sail as an idle player has them: a boat with room for a crew of two or more on her own with a skipper and a mate and a right of
+# her length, you ashore; a boat with room for one with you aboard, in the open group. As much gear as she has room for. The crew's
+# sickness and days off are out (chance, not the plan's). Needs the whole coast in the build (tools/map/release.py, game.py).
+import argparse, asyncio, json, os, statistics as st, sys, time
+os.environ.setdefault('KYST_LITE', '1')
+
+from playwright.async_api import async_playwright
+import _planlab as LAB   # (first: it puts tests/ on the path)
+from _env import boot, OUT
+PLACES = {'sor': (60.393, 5.312), 'midt': (67.285, 14.38), 'nord': (70.664, 23.68)}
+# the ocean vessels where havplantest sails them: the plant, and the ground the ring is looked for round
+HAV = {'autoliner': {'nord': (70.3, 19.0, 71.0, 17.0), 'midt': (62.47, 6.15, 62.9, 5.2), 'sor': (58.45, 5.99, 58.25, 4.9)}, 'snokrabbe': {'nord': (70.63, 29.72, 75.0, 34.0)}}
+
+def args():
+    a = argparse.ArgumentParser(); a.add_argument('--navn', default='dagens'); a.add_argument('--dager', type=int, default=7); a.add_argument('--baat'); a.add_argument('--redskap'); a.add_argument('--sted')
+    a.add_argument('--fro', default='5'); a.add_argument('--modus', default='closed,open'); a.add_argument('--dato', default='2028-03-06'); a.add_argument('--arb', type=int, default=3)
+    return a.parse_args()
+
+async def main():
+    A = args(); y, m, d = map(int, A.dato.split('-')); pick = lambda v, s: not s or v in s.split(',')
+    res, errs, t0 = [], [], time.time()
+    async with async_playwright() as p:
+        b, pg = await LAB.page(p, errs, boot)
+        rigs = await pg.evaluate("Object.fromEntries(LAB.boats().map(t => [t, [LAB.rigsOf(t), VESSELS[t].crewMax, VESSELS[t].len]]))"); await b.close()
+        jobs = []
+        for sted in PLACES:
+            if not pick(sted, A.sted): continue
+            for t, (rr, crew, _) in rigs.items():
+                if not pick(t, A.baat): continue
+                w = HAV.get(t, {}).get(sted) if t in HAV else PLACES[sted]
+                if not w: continue
+                for rig in rr:
+                    if not pick(rig, A.redskap): continue
+                    for fro in map(int, A.fro.split(',')):
+                        for mode in A.modus.split(','):
+                            jobs.append(dict(sted=sted, t=t, rig=rig, la=w[0], lo=w[1], gla=w[2] if len(w) > 2 else None, glo=w[3] if len(w) > 2 else None, me=crew < 2, mode=mode, seed=fro, days=A.dager, date=[y, m - 1, d, 3]))
+        n = len(jobs); it = iter(jobs)
+        async def worker():
+            b, pg = await LAB.page(p, errs, boot); k = 0
+            for J in it:
+                # (a fresh page every 25th run: the map packs of three places and the runs before do not pile up)
+                if k and k % 25 == 0: await b.close(); b, pg = await LAB.page(p, errs, boot)
+                k += 1
+                try: r = await asyncio.wait_for(pg.evaluate("J => LAB.job(J)", J), 420)
+                except Exception as e: r = {'why': 'KRASJ: ' + str(e)[:300]}; await b.close(); b, pg = await LAB.page(p, errs, boot)
+                res.append({**J, **r})
+                if len(res) % 20 == 0: print(f'  {len(res)}/{n} etter {time.time() - t0:.0f} s', flush=True)
+            await b.close()
+        await asyncio.gather(*[worker() for _ in range(min(A.arb, n))])
+    json.dump(res, open(os.path.join(OUT, f'plandekning-{A.navn}.json'), 'w'), ensure_ascii=False)
+    print(f'{n} kjøringer på {time.time() - t0:.0f} s')
+    bad = [r for r in res if r.get('books') and (abs(r['books']['cash']) > 0.01 or r['books']['cashErr'] or r['books']['qErr'])]
+    print('OK  ' if not bad else 'FEIL', 'regnskapet: kassa endres bare av posteringene, og all torsk er gjort rede for', [(r['t'], r['rig'], r['sted'], r['books']) for r in bad[:4]])
+    left = [r for r in res if r.get('left') or str(r.get('why', '')).startswith('KRASJ')]
+    print('OK  ' if not left else 'FEIL', 'alle kjøringene er spilt til slutten', [(r['t'], r['rig'], r['sted'], r['mode'], r.get('left'), r.get('why')) for r in left[:4]])
+    print('sidefeil', errs[:5])
+    show(res)
+
+def show(res):
+    """One line a boat, gear and place: closed (the mean of the seeds), and the difference open against closed."""
+    print('\nbåt         redskap  sted  tak   kr/døgn  åpent  tur  kg levert  fiske t/d  seil t/d  liter/d  trekk sene(maks)  stille t/d og hvorfor')
+    order = lambda r: (list(PLACES).index(r['sted']), r['t'], r['rig'])
+    seen = []
+    for r in sorted(res, key=order):
+        k = (r['t'], r['rig'], r['sted'])
+        if k in seen: continue
+        seen.append(k); C = [x for x in res if (x['t'], x['rig'], x['sted']) == k and x['mode'] == 'closed'] or [r]; O = [x for x in res if (x['t'], x['rig'], x['sted']) == k and x['mode'] == 'open']
+        ok = [x for x in C if 'perDay' in x]
+        if not ok: print(f"{k[0]:11} {k[1]:8} {k[2]:5} INGEN PLAN: {C[0].get('why')}"); continue
+        D = C[0]['days']; av = lambda f: st.mean(f(x) for x in ok); net = av(lambda x: x['perDay']); oo = [x['perDay'] for x in O if 'perDay' in x]
+        wait = {}
+        for x in ok:
+            for s, h in x['state'].items():
+                if s not in ('sea', 'act', 'g:landing', 'g:shift', 'g:busy'): wait[s] = wait.get(s, 0) + h / len(ok) / D
+        w = ', '.join(f'{s} {h:.1f}' for s, h in sorted(wait.items(), key=lambda z: -z[1])[:5] if h >= 0.05)
+        stop = [z[1] for x in ok for z in x['stops']]
+        diff = f'{100 * (st.mean(oo) - net) / net:+.0f} %' if oo and abs(net) > 1 else '-'
+        print(f"{k[0]:11} {k[1]:8} {k[2]:5} {ok[0]['n']:4} {net:9.0f} {diff:>6} {av(lambda x: x['trips']):4.1f} {av(lambda x: x['landed']):9.0f} {av(lambda x: x['fishH']) / D:9.1f} {av(lambda x: x['sailH']) / D:9.1f} {av(lambda x: x['liters']) / D:8.0f} {av(lambda x: x['hauls']):6.0f} {av(lambda x: x['late']):4.0f}({max(x['lateMax'] for x in ok):.0f})  {w}" + (f'  STOPP {stop}' if stop else '') + ('' if all(x['on'] for x in ok) else '  AV'))
+
+if __name__ == '__main__': asyncio.run(main())
