@@ -437,7 +437,7 @@ function styrGap(a, b){ const e = q => { const l = Math.max(0, q.L - q.B) / 2, x
 // there is, and goes to port only for one who has no room or no wish to turn. How far along she is, and so the time, is the bane's
 // own. One who comes after the first is met on the same way beside, held on longer. The part of her speed the two pass clear at, 0 for none
 // off: metres between them the first there is room for, the least of them between the sides; ramp: the way over in parts of what she
-// goes over; job: the map being fetched
+// goes over; dt: how often the others' way is asked for (s); job: the map being fetched
 const VIK = {off:[60, 15, 0], side:15, f:[1, 0.7, 0.4], ramp:3, step:20, dt:20, past:30, most:1500, turn:45 * Math.PI / 180, job:null};
 // The exact map along the bane from u to v metres: at sea it need not be in (styrNeed fetches the ends). Fetched as soon as one is seen
 // coming, three or four game minutes before they meet (half a minute of real time), and only while the game is open
@@ -460,7 +460,7 @@ function styrVik(pl, g, B, b, s, t, n, list, vc, gs, soon = true){ const boat = 
   const clear = W0 && ok(n, 1), waits = clear && at(n, 1).u >= W0.c - 1, keep = f => { W0.ids.add(n.id); W0.stay = true; return f; };
   if (clear && !waits) return keep(1);
   const begun = W0 && (clear || s > W0.a);   // (laid farther on for another, and not come to: it may be laid anew for both)
-  const q0 = baneAt(B, s), near = list.filter(q => q.id !== n.id && !ok(q, 1)), others = list.filter(q => q.id !== n.id && !near.includes(q)), cal = dynCal(b.type).P, seen = new Map();
+  const q0 = baneAt(B, s), near = list.filter(q => q.id !== n.id && !ok(q, 1)), others = list.filter(q => q.id !== n.id && !near.includes(q)), cal = dynCal(b.type).P;
   const H = planLowWater(t / 60, 0.5, q0.X, q0.Z).Hmin, o = planSweepOpt(boat, FARB.side, 0, cal, null); o.keel -= STYR.eps; o.squat = Math.max(o.sqV(B.o.vmax), o.sqV(vc), o.sqV(vc / 2));
   // (clear of this one, and no worse for the others: those she passed clear of she still does. Asked first, it costs least)
   const good = f => ok(n, f) && others.every(q => ok(q, f));
