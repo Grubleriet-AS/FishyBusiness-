@@ -1,6 +1,6 @@
 # Verden: spillet utenfor Norge
 
-Status 29.12.2026: **VK1 er gjort og ligger på grenen `claude/friendly-knuth-gswqdb`; ingenting i spillet er endret.** VK2 venter på klarsignal fra Jonas.
+Status 31.12.2026: **VK1–VK4 er flettet og ligger på testadressen, og VK5 del a (Shetland, steg 346) er bygd.** Norge er uendret for spillerne, og ingen ny kyst er åpen ennå. Neste er de norske sundene som er land (steg 347) og resten av Skottland (steg 348). Dagboka står nederst.
 
 Jonas 29.12.2026: «Vi må starte å gjøre oss klare til en internasjonal lansering av spillet, og det betyr at vi må starte å bygge utenfor norges kyst. Vi trenger naust, rorbuer, fiskemottak, utstyrsbutikker, verft, og alt sånt i alle land med kystlinje tror jeg. Se om du finner noe relevant ekte data for alle land i spillet. Vi må også finne ut hvilke arter som faktisk fiskes rundt om vi verden vi har tilgjengelig i spillet. Vi må også se på hvilken kartdata som brukes. Og hvordan dette lastes. Målet mitt er at alt blir like bra som vi har gjort norge nå, og kanskje enda bedre. Vi må være selvkritiske og hele tiden vurdere eget arbeid for å opprettholde en høy grad av realisme og autensitet.»
 
