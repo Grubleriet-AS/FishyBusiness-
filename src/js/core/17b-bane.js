@@ -47,6 +47,8 @@ function baneAt(B, s){ const P = B.P; if (!P.length) return null; s = Math.max(0
 // she goes over to w metres off it, the direction (nx, nz) fixed as an NPC's own manoeuvre has it (05e-sjovei.js: a bend is then moved
 // over as it is, and gets no tighter), keeps that to c and is back on it at d. Smooth at both ends, and her heading follows the way she goes.
 // Held by the bane built from the plan's leg and never saved: in a game opened again she is on the bane
+// (stay: how far she may go while the one she went over for is not past: to where the way back begins)
+function baneEnd(B, s){ const W = B.vik; return W && W.stay ? Math.min(B.len, Math.max(s, W.c)) : B.len; }
 function baneBeside(W, s, q){ const out = s < W.b, l = out ? W.b - W.a : W.d - W.c, u = s < W.b ? (s - W.a) / l : s > W.c ? (W.d - s) / l : 1, off = W.w * u * u * (3 - 2 * u), k = u < 1 ? (out ? 1 : -1) * W.w * 6 * u * (1 - u) / l : 0;
   const sn = Math.sin(q.psi), cs = Math.cos(q.psi), tx = sn + W.nx * k, tz = -cs + W.nz * k;
   return {X:q.X + W.nx * off, Z:q.Z + W.nz * off, psi:q.psi + Math.atan2(tx * cs + tz * sn, tx * sn - tz * cs), i:q.i}; }
@@ -143,7 +145,7 @@ function baneSail(pl, b, left0, W, T = 60){ const g = baneLeg(pl), Y = g && bane
   const s0 = R.s; let s = s0, t = 0; // (what she meets is seen as it was when the minute began: step counts S.t up first, and the tick has carried that minute by the clock
   // before it. give: the vessels she keeps clear of, 17d-styr.js)
   const cap = left0 * 1000, t0 = S.t - 1, give = styrGive(pl, g, B, b, s0, t0);
-  while (give > 0 && t < T && s < B.len && s - s0 < cap){ const v = Math.max(BANE.vMin, give * Math.min(baneV(B, s), baneCap(pl, B, s, t0))), dt = Math.min(1, T - t); s = Math.min(B.len, s + v * dt, s0 + cap); t += dt; }
+  let end = baneEnd(B, s0); while (give > 0 && t < T && s - s0 < cap){ if (s >= end){ if (end < B.len && styrPast(B, s, (t0 + t / 60) / 60)) end = B.len; else break; } const v = Math.max(BANE.vMin, give * Math.min(baneV(B, s), baneCap(pl, B, s, t0))), dt = Math.min(1, T - t); s = Math.min(end, s + v * dt, s0 + cap); t += dt; }
   const clear = R.plot ? styrMinute(pl, g, B, b, s0, s) : s;
   const waiting = clear < s;
   if (waiting && clear === s0){ b.v = 0; return true; }
@@ -172,7 +174,7 @@ function banePass(pl, b, g, Y, s){ const R = pl.b2;
 // to the side (v). o.hold: the watch has her stopped (she keeps her place). False where the plan has no bane for where she is
 function baneTick(pl, b, d, dt, o){ const g = baneLeg(pl), Y = g && baneOf(g); if (!Y) return false; const B = Y.B, R = pl.b2;
   if (R.at !== g.i0 || R.i !== pl.idx){ R.at = g.i0; R.s = pl.idx > g.i0 ? Y.at[pl.idx - g.i0 - 1] : 0; }
-  const s0 = R.s; let s = s0; if (!(o && o.hold)) for (let t = dt; t > 1e-9 && s < B.len;){ const h = Math.min(0.25, t), v = Math.max(BANE.vMin, (o && o.f > 0 ? o.f : 1) * Math.min(baneV(B, s), baneCap(pl, B, s), o && o.v > 0 ? o.v : 1e9)); s = Math.min(B.len, s + v * h); t -= h; }   // (o: the watch's word, 17d-styr.js styrWatch: lie still, no faster than o.v, or o.f of her speed)
+  const s0 = R.s; let s = s0, end = baneEnd(B, s0); if (!(o && o.hold)) for (let t = dt; t > 1e-9;){ if (s >= end){ if (end < B.len && styrPast(B, s, styrNow())) end = B.len; else break; } const h = Math.min(0.25, t), v = Math.max(BANE.vMin, (o && o.f > 0 ? o.f : 1) * Math.min(baneV(B, s), baneCap(pl, B, s), o && o.v > 0 ? o.v : 1e9)); s = Math.min(end, s + v * h); t -= h; }   // (o: the watch's word, 17d-styr.js styrWatch: lie still, no faster than o.v, or o.f of her speed)
   const q0 = baneAt(B, s0), q = baneAt(B, s), vx = dt > 0 ? (q.X - q0.X) / dt : 0, vz = dt > 0 ? (q.Z - q0.Z) / dt : 0, sn = Math.sin(q.psi), cs = Math.cos(q.psi);
   d.X = q.X; d.Y = q.Z; d.psi = ((q.psi % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI); d.u = vx * sn - vz * cs; d.v = vx * cs + vz * sn; d.r = 0; d.wall = Date.now();
   R.s = s; b.heading = d.psi; b.v = dt > 0 ? (s - s0) / dt / KN_MS : 0; b.pos = {x:q.X / 1000, y:q.Z / 1000};

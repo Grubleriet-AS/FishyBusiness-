@@ -402,49 +402,80 @@ function styrLeaves(K, n, t){ const t0 = Math.floor(t), T = GIVE.T / 60; let m =
 // Stavanger, 22.12.2026: 7.2 knots, 2.5 five seconds later, and the coast boat had slowed to let her by)
 function styrPass(B, s, f, vc, n, gs){ const c = n.cog != null ? n.cog : n.hd, k = (n.v || 0) * KN_MS * gs, x0 = n.p.x * 1000, z0 = n.p.y * 1000, D = n.dock, tD = D && D.t >= 0 ? Math.max(1, D.t * 3600) : Infinity, inn = tD <= GIVE.T;
   const vx = inn ? (D.x * 1000 - x0) / tD : Math.sin(c) * k, vz = inn ? (D.y * 1000 - z0) / tD : -Math.cos(c) * k;
-  let u = s, d = Infinity, at = 0, w = s; const W = n.lv, trk = W && W.trk;   // (lv: she lies at her quay and leaves it in lv.wait s: no meeting till then, styrGive)
-  for (let t = 0; t <= GIVE.T; t += GIVE.dt){ const q = baneAt(B, u), tn = Math.min(t, tD); let x = x0 + vx * tn, z = z0 + vz * tn;
-    if (trk){ const k = Math.min(trk.length - 1, Math.max(0, (t - W.wait) / 60)), i = Math.min(trk.length - 1, Math.floor(k)), a = trk[i], c1 = trk[Math.min(trk.length - 1, i + 1)]; x = (a.x + (c1.x - a.x) * (k - i)) * 1000; z = (a.y + (c1.y - a.y) * (k - i)) * 1000; }
-    const e = trk && t < W.wait ? Infinity : Math.hypot(x - q.X, z - q.Z) / gs;
+  let u = s, d = Infinity, at = 0, w = s, gap = Infinity; const W = n.lv, trk = W && W.trk, dT = W && W.dt || 60, end = baneEnd(B, s);   // (lv: she lies at her quay and leaves it in lv.wait s: no meeting till then, styrGive)
+  const me = farbBoat(B.o.type), h = (me.L + (n.L || 10)) / 2, Bn = n.B || (n.L || 10) / 4;
+  const where = t => { if (!trk){ const m = Math.min(t, tD); return [x0 + vx * m, z0 + vz * m, n.hd != null ? n.hd : c]; }
+    const k = Math.min(trk.length - 1, Math.max(0, (t - W.wait) / dT)), i = Math.min(trk.length - 2, Math.floor(k)), a = trk[i], b = trk[i + 1], dx = b.x - a.x, dy = b.y - a.y; return [(a.x + dx * (k - i)) * 1000, (a.y + dy * (k - i)) * 1000, dx || dy ? Math.atan2(dx, -dy) : c]; };
+  for (let t = 0; t <= GIVE.T; t += GIVE.dt){ const q = baneAt(B, u), [x, z] = where(t), e = trk && t < W.wait ? Infinity : Math.hypot(x - q.X, z - q.Z) / gs;
     if (e < d){ d = e; at = t; w = u; }
+    const v = f > 0 ? Math.max(BANE.vMin, f * Math.min(baneV(B, u), vc)) : 0;
+    // (near: the hulls themselves, second by second)
+    if (e < h + 100) for (let k = 0; k < GIVE.dt; k++){ const qk = k ? baneAt(B, Math.min(end, u + v * k)) : q, [xk, zk, ck] = k ? where(t + k) : [x, z, where(t)[2]]; if (Math.hypot(xk - qk.X, zk - qk.Z) / gs > h + VIK.side + 5) continue; gap = Math.min(gap, styrGap({x:qk.X / gs, z:qk.Z / gs, hd:qk.psi, L:me.L, B:me.B}, {x:xk / gs, z:zk / gs, hd:ck, L:n.L || 10, B:Bn})); }
     if (u >= B.len) break;   // (come to the end: what passes her there is no meeting under way)
-    if (f > 0) u = Math.min(B.len, u + Math.max(BANE.vMin, f * Math.min(baneV(B, u), vc)) * GIVE.dt); }
-  return {d, at, u:w}; }   // (u: how far along she is then)
+    u = Math.min(end, u + v * GIVE.dt); }
+  return {d, at, u:w, gap}; }   // (u: how far along she is then; gap: the least water between the two hulls, m)
 // where a vessel is each game minute for GIVE.T from t, by the clock and with her own giving way laid over (null: she does not go on as
 // she goes now, or it is not known). One met head on in a fairway follows it as she does: straight on from where the other is now, a
-// ship on her way round the bend ahead was taken to pass clear, till she had turned and lay right ahead
-function styrTrack(n, t){ const E = SJV.E.get(n.id), out = [];
-  for (let k = 0; k <= GIVE.T / 60; k++){ const H = (t + k) / 60, q0 = npcStates(H, n.id).find(q => q.id === n.id), q = q0 && E ? sjvPose(q0, E, H) : q0; if (!q || !q.p) break; out.push(q.p); }
-  return out.length > 2 && Math.hypot(out[1].x - n.p.x, out[1].y - n.p.y) > 0.5 * (n.v || 0) * KN_MS * 0.06 ? out : null; }
-// Met head on: no speed of hers opens the distance when both follow the same line, and the other turns only where there is water
-// enough for a turn of hers (05e-sjovei.js sjvRoom; two ships in the fairway at Tromsdalen had none, slackened off and were sailed
-// through, the bench, 31.12.2026). Rule 14 a: «skal begge forandre sin kurs til styrbord slik at de vil passere hverandre på babord
-// side». So she goes beside the bane to starboard (B.vik, 17b-bane.js baneBeside), as far as there is room for, till the other is
-// past, and back on it: only where her hull is swept free the whole of that way, with the margin the planner keeps. How far along she is,
-// and so the time, is the bane's own. One who comes after the first is met on the same way beside, held on longer. True when the
-// two then pass clear
-// (off: metres between the hulls, the first there is room for; ramp: the way over in parts of what she goes over; job: the map being fetched)
-const VIK = {off:[60, 35, 15], ramp:3, step:15, past:30, turn:45 * Math.PI / 180, job:null};
+// ship on her way round the bend ahead was taken to pass clear, till she had turned and lay right ahead. Every VIK.dt seconds while the
+// game is open: a minute's way is 350 m, and a straight line over it cuts a bend by forty (a ferry into Bodø). Shut, each minute
+function styrTrack(n, t){ const E = SJV.E.get(n.id), trk = [], dt = sjvLive() ? VIK.dt : 60;
+  for (let k = 0; k <= GIVE.T; k += dt){ const H = (t + k / 60) / 60, q0 = npcStates(H, n.id).find(q => q.id === n.id), q = q0 && E ? sjvPose(q0, E, H) : q0; if (!q || !q.p) break; trk.push(q.p); }
+  return trk.length > 2 && Math.hypot(trk[1].x - n.p.x, trk[1].y - n.p.y) > 0.5 * (n.v || 0) * KN_MS * dt / 1000 ? {wait:0, trk, dt} : null; }
+// the water between two hulls (m): a, b {x, z, hd, L, B}, each as the line between the middles of its two ends, half its beam round it
+function styrGap(a, b){ const e = q => { const l = Math.max(0, q.L - q.B) / 2, x = Math.sin(q.hd) * l, z = -Math.cos(q.hd) * l; return [q.x - x, q.z - z, q.x + x, q.z + z]; }, A = e(a), C = e(b);
+  const pt = (x, z, S) => { const dx = S[2] - S[0], dz = S[3] - S[1], l = dx * dx + dz * dz, u = l > 0 ? Math.max(0, Math.min(1, ((x - S[0]) * dx + (z - S[1]) * dz) / l)) : 0; return Math.hypot(x - S[0] - dx * u, z - S[1] - dz * u); };
+  const t = (x0, z0, x1, z1, x, z) => (x1 - x0) * (z - z0) - (z1 - z0) * (x - x0), cross = t(...A, C[0], C[1]) * t(...A, C[2], C[3]) < 0 && t(...C, A[0], A[1]) * t(...C, A[2], A[3]) < 0;
+  return (cross ? 0 : Math.min(pt(A[0], A[1], C), pt(A[2], A[3], C), pt(C[0], C[1], A), pt(C[2], C[3], A))) - (a.B + b.B) / 2; }
+// Met head on, or come up with from astern, on the line she follows herself: no speed of hers opens the distance, and the other turns
+// only where there is water enough for a turn of hers, and never in a harbour (05e-sjovei.js sjvRoom; two ships in the fairway at
+// Tromsdalen had none, slackened off and were sailed through, the bench, 31.12.2026). Rule 14 a: «skal begge forandre sin kurs til
+// styrbord slik at de vil passere hverandre på babord side». So she goes beside the bane to starboard (B.vik, 17b-bane.js
+// baneBeside), as far as there is room for, till the other is past, and back on it: only where her hull is swept free the whole of
+// that way, with the margin the planner keeps. Where there is no room now she begins later, or takes the way off her so they meet where
+// there is, and goes to port only for one who has no room or no wish to turn. How far along she is, and so the time, is the bane's
+// own. One who comes after the first is met on the same way beside, held on longer. The part of her speed the two pass clear at, 0 for none
+// off: metres between them the first there is room for, the least of them between the sides; ramp: the way over in parts of what she
+// goes over; job: the map being fetched
+const VIK = {off:[60, 15, 0], side:15, f:[1, 0.7, 0.4], ramp:3, step:20, dt:20, past:30, most:1500, turn:45 * Math.PI / 180, job:null};
 // The exact map along the bane from u to v metres: at sea it need not be in (styrNeed fetches the ends). Fetched as soon as one is seen
 // coming, three or four game minutes before they meet (half a minute of real time), and only while the game is open
 function styrVikMap(B, u, v){ const P = []; let ok = true; for (let x = u; ; x = Math.min(v, x + 400)){ const q = baneAt(B, x); P.push({x:q.X / 1000, y:q.Z / 1000}); if (!farbKnown(q.X, q.Z, 300)) ok = false; if (x >= v) break; }
   if (!ok && !VIK.job && sjvLive()){ const j = VIK.job = farbNeed(P, 0.35).catch(() => {}).finally(() => { if (VIK.job === j) VIK.job = null; }); }
   return ok; }
-function styrVik(pl, g, B, b, s, t, n, list, vc, gs){ const boat = farbBoat(b.type), hull = L => (boat.L + (L || 10)) / 2, h = hull(n.L), W0 = B.vik, at = q => styrPass(B, s, 1, vc, q, gs), e0 = at(n);
-  if (e0.d >= h + VIK.off[2]) return !!W0;
-  if (W0 && s > W0.c) return false;   // (on her way back to it)
-  const q0 = baneAt(B, s), m = baneAt(B, e0.u), gone = e0.u + h + VIK.past;
-  const near = list.filter(q => q.id !== n.id).map(q => [q, Math.min(at(q).d, hull(q.L) + VIK.off[2])]);   // (what she has to the others now, no worse for it)
-  const free = (W, from) => { if (W.d > B.len - VIK.past || !styrVikMap(B, from, W.d)) return false; const H = planLowWater(t / 60, 0.5, q0.X, q0.Z).Hmin, P = dynCal(b.type).P, o = planSweepOpt(boat, FARB.side, 0, P, null); o.keel -= STYR.eps; o.squat = Math.max(o.sqV(B.o.vmax), o.sqV(vc), o.sqV(vc / 2));
-    B.vik = W; let p = baneAt(B, from); for (let u = from; u < W.d; ){ u = Math.min(W.d, u + VIK.step); const q = baneAt(B, u); if (B.P[q.i].off || inHarbour({x:q.X / 1000, y:q.Z / 1000}) || farbSweep(p, q, boat, H, o)) return false; p = q; } return true; };
-  const good = () => at(n).d >= h + VIK.off[2] && near.every(([q, d]) => at(q).d >= d - 1);
+// Whether those she went over for are past, s metres along at the hour H: then she may go back to the bane, and not before, whatever
+// they do with their speed (one that slackened off met her on her way back, Brønnøysund). No longer than a manoeuvre lasts. Asked each
+// game minute, and when she has come to where the way back begins (17b-bane.js baneTick, baneSail)
+function styrNow(){ return (S.t + (typeof liveFrac === 'function' ? liveFrac() : 0)) / 60; }
+function styrPast(B, s, H){ const W = B.vik, q = baneAt(B, s), gs = gridScale({x:q.X / 1000, y:q.Z / 1000}), L = BOAT.len || 10;
+  for (const id of W.ids){ const E = SJV.E.get(id), n0 = npcStates(H, id).find(k => k.id === id), n = n0 && n0.p && E ? sjvPose(n0, E, H) : n0; if (!n || !n.p || (n.v || 0) < 1){ W.ids.delete(id); continue; }
+    const a = ((n.p.x * 1000 - q.X) * Math.sin(q.psi) - (n.p.y * 1000 - q.Z) * Math.cos(q.psi)) / gs, met = Math.cos((n.cog != null ? n.cog : n.hd) - q.psi) < 0; if ((met ? a < 0 : a > 0) && Math.abs(a) > (L + (n.L || 10)) / 2 + 5) W.ids.delete(id); }
+  if (!W.ids.size || H * 60 - W.t > GIVE.max) W.stay = false;
+  return !W.stay; }
+function styrVik(pl, g, B, b, s, t, n, list, vc, gs, soon = true){ const boat = farbBoat(b.type), h = (boat.L + (n.L || 10)) / 2, bm = (boat.B + (n.B || (n.L || 10) / 4)) / 2 + VIK.side, W0 = B.vik, at = (q, f) => styrPass(B, s, f, vc, q, gs), ok = (q, f) => at(q, f).gap >= VIK.side;
+  B.vik = null; const by = ok(n, 1); B.vik = W0; if (by) return W0 && ok(n, 1) ? 1 : 0;   // (they pass clear along the bane itself: nothing to go over for)
+  if (W0 && s > W0.c) return ok(n, 1) ? 1 : 0;   // (on her way back to it)
+  // (clear of her on the way beside that is laid, and past before she comes to the end of it. waits: she would lie there for it)
+  const clear = W0 && ok(n, 1), waits = clear && at(n, 1).u >= W0.c - 1, keep = f => { W0.ids.add(n.id); W0.stay = true; return f; };
+  if (clear && !waits) return keep(1);
+  const begun = W0 && (clear || s > W0.a);   // (laid farther on for another, and not come to: it may be laid anew for both)
+  const q0 = baneAt(B, s), near = list.filter(q => q.id !== n.id && !ok(q, 1)), others = list.filter(q => q.id !== n.id && !near.includes(q)), cal = dynCal(b.type).P, seen = new Map();
+  const H = planLowWater(t / 60, 0.5, q0.X, q0.Z).Hmin, o = planSweepOpt(boat, FARB.side, 0, cal, null); o.keel -= STYR.eps; o.squat = Math.max(o.sqV(B.o.vmax), o.sqV(vc), o.sqV(vc / 2));
+  // (clear of this one, and no worse for the others: those she passed clear of she still does. Asked first, it costs least)
+  const good = f => ok(n, f) && others.every(q => ok(q, f));
+  const free = (W, from, f) => { if (W.d > B.len - VIK.past || W.c - W.b > VIK.most) return false; B.vik = W; if (!good(f)) return false; for (let u = Math.max(from, W.a) + 40; u < W.d; u += 80){ const q = baneAt(B, u); if (farbPose(q.X, q.Z, q.psi, boat, H, o)) return false; }   // (what is shut most often shows itself at a few places)
+    let p = baneAt(B, from); for (let u = from; u < W.d; ){ u = Math.min(W.d, u + VIK.step); const q = baneAt(B, u); if (B.P[q.i].off || farbSweep(p, q, boat, H, o)) return false; p = q; } return true; };
+  // (how far along each side of the closest she must be out: as far as she goes while the two lie along each other)
+  const reach = f => { const v = Math.max(1, f * Math.min(baneV(B, s), vc)), c = Math.cos((n.cog != null ? n.cog : n.hd) - q0.psi), r = Math.abs(v - (n.v || 0) * KN_MS * c); return h * Math.min(4, v / Math.max(0.5, r)) + VIK.past; };
   try {
-    if (W0){ const c = Math.max(W0.c, gone); if (free({...W0, c, d:c + W0.d - W0.c}, W0.c) && good()) return true; B.vik = W0; return false; }
-    if (Math.abs(sjvWrap(m.psi - q0.psi)) > VIK.turn) return false;
-    for (const off of VIK.off){ const w = (h + off) * gs, r = Math.max(VIK.ramp * w, 1.1 * Math.sqrt(6 * w * B.o.R)), b1 = s + r, c = Math.max(b1, gone);
-      if (free({a:s, b:b1, c, d:c + r, w, nx:Math.cos(m.psi), nz:Math.sin(m.psi)}, s) && good()){ if (sjvLive()) log('Autonav gir til styrbord' + (n.name ? ' for «' + n.name + '»' : '') + ', som kommer rett imot. Hun går tilbake på ruta når de har passert.', 'Autonav alters course to starboard' + (n.name ? ' for «' + n.name + '»' : '') + ', coming head on. She goes back to the route once they have passed.'); return true; } }
+    if (!styrVikMap(B, s, Math.min(B.len, at(n, 1).u + 600))) return !clear ? 0 : soon ? keep(1) : 1;
+    if (begun){ for (const f of clear ? [1] : VIK.f){ B.vik = {...W0, stay:false}; const c = Math.max(W0.c, at(n, f).u + reach(f)); if (free({...W0, c, d:c + W0.d - W0.c, stay:true, ids:new Set([...W0.ids, n.id])}, W0.c, f)) return f; } B.vik = W0; return !clear ? 0 : soon ? keep(1) : 1; }
+    const E = SJV.E.get(n.id), stands = E ? !!E.slow : inHarbour(n.p) || !sjvRoom(n, Math.cos(n.hd) * gs, Math.sin(n.hd) * gs, 0.15);
+    for (const sg of stands ? [1, -1] : [1]) for (const f of VIK.f){ B.vik = null; const e = at(n, f), m = baneAt(B, e.u), k = reach(f); if (Math.abs(sjvWrap(m.psi - q0.psi)) > VIK.turn) continue;
+      for (const off of VIK.off){ const w = (off ? h + off : bm + 5) * gs, r = Math.max(VIK.ramp * w, 1.1 * Math.sqrt(6 * w * B.o.R));
+        for (const a of [s, e.u - k - r]){ if (a < s) continue; const b1 = a + r, c = Math.max(b1, e.u + k);
+          if (free({s, t, a, b:b1, c, d:c + r, stay:true, ids:new Set(W0 ? [...W0.ids, n.id] : [n.id]), w, nx:Math.cos(m.psi) * sg, nz:Math.sin(m.psi) * sg}, a, f)){ if (sjvLive()){ const no = sg > 0 ? 'styrbord' : 'babord', en = sg > 0 ? 'starboard' : 'port'; log('Autonav gir til ' + no + ' for ' + (n.name ? '«' + n.name + '»' : 'et fartøy') + ', som kommer i samme lei. Hun går tilbake på ruta når de har passert.', 'Autonav alters course to ' + en + ' for ' + (n.name ? '«' + n.name + '»' : 'a vessel') + ', coming along the same way. She goes back to the route once they have passed.'); } return f; } } } }
   } catch (e){}
-  B.vik = W0; return false; }
+  B.vik = W0; return 0; }
 // what is remembered from minute to minute, by the plan: two boats of the fleet may both be on banes, played in turn. on: the vessels
 // she gives way for, by id: {t0, t, give}
 function styrMem(pl){ let m = STYR.mem.get(pl); if (!m) STYR.mem.set(pl, m = {leg:null, t:-1, f:1, on:new Map(), lv:new Map(), fog:{t:-1, v:1e9}}); return m; }
@@ -452,18 +483,24 @@ function styrMem(pl){ let m = STYR.mem.get(pl); if (!m) STYR.mem.set(pl, m = {le
 function styrGive(pl, g, B, b, s, t = S.t){ const K = styrMem(pl); if (K.leg === g && K.t === t) return K.f;
   if (t < K.t) K.on.clear();
   K.leg = g; K.t = t; K.f = 1;
-  if (B.vik && (s >= B.vik.d || s < B.vik.a - 1)) B.vik = null;
+  if (B.vik && (s >= B.vik.d || s < B.vik.s - 1 || t < B.vik.t)) B.vik = null;   // (it is behind her, or was laid from farther on than she is)
   try { const H = t / 60, q = baneAt(B, s), p = {x:q.X / 1000, y:q.Z / 1000}, gs = gridScale(p), harb = inHarbour(p), vc = baneCap(pl, B, s, t), L = BOAT.len || 10;
     const v = Math.min(vc, Math.max(baneV(B, s), baneV(B, Math.min(B.len, s + 50)))) / KN_MS, A = {p, hd:q.psi, cog:q.psi, v, L, cls:colregOwnCls(b)}, vis = sjvVisAt(H, p), dark = sjvDark(H, p);
-    const all = npcStates(H), met = !harb && all.filter(n => n.p && (n.v || 0) >= 1 && !sjvSkip(n) && Math.abs(n.p.x - p.x) <= 2.5 * gs && Math.abs(n.p.y - p.y) <= 2.5 * gs);
-    for (let n of all){ if (!n.p) continue;
+    // (those near, with where they will be along the way they follow: styrTrack)
+    const far = n => (n.p.x - p.x) ** 2 + (n.p.y - p.y) ** 2, all = npcStates(H).filter(n => n.p).sort((a, c) => far(a) - far(c)), way = new Map();
+    for (const n of all) if ((n.v || 0) >= 1 && !sjvSkip(n) && Math.abs(n.p.x - p.x) <= 2.5 * gs && Math.abs(n.p.y - p.y) <= 2.5 * gs){ const lv = styrTrack(n, t); way.set(n.id, lv ? Object.assign({}, n, {lv}) : n); }
+    const met = [...way.values()];
+    if (B.vik && B.vik.stay) styrPast(B, s, H);
+    for (let n of all){   // (the nearest first: the way beside is laid for the one she meets first, and held on for the next)
       // (one lying at her quay is 'moor', which sjvSkip passes over: asked before it)
       if (!((n.v || 0) >= 1)){ if (n.type !== 'ferry' && n.type !== 'coastal' || n.hidden || Math.hypot(n.p.x - p.x, n.p.y - p.y) > GIVE.quay / 1000 * gs) continue; const W = styrLeaves(K, n, t); if (!W.trk) continue; n = Object.assign({}, n, {lv:{wait:(W.dep - t) * 60, trk:W.trk}}); }
       else if (sjvSkip(n)) continue;
       if (Math.abs(n.p.x - p.x) > 2.5 * gs || Math.abs(n.p.y - p.y) > 2.5 * gs) continue;
-      // (coming the other way: beside her, where they would meet on the same line)
-      let m = n; if (!harb && !n.lv && Math.cos((n.cog != null ? n.cog : n.hd) - q.psi) < -0.5){ const trk = styrTrack(n, t); if (trk) m = Object.assign({}, n, {lv:{wait:0, trk}}); const e = styrPass(B, s, 1, vc, m, gs), on = e.d < (L + (n.L || 10)) / 2 + VIK.off[2];
-        if (e.at > 60 * sjvLead({lim:colregLim(L, n.L)}, v)){ if (on) styrVikMap(B, s, Math.min(B.len, e.u + 600)); } else if ((B.vik || on) && styrVik(pl, g, B, b, s, t, m, met, vc, gs)) continue; }
+      // (coming the other way, or up from astern: where the two would come on the same line she goes beside it, on the way in to a harbour
+      // as well. A ship out from Rørvik was met so, and a ferry into Bodø came up from astern and over her as she stopped for it)
+      const m = !n.lv && way.get(n.id) || n;
+      if (!n.lv && way.has(n.id)){ const e = styrPass(B, s, 1, vc, m, gs), T = m.lv && m.lv.trk, k = T ? Math.min(T.length - 2, Math.floor(e.at / m.lv.dt)) : 0, c = T ? Math.atan2(T[k + 1].x - T[k].x, -(T[k + 1].y - T[k].y)) : n.cog != null ? n.cog : n.hd, rel = Math.cos(c - baneAt(B, e.u).psi);
+        const line = rel < -0.5 || rel > 0.5 && n.v > v + 1, on = line && e.gap < VIK.side, soon = e.at <= 60 * sjvLead({lim:colregLim(L, n.L)}, v); if (!soon && !B.vik){ if (on) styrVikMap(B, s, Math.min(B.len, e.u + 600)); } else if (B.vik && line || on){ const f = styrVik(pl, g, B, b, s, t, m, met, vc, gs, soon); if (f){ K.f = Math.min(K.f, f); continue; } } }
       const M = K.on.get(n.id), rng = Math.hypot(n.p.x - p.x, n.p.y - p.y) / gs, R = colregSit(A, n, {gs, fog:vis < SJV.FOG && rng > sjvSeenKm(n.L || 10, vis, dark)});
       if (M && t - M.t <= 3) R.give = M.give;   // (the roles stay as they were when she began: rule 17 a)
       const must = R.give === 'a' || R.give === 'both' || R.dk || !!n.lv, hull = (L + (n.L || 10)) / 2;
