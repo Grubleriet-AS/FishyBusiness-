@@ -13,7 +13,7 @@
   - `bindVessel(v)` setter aliasene og kaller `applyVessel()`.
   - `ensureFleet()` lager en flåte med én båt fra en gammel lagring.
   - `withVessel(v, fn)` binder midlertidig en annen båt.
-  - `eachVessel(fn)` kjører en funksjon for hver båt.
+  - `eachVessel(fn)` kjører en funksjon for hver båt. **En feil på én båt stopper aldri de andre** (31.12.2026, D4-1b nr. 4; `vesselTry` i `03-simulation.js`): kassa, fangsten, kvoten og antall salg noteres før hver båts del. Feiler den med noe av det endret, legges hun i ro med en gang, så ingenting trekkes to ganger; er ingenting endret, får hun ett forsøk til. Et kart som ikke er lastet (`e.pk`), er ingen feil: hun venter. I ro (`S.boat.halt`, lagret) spilles hun ikke før spilleren starter henne (`vesselWake`: «Start igjen» i Rederi, Start på planen, Kast loss eller roret). Feilen meldes én gang som «Båtens minutt feilet (…)». Delene av minuttet som ikke er en båts (`step`), har samme vakt (`stepPart`).
 - `step()` kjører først en felles del: bestillinger, Mannskapsbørs, marked, bestand og `hourly()`. Deretter kjøres `crewTick`, `navHour` og `vesselStep(H)` for hver båt via `eachVessel`.
 - **Lagring:** `save()` skriver flåten én gang og fjerner VKEYS fra toppnivået. `load()` binder aliasene til båten som følges straks lagringen er lest, før noe annet leser `S.boat`.
 - **Viktig ved bytte:** Primitive verdier (tall, strenger) må skrives tilbake med `storeVessel` før man bytter båt. `save()` gjør dette selv.

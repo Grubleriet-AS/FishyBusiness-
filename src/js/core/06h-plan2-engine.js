@@ -228,6 +228,7 @@ function plan2Delete(o){ const hm = o.home, cut = !!(S.plan && S.plan.ops); if (
 // Start: a plan paused at sea (or started there) lays the day from where she lies, after the rest if the day's work is spent (plan2Spent);
 // an anchor Pause dropped comes up when she goes (depart weighs it), so she lies at anchor through that rest instead of drifting
 function plan2Start(o){
+  if (o === S.ops) vesselWake();   // (at rest after a fault, vesselTry: the player's Start starts her)
   const sea = S.boat.status !== 'port' && !(o.homeA && dist(S.boat.pos, o.homeA) < 0.4);
   o.on = true; o.stop = null; o.held = null; o.hold = 0; o.paused = null; o.blk = null; if (o.t0 == null) o.t0 = S.t;
   o.run = sea ? {day:null, i:0, trip:null, wait:null, replan:true, dayN:(o.run && o.run.dayN) || 0} : null;

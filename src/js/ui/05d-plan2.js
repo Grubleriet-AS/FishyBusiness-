@@ -294,6 +294,8 @@ const PLAN2UI = (() => {
     // (D4: another boat's plan from the row under Om bord › Mannskap og drift: her own page, with the boat chosen)
     if (a === 'p2-other'){ if (!vesselById(d.id)) return false; PHONE.dact('drift', 'vsel', {id:d.id}); DOCK.open('drift'); return false; }
     if (a === 'p2-new'){ const o0 = plan2Ops(); if (o0 && (o0.on || o0.retire)) return false; if (o0 && S.plan && S.plan.ops) plan2Abort(o0); S.ops = fresh(); open = 'sted'; return true; }
+    // (the company's page: a boat at rest after a fault, 03-simulation.js vesselTry, goes again, with her plan when that is what stopped)
+    if (a === 'p2-wake'){ const v = vesselById(d.id); if (!v) return false; withVessel(v, () => { const w = S.ops; if (w && !w.on && w.stop && w.stop.k === 'halt') plan2Start(w); else vesselWake(); }); toast(L('«' + vget(v, 'boatName') + '» er i gang igjen.', 'The «' + vget(v, 'boatName') + '» is going again.')); save(); return true; }
     const o = plan2Ops(); if (!o) return false;
     if (a === 'p2-row'){ open = open === d.k ? null : d.k; return true; }
     if (a === 'p2-start'){ start(o); return true; }

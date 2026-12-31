@@ -759,20 +759,20 @@ function step(){
   if (!S.fleet || !S.fleet.length) ensureFleet();
   if (S.t % 60 === 0){ ordersTick(S.t / 60); turHour(); kvHour(); mktHour(S.t / 60); borsTick(S.t / 60); eachVessel(() => { crewTick(S.t / 60); if (!(S.jobs && S.jobs.some(j => j.kind === 'hull' && j.until))) foulHour(S.t / 60); }); }   // (no fouling while she is on the slip)
   S.t += 1; const H = S.t / 60;
-  energyMinute();
-  turMinute();   // a tow made fast (09g-turer.js)
-  kvMinute();   // the coast guard alongside (09j-kystvakt.js)
-  if (S.t % 60 === 0){ hourly(); eachVessel(navHour); eachVessel(loreHour); }
+  stepPart(energyMinute);
+  stepPart(turMinute);   // a tow made fast (09g-turer.js)
+  stepPart(kvMinute);   // the coast guard alongside (09j-kystvakt.js)
+  if (S.t % 60 === 0){ stepPart(hourly); eachVessel(navHour); eachVessel(loreHour); }
   if (S.t % 60 === 0) for (const pid in S.market) for (const sp in S.market[pid]) S.market[pid][sp] *= 0.97;
   if (S.t % 60 === 0 && S.stock) stockHour(H);
-  if (S.t % 60 === 0) gearHour(H);
+  if (S.t % 60 === 0) stepPart(() => gearHour(H));
   if (S.t % 2 === 0 && S.sets && S.sets.some(s => s.drift)) eachVessel(radarGearScan);   // the company's radars look for gear adrift (steg 183, 12r-radar.js)
   if (S.t % 60 === 0){ seasonDay(H); pressDay(H); bkNews(H); lbNews(H); openAddNews(H); }   // ... and the Greenland halibut's opening and stop (03d-quota.js)   // the seasons' news and the skrei festival (09c-seasons.js), a record price (09h-press.js)
-  folkPort(H);                        // Edvard on the quay in the home harbour (09d-folk.js)
+  stepPart(() => folkPort(H));                        // Edvard on the quay in the home harbour (09d-folk.js)
   eachVessel(() => vesselStep(H));
-  lopTick();                          // the race Lindesnes–Nordkapp: the finish, the penalties, a tow (09o-kapplop.js)
-  achMinute();                        // the badges: rough weather, night fishing, players met (09f-merker.js)
-  fsMinute();                         // sea time with you aboard (09e-fartstid.js)
+  stepPart(lopTick);                          // the race Lindesnes–Nordkapp: the finish, the penalties, a tow (09o-kapplop.js)
+  stepPart(achMinute);                        // the badges: rough weather, night fishing, players met (09f-merker.js)
+  stepPart(fsMinute);                         // sea time with you aboard (09e-fartstid.js)
 }
 // the catch's minute aboard: the fish keeps (KEEP: a day in ice a day when iced, faster on deck in the warmth, not at all frozen; live
 // crab by its own rates), the ice maker makes ice, and the hands on deck gut and ice. vesselStep each minute, and the hop over the rest

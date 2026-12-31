@@ -13,7 +13,40 @@ function onVessel(v, fn){ const was = VTAG, wf = VFOL; if (!VTAG) VFOL = S.cur; 
 // works on that vessel (VFOL, the vessel bound when the loop began; steg 162, kontrollen 05.12.2026: the fleet loop sets VTAG for every
 // vessel, so `!VTAG` kept these words off the screen for your own boat too), and not while the time away is played (LANDQ.away)
 const vSeen = () => (!VTAG || S.cur === VFOL) && !(typeof LANDQ !== 'undefined' && LANDQ.away);
-function eachVessel(fn){ for (const v of S.fleet.slice()) onVessel(v, fn); }
+function eachVessel(fn){ for (const v of S.fleet.slice()) if (!vHalted(v)) onVessel(v, () => vesselTry(fn)); }
+// A fault on one boat never stops the others (Driftsplan 4 D4-1b no. 4; before, a minute that threw took the minute of every boat after her in
+// the list, minute after minute, and a payment made just before the fault was made again each time). The cash, the catch and the quota are noted
+// before each boat's part. It fails with one of them changed: she is laid at rest at once, so nothing is paid twice. Nothing changed: one
+// more try, and at rest if that fails too. The map round her not being in is no fault of hers: she waits for it. At rest (S.boat.halt, in the
+// save, so also after the game is closed) she is not played at all until the player starts her (vesselWake: Rederi, the plan's Start or a
+// departure). The fault goes to the error list once, with the boat type and what she was doing
+const VFAIL = new Map(), VFAIL_TOLD = new Set();   // (a boat's last fault that changed nothing, S.t; what the list has been told: neither saved)
+const vHalted = v => { const b = vget(v, 'boat'); return !!(b && b.halt); };
+function vesselTally(){ let kg = 0, q = 0; for (const x of S.hold || []) kg += x.kg || 0; const Q = S.quota; if (Q) for (const k in Q) if (typeof Q[k] === 'number') q += Q[k]; return [S.cash, kg, q, (S.sales || []).length]; }
+function vesselTry(fn){
+  const vid = S.cur, was = vesselTally();
+  try { return fn(); } catch (e){
+    const now = vesselTally(), moved = was.some((x, i) => Math.abs((now[i] || 0) - (x || 0)) > 1e-6), F = VFAIL.get(vid), again = F != null && S.t - F >= 0 && S.t - F <= 120;
+    vesselTell(vid, e, moved);
+    if (!moved && e && e.pk) return;   // (rcell, 01b-mapdata.js: the pack is on its way)
+    if (!moved && !again){ VFAIL.set(vid, S.t); return; }
+    VFAIL.delete(vid); vesselHalt();
+  }
+}
+function vesselTell(vid, e, moved){
+  const b = S.boat || {}, m = 'Båtens minutt feilet (' + [b.type, b.status, S.plan && S.plan.opsK, b.gop && b.gop.op, moved ? 'tall endret' : null].filter(Boolean).join(', ') + '):', k = vid + m + (e && e.message);
+  if (VFAIL_TOLD.has(k)) return; if (VFAIL_TOLD.size > 200) VFAIL_TOLD.clear(); VFAIL_TOLD.add(k); console.error(m, e);
+}
+function vesselHalt(){
+  S.boat.halt = {t:S.t};   // (in the save, kystfiske_v2: she is still at rest when the game is opened again)
+  const no = 'Noe gikk galt om bord på «' + S.boatName + '». Båten ligger i ro til du starter den igjen under Rederi. Feilen er meldt inn av seg selv.', en = 'Something went wrong aboard the «' + S.boatName + '». The boat lies at rest until you start it again under Company. The fault has been reported by itself.';
+  const o = S.ops; try { if (o && o.on && typeof plan2Stop === 'function'){ plan2Stop(o, 'halt', no, en); return; } } catch (e){ if (o) o.on = false; }
+  try { msg(gL('Rederiet', 'The company'), no, en); } catch (e){}
+}
+// the player starts her again (the bound vessel): she plays from the next minute, and has her one more try anew
+function vesselWake(){ const b = S.boat; if (!b || !b.halt) return false; delete b.halt; VFAIL.delete(S.cur); return true; }
+// the parts of the minute that are the player's or the followed boat's own (05-vessels.js step): a fault there stops none of the boats
+function stepPart(fn){ try { return fn(); } catch (e){ vesselTell('step', e, false); } }
 // a vessel's own field; the bound vessel's live values are in S
 function vget(v, k){ return v.id === S.cur ? S[k] : v[k]; }
 function vesselById(id){ return S.fleet.find(v => v.id === id) || null; }
