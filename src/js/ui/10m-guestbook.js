@@ -59,21 +59,12 @@ const GBOOK = (() => {
     return '<div class="ph-c"><div class="ph-card gb">' + (id ? html(id, phoneBtn) : '<p class="ph-note">' + L('Gjesteboka ligger på puben og i rorbuene. Legg til kai for å skrive deg inn.', 'The guestbooks are in the pubs and the rorbuer. Moor to sign one.') + '</p>') + '</div></div>';
   }
   function act(a, d){ if (a === 'gbSign' && S.boat.status === 'port'){ sign(S.boat.port, +d.k); } return false; }
-  // ---- Kystfareren: the parts of the coast by where the place lies (natLL), south to north
-  const PARTS = [['sor', 'Sør', 'South'], ['vest', 'Vest', 'West'], ['midt', 'Midt', 'Mid'], ['nordl', 'Nordland', 'Nordland'], ['troms', 'Troms', 'Troms'], ['finnm', 'Finnmark', 'Finnmark']];
-  function part(p){
-    const ll = natLL(p.p || p);
-    if (ll.lat >= 69.6 && ll.lon >= 21.8 || ll.lon >= 23.5) return 'finnm';
-    if (ll.lat >= 68.35) return 'troms';
-    if (ll.lat >= 65.0) return 'nordl';
-    if (ll.lat >= 62.3) return 'midt';
-    if (ll.lat >= 58.9 && ll.lon < 7.3) return 'vest';
-    return 'sor';
-  }
+  // ---- Kystfareren: the parts of the coast by where the place lies, south to north, the country's own (ORD.deler, core/01f-land.js)
+  const part = p => ORD.del(p.p || p);
   let ALL = null;   // every pub (the harbours with a village) and rorbu, by part, worked out once
   function all(){
     if (ALL) return ALL; ALL = {};
-    for (const [k] of PARTS) ALL[k] = 0;
+    for (const [k] of ORD.deler) ALL[k] = 0;
     for (const p of PORTS) if (!p.rorbu) ALL[part(p)]++;
     for (const R of (typeof RORBUER !== 'undefined' ? RORBUER : [])) ALL[part(R)]++;
     return ALL;
@@ -82,12 +73,12 @@ const GBOOK = (() => {
   function kyst(){
     sync();
     const A = all(), got = {}, names = {};
-    for (const [k] of PARTS){ got[k] = 0; names[k] = []; }
+    for (const [k] of ORD.deler){ got[k] = 0; names[k] = []; }
     for (const id of Object.keys(mine())){ const p = portById(id); if (!p) continue; const k = part(p); got[k]++; names[k].push(p.rorbu ? L('Rorbu ', 'Rorbu ') + p.name : p.name); }
     const tot = Object.values(A).reduce((a, b) => a + b, 0);
     const h = ['<div class="ph-card"><h4>Kystfareren</h4><p class="ph-note">' + L('Skriv deg inn i gjesteboka på pubene og i rorbuene langs kysten. Du har skrevet deg inn ', 'Sign the guestbook in the pubs and the rorbuer along the coast. You have signed ') +
       '<b>' + count() + '</b>' + L(' steder av ', ' places of ') + tot + '.</p></div>'];
-    for (const [k, no, en] of PARTS.slice().reverse()){
+    for (const [k, no, en] of ORD.deler.slice().reverse()){
       h.push('<div class="ph-card"><div class="ph-kv"><span><b>' + L(no, en) + '</b></span><span>' + got[k] + ' / ' + A[k] + '</span></div><div class="ph-bar"><i style="width:' + Math.round(Math.min(1, got[k] / Math.max(1, A[k])) * 100) + '%"></i></div>' +
         (names[k].length ? '<p class="ph-note">✓ ' + names[k].sort().map(esc).join(' · ') + '</p>' : '') + '</div>');
     }
