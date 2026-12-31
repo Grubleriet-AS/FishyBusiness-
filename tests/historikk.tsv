@@ -9870,3 +9870,7 @@
 2026-12-31 18:54	claude/magical-gates-8dihbf	a7397827	starttest	FEIL	161	lite	samtidig	avsluttet med kode 1
 2026-12-31 19:04	claude/magical-gates-8dihbf	a7397827	driftsplan2test	OK	561	lite	alene	
 2026-12-31 19:07	claude/magical-gates-8dihbf	a7397827	routetest	FEIL	164	lite	alene	FEIL og hver bit tar under 60 ms  {'Finnsnes–Tromsø': (0, None), 'Bodø–Reine': (14.9, 'pull2'), 'Bergen–Florø': (130.9, 'pull')}
+2026-12-31 19:43	claude/magical-gates-8dihbf	00aa96c0	starttest	FEIL	112	lite	alene	FEIL along the coast most homes get the naust, and no shop by it: Father's naust is only a home (the rest start at the plant's quay) (1, 0, 20)
+2026-12-31 19:44	claude/magical-gates-8dihbf	00aa96c0	routetest	OK	78	lite	alene	
+2026-12-31 19:47	claude/magical-gates-8dihbf	00aa96c0	starttest	OK	106	lite	alene	
+2026-12-31 19:59	claude/magical-gates-8dihbf	00aa96c0	colregtest	OK	860	lite	alene	
