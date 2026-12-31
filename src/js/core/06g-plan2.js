@@ -416,8 +416,11 @@ function plan2Old(o, st, H){
   }
   return out;
 }
+// a kept way (its two ends, drLK) that a trip of the plan takes: to and from its home and its plant, and out of the harbour she lies in. Ways to
+// others are looked for as well (the two nearest shelter ports of each place, plan2Make), and one of those missing says nothing of the place
+const p2LegUsed = (o, a, b) => { const port = k => k.startsWith('p:'), own = k => k === 'p:' + o.home || k === 'p:' + o.M; return (!port(a) || own(a) || a === 'p:' + S.boat.port) && (!port(b) || own(b)); };
 // a way to or from it that was looked for and not found within the day (the trip must not wait for it, plan2Go; tried again the next day)
-function plan2OldNoWay(o, q){ const c = drCK(q, null); return Object.entries(o.legs || {}).some(([k, L]) => L && L.none && S.t - (L.t || 0) < 1440 && (k.startsWith(c + '>') || k.endsWith('>' + c))); }
+function plan2OldNoWay(o, q){ const c = drCK(q, null); return Object.entries(o.legs || {}).some(([k, L]) => L && L.none && S.t - (L.t || 0) < 1440 && (k.startsWith(c + '>') || k.endsWith('>' + c)) && p2LegUsed(o, ...k.split('>'))); }
 // round the clock as the plan was made, while the four it takes are signed on: with one of them ashore for some days the watches go on with
 // three, one alone on a watch, as before. Has the fourth signed off, or are fewer than three aboard, the days go as day trips till there are
 // four again (D4-1b no. 6; before, plan2WatchTick took the watches away and the plan went on round the clock with nobody resting. Measured
@@ -426,11 +429,11 @@ function plan2OldNoWay(o, q){ const c = drCK(q, null); return Object.entries(o.l
 const p2Hands4 = () => { const me = meAboard() ? 1 : 0; return S.crew.length + me >= DRP2.watchN && crewAboard(null, true).length + me >= DRP2.watchMin; };
 const p2Watch = o => o.rhythm === 'watch' && (o.v !== DRV3 || p2Hav() || p2Lag() || p2Hands4());
 const p2LandAs = o => o.rhythm === 'watch' && !p2Watch(o) ? 'trip' : (o.land || {}).when;
-// a place of the plan with no way to it, or none from it in to a harbour, looked for within the day: left out of the day, which says so, and
+// a place of the plan with no way to it, or none from it in to a harbour the trip uses, looked for within the day: left out of the day, which says so, and
 // tried again the next (plan2NoWay, 06h-plan2-engine.js). Its gear stands. Only a search that said so (why), not one that failed itself
 function plan2NoWayTo(o, q){
   const c = drCK(q, null), D = [], out = new Set(), port = k => k.startsWith('p:');
-  for (const k in o.legs || {}){ const L = o.legs[k]; if (L && L.none && DR_NOWAY.has(L) && S.t - (L.t || 0) < 1440) D.push(k.split('>')); }
+  for (const k in o.legs || {}){ const L = o.legs[k]; if (L && L.none && DR_NOWAY.has(L) && S.t - (L.t || 0) < 1440 && p2LegUsed(o, ...k.split('>'))) D.push(k.split('>')); }
   // (no way between it and a harbour: it is the one shut in. Between two at sea it is the one she was to, unless the one she was from is
   // shut in itself: the way from a place that is shut in says nothing of the next)
   for (const [a, b] of D){ if (port(b) && !port(a)) out.add(a); if (port(a) && !port(b)) out.add(b); }

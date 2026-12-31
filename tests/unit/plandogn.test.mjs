@@ -79,6 +79,9 @@ export default function (t){
       // the day laid at that hour has the haul in it
       const d2 = K.planDay(o, timing.idleUntil, K.plan2State(o));
       t.ok(ks(d2).includes('trekk'), 'dagen som legges da, trekker garna', ks(d2));
+      t.ok(!ks(d2).some(k => k === 'hjem' || k === 'hvile'), 'med fire om bord har dagen ingen hvile på land: vaktene hviler', ks(d2));
+      // (one signs off: three are too few for the watches, so the same day has the rest in it. Before, she went on round the clock without)
+      S.crew.pop(); const d3 = K.planDay(o, timing.idleUntil, K.plan2State(o)); t.ok(ks(d3).includes('trekk') && ks(d3).some(k => k === 'hjem' || k === 'hvile'), 'med tre om bord har den hvilen', ks(d3));
       S.sets = []; S.crew = []; }
     // 6. as before: nets aboard and nothing in the sea, the day sets them and ends at the plant; baited tubs are set, with no bait bought
     { const o = fresh('garn'); S.pgear.nets = [{id:'n1', n:10, cond:1, max:1}];

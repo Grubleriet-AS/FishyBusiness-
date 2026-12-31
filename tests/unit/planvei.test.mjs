@@ -45,6 +45,15 @@ export default async function (t){
     // 6. round by the plan's other place, when only the straight way is missing
     { const o = mk(M); shut = (a, c, ap, bp) => ap === M.id && !bp && km(c, o.places[0]) < 0.01; const P = o.places; fetch(o, [{a:M.p, ap:M.id, b:P[1], bp:null}, {a:P[1], ap:null, b:P[0], bp:null}, {a:P[0], ap:null, b:P[1], bp:null}, {a:P[0], ap:null, b:M.p, bp:M.id}, {a:P[1], ap:null, b:M.p, bp:M.id}]);
       const r = play(o, 180), L = o.legs[K.drLK(M.p, M.id, P[0], null)]; t.ok(S.plan && goes().some(q => q[0] === +P[0].x.toFixed(2)) && L && !L.none && L.w.some(z => Math.abs(z[0] - P[1].x) < 0.001 && Math.abs(z[1] - P[1].y) < 0.001), 'veien går om den andre plassen', {min:r.i, L, g:goes()}); }
+    // 6a. a way that no trip takes is missing: from the place to one of its two shelter ports, looked for when the plan is made. The place is
+    // fished as before (left out for a day until 31.12.2026: a plan that worked lost its catch)
+    for (const M of pick){ const o = mk(M), P = o.places, X = K.PORTS.filter(p => p.id !== M.id && !p.rorbu).sort((x, y) => km(x.p, P[0]) - km(y.p, P[0]))[0]; shut = (a, c, ap, bp) => bp === X.id;
+      fetch(o, [{a:P[0], ap:null, b:X.p, bp:X.id}]); const L = o.legs[K.drLK(P[0], null, X.p, X.id)], r = play(o, 180);
+      t.ok(L && L.none && S.plan && goes().some(q => q[0] === +P[0].x.toFixed(2)) && !o.run.day.skipped.some(x => x.id === 'a'), M.name + ': ingen vei til en lyhavn turen ikke skal til (' + X.name + '): plassen fiskes som før', {min:r.i, L, g:goes(), skipped:o.run && o.run.day && o.run.day.skipped});
+      t.eq([K.plan2OldNoWay(o, P[0]), (o.legs[K.drLK(P[0], null, M.p, M.id)] = {none:true, t:S.t}, K.plan2OldNoWay(o, P[0]))], [false, true], M.name + ': og redskap som sto der fra før, hentes som før; det er veien til mottaket som teller');
+      // the same harbour is the one she lies in, and no way leads out of it to the place: that one the trip does take
+      const o2 = mk(M); b.port = X.id; b.pos = {...X.p}; shut = (a, c, ap, bp) => ap === X.id && !bp && km(c, o2.places[0]) < 0.01 || !ap && bp === X.id; const r2 = play(o2, 300);
+      t.ok(S.plan && goes().length, M.name + ': ligger hun i ' + X.name + ' uten vei derfra til plassen, kommer hun likevel ut', {min:r2.i, g:goes(), wait:r2.wait}); }
     // 6b. the same with nothing kept: the search in the ring begins at the first place, and the way to the others was never asked for (played
     // with the real chart, planveien.py: the plan found no way for as long as the first place had none, though the next lay a straight hop off)
     { const o = mk(M), P = o.places; o.sok = {cand:[[P[0].x, P[0].y], [P[1].x, P[1].y]], reach:{a:[0, 1], b:[0, 1]}, track:{basic:[[P[0].x + 0.5, P[0].y]]}, end:{basic:'a'}, seen:{basic:[0, 1]}, km:{basic:1}, lay:{}}; shut = (a, c, ap, bp) => ap === M.id && !bp && km(c, P[0]) < 0.01;
