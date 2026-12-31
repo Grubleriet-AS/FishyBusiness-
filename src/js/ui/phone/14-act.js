@@ -189,7 +189,12 @@
     else if (a === 'ptakeall'){ const got = []; buyMark(); for (const o of pickAt(S.boat.port).slice()){ const why = pickTake(o); if (why){ toast(why); break; } got.push(o); } if (got.length) receipt(got.map(o => L(...pickName(o))).join(', '), got.length === 1 ? got[0].w : 'many', got.length === 1 ? (got[0].w === 'stamp' || got[0].w === 'pot' || got[0].w === 'jig' ? got[0].s : got[0].k) : null); }
     // a chip in the shop's list of what the boat needs: to its card, on the page it is on
     else if (a === 'icgo'){ if (d.pg && d.pg !== app) app = d.pg; const id = d.id; setTimeout(() => { const el = document.getElementById(id); if (el){ el.scrollIntoView({block:'start'}); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1600); } }, 80); return true; }
-    else if (a === 'grrep'){ reportLost(d.id); }
+    else if (a === 'grrep'){ const s = (S.sets || []).find(x => x.id === d.id);
+      // (still adrift and a radar in the company: reported, it is taken off the sea and no radar can find it, so the hours left are said first)
+      if (s && s.lost && s.drift && fleetRadar()){ const h = driftLeft(s), n = s.n + ' ' + unitName(s.kind, s.n, s.lk);
+        modal('<h3>' + L('Melde ' + n + ' tapt?', 'Report ' + n + ' lost?') + '</h3><p>' + L('Redskapet driver, og en av båtene dine med radar kan fortsatt finne det i ' + h + ' timer, når hun kommer nær nok. Melder du det tapt nå, er det borte.', 'The gear is adrift, and one of your boats with a radar can still find it for ' + h + ' hours, when she comes near enough. If you report it lost now, it is gone.') + '</p><div class="btns"><button class="btn primary" style="min-height:48px" data-close>' + L('Vent med å melde', 'Wait with the report') + '</button><button class="btn dr-danger" style="min-height:48px" id="grRepGo">' + L('Meld tapt likevel', 'Report it lost anyway') + '</button></div>');
+        $('grRepGo').onclick = () => { $('modal').hidden = true; if (reportLost(s.id)){ if (typeof save === 'function') save(); DOCK.redraw(); } }; return false; }
+      reportLost(d.id); }
     else if (a === 'book'){ show(false); BOOK.open('salg', +d.i); return false; }
     else if (a === 'goset'){ const s = (S.sets || []).find(x => x.id === d.id); if (s) DOCK.goTo(s); return false; }
     else if (a === 'gregn'){ const why = d.m === 'shed' ? egnOrder(d.lk, +d.n, d.b || undefined) : egnSelf(d.lk, +d.n, d.b || undefined); if (why){ toast(why[0]); return; } egnUI = null; }

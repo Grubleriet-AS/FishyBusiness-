@@ -194,10 +194,12 @@ COVER['src/js/ui/10e-sound.js'] = COVER.get('src/js/ui/10e-sound.js', []) + ['vh
 LITE += ['vhfui']
 COVER['src/js/ui/10y-vhf.js'] = ['vhfui']; COVER['tests/vhfui.py'] = ['vhfui']; COVER['supabase/migrations/20261208160000_vhf_alder.sql'] = ['sqltest']
 COVER['src/js/ui/10y-vhf-audio.js'] = COVER['src/js/ui/10y-vhf-audio.js'] + ['vhfui']; COVER['tools/server/vhf/server.mjs'] = COVER.get('tools/server/vhf/server.mjs', []) + ['vhfui']
+LITE += ['meldtapt']; COVER['tests/meldtapt.py'] = ['meldtapt']   # (D4-1b no. 3: asked before gear still adrift is reported lost)
 LITE += ['vhfhakk']; COVER['tests/vhfhakk.py'] = ['vhfhakk']; COVER['src/js/ui/10y-vhf-audio.js'] = list(dict.fromkeys(COVER.get('src/js/ui/10y-vhf-audio.js', []) + ['vhfhakk']))   # (tilbakemelding #1746: the voice whole while the page is busy)
 for _f in ('src/js/view3d/13-instruments.js', 'src/js/ui/07c-handbook.js', 'src/js/ui/phone/07-patch.js', 'src/styles.css'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['vhfui']))
 for _f in ('src/js/view3d/18-setup.js', 'src/js/view3d/25-controls.js', 'src/js/ui/phone/05-rigg-innst-admin.js', 'src/js/ui/phone/14-act.js'):
     COVER[_f] = COVER.get(_f, []) + ['gl1test']
+for _f in ('src/js/ui/phone/14-act.js', 'src/js/ui/phone/12-utstyr-redskap.js'): COVER[_f] = COVER.get(_f, []) + ['meldtapt']
 # the item cards' painted pictures (13.11.2026): the atlas and the script that cuts it
 COVER['src/data/items.b64'] = ['itemcardtest']; COVER['src/data/tat.b64'] = ['tattest']; COVER['tools/ui/tatoveringer.py'] = ['tattest']; COVER['tools/ui/butikkbilder.py'] = ['itemcardtest']
 # H3d1 (07.11.2026): the snow crab vessel rebuilt (krabbe50.py), her gear (snoteine.py), the snow crab and its clusters (fisk.py), the
