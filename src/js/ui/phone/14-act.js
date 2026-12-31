@@ -291,7 +291,7 @@
       // (KM3: her right or a structure quota on her lies out in the quota market, so she cannot be traded in until that sale is over)
       if (ti && S.boat.sale){ toast(L('Hun har hjemmel eller strukturkvote til salgs i Kvotemarkedet. Vent til salget er over.', 'She has a right or a structure quota for sale in the quota market. Wait until the sale is over.')); return; }
       { const hw = ti ? tiHoldWhy() : null; if (hw){ toast(hw); return; } }   // (steg 148b, T2: nothing in the hold goes with her to the new boat)
-      if (!ti && V2.len < 11 && !hasLic()){ toast(L('Et rederi kan bare ha én båt i åpen gruppe.', 'A company can only have one boat in the open group.')); return; }
+      if (!ti && kvNorsk() && V2.len < 11 && !hasLic()){ toast(L('Et rederi kan bare ha én båt i åpen gruppe.', 'A company can only have one boat in the open group.')); return; }
       // an ocean vessel comes with her permit from an NPC owner in the register (H1 of the ocean step, 03d-quota.js havLicTake)
       const hw = V2.cls === 'hav' ? havLicWhy(d.k) : null; if (hw){ toast(L(hw[0], hw[1])); return; }
       const x = deal(V2.cls === 'hav' ? havPrice(d.k, S.t / 60) : V2.price, ti, false, ownPick); if (!x.ok){ toast(whyText(x) || t('no_cash')); return; }

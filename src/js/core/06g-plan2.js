@@ -10,8 +10,8 @@ const DRV2 = 4;
 // a plan the engine runs: Driftsplan 2's v4, or Driftsplan 3's v5 (06k-plan3.js), which is a v4 with its ring on it
 const p2IsPlan = o => !!o && (o.v === DRV2 || o.v === DRV3);
 const DRP2 = {
-  dayMax:14, minDay:2, tired:72, rested:25, late:8, fatH:5, enH:100 / 24, enMin:15,     // the day's length: 14 h, the crew at 72 with 5 an hour, you at 15 % with 4.2 an hour
-  dayFrom:6, watch:12, watchN:4,                                                       // the skipper's day watch 06–18, the mate's night (Jonas 26.10.2026); watchN: round the clock needs four aboard, you counted (plan2WatchWhy; the handbook's plan.dogn.folk)
+  dayMax:14, minDay:2, tired:72, worn:85, rested:25, late:8, fatH:5, enH:100 / 24, enMin:15,     // the day's length: 14 h, the crew at 72 with 5 an hour, you at 15 % with 4.2 an hour
+  dayFrom:6, watch:12, watchN:4, watchMin:3,                                                       // the skipper's day watch 06–18, the mate's night (Jonas 26.10.2026); watchN: round the clock needs four aboard to begin with, you counted (plan2WatchWhy; the handbook's plan.dogn.folk); watchMin: and goes on with three aboard while the fourth is only ashore (p2Hands4)
   work:{sett:{line:5 / 60, garn:1 / 60, teine:1 / 60}, trekk:{line:10 / 60, garn:4.3 / 60, teine:1 / 60}},   // hours a unit, the engine's own pace (measured 26.10.2026; the line 20 → 10 min a tub 19.12.2026, issue #870: GEAR.line.haul was halved, and the plan set off twice the hours the haul takes; tests/unit/linebalanse.test.mjs holds the two together)
   landH:1, stockH:10 / 60, legF:1.25, full:0.8, freshLand:65, jigMin:0.5, placesMax:12, fcH:5, cutH:3,                     // the forecast she goes out on: the next 5 hours; a haul due within 3 hours is still done when the day is cut
   bedKm:60, bedKmPoor:200,                                                                           // how far she goes for a bed for you when the quay she lies at has none (plan2Bed): some 4–5 hours; bedKmPoor: to your own naust when you have no money and no rorbu takes the boat, if the tank takes her
@@ -395,6 +395,14 @@ function plan2Old(o, st, H){
 const p2LegUsed = (o, a, b) => { const port = k => k.startsWith('p:'), own = k => k === 'p:' + o.home || k === 'p:' + o.M; return (!port(a) || own(a) || a === 'p:' + S.boat.port) && (!port(b) || own(b)); };
 // a way to or from it that was looked for and not found within the day (the trip must not wait for it, plan2Go; tried again the next day)
 function plan2OldNoWay(o, q){ const c = drCK(q, null); return Object.entries(o.legs || {}).some(([k, L]) => L && L.none && S.t - (L.t || 0) < 1440 && (k.startsWith(c + '>') || k.endsWith('>' + c)) && p2LegUsed(o, ...k.split('>'))); }
+// round the clock as the plan was made, while the four it takes are signed on: with one of them ashore for some days the watches go on with
+// three, one alone on a watch, as before. Has the fourth signed off, or are fewer than three aboard, the days go as day trips till there are
+// four again (D4-1b no. 6; before, plan2WatchTick took the watches away and the plan went on round the clock with nobody resting. Measured
+// a week in June: with three for good the watches lost 27 000-56 000 kr, day trips earned). p2LandAs: the landing that goes with it, as
+// plan3Derive sets it
+const p2Hands4 = () => { const me = meAboard() ? 1 : 0; return S.crew.length + me >= DRP2.watchN && crewAboard(null, true).length + me >= DRP2.watchMin; };
+const p2Watch = o => o.rhythm === 'watch' && (o.v !== DRV3 || p2Hav() || p2Lag() || p2Hands4());
+const p2LandAs = o => o.rhythm === 'watch' && !p2Watch(o) ? 'trip' : (o.land || {}).when;
 // a place of the plan with no way to it, or none from it in to a harbour the trip uses, looked for within the day: left out of the day, which says so, and
 // tried again the next (plan2NoWay, 06h-plan2-engine.js). Its gear stands. Only a search that said so (why), not one that failed itself
 function plan2NoWayTo(o, q){
@@ -427,7 +435,7 @@ function planDay(o, H0, st, timing){
   if (p2Auto(o)) return planDayAuto(o, H0, st);   // (the ocean vessel's autoline, H2c)
   // o.fetch (the page's «Hent redskapet», choice 2 A): a day of hauls only, whatever the soak, nothing set again, no jig; the engine switches the plan off when nothing stands in the sea
   const fetch = !!o.fetch, kind = p2Kind(o), jig = p2Jig(o) && !fetch, v = st.v, W = DRP2.work, steps = [], skipped = [], nm = id => (portById(id) || {name:'?'}).name;
-  const fat0 = st.crew.length ? Math.max(...st.crew.map(c => c.fat)) : 0, watch = o.rhythm === 'watch';
+  const fat0 = st.crew.length ? Math.max(...st.crew.map(c => c.fat)) : 0, watch = p2Watch(o);
   // the day's length: 14 h, or shorter so nobody passes 72 and you keep 15 % (dagdrift; the watches take care of it round the clock)
   let dayMax = DRP2.dayMax, why = ['dagen er ' + DRP2.dayMax + ' t', 'the day is ' + DRP2.dayMax + ' h'], meShort = false;   // (meShort: your own energy is what ends the day)
   if (!watch){
@@ -486,7 +494,7 @@ function planDay(o, H0, st, timing){
       go(q); steps.push({t, k:'trekk', ...plan2OldPid(o, q), n:q.n, kind:q.kind, h:w, soakH:t - q.s.tSet / 60, reset:false, due:Math.min(t, q.due)}); t += w; standing.delete(q.s); olds.push(q); if (q.kind === kind && kind !== 'line') oldReady += q.n; } }
   // the jig places before the fields: the day less the fields' work (legs, sets, hauls), the landing and the way home, estimated in list order
   if (jig && preJigs.length){ const fixed = (() => { let h = 0, a = at, ap = atPort; for (const q of o.places){ if (q.k !== 'felt' || cut.has(q)) continue; const s = st.sets.find(x => x.fid === q.id && !x.found); h += legH(a, ap, q, null) + Math.max(1, q.n) * (s ? W.trekk[kind] + (kind !== 'line' ? W.sett[kind] : 0) : W.sett[kind]); a = q; ap = null; }
-      const M = plan2P(o, 'M'); if (M && (o.land || {}).when === 'trip'){ h += legH(a, ap, M, o.M) + DRP2.landH; a = M; ap = o.M; } return h + (watch ? 0 : legH(a, ap, plan2P(o, 'H'), plan2Port(o, 'H'))); })();
+      const M = plan2P(o, 'M'); if (M && p2LandAs(o) === 'trip'){ h += legH(a, ap, M, o.M) + DRP2.landH; a = M; ap = o.M; } return h + (watch ? 0 : legH(a, ap, plan2P(o, 'H'), plan2Port(o, 'H'))); })();
     if (!jigAt(preJigs, t + Math.max(0, endBy - t - fixed))) for (const j of preJigs) skipped.push({id:j.id, no:'ingen tid til juksa før redskapet i dag', en:'no time for the jig before the gear today'}); }
   for (const q of o.places){
     if (cut.has(q)){ skipped.push(Object.assign({id:q.id}, P2_NOWAYT)); continue; }
@@ -514,7 +522,7 @@ function planDay(o, H0, st, timing){
   const dueToday = pending.filter(p => p.due != null && p.due <= endBy).sort((a, b) => a.due - b.due);
   const mustFresh = st.hold > 0.5 && keepF(keepDay(st.fresh) + 1) < DRP2.freshLand, L = o.land || {when:'full'};
   const willFish = steps.some(s => s.k === 'trekk') || (jig && (jigs.length || preJigs.length || dueToday.length)) || dueToday.length > 0;
-  const land = watch ? false : fetch ? (st.sets.length > 0 || st.hold > 0.5) : L.when === 'trip' ? (willFish || st.hold > 0.5) : L.when === 'days' ? (p2LandsToday(o, st.dayIndex) && (willFish || st.hold > 0.5)) || st.hold >= DRP2.full * st.cap || mustFresh : st.hold >= DRP2.full * st.cap || mustFresh;
+  const land = watch ? false : fetch ? (st.sets.length > 0 || st.hold > 0.5) : p2LandAs(o) === 'trip' ? (willFish || st.hold > 0.5) : L.when === 'days' ? (p2LandsToday(o, st.dayIndex) && (willFish || st.hold > 0.5)) || st.hold >= DRP2.full * st.cap || mustFresh : st.hold >= DRP2.full * st.cap || mustFresh;
   const multi = o.rhythm === 'multi', last = multi && p2TripLast(o, st.dayIndex);
   const shed = st.homeShed && !(multi && !last);
   // A stripped tub the player wants to keep bare is never part of an automatic order (#1419).
@@ -698,18 +706,18 @@ function plan2Check(o, st){
   if (!st.me.aboard && !st.lag){ if (st.crewMax < 2) Wn.push(no('Båten har plass til bare én i mannskapet, så planen går bare når du er om bord.', 'The boat has room for only one crew, so the plan runs only when you are aboard.'));
     // (both named, one ashore for a while, time off or a second job: the engine waits for them, so Start is not refused as if nobody were
     // named, and the page says who is away; tilbakemelding #1500)
-    else if (!st.crew.some(c => c.sk) || !st.crew.some(c => c.mate && !c.sk)){ const cw = plan2CrewWhy(o, false); if (cw && cw.k === 'off') Wn.push(no(cw.no, cw.en) + crewBiOff()); else ER(no('Når du ikke er om bord, må både en skipper og en styrmann være utnevnt. Gjør det under mannskapet i Om bord › Mannskap og drift.', 'When you are not aboard, both a skipper and a mate must be appointed. Do it with the crew under Aboard › Crew and plan.'), 'mannskap'); } }
+    else if (!st.crew.some(c => c.sk) || !st.crew.some(c => c.mate && !c.sk)){ const cw = plan2CrewWhy(o, false), sk = crewSkipper(), mt = crewMate(); if (cw && cw.k === 'off' && sk && mt && sk !== mt) Wn.push(no(cw.no, cw.en) + crewBiOff()); else ER(no('Når du ikke er om bord, må både en skipper og en styrmann være utnevnt. Gjør det under mannskapet i Om bord › Mannskap og drift.', 'When you are not aboard, both a skipper and a mate must be appointed. Do it with the crew under Aboard › Crew and plan.'), 'mannskap'); } }
   const aboard = st.crew.length + st.lag + (st.me.aboard ? 1 : 0);
   if (o.rhythm === 'watch'){ const w = plan2WatchWhy(st, aboard); if (w) ER(String(w), w.k === 'crew' ? 'mannskap' : 'rhythm'); }
   if (o.rhythm === 'multi' && !(st.bunks > 0)) ER(no('Turer over flere døgn krever køyer om bord.', 'Trips of several days need bunks aboard.'), 'rhythm');
-  if (hp && o.rhythm !== 'watch' && st.crew.length && !st.homeRest) Wn.push(no('Båten har ingen køyer, og ' + hp.name + ' er en vanlig kai. Mannskapet hviler dårlig der.', 'The boat has no bunks, and ' + hp.name + ' is an ordinary quay. The crew rest poorly there.'));
+  if (hp && !p2Watch(o) && st.crew.length && !st.homeRest) Wn.push(no('Båten har ingen køyer, og ' + hp.name + ' er en vanlig kai. Mannskapet hviler dårlig der.', 'The boat has no bunks, and ' + hp.name + ' is an ordinary quay. The crew rest poorly there.'));
   if (o.anchor && (BOAT.len || 0) < DRP.bigLen) ER(no('Bare båter fra ' + DRP.bigLen + ' m kan ligge til ankers hjemme.', 'Only boats from ' + DRP.bigLen + ' m can lie at anchor at home.'), 'home');
   if (o.land && o.land.mode === 'port' && !p2PlantOk(portById(o.land.port))) ER(no('Velg et fiskemottak å levere på' + (BOAT.cls === 'hav' ? ' som tar imot fra havbåten.' : '.'), 'Choose a fish plant to land at' + (BOAT.cls === 'hav' ? ' that takes the ocean vessel.' : '.')), 'land');
   // (the ocean vessel, H2c: the bait for a round of the fields is bought at the plant before she goes, so none aboard is no error)
   if (p2Auto(o) && st.auto && F.length && st.auto.bait < F.reduce((a, f) => a + f.n, 0) * p2AutoH().bait) Wn.push(no('Agnet i frysen (' + fmt(st.auto.bait, 0) + ' kg) rekker ikke en runde på feltene. Planen kjøper agn for turen på mottaket før den går ut.', 'The bait in the freezer (' + fmt(st.auto.bait, 0) + ' kg) is short of a round on the fields. The plan buys bait for the trip at the plant before she goes out.'));
   // Preview the same sequence as the engine, including hauls before sets.
   if (!E.length && o.places.length){
-    const watch = o.rhythm === 'watch', fjord = {total:0, fits:0};
+    const watch = p2Watch(o), fjord = {total:0, fits:0};
     const H = watch ? st.H : Math.max(st.H, plan2NextDep(o, st.H));
     try {
       const d = planDay(o,H,st,{fjord}), seaH = d.home - d.t0;

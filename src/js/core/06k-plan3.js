@@ -265,14 +265,15 @@ function plan3Apply(o){
   return null;
 }
 // make it: the ring's map in, the answers derived, then Driftsplan 2's legs (plan2Make). From anywhere: at sea or in port, aboard or not
-async function plan3Make(o, cb){
+function plan3Make(o, cb){ return p2Bound(S.cur, plan3MakeG(o, cb)); }   // (every slice bound to the plan's own boat, 06h-plan2-engine.js)
+function* plan3MakeG(o, cb){
   if (!o.ring){ const w = gL('Velg et sted for planen: trykk i kartplotteren der båten skal fiske.', 'Choose a place for the plan: tap the chart plotter where the boat is to fish.'); o.err = w; if (cb) cb(w); return; }
   // (out to where a string laid with its middle at the ring's edge ends, plan3Heads)
-  { const S3 = plan3Split(o), D = DRP2.sno, L = p2Sno(o) ? 2 * (6 + D.row * Math.ceil(Math.max(...(S3.n || [1])) / D.cols) + D.cols * D.col / 2) : Math.max(0, ...(S3.n || []).map(n => plan3StrKm(o, {n, lk:p2Auto(o) ? 'auto' : o.lk}))); try { await mapNeed(o.ring, o.ring.r + 2 + L / 2); if (o.ring2) await mapNeed(o.ring2, o.ring2.r + 2 + L / 2); } catch (e){} }
+  { const S3 = plan3Split(o), D = DRP2.sno, L = p2Sno(o) ? 2 * (6 + D.row * Math.ceil(Math.max(...(S3.n || [1])) / D.cols) + D.cols * D.col / 2) : Math.max(0, ...(S3.n || []).map(n => plan3StrKm(o, {n, lk:p2Auto(o) ? 'auto' : o.lk}))); try { yield mapNeed(o.ring, o.ring.r + 2 + L / 2); if (o.ring2) yield mapNeed(o.ring2, o.ring2.r + 2 + L / 2); } catch (e){} }
   // (the skipper and the mate the plan names, put back when the plan is not made)
   const was = (S.crew || []).map(c => [c, !!c.sk, !!c.mate]), back = () => { for (const [c, sk, mt] of was){ if (sk) c.sk = true; else delete c.sk; if (mt) c.mate = true; else delete c.mate; } };
   const why = plan3Derive(o); if (why){ back(); o.err = why; o.made = null; if (cb) cb(why); return; }
-  return plan2Make(o, err => { if (err){ back(); if (cb) cb(err); return; } const w = plan3Apply(o); if (w){ o.err = w; o.made = null; back(); } else o.p3v = 4; if (cb) cb(w || null); });   // (p3v: made by DP3-4's rules, PLAN2UI start)
+  return yield* plan2MakeG(o, err => { if (err){ back(); if (cb) cb(err); return; } const w = plan3Apply(o); if (w){ o.err = w; o.made = null; back(); } else o.p3v = 4; if (cb) cb(w || null); });   // (p3v: made by DP3-4's rules, PLAN2UI start)
 }
 // ---- the old plans when DRIFT3 is on (Jonas 16.11.2026: «Den slåes av og melding gies. Båten kjøres til nærmeste fiskemottak på
 // automatikk, så den ikke driver avgårde», «Trekk først, så lever»): a v4 plan that runs and that someone aboard can sail fetches the gear
