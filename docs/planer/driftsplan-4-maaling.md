@@ -9,6 +9,39 @@ Status 31.12.2026: **pågår.** Hører til `driftsplan-4.md`. Spillet er ikke en
 - Mannskapet er det samme i alle kjøringer: middels gode, uthvilte ved starten, ingen sykdom og ingen fridager.
 - Slitasje på redskap og båt, bruktmarkedet og ekstra mannskap underveis er ikke regnet inn.
 
+## Alle båter med alt redskap
+
+`plandekning.py --navn mars2`: 816 kjøringer, sju spilldøgn i mars, tre frø, åpent og lukket. Regnskapet og fisken stemmer i alle, ingen gikk tom for drivstoff, og ingen sidefeil stoppet noe. Tusen kroner netto per spilldøgn, **nord / midt / sør**, etter lott og drift, før renter, avdrag, skatt og premier. Alle radene med timer, drivstoff og sene trekk: `driftsplan-4-maaling-tabell.md`.
+
+| Båt | Juksa | Line | Garn | Teiner |
+|---|---:|---:|---:|---:|
+| skiff | 9,8 / 11,2 / 5,7 | 5,3 / 2,4 / 2,8 | 3,9 / 1,5 / 0,8 |  |
+| trebat | 14,4 / 11,6 / 7,5 | 6,3 / 4,4 / 3,3 | 4,6 / 1,6 / 1,0 |  |
+| snekke | 31,8 / 23,3 / 15,1 | 14,7 / 8,0 / 8,4 | 7,5 / 2,1 / 1,9 |  |
+| teinekat | 43,6 / 28,0 / 19,5 | 11,0 / 5,2 / 6,4 | 11,3 / 2,9 / 2,3 | 15,3 / 0,1 / 0,0 |
+| plastsjark | 26,2 / 15,2 / 11,1 | 9,0 / 5,2 / 3,6 | 10,1 / 6,4 / 2,7 |  |
+| hurtigsjark | 27,7 / 15,1 / 11,0 | −0,0 / 2,9 / −0,4 | 11,8 / 9,5 / 4,5 | 5,1 / −0,5 / −0,6 |
+| juksebat | 44,8 / 25,4 / 17,6 | 10,4 / 5,1 / 4,4 | 7,2 / 5,1 / 1,9 |  |
+| sjark | 40,0 / 22,1 / 15,4 | 11,0 / 5,3 / 3,8 | 14,8 / 9,8 / 5,1 |  |
+| sjarkny | 34,3 / 17,9 / 13,0 | 12,4 / 5,3 / 3,2 | 18,6 / 12,0 / 6,1 | 9,3 / −0,4 / −0,7 |
+| garnsjark | 25,9 / 14,0 / 10,8 | 10,8 / 6,1 / 4,8 | 24,9 / 14,9 / 6,6 |  |
+| breisjark | 20,6 / 11,6 / 8,5 | 17,3 / 8,7 / 8,1 | 32,3 / 18,5 / 9,0 | 5,0 / −0,7 / −0,5 |
+| kyst15 | 48,6 / 29,5 / 17,6 | 22,0 / 11,4 / 9,2 | 23,2 / 16,9 / 10,5 |  |
+| kyst21 | 55,9 / 47,0 / 29,0 | 20,8 / 10,4 / 8,5 | 5,7 / 17,9 / 3,7 | 12,6 / −0,1 / −0,5 |
+| autoliner |  | måles for seg |  |  |
+| snokrabbe |  |  |  | måles for seg |
+
+Linebåten og snøkrabbebåten har turer på flere uker og måles for seg over 42 døgn.
+
+**Det tallene sier:**
+
+- **97 % av kjøringene gikk hele uka uten å stoppe opp.** De 23 andre av 816: hurtigsjarken med line sto med redskapsarbeid uten framgang i 17 av 18 (fullt bløggekar), tre garnbåter i sør og midt sto på «Finner veien …», og tre hadde mistet det eneste redskapet i været.
+- **Åpent og lukket spill gir det samme.** Med samme båt, sted og frø er forskjellen +0,7 % i kroner og −0,2 % i kilo over 408 par, innenfor tilfeldighetene (±113 kr i døgnet). Median forskjell for en kombinasjon er 2 %, mot 6 % mellom to frø i samme måte. De store utslagene (`teinekat` med garn i midt, −43 %) er tapt redskap, ikke åpent mot lukket.
+- **Juksa er best i 35 av 39 tilfeller** (båt og sted der hun kan velge). Unntakene er breisjarken alle steder og garnsjarken i midt, begge med garn. Det gjelder mars, én uke, urørt felt og ledig kvote; juksa tømmer også kvoten først.
+- **21-metringen tjener lite på garn:** 5 700 kr i døgnet i nord, mindre enn skiffen på juksa. I nord er hvert trekk for sent (inntil 76 timer), og fisken gir 17 kr kiloen mot 41 på hurtigsjarken. Hun har 240 garn ute, og været holder henne inne to av sju døgn.
+- **Garn og line trekkes for sent i hvert femte trekk** (723 av 3 638), mest på de største båtene.
+- **Teiner taper i midt og sør i mars.** Der tar hun rundt 120–450 kg i uka til lav pris; i nord er krabben langt mer verdt. Juni, september og november måles for seg med teinekatamaranen.
+
 ## Lønner båt nummer to seg?
 
 `planreder.py --navn reder2`: 80 kjøringer, 30 spilldøgn i mars, to frø, samme mannskap i begge. Netto etter lott, drift og renter, før skatt, avdrag og premier (Skreifestivalen i mars ga 3 000–15 000 kr i noen av kjøringene i nord; den er flaks og er tatt ut 31.12.2026). Alle båtene går med samme redskap. (Breiflabbraden er fra første runde, `--navn reder`.)
@@ -102,6 +135,7 @@ Alle hører til D4-1b. Ingen er rettet.
 | Fiskeriet stenger mens planen går | Breiflabb med garn er forbudt nord for 62° N fra 20. desember til 20. mai. Planen vet det ikke: båten går ut hver dag, prøver å sette, får nei og går hjem. Laget 12. desember og spilt 14 døgn: 21 forsøk, og rundt 2 600 kr tapt hver dag hun er ute. Regelen er merket som et varsel og ikke som stengt, så `plan2RulesWhy` slipper henne ut. Steder og arter som er merket stengt, stopper planen som de skal | `03e-rules.js` (`bf39`), `06h-plan2-engine.js` (`plan2RulesWhy`) | Ukjent |
 | Kveite kan fiskes i sør | § 39 forbyr det hele året sør for 62° N, og Regler-appen sier det samme. Men fangsten, jukseutstyret og planen spør `kveiteClosed(H)`, som bare ser på datoen. En båt uten kvoterett med leid skipper og kveiteutstyr settes til og med på kveite av planen selv. Regelen i Regler-appen mangler merket som stopper planen (Codex). Lå i backloggen fra steg 59, da ikke sjekket mot Lovdata | `03-simulation.js` (`kveiteClosed`), `03e-rules.js` (`kv39`), `06h-plan2-engine.js` (:669) | Ukjent |
 | Styrmannen får hyre også uten døgndrift | Mannskap-appen og patchnotatet sier «en styrmann på døgndrift», og `priser-og-salg.md` det samme. Koden betaler ham hver midnatt så lenge han har rollen, også på dagturer, ved kai og mens planen venter. Planen gir ham rollen av seg selv når du ikke er om bord, uten å si at det koster 408 kr i døgnet (500 kr fra 24 m). Håndboka sier «hver dag». Funnet i kontrollen av Codex' punkt om hyra | `04-crew.js` (`payMates`), `06k-plan3.js` (`plan3Roles`) | Alle med leid skipper og to eller flere om bord |
+| Feil forklaring når redskapet er tapt | Garnet driver av i været og går tapt. Båten har ikke mer, og planen sier «ingen garn om bord» hver halvtime resten av uka i stedet for at det gikk tapt og kan meldes til Kystvakten. Planen leter etter det tapte innen 0,5 km fra feltets midte, men redskapet sto lenger unna (`q.st`) | `06g-plan2.js` (:442) | «Ingen garn om bord» dag etter dag |
 | Båt uten rett fisker for ingenting | Prøven på 14 døgn: 137 timer fiske, 23 tonn sluppet ut, 19 kg beholdt. Advarselen kommer når planen lages, ikke under drift | `06g-plan2.js` (`plan2Check`) | Ukjent |
 
 **Dette holdt:** årsskiftet, spillet lukket midt i setting, trekking og lossing, motorstopp på én av ti, og to like båter med ulikt redskap. Tilfellene kjøres på nytt med de rettede skriptene.
