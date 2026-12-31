@@ -682,7 +682,9 @@ function plan2StatDay(o, d){ let D = o.stats.days.find(x => x.d === d); if (!D){
 // ---- a trip: the steps from i0 to the next port call, as waypoints on the kept legs
 // the heading a string is tried on first where the place has none of its own: the way she comes in to it by the plan's own points, so it lies
 // the same with the game open (the manoeuvring model brings her in on another course) and shut (docs/planer/fangst-lik.md, V1 A). A build
-// from before does not know it and goes by the boat's course, as it did. Rounded to a degree; north when there is nothing to come from
+// from before does not know it and goes by the boat's course, as it did. Rounded to a degree; north when there is nothing to come from.
+// It lies in the trip (S.plan.wps[].act.dir) and so in the player's save, kystfiske_v2: player data, `hoy` in tools/ci/risiko.py (Jonas said
+// yes to the field and to the test address 31.12.2026; the release to the players waits for him)
 function plan2SetDir(wps, from, a){
   for (let k = wps.length; k >= 0; k--){ const p = k ? wps[k - 1] : from; if (p && dist(p, a) > 0.05) return Math.round(Math.atan2(a.x - p.x, -(a.y - p.y)) * 180 / Math.PI) * Math.PI / 180; }
   return 0;
