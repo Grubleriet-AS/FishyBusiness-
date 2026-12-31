@@ -20,7 +20,8 @@ const SNV_LF = [P(67 + 49.61 / 60, 12 + 49.25 / 60), P(67.4481, 14.3808)];
 const snvLofIn = (p, md) => { if (!ruLofot(p, md)) return false; const [a, b] = SNV_LF, s = q => Math.sign((b.x - a.x) * (q.y - a.y) - (b.y - a.y) * (q.x - a.x)); return s(p) === s(RU_SVV); };
 const snvSmall = q => q.len > 0 && q.len < RU_SNV.len;
 // the most rope a boat may have out on each side at p
-function snvRopeMax(p, q){ return snvSmall(q) || insideFjord(p) || ruAt(6, p).length ? SNV.small : snvLofIn(p, ruMD(q.H == null ? S.t / 60 : q.H)) ? SNV.lofot : SNV.full; }
+function snvRopeMax(p, q){ return RB.tau(p, q); }   // (the coast's own, 01f-land.js; Norway's below)
+function snvRopeMaxNo(p, q){ return snvSmall(q) || insideFjord(p) || ruAt(6, p).length ? SNV.small : snvLofIn(p, ruMD(q.H == null ? S.t / 60 : q.H)) ? SNV.lofot : SNV.full; }
 // the ring: two ropes and the net between them as a circle, the buoy at p on its edge
 function snvRing(p, h, rope){
   const net = rope <= SNV.small ? SNV.netS : SNV.net, C = 2 * rope + net, R = C / (2 * Math.PI) * gridScale(p), c = {x:p.x + Math.cos(h) * R, y:p.y + Math.sin(h) * R}, n = Math.ceil(C / SNV.step), pts = [];
@@ -203,7 +204,7 @@ function snvBag(k, H){
   k.bag = {}; k.kg = 0; k.sp = {}; k.rel = 0; k.left = 0;
   if (r < SNK.bom){ k.why = 'bom'; k.tot = 0; return; }
   for (const sp in C.kg) if (C.kg[sp] >= 0.5){ tot += C.kg[sp]; room += C.kg[sp] * (roomPerKg(sp) || 1); } else delete C.kg[sp];
-  const free = Math.max(0, capHold() - holdLoad()), fit = room > free ? free / room : 1, lim = LL(R.c).lat >= 62;
+  const free = Math.max(0, capHold() - holdLoad()), fit = room > free ? free / room : 1, lim = RB.begrens(R.c);
   if (r < SNK.bom + SNK.hull) k.why = 'hull'; const keep = (k.why === 'hull' ? 0.5 * Math.random() : 1) * (lim ? 1 : fit); k.tot = 0;
   for (const sp in C.kg){ const kg = C.kg[sp] * (lim ? fit : 1); C.pts.forEach((p, i) => { if (C.w[sp][i] > 0 && SPECIES[sp].stk) takeStock(p, kg * C.w[sp][i], sp); });
     const on = Math.round(kg * keep * 100) / 100; if (on > 0) k.bag[sp] = on; k.tot += on; k.left += kg - on; C.kg[sp] = kg; }
