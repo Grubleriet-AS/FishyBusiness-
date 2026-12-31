@@ -1,7 +1,7 @@
 from _env import GAME, boot
 # The coast's pack out of the page (VK2, steg 341, tools/oppstart/kystdel.mjs, ui/11-boot.js coastGet): it comes after the scripts are
 # read. Late, broken or not at all, the game starts with the whole coast or says that it did not start, and the save is as it was.
-import asyncio, json
+import asyncio, json, os
 from playwright.async_api import async_playwright
 
 ok = lambda c: 'OK  ' if c else 'FEIL'
@@ -21,6 +21,11 @@ async def main():
         whole = await pg.evaluate(COAST)
         print(ok(whole['id'] == 'norge' and whole['ports'] > 300 and whole['rb'] > 50 and whole['lp'] and whole['ru'] and not pg.errs), 'the coast is in when the game stands', whole, pg.errs[:3])
         print(ok(len(asked) == 2 and len(set(asked)) == 2), 'each pack is fetched once, the preload is the one the start uses', asked)
+        # the error list's map of the page (srcMapStr) still names the source's own line for the code right after the pack
+        fn = 'function onCoast('; src = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'src/js/core/01-world.js')
+        true = next(i for i, l in enumerate(open(src, encoding='utf-8'), 1) if l.startswith(fn))
+        said = await pg.evaluate("(async fn => { const u = location.origin + location.pathname, l = (await (await fetch(u)).text()).split('\\n').findIndex(x => x.startsWith(fn)) + 1; return srcMapStr(u + ':' + l + ':1'); })", fn)
+        print(ok(said == 'core/01-world.js:%d:1' % true), 'the error list points at the right line after the pack', said, true)
         await pg.evaluate("(() => { S.boatName = 'Prøve'; S.cash = 54321; save(); window.removeEventListener('pagehide', save); window.save = () => {}; })()")
         raw = await pg.evaluate('localStorage.getItem(KEY)')
         # late: the page's scripts, the 3D view's among them, are read long before it
