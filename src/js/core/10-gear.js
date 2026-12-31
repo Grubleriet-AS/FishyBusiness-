@@ -857,7 +857,7 @@ function haulUnit(g, H, SL){
     if (sp === 'snokrabbe'){ landSno(g, n); continue; }   // the sorting on deck (10d-snokrabbe.js)
     // (steg 192) a monkfish net that stood into the anglerfish's closed season north of 62° N (§ 39) lets it go when it is hauled; the
     // cod nets keep theirs as bycatch (§ 44)
-    if (sp === 'breiflabb' && soakKind(s) === 'brf' && brfClosed(mid, H)){ if (!g.brf39){ g.brf39 = 1; log('Breiflabben slippes ut: garnfiske etter breiflabb er forbudt nord for 62° N fra 20. desember til og med 20. mai (høstingsforskriften § 39).', 'The anglerfish is let go: net fishing for anglerfish is forbidden north of 62° N from 20 December to 20 May (høstingsforskriften § 39).'); } continue; }
+    if (sp === 'breiflabb' && soakKind(s) === 'brf' && brfClosed(mid, H)){ if (!g.brf39){ g.brf39 = 1; const w = RB.sesongNar('breiflabb', mid, H) || ['garnfiske etter breiflabb er ikke lov her nå', 'net fishing for anglerfish is not allowed here now']; log('Breiflabben slippes ut: ' + w[0] + '.', 'The anglerfish is let go: ' + w[1] + '.'); } continue; }
     const age = kg > 0 ? S.t / 60 - ts / kg : 0;
     const fresh = soakFreshOf(soakKind(s), age, g.soak, soakWater(s, H)); (g.fq || (g.fq = {}))[sp] = fresh;
     if (g.thief){ const t = kg * g.thief.f; g.stolen = (g.stolen || 0) + t; if (!g.told){ g.told = true; log(g.thief.k === 'hval' ? 'Spermhvalen følger båten og tar fisk av lina.' : 'Håkjerring har tatt fisk av lina.', g.thief.k === 'hval' ? 'A sperm whale is following the boat and taking fish off the line.' : 'Greenland sharks have taken fish off the line.'); } g.kg += landFish(sp, kg - t, gearKey(s), s.mesh, mid, H, hook, fresh, g); continue; }
@@ -979,8 +979,8 @@ function finishHaul(g, H){
   log('Trakk ' + what + ': ' + fmt(g.kg, 0) + ' kg, sto ' + fmt(g.soak, 0) + ' t' + (g.rel ? ', ' + g.rel + (s.kind === 'teine' ? (isLepSet(s) ? ' leppefisk satt ut igjen' : s.kr ? ' kreps og krabber satt ut igjen' : s.hu ? ' hummer og krabber satt ut igjen' : ' krabber satt ut igjen') : ' fisk sluppet') : '') + (g.dead >= 1 ? ', ' + Math.round(g.dead) + (isLepSet(s) ? ' døde leppefisk kastet' : ' døde krabber kastet') : '') + '.',
     'Hauled ' + whatEn + ': ' + fmt(g.kg, 0) + ' kg, soaked ' + fmt(g.soak, 0) + ' h' + (g.rel ? ', ' + g.rel + (s.kind === 'teine' ? (isLepSet(s) ? ' wrasse put back' : s.kr || s.hu ? ' lobsters and crabs put back' : ' crabs put back') : ' fish released') : '') + (g.dead >= 1 ? ', ' + Math.round(g.dead) + (isLepSet(s) ? ' dead wrasse thrown' : ' dead crabs thrown') : '') + '.');
   if (g.lepN){ const L = g.lepN, n = L.k[0] + L.k[1] + L.k[2], part = l => L.k.map((x, k) => x ? fmtC(x) + ' ' + (l ? LEP.en[k] : LEP.no[k].toLowerCase()) : '').filter(Boolean).join(', ');
-    log('Leppefisk: ' + fmtC(n) + ' stk. beholdt' + (n ? ' (' + part(0) + ')' : '') + (L.rel ? ', ' + fmtC(L.rel) + ' satt ut (minstemål og maksmål, § 8)' : '') + (L.over ? ', ' + fmtC(L.over) + ' satt ut fordi kvoten er tatt' : '') + '. Kvoten: ' + fmtC(lepLeft()) + ' av ' + fmtC(LEP.q) + ' stk. igjen.',
-      'Wrasse: ' + fmtC(n) + ' kept' + (n ? ' (' + part(1) + ')' : '') + (L.rel ? ', ' + fmtC(L.rel) + ' put back (the size limits, § 8)' : '') + (L.over ? ', ' + fmtC(L.over) + ' put back as the quota is taken' : '') + '. Quota: ' + fmtC(lepLeft()) + ' of ' + fmtC(LEP.q) + ' left.'); }
+    log('Leppefisk: ' + fmtC(n) + ' stk. beholdt' + (n ? ' (' + part(0) + ')' : '') + (L.rel ? ', ' + fmtC(L.rel) + ' satt ut (minstemål og maksmål' + (ORD.lov.leppefisk ? ', ' + ORD.lov.leppefisk[0] : '') + ')' : '') + (L.over ? ', ' + fmtC(L.over) + ' satt ut fordi kvoten er tatt' : '') + '. Kvoten: ' + fmtC(lepLeft()) + ' av ' + fmtC(LEP.q) + ' stk. igjen.',
+      'Wrasse: ' + fmtC(n) + ' kept' + (n ? ' (' + part(1) + ')' : '') + (L.rel ? ', ' + fmtC(L.rel) + ' put back (the size limits' + (ORD.lov.leppefisk ? ', ' + ORD.lov.leppefisk[1] : '') + ')' : '') + (L.over ? ', ' + fmtC(L.over) + ' put back as the quota is taken' : '') + '. Quota: ' + fmtC(lepLeft()) + ' of ' + fmtC(LEP.q) + ' left.'); }
   // the crew remarks on a good or a poor haul (kg per unit against a fair haul for the gear)
   // (a wrasse pot's fair day is about a kilo, S5: LPQ.fair; half of it since 23.12.2026, lepPart)
   { const per = g.kg / Math.max(1, g.n); crewSay(null, per > haulFair(s, g) * 1.4 ? 'haulGood' : per < haulFair(s, g) * 0.35 ? 'haulBad' : null); }
@@ -1192,9 +1192,9 @@ function gearHour(H){
       // radar in the company the player hears what was said before; with one, that it can be looked for (høstingsforskriften § 69: whoever loses gear
       // has a duty to search for it, and reports it to the Coast Guard at once if it cannot be taken up)
       const rk = fleetRadar();   // (any of the company's boats with a radar can find it: radarGearScan runs for each)
-      setLog(s, 'Mistet ' + what + ' (' + s.n + ' ' + unitName(s.kind, s.n, s.lk) + ') i været. Tapt redskap skal meldes til Kystvakten.', 'Lost ' + whatEn + ' (' + s.n + ' ' + unitName(s.kind, s.n, s.lk) + ') in the weather. Lost gear must be reported to the Coast Guard.');
-      if (rk) msg(gL('Redskap', 'Gear'), 'Dreggene har sluppet, og ' + what + ' driver i været. Let etter bøyestengene med radaren; de holder seg oppe i rundt ' + GDRIFT.life / 24 + ' døgn. Finner du ikke redskapet, skal tapet meldes til Kystvakten under Om bord.', 'The anchors have let go, and the ' + whatEn + ' is drifting in the weather. Look for the pole buoys with the radar; they stay up for about ' + GDRIFT.life / 24 + ' days. If you cannot find the gear, the loss must be reported to the Coast Guard under Aboard.');
-      else msg(gL('Redskap', 'Gear'), 'Blåsene er borte, og ' + what + ' er tapt. Meld tapt redskap til Kystvakten under Om bord.', 'The buoys are gone and the ' + whatEn + ' is lost. Report the lost gear to the Coast Guard under Aboard.');
+      setLog(s, 'Mistet ' + what + ' (' + s.n + ' ' + unitName(s.kind, s.n, s.lk) + ') i været. Tapt redskap skal meldes til ' + ORD.tapt[0] + '.', 'Lost ' + whatEn + ' (' + s.n + ' ' + unitName(s.kind, s.n, s.lk) + ') in the weather. Lost gear must be reported to ' + ORD.tapt[1] + '.');
+      if (rk) msg(gL('Redskap', 'Gear'), 'Dreggene har sluppet, og ' + what + ' driver i været. Let etter bøyestengene med radaren; de holder seg oppe i rundt ' + GDRIFT.life / 24 + ' døgn. Finner du ikke redskapet, skal tapet meldes til ' + ORD.tapt[0] + ' under Om bord.', 'The anchors have let go, and the ' + whatEn + ' is drifting in the weather. Look for the pole buoys with the radar; they stay up for about ' + GDRIFT.life / 24 + ' days. If you cannot find the gear, the loss must be reported to ' + ORD.tapt[1] + ' under Aboard.');
+      else msg(gL('Redskap', 'Gear'), 'Blåsene er borte, og ' + what + ' er tapt. Meld tapt redskap til ' + ORD.tapt[0] + ' under Om bord.', 'The buoys are gone and the ' + whatEn + ' is lost. Report the lost gear to ' + ORD.tapt[1] + ' under Aboard.');
       continue;
     }
     if (r < p * 2.5){
@@ -1265,7 +1265,7 @@ function gearFound(s, k){
 function reportLost(sid){
   const s = (S.sets || []).find(x => x.id === sid); if (!s || !s.lost) return false;
   S.sets.splice(S.sets.indexOf(s), 1);
-  msg('Kystvakten', 'Takk. Tapt redskap er registrert: ' + GEAR[s.kind].no.toLowerCase() + ', ' + s.n + ' ' + unitName(s.kind, s.n, s.lk) + ', sist ved ' + coordStr(setMid(s)) + '. Det tas med i Fiskeridirektoratets opprenskning.', 'Thank you. Lost gear registered: ' + GEAR[s.kind].en.toLowerCase() + ', ' + s.n + ' ' + unitName(s.kind, s.n, s.lk) + ', last at ' + coordStr(setMid(s)) + '. It goes into the Directorate of Fisheries’ clean-up.');
+  msg(ORD.tapt[0], 'Takk. Tapt redskap er registrert: ' + GEAR[s.kind].no.toLowerCase() + ', ' + s.n + ' ' + unitName(s.kind, s.n, s.lk) + ', sist ved ' + coordStr(setMid(s)) + '.' + (kvNorsk() ? ' Det tas med i Fiskeridirektoratets opprenskning.' : ''), 'Thank you. Lost gear registered: ' + GEAR[s.kind].en.toLowerCase() + ', ' + s.n + ' ' + unitName(s.kind, s.n, s.lk) + ', last at ' + coordStr(setMid(s)) + '.' + (kvNorsk() ? ' It goes into the Directorate of Fisheries’ clean-up.' : ''));
   return true;
 }
 

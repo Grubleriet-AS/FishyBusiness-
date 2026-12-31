@@ -243,7 +243,7 @@ function snvEnd(k, H){
   crewSay(null, k.kg > usual * 1.4 ? 'haulGood' : k.kg < usual * 0.35 ? 'haulBad' : null);
   // cod where it may only be a bycatch (§ 5 of the cod regulation south of 62° N, «i de enkelte fangster»): said once a trip, as fish() does
   { const z = k.kg >= 20 ? bycHere('snurrevad') : null, cod = (k.sp.torsk || 0) / k.kg, R = z ? ruBycWarn(z, Math.round(cod * 100)) : null, c = R && b.byc && b.byc[z];
-    if (c && cod > R.share && !c.zTold){ c.zTold = 1; log(R.no, R.en); msg('Regler', R.no + ' (' + R.ref + '; høstingsforskriften § 51)', R.en + ' (' + R.ref + '; høstingsforskriften § 51)'); } }
+    if (c && cod > R.share && !c.zTold){ c.zTold = 1; log(R.no, R.en); const w = ORD.lov.land ? '; ' + ORD.lov.land[0] : ''; msg('Regler', R.no + ' (' + R.ref + w + ')', R.en + ' (' + R.ref + w + ')'); } }
   // (the boat's last cast, for the deck log and the bag's picture in SN3)
   b.kastL = {t:S.t, x:+R.c.x.toFixed(3), y:+R.c.y.toFixed(3), min:m, kg:Math.round(k.kg), left:Math.round(k.left), rel:k.rel, why:k.why || null, sp:Object.fromEntries(L.map(x => [x[0], Math.round(x[1])]))};
   snvDone();
