@@ -1411,7 +1411,7 @@ the tackle shops and the yards along the coast: the other two places of trade (0
   - 82 `yardFor(type, pid)`
   - 83 `yardMove()`
 
-## `src/js/core/06d-plan-felles.js` (100 linjer)
+## `src/js/core/06d-plan-felles.js` (96 linjer)
 
 The plan's shared parts (Ø12 C, 08.11.2026). The old operations plan (23.10.2026: its engine and its page, DRIFTUI) was
 
@@ -1421,18 +1421,17 @@ The plan's shared parts (Ø12 C, 08.11.2026). The old operations plan (23.10.202
   - 20 `planJigRate(p)`
 - **22** the legs between the places, found along the fairways (11-route.js leiaRoute) and kept in o.legs: {w [[x, y] …] the points before
   - 29 `drLeg(o, a, ap, b, bp)`
-  - 36 `drLegPut(o, key, r, a, b)`
-  - 42 `drRoute(vid, a, b, ap, bp)`
-  - 52 `drFetch(o, pairs, vid)`
-  - 64 `drWaiting()`
-  - 76 `shelterBusy()`
-  - 81 `drLegsStale(o)`
-- **83** the crew: rested, and had enough (Driftsplan 2's limits, DRP2 in 06g-plan2.js)
-  - 85 `drFat()`
-  - 86 `drRested()`
-  - 87 `drTired()`
-- **91** a closed place at the hour H (Jonas 23.10.2026); o: {fields, jigs, rig, jig}. (plan2Check asks it; the quota is not the plan's
-  - 93 `drRulesWhy(o, H)`
+  - 39 `drLegPut(o, key, r, a, b)`
+  - 48 `drFetch(o, pairs, vid)`
+  - 60 `drWaiting()`
+  - 72 `shelterBusy()`
+  - 77 `drLegsStale(o)`
+- **79** the crew: rested, and had enough (Driftsplan 2's limits, DRP2 in 06g-plan2.js)
+  - 81 `drFat()`
+  - 82 `drRested()`
+  - 83 `drTired()`
+- **87** a closed place at the hour H (Jonas 23.10.2026); o: {fields, jigs, rig, jig}. (plan2Check asks it; the quota is not the plan's
+  - 89 `drRulesWhy(o, H)`
 
 ## `src/js/core/06g-plan2.js` (721 linjer)
 
@@ -1482,7 +1481,7 @@ Driftsplan 2: the day is the plan (26.10.2026, docs/planer/driftsplan-2/02-desig
   - 664 `p2Kits()`
   - 665 `plan2Check(o, st)`
 
-## `src/js/core/06h-plan2-engine.js` (951 linjer)
+## `src/js/core/06h-plan2-engine.js` (952 linjer)
 
 Driftsplan 2, part 2: the engine (26.10.2026, docs/planer/driftsplan-2/02-design.md chapter 2). It follows the day that planDay
 
@@ -1503,63 +1502,63 @@ Driftsplan 2, part 2: the engine (26.10.2026, docs/planer/driftsplan-2/02-design
   - 127 `plan2Stop(o, k, no, en, fix)`
 - **133** the plan's own log (#539; 9 of 22 reports on the plan said it stopped or stood still without them seeing why, and only the last
   - 146 `plan2Note(o, kind, k, no, en)`
-  - 158 `plan2Tick(o, H, s)`
-  - 171 `plan2DayEv(o, D)`
-  - 179 `p2On(vid, fn)`
-  - 182 `plan2MakeErr(o, vid, err)`
-  - 184 `plan2LogWhen(t, now)`
-  - 190 `plan2MetaFit(M, max)`
-  - 197 `plan2Brief(o)`
-  - 207 `plan2Pause(o)`
-  - 218 `plan2Delete(o)`
-  - 221 `plan2Start(o)`
-  - 233 `plan2HandJig()`
-  - 234 `plan2Resume(o)`
-  - 243 `plan2CrewWhy(o, work)`
-  - 256 `plan2Wx()`
-  - 261 `plan2WxAhead(o, H, dur, pts, L)`
-  - 275 `plan2WxPts(o, T, from)`
-  - 280 `plan2WxWait(o, wx, H)`
-  - 287 `plan2WxFirstOk(o, H, dur, pts)`
-- **288** shelter without a search (part 3): back the way she came to the last place or port she passed, and from a place the kept leg to its
-  - 291 `plan2Shelter(W, hsOver)`
-  - 319 `plan2WxHome(o, H, wx)`
-- **341** you need rest, and the quay she lies at gives you none (an open boat in shelter at a small harbour, a home quay with no bed, a rorbu
-  - 351 `plan2Bed(o, R0 = DRP2.bedKm)`
-  - 370 `plan2BedGo(o, H)`
-  - 405 `plan2TakesIn()`
-  - 406 `plan2MeIn(o, b, H)`
-  - 426 `plan2Cut(o, why)`
-  - 438 `plan2RulesWhy(o, H, placesOnly)`
-  - 447 `plan2RulesOpenAt(o, H)`
-- **448** the engine: each minute, on each vessel (05-vessels.js calls it)
-  - 450 `plan2Step(H)`
-  - 459 `plan2Minute(o, H, b)`
-  - 482 `plan2Decide(o, H)`
-  - 513 `plan2MeRest(o, H)`
-  - 525 `plan2SkipGiven()`
-  - 535 `p2DayEnd(d)`
-  - 537 `plan2Boundary(o, H)`
-  - 565 `plan2Spent(o, H)`
-  - 575 `plan2NewDay(o, H)`
-  - 607 `plan2CostDay(o, r)`
-  - 610 `plan2Caught(o, tr)`
-  - 611 `plan2StatDay(o, d)`
-- **612** a trip: the steps from i0 to the next port call, as waypoints on the kept legs
-  - 613 `plan2Trip(o, D, i0)`
-  - 702 `plan2JobsHold()`
-  - 716 `plan2Afloat(o, H, far)`
-  - 724 `plan2NoWay(o, H, need)`
-  - 741 `plan2Go(o, H, i0)`
-  - 805 `plan2BedKeep(pl)`
-  - 807 `plan2Sea(o, H)`
-  - 861 `plan2WorkStop(o, H, W, hs)`
-  - 872 `plan2WorkWait(o, H, wx, pts, port)`
-  - 883 `plan2Landed(pid, k)`
-  - 895 `plan2Report(pid, kg, total, landed)`
-  - 911 `plan2Bait(o, s)`
-  - 931 `plan2Egn(o, s)`
-  - 938 `plan2WatchTick(H)`
+  - 159 `plan2Tick(o, H, s)`
+  - 172 `plan2DayEv(o, D)`
+  - 180 `p2On(vid, fn)`
+  - 183 `plan2MakeErr(o, vid, err)`
+  - 185 `plan2LogWhen(t, now)`
+  - 191 `plan2MetaFit(M, max)`
+  - 198 `plan2Brief(o)`
+  - 208 `plan2Pause(o)`
+  - 219 `plan2Delete(o)`
+  - 222 `plan2Start(o)`
+  - 234 `plan2HandJig()`
+  - 235 `plan2Resume(o)`
+  - 244 `plan2CrewWhy(o, work)`
+  - 257 `plan2Wx()`
+  - 262 `plan2WxAhead(o, H, dur, pts, L)`
+  - 276 `plan2WxPts(o, T, from)`
+  - 281 `plan2WxWait(o, wx, H)`
+  - 288 `plan2WxFirstOk(o, H, dur, pts)`
+- **289** shelter without a search (part 3): back the way she came to the last place or port she passed, and from a place the kept leg to its
+  - 292 `plan2Shelter(W, hsOver)`
+  - 320 `plan2WxHome(o, H, wx)`
+- **342** you need rest, and the quay she lies at gives you none (an open boat in shelter at a small harbour, a home quay with no bed, a rorbu
+  - 352 `plan2Bed(o, R0 = DRP2.bedKm)`
+  - 371 `plan2BedGo(o, H)`
+  - 406 `plan2TakesIn()`
+  - 407 `plan2MeIn(o, b, H)`
+  - 427 `plan2Cut(o, why)`
+  - 439 `plan2RulesWhy(o, H, placesOnly)`
+  - 448 `plan2RulesOpenAt(o, H)`
+- **449** the engine: each minute, on each vessel (05-vessels.js calls it)
+  - 451 `plan2Step(H)`
+  - 460 `plan2Minute(o, H, b)`
+  - 483 `plan2Decide(o, H)`
+  - 514 `plan2MeRest(o, H)`
+  - 526 `plan2SkipGiven()`
+  - 536 `p2DayEnd(d)`
+  - 538 `plan2Boundary(o, H)`
+  - 566 `plan2Spent(o, H)`
+  - 576 `plan2NewDay(o, H)`
+  - 608 `plan2CostDay(o, r)`
+  - 611 `plan2Caught(o, tr)`
+  - 612 `plan2StatDay(o, d)`
+- **613** a trip: the steps from i0 to the next port call, as waypoints on the kept legs
+  - 614 `plan2Trip(o, D, i0)`
+  - 703 `plan2JobsHold()`
+  - 717 `plan2Afloat(o, H, far)`
+  - 725 `plan2NoWay(o, H, need)`
+  - 742 `plan2Go(o, H, i0)`
+  - 806 `plan2BedKeep(pl)`
+  - 808 `plan2Sea(o, H)`
+  - 862 `plan2WorkStop(o, H, W, hs)`
+  - 873 `plan2WorkWait(o, H, wx, pts, port)`
+  - 884 `plan2Landed(pid, k)`
+  - 896 `plan2Report(pid, kg, total, landed)`
+  - 912 `plan2Bait(o, s)`
+  - 932 `plan2Egn(o, s)`
+  - 939 `plan2WatchTick(H)`
 
 ## `src/js/core/06i-plan2-sno.js` (235 linjer)
 
@@ -2609,7 +2608,7 @@ The pub's poker, the engine (Puben 2 P3, steg 194; docs/planer/puben-2.md, Jonas
   - 220 `lagKvFull(sp, H)`
   - 224 `lagKvState()`
 
-## `src/js/core/11-route.js` (807 linjer)
+## `src/js/core/11-route.js` (810 linjer)
 
 ---------- Autonav (once «Følg leia»): a route along the fairway ----------
 
@@ -2630,29 +2629,32 @@ The pub's poker, the engine (Puben 2 P3, steg 194; docs/planer/puben-2.md, Jonas
   - 162 `leiaCost(G, v, sd)`
   - 183 `leiaNearCell(G, p, sd, km = 1, free)`
   - 190 `leiaHeap()`
-  - 198 `leiaSlice(st, t0, at)`
-  - 201 `leiaSearch(G, s, t, sd, st)`
-  - 233 `leiaFind(from, to, sd, st, near)`
-  - 252 `leiaFind1(from, to, sd, st, pad, c0)`
-  - 305 `leiaCorridor(pp, R, c, sd, st)`
-  - 321 `leiaCorridor1(pp, bb, R, c, sd, st, first, last)`
-  - 340 `leiaHarbourClr(pt, ports)`
-  - 346 `leiaPortsBy(p, q)`
-  - 350 `leiaLegOk(p, q, sd, margin)`
-  - 377 `leiaLegOkL(p, q, sd, margin, tick)`
-  - 388 `legSliver(p, q, L, hp, hq, runs)`
-  - 394 `leiaLegFail(p, q, tick, endP, endQ, strict)`
-  - 419 `rockOnLeg(a, b, r)`
-  - 428 `leiaMend(P, sd, st, strict)`
-  - 469 `leiaStraighten(P, sd, margin, st)`
-  - 497 `leiaPull(P, sd, st)`
-  - 531 `leiaRoute(a, b, aPort, bPort, opt)`
-  - 589 `leiaLaneMend(a, wps, aPort, bPort)`
-  - 611 `leiaSplit(a, b, aPort, bPort, opt, r0)`
-  - 644 `leiaLane(p, goal, km)`
-  - 675 `leiaPocket(p, sd)`
-  - 692 `leiaPocketOut(e, sd, st)`
-  - 713 `leiaRoute0(a, b, aPort, bPort, pocket, opt0)`
+  - 201 `leiaSwap(run)`
+  - 205 `leiaYield(ms)`
+  - 206 `leiaAway(pr)`
+  - 208 `leiaSlice(st, t0, at)`
+  - 211 `leiaSearch(G, s, t, sd, st)`
+  - 243 `leiaFind(from, to, sd, st, near)`
+  - 262 `leiaFind1(from, to, sd, st, pad, c0)`
+  - 315 `leiaCorridor(pp, R, c, sd, st)`
+  - 331 `leiaCorridor1(pp, bb, R, c, sd, st, first, last)`
+  - 350 `leiaHarbourClr(pt, ports)`
+  - 356 `leiaPortsBy(p, q)`
+  - 360 `leiaLegOk(p, q, sd, margin)`
+  - 387 `leiaLegOkL(p, q, sd, margin, tick)`
+  - 398 `legSliver(p, q, L, hp, hq, runs)`
+  - 404 `leiaLegFail(p, q, tick, endP, endQ, strict)`
+  - 429 `rockOnLeg(a, b, r)`
+  - 438 `leiaMend(P, sd, st, strict)`
+  - 479 `leiaStraighten(P, sd, margin, st)`
+  - 507 `leiaPull(P, sd, st)`
+  - 541 `leiaRoute(a, b, aPort, bPort, opt)`
+  - 592 `leiaLaneMend(a, wps, aPort, bPort)`
+  - 614 `leiaSplit(a, b, aPort, bPort, opt, r0)`
+  - 647 `leiaLane(p, goal, km)`
+  - 678 `leiaPocket(p, sd)`
+  - 695 `leiaPocketOut(e, sd, st)`
+  - 716 `leiaRoute0(a, b, aPort, bPort, pocket, opt0)`
 
 ## `src/js/core/11b-obstacles.js` (556 linjer)
 
@@ -3047,7 +3049,7 @@ MANUAL HELM (the user's wish 03.10.2026)
   - 285 `helmCast()`
   - 291 `helmCastDone(pid, kind)`
 
-## `src/js/core/16b-dyn.js` (1229 linjer)
+## `src/js/core/16b-dyn.js` (1230 linjer)
 
 HOW THE BOAT MOVES: a manoeuvring model (Fysikk 1; Jonas 18.10.2026)
 
@@ -3096,41 +3098,41 @@ HOW THE BOAT MOVES: a manoeuvring model (Fysikk 1; Jonas 18.10.2026)
   - 514 `gearBuoyNear(p)`
   - 516 `gearLieCrew()`
   - 519 `gearWatch(b)`
-  - 527 `lieDrift(H)`
-- **584** the state, in step with the boat the rest of the game reads
-  - 585 `dynState(b)`
-  - 596 `dynWrite(b, d)`
-  - 601 `dynCan()`
-  - 607 `dynLive()`
-  - 612 `dynPose()`
-  - 621 `dynRest()`
-  - 622 `dynLivePose(frac)`
-  - 624 `dynHaltNeed()`
-- **625** the tick
-  - 626 `dynTick(dt)`
-  - 642 `dynMinute(H, W)`
-- **649** by hand (16-helm.js): the throttle and the rudder into the model
-  - 650 `dynHelm(d, dtG)`
-- **672** the line she follows: out from the quay, the route's waypoints as the chart plotter draws them, to the harbour she ends in
-  - 674 `dynLineBuild(pl, dep)`
-  - 747 `dynLineNudge(P, wpAt, pl, iEnd, iOut, bz)`
-  - 766 `landPush(a, b, ok)`
-  - 784 `landSail(pl, b)`
-  - 802 `dynLineHarb(P, wpAt, pl, iEnd, iOut, iFrom, bz)`
-  - 885 `dynHandsPast(T, pl, L)`
-  - 896 `dynHandsOn(pl)`
-  - 898 `dynHands(T, k)`
-  - 904 `dynTight(T, c)`
-  - 918 `dynLineAt(T, s)`
-  - 924 `dynSeg(T, s)`
-  - 925 `dynSegHd(T, i)`
-  - 926 `dynLineProj(T, x, z, s0, back = 30)`
-  - 936 `dynLineHd(T, s, r0)`
-  - 943 `dynGroundAhead(T, s, look)`
-  - 959 `dynAvoid(d, P)`
-- **985** the autopilot
-  - 986 `dynAuto(d, dtG)`
-  - 1228 `dynTrackView()`
+  - 528 `lieDrift(H)`
+- **585** the state, in step with the boat the rest of the game reads
+  - 586 `dynState(b)`
+  - 597 `dynWrite(b, d)`
+  - 602 `dynCan()`
+  - 608 `dynLive()`
+  - 613 `dynPose()`
+  - 622 `dynRest()`
+  - 623 `dynLivePose(frac)`
+  - 625 `dynHaltNeed()`
+- **626** the tick
+  - 627 `dynTick(dt)`
+  - 643 `dynMinute(H, W)`
+- **650** by hand (16-helm.js): the throttle and the rudder into the model
+  - 651 `dynHelm(d, dtG)`
+- **673** the line she follows: out from the quay, the route's waypoints as the chart plotter draws them, to the harbour she ends in
+  - 675 `dynLineBuild(pl, dep)`
+  - 748 `dynLineNudge(P, wpAt, pl, iEnd, iOut, bz)`
+  - 767 `landPush(a, b, ok)`
+  - 785 `landSail(pl, b)`
+  - 803 `dynLineHarb(P, wpAt, pl, iEnd, iOut, iFrom, bz)`
+  - 886 `dynHandsPast(T, pl, L)`
+  - 897 `dynHandsOn(pl)`
+  - 899 `dynHands(T, k)`
+  - 905 `dynTight(T, c)`
+  - 919 `dynLineAt(T, s)`
+  - 925 `dynSeg(T, s)`
+  - 926 `dynSegHd(T, i)`
+  - 927 `dynLineProj(T, x, z, s0, back = 30)`
+  - 937 `dynLineHd(T, s, r0)`
+  - 944 `dynGroundAhead(T, s, look)`
+  - 960 `dynAvoid(d, P)`
+- **986** the autopilot
+  - 987 `dynAuto(d, dtG)`
+  - 1229 `dynTrackView()`
 
 ## `src/js/core/16e-anvtreff.js` (60 linjer)
 

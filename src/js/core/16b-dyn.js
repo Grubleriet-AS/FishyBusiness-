@@ -524,6 +524,7 @@ function gearWatch(b){
   }
   b.gearFar = far;
 }
+const LIE_LEE = new WeakSet();   // (the driftHomes it is said for that land lies between; not in the save)
 function lieDrift(H){
   // (the hand's time caught up, with the model off: the game was closed or slept, and nobody stands at the helm; from this minute she drifts)
   if (S.boat.status === 'sailing' && !S.boat.anch && !DYN.on && helmOn()) helmLeave();
@@ -564,7 +565,7 @@ function lieDrift(H){
       // (never over the land: she has drifted round an islet, and the straight way up goes over it. Before 31.12.2026 she took it, and when
       // the fishing ended with her on the islet she lay there for good: no way starts on land, D4-1b no. 5. She is held where she lies)
       let clear = null; try { clear = !isLand(to) && !groundCheck(b.pos, to); } catch (e){}   // (null: the chart there is not in yet, held for the minute without a word)
-      if (!clear){ b.lieHelm = S.t; if (clear === false && !home.lee){ home.lee = true; log('Det er land eller grunt vann mellom båten og stedet fisket begynte. Motoren holder henne her.', 'There is land or shallow water between the boat and where the fishing began. The engine holds her here.', 'nav'); } return; }
+      if (!clear){ b.lieHelm = S.t; if (clear === false && !LIE_LEE.has(home)){ LIE_LEE.add(home); log('Det er land eller grunt vann mellom båten og stedet fisket begynte. Motoren holder henne her.', 'There is land or shallow water between the boat and where the fishing began. The engine holds her here.', 'nav'); } return; }
       if (!home.said){ home.said = true; const solo = !crewAboard(S.t / 60).length;
         log(solo ? 'Du har drevet av feltet. Sveiver inn juksa, kjører opp igjen og driver over det på nytt.' : 'Dere har drevet av feltet. Kjører opp igjen og driver over det på nytt.',
           solo ? 'You have drifted off the ground. Reeling in, running back up and drifting over it again.' : 'You have drifted off the ground. Running back up to drift over it again.', 'nav'); }

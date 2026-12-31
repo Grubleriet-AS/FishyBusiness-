@@ -475,7 +475,7 @@ function obsWays(o, a, b){
 // it her radius times tan(half the turn) and half her length for the wheel to go over, and a leg between two corners both their shares
 // (her radius taken as two and a half times her length: the 21 m coastal vessel turns on 47-54 m, dynCal)
 function obsTurnable(a, w, b, pre){
-  const Lk = (BOAT.len || 8) / 1000, R = 2.5 * Lk, q = (pre ? [pre] : []).concat([a], w, [b]); let prev = 0;
+  const Lk = (leiaBoat().len || 8) / 1000, R = 2.5 * Lk, q = (pre ? [pre] : []).concat([a], w, [b]); let prev = 0;
   for (let i = 1; i < q.length; i++){ const l = dist(q[i - 1], q[i]); let nxt = 0;
     if (i < q.length - 1){ const ux = q[i].x - q[i - 1].x, uy = q[i].y - q[i - 1].y, vx = q[i + 1].x - q[i].x, vy = q[i + 1].y - q[i].y, n = Math.hypot(ux, uy) * Math.hypot(vx, vy);
       const th = n > 0 ? Math.min(2.6, Math.acos(clamp((ux * vx + uy * vy) / n, -1, 1))) : 0; nxt = th > 0.15 ? R * Math.tan(th / 2) + 0.5 * Lk : 0; }
@@ -537,7 +537,7 @@ async function obsLoad(pts, ms = 4000){
   const t0 = performance.now();
   while (performance.now() - t0 < ms){
     if (tiles.every(([tx, ty]) => vecTile(tx, ty))) return;
-    await new Promise(r => setTimeout(r, 60));
+    await leiaYield(60);
   }
 }
 // while a boat sails: the leg she is on checked against the things there now (the packs near her come as she does), once per
