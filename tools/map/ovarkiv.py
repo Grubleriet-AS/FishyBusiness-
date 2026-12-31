@@ -63,7 +63,16 @@ def fetch(coast):
     return d
 
 _A = {}
+# An archipelago is a group, not land of its own: its islands and the coastline have their own shapes. The group is sometimes drawn with its
+# sounds filled in (Shetland with Yell Sound, 185 km2 of sea; the Outer Hebrides 157 km2: step 346), so it is not 'land' here. chart.py
+# reads its name by the class, as before
+def uten_grupper(t):
+    if 'subtype' not in t.column_names: return t
+    i = t.column_names.index('subtype'); return t.set_column(i, 'subtype', pc.if_else(pc.equal(t.column('class'), 'archipelago'), 'archipelago', t.column('subtype')))
 def features(typ, box, cols):
+    t = _features(typ, box, list(dict.fromkeys(cols + ['class'])) if typ == 'base/land' else cols)
+    return uten_grupper(t) if typ == 'base/land' and t is not None else t
+def _features(typ, box, cols):
     d = fetch(ov.COAST)
     if 'meta' not in _A: _A['meta'] = json.load(open(os.path.join(d, 'arkiv.json'))); _A['boxes'] = [tile_box(t) for t in _A['meta']['fliser']]
     M = _A['meta']; inn = lambda b: box[0] >= b[0] and box[1] >= b[1] and box[2] <= b[2] and box[3] <= b[3]
