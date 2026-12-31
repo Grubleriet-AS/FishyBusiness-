@@ -21,7 +21,7 @@ export default function (t){
     for (const M of pick){
       // 1. four lines out and the plan's plant 200 km off: she turns while the fuel lasts the hauling, the way in and a part to spare
       { const o = mk('autoliner', M, 200, 4), L = K.tripLeft(b), burn = L.burn, need = K.p2HavIn ? K.p2HavIn(o, st(o), st(o).sets, x => x.n * 2) : {work:16, sail:200 * 1.25 / (st(o).v * 1.852)}; if (!L.burn){ L.burn = 3500; L.nmL = 12; }
-        t.ok(need.work === 16 && need.sail > 200 / (13 * 1.852) * 0.9, M.name + ': åtte lenker ute er 16 timers trekking, og veien går til planens mottak', need); t.ok(!over(o), M.name + ': full tank: hun fisker videre', over(o));
+        t.ok(Math.abs(need.work - 16 * K.get('DRP2').hav.slow) < 1e-9 && need.work > 24 && need.sail > 200 / (13 * 1.852) * 0.9, M.name + ': åtte lenker ute er 16 timers trekking etter boka, 26 i kulde og sjø, og veien går til planens mottak', need); t.ok(!over(o), M.name + ': full tank: hun fisker videre', over(o));
         // the least fuel she goes on with, and what the ending then takes
         let lo = 0, hi = b.fuel; for (let i = 0; i < 30; i++){ const m = (lo + hi) / 2; b.fuel = m; if (over(o)) lo = m; else hi = m; } b.fuel = hi; const I = need, takes = I.work / 24 * burn + I.sail * st(o).v * L.nmL;
         t.ok(hi > takes + (24 + 16) / 24 * burn, M.name + ': når hun snur, har hun drivstoff til et døgn, å trekke alt og å gå inn', {igjen:Math.round(hi), trengs:Math.round(takes), 'i døgnet':Math.round(burn)}); b.fuel = hi - 200; t.ok(/drivstoffet trengs snart til å trekke redskapet og å gå inn til/.test(over(o) || ''), 'og det står hvorfor', over(o));
