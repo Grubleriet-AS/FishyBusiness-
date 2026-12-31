@@ -370,16 +370,20 @@
   // the first picture is made over several frames (klynge:f17c3d6e, 30.12.2026: the meshes of the ground, the people, the boats and the
   // programs made the first time they are drawn were 7-9 s of script in one frame with the CPU slowed six times, «Spillet hang i 15 s ·
   // kart · port»; tests/hengbilde.py). A try that has taken PIC1.ms stops at the next stage it has not been past before (k, the furthest
-  // one yet), and the next frame goes on from there, as what is made is kept: at most one frame more for each stage. The chart is
-  // seen until the picture has come to its end, not a harbour without its sea; after that the frames are as before
-  const PIC1 = {k:0, ms:250, end:99};
-  function picStop(k){ if (k <= PIC1.k || PROF.on || STUDIO || SHOW) return false; PIC1.k = k; if (performance.now() - j0F < PIC1.ms) return false; shRec(false); picShow(false); return true; }
-  function picShow(on){ canvas.style.opacity = on ? '' : '0'; document.getElementById('map').style.visibility = on ? 'hidden' : 'visible'; }
+  // one yet), and the next frame goes on from there, as what is made is kept: at most one frame more for each stage. The page is
+  // let in between the tries (40 ms: frame straight after frame, the watchdog's sign of life and the taps waited 5 s with no frame over 2), and
+  // told of the view (hooks.onView: the loading screen goes, the chart's page changes to the 3D view's) when the picture has come to its
+  // end (picView), so a harbour without its sea is never seen; after that the frames are as before
+  const PIC1 = {k:0, ms:250, end:99, wait:false, r:null, f:null};   // (r, f: the roads and the fine coast as they were when the wait began)
+  function picStop(k){ if (k <= PIC1.k || PROF.on || STUDIO || SHOW) return false; PIC1.k = k; if (performance.now() - j0F < PIC1.ms) return false; shRec(false); cancelAnimationFrame(raf); raf = setTimeout(() => { raf = requestAnimationFrame(frame); }, 40); return true; }
+  function picShow(on){ canvas.style.opacity = on ? '' : '0'; document.getElementById('map').style.visibility = on ? 'hidden' : 'visible'; if (on) picView(); }
+  function picView(){ if (!PIC1.wait) return; PIC1.wait = false; if (ROADS !== PIC1.r) G3.roadsReady(); if (FINE !== PIC1.f) G3.fineReady(); if (hooks.onView) hooks.onView(true); }
   function frame0(){ FRAMEN++;
     if (!active){ raf = 0; return; }
     raf = requestAnimationFrame(frame);
     // (no frame while the own boat's model is on its way, a boat bought before it came, O0: her deck, her crew and her paint are built
     // from the model in the frame and kept, so never from the stand-in; «Henter båten …» covers it, ui/11-boot.js ownWait)
+    if (PIC1.wait && typeof glbWaits === 'function' && glbWaits(S.boat.type)) picView();   // (and that cover is ui/11-boot.js's own, once the view is told of)
     if (document.hidden || NO3D || HOLD || (typeof glbWaits === 'function' && glbWaits(S.boat.type))) return;
     if (PGFX.fps){ const t = performance.now(); if (t - PGF.last < 1000 / PGFX.fps - 2) return; PGF.last = t; }   // (the player's cap on the frames, PGFX.fps)
     HFR.n++;   // (a frame drawn, steg 139)
@@ -391,7 +395,7 @@
     const now = FRAMEP || performance.now(), dt = Math.max(0, Math.min(0.1, (now - lastF) / 1000)), rdt = Math.max(1e-3, (now - lastF) / 1000); lastF = now;
     FPS.v = FPS.v ? FPS.v * 0.95 + 0.05 / rdt : 1 / rdt; FRAMEMS = FRAMEMS * 0.8 + Math.min(500, rdt * 1000) * 0.2; if (PROF.on) profBegin(rdt, j0F); if (BENCH.on){ if (BENCH.rec){ BENCH.sum += rdt; BENCH.cnt++; if (rdt > 1 / 50) BENCH.slow++; } } else if (!PROF.on) qualTick(dt, FPS.v, now); qmFrame(rdt, now); if (now - FPS.at > 500){ FPS.at = now; const fe = fpsEl(); if (fe) fe.textContent = Math.round(FPS.v) + ' bilder/s · ' + (1000 / FPS.v).toFixed(1) + ' ms · ' + ['Lav', 'Middels', 'Høy', 'Ultra'][QUAL.lvl]; }
     const t = (now - T0) / 1000, frac = currentFrac(), H = (S.t + frac) / 60;
-    computeEnv(H); updateBoat(dt, t, frac, rdt); updateWaves(dt, H); nfStep(); if (!STUDIO){ updateWake(); foamStep(dt, t); fftStep(t); if (picStop(1) || updateNear() || picStop(5)) return; ssStep(rdt); updateShadows(); if (picStop(6)) return; updateChunks(CH.size ? 2 : 6); if (picStop(7)) return; }   // (the white room needs no sea, no shadows and no land built: the boat and her people are what is looked at, Jonas 15.11.2026)
+    computeEnv(H); updateBoat(dt, t, frac, rdt); updateWaves(dt, H); nfStep(); if (!STUDIO){ updateWake(); foamStep(dt, t); fftStep(t); if (picStop(1) || updateNear() || picStop(5)) return; ssStep(rdt); updateShadows(); if (picStop(6)) return; updateChunks(!CH.size ? 6 : PIC1.k !== PIC1.end ? 0 : 2); if (picStop(7)) return; }   // (the white room needs no sea, no shadows and no land built: the boat and her people are what is looked at, Jonas 15.11.2026)
     // (the first squares of houses, roads and trees: the nearest six, then two a frame as the boat moves. All of them at once, 999,
     // was every square round the boat in the view's first frame, 35-120 of them, a town's thousands of houses in one stretch: «Heng:
     // spillet sto stille · 3d» with the first frame 5-41 s long, klynge:3d38e0da, tests/chunkstart.py)
@@ -497,10 +501,9 @@
       gl.depthMask(true); gl.disable(gl.BLEND);
     }
     }
-    if (picStop(8)) return;
     // near pass
     PMK('nearT'); gl.clear(gl.DEPTH_BUFFER_BIT);
-    const VT = vtype(), VG = GEO(VT), ncrew = Math.min(crewAboard().length, (VG.crewSpots || []).length); if (VG.hand) useHand(VT); if (picStop(9)) return;
+    if (picStop(8)) return; const VT = vtype(), VG = GEO(VT), ncrew = Math.min(crewAboard().length, (VG.crewSpots || []).length); if (VG.hand) useHand(VT); if (picStop(9)) return;
     if (!STUDIO){ if (!SKP.terr) drawTerrain(TM, eye, VPn, true); updateWater(eye); drawWater(VPn, eye); updateShore(eye); drawShore(VPn); drawRocks(VPn, eye); litSetup(VPn); if (PL.u.uKled) gl.uniform1f(PL.u.uKled, QUAL.lvl > 0 ? 2 : 0); drawLit(STAT, TM); drawTileStatics(TM, eye); drawBuildings(TM); glChk('nearT'); if (picStop(10)) return; if (!SKP.trees){ drawTrees(VPn, eye); drawNear(VPn, eye, t); } glChk('trees'); drawVind(VPn, eye, dt, false); glChk('vind'); } if (picStop(11)) return; litSetup(VPn); shRec(!STUDIO, eye);
     // whoever works the deck leaves their place: alone, the skipper leaves the wheel
     // resting ashore in the naust or a rorbu (15-energy.js; Jonas 05.10.2026: «Ved hvile forsvinner skipperen fra båten») he is not aboard
@@ -566,8 +569,7 @@
     if (SAY.w && plant && plant.id === SAY.w.pid && plant.wpos && performance.now() - SAY.t0 < SAYMS){ const q = plant.wpos[SAY.w.idx] || plant.wpos[Object.keys(plant.wpos)[0]]; if (q) SAY.a = [q.x - eye[0], q.y + 2.1 - eye[1], q.z - eye[2]]; }
     if (SAY.b && performance.now() - SAY.t0 < SAYMS){ const n = (npcNow || []).find(q => q.id === SAY.b); if (n) SAY.a = [n.p.x * 1000 - eye[0], (env.tide || 0) + 7 - eye[1], n.p.y * 1000 - eye[2]]; }
     const bunk = PM ? nearestBunker(eye) : null; if (bunk) bunk.last = drawBunker(bunk, eye, VPn, t, BMrel); gl.useProgram(PL.p);
-    if (picStop(12)) return;
-    PMK('obj'); glChk('boat'); wildSpawn(t); if (!SKP.boats) drawNPC(eye, t, H, VPn); glChk('npc'); if (picStop(13)) return; drawAir(eye, t, H, VPn); drawJula(eye, t, VPn); drawGearSea(eye, t, VPn, H); glChk('gear'); drawDocks(eye, t, VPn); drawFloats(eye, t, VPn); glChk('docks'); drawFits(eye, VPn); drawMarinas(eye, t, VPn); shRec(false); glChk('marina'); drawWild(eye, t, dt); glChk('wild'); drawFlocks(eye, t, dt, H, VPn); glChk('flocks'); drawLife(eye, t, VPn); drawHavneliv(eye, t, VPn, H); glChk('life'); lifePts(VPn, eye, t, false); glChk('lifePts');
+    if (picStop(12)) return; PMK('obj'); glChk('boat'); wildSpawn(t); if (!SKP.boats) drawNPC(eye, t, H, VPn); glChk('npc'); if (picStop(13)) return; drawAir(eye, t, H, VPn); drawJula(eye, t, VPn); drawGearSea(eye, t, VPn, H); glChk('gear'); drawDocks(eye, t, VPn); drawFloats(eye, t, VPn); glChk('docks'); drawFits(eye, VPn); drawMarinas(eye, t, VPn); shRec(false); glChk('marina'); drawWild(eye, t, dt); glChk('wild'); drawFlocks(eye, t, dt, H, VPn); glChk('flocks'); drawLife(eye, t, VPn); drawHavneliv(eye, t, VPn, H); glChk('life'); lifePts(VPn, eye, t, false); glChk('lifePts');
 
     if (picStop(14)) return;
     PMK('nearSea');
@@ -583,8 +585,7 @@
     signOcc(VPn);   // the partners' banners: hidden or not (07-harbour-unit.js, M7)
     glChk('nearObj'); if (!SKP.sea){ drawSea(VPn, eye, t, nearFar, 0);
     drawSea(VPn, eye, t, false); if (!SKP.gear) drawGearUnder(VPn, eye); glChk('gearU'); }
-    if (picStop(15)) return;
-    PMK('fx'); glChk('seaN'); drawBeams(VPn, eye, t); if (picStop(16)) return; drawWorkCones(VPn, eye, t, BMrel, VG); glChk('cones');
+    if (picStop(15)) return; PMK('fx'); glChk('seaN'); drawBeams(VPn, eye, t); if (picStop(16)) return; drawWorkCones(VPn, eye, t, BMrel, VG); glChk('cones');
     if (BLD && env.night > 0.02){ gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE); gl.depthMask(false); drawChunkLights(VPn, eye); gl.depthMask(true); gl.disable(gl.BLEND); }
     drawEffects(VPn, eye, BMabs, dt, t); drawBlows(VPn, eye, dt); drawFlockSplash(VPn, eye, dt); drawNPCLights(VPn); drawAirLights(VPn, t); drawJulaLights(VPn, eye, t); drawRescueLights(VPn, t); drawSeaLights(VPn, eye, t, true);
     if (VG.hand) drawSkiffGlass(BMrel, VPn); else { const gm = pvm(VT, hullLiv(S.boat)).glass; drawGlass(gm, BMrel, VPn); drawDrops(gm, BMrel, VPn, t); }
@@ -613,7 +614,7 @@
     } else ANCHAL.drawn = 0;   // (none lit: by day in clear weather)
     ANCHAL.litA = LA;   // (how strongly the lanterns show: the night, or the fog by day; for the tests)
     updateLabels(VPf, eye, W, Hh);
-    gfxEnd(now, eye, VPn, W, Hh); if (PIC1.k !== PIC1.end){ PIC1.k = PIC1.end; picShow(true); if (typeof B3D === 'object'){ B3D.wait3 = false; if (!booting()) boot3dShown(); } }   // (held by show, 25-controls.js; behind the loading screen it is timed when that goes, loaderGone)
+    gfxEnd(now, eye, VPn, W, Hh); if (PIC1.k !== PIC1.end){ PIC1.k = PIC1.end; picShow(true); }
     if (PROF.on) profEnd();
     if (SNAP) snapTake();
   }
