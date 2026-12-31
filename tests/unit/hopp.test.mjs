@@ -103,4 +103,27 @@ export default function (t){
   ptTake({id:'hop2', at:now - 3000, x:100, y:100, hd:0, st:'sailing', v:8}, now - 3000);
   const T2 = ptTake({id:'hop2', at:now, x:100.05, y:100, hd:0, st:'sailing', v:8}, now);
   t.ok(!!T2.off && T2.off.dur > 0, 'en vanlig rapport 50 m unna glir som før (kontroll av testen: ' + (T2.off ? Math.round(T2.off.dur) + ' ms' : 'ingen glidning') + ')');
+
+  // 7. on a route with a checked way (Autonav 2.0, pl.b2; steg 145): the dry run goes along the bane by the bane's own speeds, so the minutes and the price
+  // are those the trip takes when it is sailed. Asked every minute of the way: two legs with bends, a point the player drew between them, to a fishing stop
+  { const FARB = K.get('FARB'), w0 = FARB.w, gc = K.groundCheck, fb = K.get('farbBoats'), hs = K.get('hsAt'), D = K.get('DYN').on, far = {x:9e6, z:9e6}, at = (x, z, r) => [far.x + x, far.z + z, r || 0], S7 = newState(); K.set('S', S7); K.ensureFleet(); const b = S7.boat;
+    FARB.w = {land:() => 0, coast:() => [1e9, 0], depth:() => 50, tide:() => 0, zc:() => 0, pocket:() => false, known:() => true}; K.set('groundCheck', () => null); K.set('hsAt', () => 0.5); K.get('DYN').on = false;
+    try { b.type = 'sjark'; K.applyVessel(); let boats = []; K.set('farbBoats', () => boats);
+      const bb = K.baneBoat('sjark', 8), B1 = K.baneBuild([at(0, 0), at(900, 0), at(900, 700), at(1700, 1100)], Object.assign({}, bb, {end:false})), B2 = K.baneBuild([at(1700, 1100), at(2500, 1100), at(2600, 300), at(4200, 200)], Object.assign({}, bb, {end:true}));
+      const km = q => ({x:q[0] / 1000, y:q[1] / 1000}), make = () => { const pl = {wps:[Object.assign(km(at(1700, 1100)), {port:null, fish:0}), Object.assign(km(at(4200, 200)), {port:null, fish:2})], idx:0, speed:8}; K.planInto(pl, {pts:K.banePts(B2), bane:B2}, 1, 2); K.planInto(pl, {pts:K.banePts(B1), bane:B1}, 0, 1); S7.plan = pl; b.pos = km(at(0, 0)); b.status = 'sailing'; b.port = null; b.hopHold = null; S7.trail = []; return pl; };
+      const pl = make(), T0 = S7.t, seen = []; let same = true;
+      while (b.status === 'sailing' && S7.t - T0 < 200){ const was = JSON.stringify([S7.plan, b, S7.trail, S7.t]), q = K.hopRun(false); if (JSON.stringify([S7.plan, b, S7.trail, S7.t]) !== was) same = false; seen.push([S7.t, q.min, q.kr, q.why]); S7.t++; K.baneSail(pl, b, Infinity); }
+      const T1 = S7.t, bad = seen.filter(r => r[3] || r[0] + r[1] !== T1);
+      t.ok(b.status === 'fishing' && T1 - T0 > 15 && same, 'turen seilt til feltet på ' + (T1 - T0) + ' min, og regnestykket for hoppet endret verken båten, ruta eller sporet', [b.status, same]);
+      t.eq(bad, [], 'tida hoppet sparer, er den turen tar, spurt hvert minutt på veien');
+      // the hop itself: at the stop, heading as the bane ends, the bane's points one in 250 m in the trail
+      const p2 = make(), q2 = K.hopRun(false), n2 = p2.wps.length; K.hopDo(q2);
+      t.ok(b.status === 'fishing' && Math.hypot(b.pos.x - km(at(4200, 200)).x, b.pos.y - km(at(4200, 200)).y) < 1e-6 && Math.abs(b.heading - K.baneAt(B2, B2.len).psi) < 1e-6, 'hoppet setter henne på feltet, med kursen banen ender i', b.pos);
+      t.ok(S7.trail.length > 3 && S7.trail.length < n2, 'sporet har banens punkter som når hun seiler, ett hver 250 m', [S7.trail.length, n2]);
+      // a vessel that has come to lie at the stop: she is set down on her own way short of it, clear of the other, and it still counts as the stop
+      const ship = {t:1, x:at(4200, 200)[0], z:at(4200, 200)[1], l:8, w:3, ux:1, uz:0}; make(); boats = [ship]; FARB.w = null; const q3 = K.hopRun(false), to = Object.assign({port:null}, km(at(4200, 200))); K.hopDo(q3);
+      const d3 = Math.hypot(b.pos.x - to.x, b.pos.y - to.y) * 1000;
+      t.ok(b.status === 'fishing' && d3 > 8 && d3 < 40 && !K.farbPose(b.pos.x * 1000, b.pos.y * 1000, b.heading, K.farbBoat('sjark'), S7.t / 60, {m:FARB.side, boats:true, trafficOnly:true}), 'ligger det et fartøy på plassen, settes hun på sin egen vei rett ved, klar av det', d3);
+      make(); boats = Array.from({length:12}, (_, i) => ({t:1, x:ship.x - i * 14, z:ship.z, l:8, w:3, ux:1, uz:0})); K.hopDo(K.hopRun(false)); t.near(Math.hypot(b.pos.x - to.x, b.pos.y - to.y), 0, 1e-9, 'og er det ingen plass innen ' + HOP.near + ' m, leveres hoppet på selve stoppet, som før');
+    } finally { FARB.w = w0; K.set('groundCheck', gc); K.set('farbBoats', fb); K.set('hsAt', hs); K.get('DYN').on = D; } }
 }
