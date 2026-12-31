@@ -207,7 +207,8 @@ function turCan(a, b, hGame, back, fc = true){
 // (codRoom; the fresh-fish allowance on top is not counted). The closed group's haddock and saithe: their maximum quotas (licQ). King crab
 // has a quota and gear of its own and is no mission.
 const TUR_THS = ['torsk', 'hyse', 'sei'];
-function turRoom(sp, H){
+function turRoom(sp, H){ return RB.kvote.plass(sp, H); }
+function turRoomNo(sp, H){
   if (sp === 'krabbe') return 0;
   if (sp === 'blakveite') return Math.max(0, bkMine(H) - bkUsed(H));   // the maximum quota (03d-quota.js)
   const acc = access(); if (!TUR_THS.includes(sp)) return Infinity; if (acc === 'none') return 0;

@@ -20,6 +20,13 @@ export default function (t){
   { const o = plan('line', 18); o.places = o.places.slice(0, 1); o.sok.cand = o.sok.cand.slice(0, 1); t.eq(K.plan3Grown(o), null, 'ringen har plass til bare én lenke: ingen beskjed hver gang'); }
   { const o = plan('line', 5); own('line', 18); o.fetch = true; t.eq(K.plan3Grown(o), null, 'en plan som bare henter redskapet: ingen beskjed'); }
   { const o = K.plan3New({x:500, y:300}, 'juksa', {}); o.places = [{id:'j', k:'juks', x:500, y:300}]; t.eq(K.plan3Grown(o), null, 'juksa: ingen beskjed'); }
+  // the room for a string is asked where the plan lays it (f.st), not from the field's fixed point: with nets out at Dyrvik the page said
+  // «får ikke plass der i den retningen» for strings that stood there, and to split «stampene»
+  { const keep = {}; for (const [n, f] of Object.entries({isLand:q => q.x > 500.2 && q.x < 504, depthF:() => 80, legClear:() => true, ruBlockMsg:() => null})){ keep[n] = K.get(n); K.set(n, f); }
+    const had = ['fmt', 'coordStr'].filter(n => !(n in globalThis)); if (had.includes('fmt')) globalThis.fmt = (x, d) => (+x).toFixed(d || 0).replace('.', ','); if (had.includes('coordStr')) globalThis.coordStr = p => p.x + ', ' + p.y;
+    try { const o = plan('garn', 12); o.places = o.places.slice(0, 1); const f = o.places[0]; f.hdg = Math.PI / 2; const room = () => K.plan2Check(o).warnings.map(String).filter(w => /får ikke plass/.test(w));
+      f.st = {x:505, y:300}; t.eq(room(), [], 'lenka har plass der planen la den: ingen advarsel'); f.st = {x:499.9, y:300}; const w = room(); t.ok(w.length === 1 && /Velg et sted lenger ut/.test(w[0]) && !/stampene/.test(w[0]), 'uten plass sier siden hva du kan gjøre', w);
+    } finally { for (const n in keep) K.set(n, keep[n]); for (const n of had) delete globalThis[n]; } }
   const src = readFileSync(new URL('../../src/js/ui/05d-plan2.js', import.meta.url), 'utf8');
   t.ok(/\(plan3Grown\(o\) \|\| \{\}\)\.share && !mySets\(\)\.length/.test(src), 'Start lager plassene på nytt bare når redskapet er om bord'); t.ok(/const g = plan3Grown\(o\), W/.test(src), 'og siden sier det før Start');
 }

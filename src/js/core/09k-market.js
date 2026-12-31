@@ -173,7 +173,7 @@ function mbBuyWhy(L, kr0){
   if (!L) return 'gone'; if (L.mine) return 'own'; const V = VESSELS[L.type]; if (!V) return 'gone';
   const lic = L.vessel && L.vessel.lic && L.vessel.lic.id;
   if (lic && !bladB()) return 'bladb';
-  if (!lic && V.len < 11 && !S.fleet.some(v => vget(v, 'lic'))) return 'open';
+  if (!lic && kvNorsk() && V.len < 11 && !S.fleet.some(v => vget(v, 'lic'))) return 'open';
   if (kr0 != null && spendable() < kr0) return 'cash';
   return null;
 }

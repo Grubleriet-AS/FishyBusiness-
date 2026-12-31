@@ -59,7 +59,7 @@
       if (sm.inc > 0) meta.push(L('Inntekt i dag ', 'Income today ') + kr(Math.round(sm.inc)));
       // (steg 151) the group she fishes in, in plain words: which boat is on the shared quota was nowhere to be seen
       const tm1 = k => { const f = !rdTerm[k]; rdTerm[k] = 1; return rmTerm(k, f); };   // (the term in brackets on the first card only)
-      meta.push(sm.accHav ? L('havtillatelse', 'ocean permit') : sm.acc === 'lukket' ? tm1('closed') : sm.acc === 'open' || sm.accOwner ? tm1('open') + (sm.acc === 'none' ? L(', bare med deg om bord', ', only with you aboard') : '') : L('ingen kvote: bare bifangst av torsk, hyse og sei', 'no quota: cod, haddock and saithe as bycatch only'));
+      if (kvNorsk()) meta.push(sm.accHav ? L('havtillatelse', 'ocean permit') : sm.acc === 'lukket' ? tm1('closed') : sm.acc === 'open' || sm.accOwner ? tm1('open') + (sm.acc === 'none' ? L(', bare med deg om bord', ', only with you aboard') : '') : L('ingen kvote: bare bifangst av torsk, hyse og sei', 'no quota: cod, haddock and saithe as bycatch only'));
       if (sm.quota) meta.push(L(sm.quota.no, sm.quota.en));
       // the buttons: the main one first, then the second, then «⋯» with the rest
       const take = me ? '' : '<button class="ph-btn' + (canBoard ? ' p' : '') + '" data-pa="vboard" data-id="' + v.id + '"' + (canBoard ? '' : ' disabled data-why="' + (sale ? L('Ligger til salgs', 'For sale') : why) + '"') + '>' + L('Ta roret', 'Take the helm') + '</button>';
