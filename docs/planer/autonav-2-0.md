@@ -1,6 +1,6 @@
 # Autonav 2.0: ny ruteplanlegger og ny styring fra bunnen av
 
-Status: **F0 til F4 er ferdige. F5 (steg 145) har trafikken og alle kallene ferdig (PR #1188); «Hopp» er igjen, i en egen PR som Jonas fletter. F6 (steg 146, bytte og slipp) er neste** (31.12.2026). F2 (steg 142) er avsluttet med ventetiden (PR #1158, 31.12.2026): ruta vises med en gang, og en kortere hentes bak («Ventetiden» sist i fila). Den nye Autonav er bak `#autonav2` til hele planen er ferdig (Jonas' valg 13). Valgene er tatt (Jonas 23.11.2026, alle sju som anbefalt), fasene står i køen som steg 140–147, og grunnlinja for dagens Autonav står i «Grunnlinja» og «Det benken fant» under.
+Status: **F0 til F4 er ferdige. F5 (steg 145) er ferdig: trafikken og alle kallene (PR #1188), og «Hopp» i en egen PR som Jonas fletter. F6 (steg 146, bytte og slipp) er neste** (31.12.2026). F2 (steg 142) er avsluttet med ventetiden (PR #1158, 31.12.2026): ruta vises med en gang, og en kortere hentes bak («Ventetiden» sist i fila). Den nye Autonav er bak `#autonav2` til hele planen er ferdig (Jonas' valg 13). Valgene er tatt (Jonas 23.11.2026, alle sju som anbefalt), fasene står i køen som steg 140–147, og grunnlinja for dagens Autonav står i «Grunnlinja» og «Det benken fant» under.
 
 ## Hva Jonas ba om
 
@@ -1703,11 +1703,25 @@ Alle stedene i spillet som spurte den gamle Autonav (`leiaRoute`), hva svaret br
 | Værvinduet hjem (`06-services.js` `shelterReturn`) | Anslag: hvilken havn er nærmest i ly | `autoVei`, rask | Neste havn på lista |
 | Sammenligningen i kartplotteren (`ui/03b-route.js` `leiaCompare`) | Anslag: hvor mye kortere Autonav er enn den tegnede | `autoVei`, rask | Linja vises ikke |
 | Første hjemsted (`ui/08c-start.js` `chooseStart`) | Anslag: om feltet kan nås fra havna | `autoVei`, rask | Neste felt på lista |
-| «Hopp» (`06j-hopp.js` `hopRun`) | Tid og pris, og plassen hun settes på | Egen PR til Jonas (ekte penger) | Står der |
+| «Hopp» (`06j-hopp.js` `hopRun`) | Tid og pris, og plassen hun settes på | Langs banen (`hopBane`), i en egen PR til Jonas (ekte penger) | Uten bane regnes som før |
 
 `grep -rn "leiaRoute(" src/js` utenfor `core/11-route.js`: alle er enten bak `if (planOn()) return …` eller inne i `autoVei`, som spør den nye først. De tre som fortsatt kan ende i den gamle når den nye ikke finner noe (`last`), er de tre der alternativet er at båten blir liggende i sjøen: redningsskøyta (to veier) og en tegnet rute som er stengt underveis.
 
-### Det benken fant om trafikken (31.12.2026)
+### «Hopp» langs banen (31.12.2026)
+
+`hopRun` går nå langs banen med banens farter og klokka for hvert minutt (`hopBane`), som `baneSail` seiler den. Målt med `benk.py --autonav ny --motor bakgrunn --hopptid`: anslaget spurt hvert spillminutt underveis, mot det turen faktisk tok. 20 turer fra Lindesnes til Båtsfjord med skiff, sjark og kyst21.
+
+| | Spørsmål | Minutter feil | Kroner feil |
+|---|---:|---:|---:|
+| Regnet mellom punktene, som før | 984 | 657, høyst 9 spillminutter | 58: 52 en krone for dyrt, 6 en krone for billig |
+| Langs banen, 3 m/s | 984 | 0 | 0 |
+| Langs banen, 14 m/s | 890 | 4, alle på én tur | 0 |
+
+De fire i 14 m/s er skiffen ved Lindesnes: sjøen økte, og Autonav tok henne til nærmeste kai en annen vei. I samme vind snudde skiffen fra Bodø mot Helligvær og gikk til en annen havn, så den turen har ingen fasit. Det kan ikke et anslag vite, og det er likt uten bane.
+
+**Snarveien i regnestykket.** Å slå opp sjøen, fartsgrensene og havnene for hver 15. meter tar 1,4 s på 178 nm. Der farten er den samme i begge ender av minuttet, regnes den som jevn imellom. Første utgave så bare på endene og hoppet over en sone med 5 knop på 150 m ved Lindesnes, så anslaget ble ett minutt for kort. Nå regnes farten som jevn bare når ingen fartsgrense og ingen havn begynner eller slutter på strekket (`hopEven`). Svaret er det samme som med alle oppslagene, og 178 nm tar 0,3 s, 1 050 nm rundt 1,1 s.
+
+## Det benken fant om trafikken (31.12.2026)
 
 Første runde hadde tre berøringer, alle av ferjer, og ingen av land, bunn, kai eller bru. Tre ting lå bak:
 

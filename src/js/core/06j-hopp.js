@@ -75,6 +75,13 @@ function hopWhy(){
 // difference now.
 // On a route with a checked way (Autonav 2.0, 17b-bane.js) the minutes are the bane's own: hopBane.
 // Returns {why, stop, w, min (game minutes), real, kr, fuel (l), trimMin, track (where she is each hour), heading}
+// Whether no speed limit and no harbour begins or ends from s to e metres along the bane, or as far past e as she may slow down for one: asked at the same
+// 15 m as baneCap has them, each place once (kept in M for the bane and the day)
+function hopEven(M, B, s, e, t){
+  const to = Math.min(B.len, e + B.o.stop(B.o.vmax) + 15), day = Math.floor(t / 1440), Z = M && (M.Z && M.ZB === B && M.Zd === day ? M.Z : (M.ZB = B, M.Zd = day, M.Z = new Map())), at = i => { let v = Z && Z.get(i); if (v == null){ const q = baneAt(B, Math.min(B.len, i * 15)), p = {x:q.X / 1000, y:q.Z / 1000}; v = fartKn(p, t / 60);
+    for (const P of PORTS) if (Math.abs(P.p.x - p.x) < 0.25 && Math.abs(P.p.y - p.y) < 0.25 && Math.hypot(P.p.x - p.x, P.p.y - p.y) < 0.25){ v = Math.min(v, 5); break; } if (Z) Z.set(i, v); } return v; };
+  const i0 = Math.floor(s / 15), v0 = at(i0); for (let i = i0 + 1; i * 15 <= to; i++) if (at(i) !== v0) return false; return true;
+}
 // One minute of the dry run along the plan's bane, as baneSail has it (17b-bane.js): the same speeds at the same places, by the clock of that minute, so
 // the price is for the time she would have taken; with sailV between the points it was a minute off in 23 of 317 places asked (17.12.2026, autonav-2-0.md).
 // t: the game minute it begins. Gives the metres she made and the seconds she was under way, null where she has no bane: sailed as before. What she would
@@ -86,9 +93,10 @@ function hopBane(pl, b, t, iS, M){
     const B = Y.B, R = pl.b2; if (R.at !== g.i0 || R.i !== pl.idx){ R.at = g.i0; R.s = pl.idx > g.i0 ? Y.at[pl.idx - g.i0 - 1] : 0; }
     let s = R.s; const s0 = s, T0 = T; n++;
     // (what holds her speed, the sea, the limits, a harbour, is looked up at every 15 m of a bane: too much for a trip along the whole coast worked out in one go.
-    // Where it is the same at both ends of the minute it is taken as even between them, and the end is the next minute's start (M); else it is looked up all the
-    // way, as baneSail does)
-    const c0 = M && M.B === B && Math.abs(M.s - s) < 15 ? M.v : baneCap(pl, B, s, t), e = Math.min(B.len, s + c0 * T), c1 = baneCap(pl, B, e, t), even = e > s && Math.abs(c1 - c0) < 0.1;
+    // Where it is the same at both ends of the minute, and no speed limit and no harbour begins or ends on the way or as far ahead as she slows down for one
+    // (hopEven: a short stretch between the ends is not seen from them), it is taken as even between them, and the end is the next minute's start (M); else it
+    // is looked up all the way, as baneSail does)
+    const c0 = M && M.B === B && Math.abs(M.s - s) < 15 ? M.v : baneCap(pl, B, s, t), e = Math.min(B.len, s + c0 * T), c1 = baneCap(pl, B, e, t), even = e > s && Math.abs(c1 - c0) < 0.1 && hopEven(M, B, s, e, t);
     if (M) Object.assign(M, {B, s:e, v:c1});
     while (T > 1e-9 && s < B.len){ const v = Math.max(BANE.vMin, Math.min(baneV(B, s), even ? c0 + (c1 - c0) * (s - s0) / (e - s0) : baneCap(pl, B, s, t))), dt = Math.min(1, T); s = Math.min(B.len, s + v * dt); T -= dt; }
     m += s - s0; R.s = s; const q = baneAt(B, s); b.heading = q.psi; b.pos = {x:q.X / 1000, y:q.Z / 1000};

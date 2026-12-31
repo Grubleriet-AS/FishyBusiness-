@@ -116,6 +116,11 @@ export default function (t){
       const T1 = S7.t, bad = seen.filter(r => r[3] || r[0] + r[1] !== T1);
       t.ok(b.status === 'fishing' && T1 - T0 > 15 && same, 'turen seilt til feltet på ' + (T1 - T0) + ' min, og regnestykket for hoppet endret verken båten, ruta eller sporet', [b.status, same]);
       t.eq(bad, [], 'tida hoppet sparer, er den turen tar, spurt hvert minutt på veien');
+      // short stretches with a speed limit, inside one minute's way, and with the same speed on both sides of them: they are in the time too (Lindesnes, 31.12.2026:
+      // 150 m at 5 knots was not seen from the ends of the minute, and the time was a minute short)
+      { const f0 = K.get('fartAt'), Z = [400, 820, 1300, 1900, 2700, 3200, 3700]; try { K.set('fartAt', p => Z.some(z => Math.abs(p.x * 1000 - far.x - z) < 60) ? {kn:3} : null);
+          const pz = make(), Tz = S7.t, sz = []; while (b.status === 'sailing' && S7.t - Tz < 200){ const q = K.hopRun(false); sz.push([S7.t, q.min]); S7.t++; K.baneSail(pz, b, Infinity); } const Te = S7.t;
+          t.ok(Te - Tz > T1 - T0 + 3, 'med sju korte soner med 3 knop tar turen lenger', [Te - Tz, T1 - T0]); t.eq(sz.filter(r => r[0] + r[1] !== Te).map(r => [r[0] - Tz, r[0] + r[1] - Te]), [], 'og hoppet regner med dem, spurt hvert minutt'); } finally { K.set('fartAt', f0); } }
       // the hop itself: at the stop, heading as the bane ends, the bane's points one in 250 m in the trail
       const p2 = make(), q2 = K.hopRun(false), n2 = p2.wps.length; K.hopDo(q2);
       t.ok(b.status === 'fishing' && Math.hypot(b.pos.x - km(at(4200, 200)).x, b.pos.y - km(at(4200, 200)).y) < 1e-6 && Math.abs(b.heading - K.baneAt(B2, B2.len).psi) < 1e-6, 'hoppet setter henne på feltet, med kursen banen ender i', b.pos);

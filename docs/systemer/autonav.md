@@ -323,6 +323,7 @@ Jonas 12.11.2026: «Under seiling så dukker det opp en liten knapp i hjørnet s
 - **Hvor hoppet går** (`hopStop` i `core/06j-hopp.js`): til neste stopp på ruta, altså en havn, en fiskeplass, redskapsarbeid, en ankring eller rutas siste punkt (`wpStop`, `w.anchor`). Ved målet gjør `arrive(w)` det samme som når båten seiler fram: legger til kai, begynner å fiske, setter eller trekker redskapet, eller ligger stille.
 - **Klokka står stille.** Verdens klokke flytter seg ikke, så alt annet enn tida går som om båten seilte (Jonas: «Ja, med vilkår»):
   - **Tørrkjøringen** (`hopRun`) seiler resten av veien minutt for minutt som `sail()`. Den bruker `sailV` for farten, med fartsgrensene, bremsingen inn mot stoppet og sjøen, og trimmen til den går ut. Vind og sjø er der båten er hvert minutt (`windAt`, `hsAt`), og dieselen regnes med `fuelLph`. Ingenting i spillet endres: plassen, farten, kursen og rutas indeks settes tilbake.
+  - **På en rute med bane** (`pl.b2`, Autonav 2.0 bak `#autonav2`; steg 145, 31.12.2026) går tørrkjøringen langs banen i stedet, med banens egne farter og klokka for hvert minutt (`hopBane`), slik minuttsteget (`baneSail`) seiler den. Tida og prisen er da den turen faktisk tar. Tid hun ville brukt på å vike for andre, er ikke med: den kan ingen vite, og den ville bare gjort hoppet dyrere. Uten bane er alt som før.
   - **En trim som går ut underveis** går ut i tørrkjøringen der den ville gått ut (`trimEnd`, med toppfarten og rutas fart ned som i `vesselStep`), og settes tilbake etterpå.
   - **Hoppet** (`hopDo`):
     - trekker dieselen (`fuelUse`, også på turens felleskostnader) og legger til motortimene
@@ -679,7 +680,7 @@ Planen: `docs/planer/autonav-2-0.md`, valg 10 og «Sjuende økt». Startmeldinge
 
 **Ingen vei, eller ikke noe svar (`autoVei`, 31.12.2026):** driftsplanen drar en båt ut på dypt vann når det ikke finnes noen vei videre (`plan2NoWay`). `autoVei` sier derfor `unsure` når søket ikke kunne svare: kartet var ikke hentet, søket ble for stort, eller et fartøy lå i veien. Bare land, grunne, bru og for trangt regnes som «ingen vei» (`drLegPut`).
 
-**Ikke bygd ennå:** «Hopp» regner tid og pris etter den gamle farten langs punktene (egen PR til Jonas).
+**«Hopp» på banen (steg 145, egen PR som Jonas fletter):** tida og prisen regnes langs banen (`hopBane` i `core/06j-hopp.js`, se 4.12n). Har et fartøy lagt seg på et stopp i sjøen, settes hun ned på sin egen vei nærmest stoppet, klar av det, høyst 95 m unna (`hopFree`, `HOP.near`; kjøpet regner alt innen 100 m som samme stopp). Finnes det ingen ledig plass der, settes hun på selve stoppet som før: et betalt hopp leveres alltid. Satsene, kjøpet og leveringen er urørt.
 
 ### Ut fra en kai i en lomme (01.12.2026)
 
