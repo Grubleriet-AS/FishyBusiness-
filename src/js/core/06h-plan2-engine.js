@@ -481,6 +481,10 @@ function plan2Cut(o, why){
     else log('Mannskapet er utslitt. Resten av redskapet står til de har hvilt, og båten går inn.', 'The crew are worn out. The rest of the gear stands until they have rested, and the boat goes in.'); return; }
   log(why === 'energy' ? 'Du er tom for energi. Avslutter fisket, trekker det som skal trekkes og går inn.' : 'Mannskapet er slitne. Avslutter juksinga, trekker det som skal trekkes og går inn.', why === 'energy' ? 'You are out of energy. Stopping the fishing, hauling what is due and going in.' : 'The crew are tired. Stopping the jigging, hauling what is due and going in.');
 }
+// what the plan has left to bring in before it waits for an opening: fish in the hold, or gear in the sea that it hauls (its own fields', and
+// what plan2Old takes; not the wrasse pots or a string she cannot haul, which would keep her from ever saying that it is closed)
+function plan2ToBring(o, H){ if (holdTotal() >= 0.5) return true; if (!mySets().length) return false; const st = plan2State(o);
+  return st.sets.some(s => !s.found && o.places.some(q => q.id === String(s.fid || '').split('#')[0])) || plan2Old(o, st, H).some(q => !q.no); }
 // the first of the plan's fields closed by the rules of the place at H (n, its number, and why), or null: one of them closed closes the plan
 function plan2AreaWhy(o, H){ const kind = p2Kind(o); let n = 0;
   for (const f of o.places){ if (f.k !== 'felt') continue; n++; const why = ruBlockMsg({p:f, len:BOAT.len, gear:o.rig === 'teiner' ? 'teiner' : kind, sp:kind === 'teine' ? potSp(undefined, undefined, f) : null, H}); if (why) return {n, why}; }
@@ -489,10 +493,10 @@ function plan2AreaWhy(o, H){ const kind = p2Kind(o); let n = 0;
 function plan2RulesWhy(o, H, placesOnly){
   const kind = p2Kind(o), hand = !(S.equip && S.equip.jukse > 0), F = o.places.filter(q => q.k === 'felt'), J = o.places.filter(q => q.k === 'juks');
   // (with gear of hers standing she hauls it first, and sets nothing again, and what is in the hold is landed: planDay, p2Shut)
-  const done = placesOnly || (!mySets().length && holdTotal() < 0.5);
-  if (done){ const w = plan2AreaWhy(o, H); if (w) return {k:'closed', fix:'places', no:'Felt ' + w.n + ' er stengt: ' + w.why, en:'Field ' + w.n + ' is closed: ' + w.why}; }
+  const done = () => placesOnly || !plan2ToBring(o, H);
+  { const w = plan2AreaWhy(o, H); if (w && done()) return {k:'closed', fix:'places', no:'Felt ' + w.n + ' er stengt: ' + w.why, en:'Field ' + w.n + ' is closed: ' + w.why}; }
   // (monkfish nets in the closed season: when no field can be set, nothing of hers stands and there is no jig besides, 06g-plan2.js P2BRF)
-  if (kind === 'garn' && F.length && !(p2Jig(o) && J.length) && done){ const T = p2NetTys(o, placesOnly ? [] : mySets(), H); if (F.every(f => (T[f.id] === 'breiflabb' || (placesOnly && !T[f.id] && mySets().some(s => netTy(s) === 'breiflabb'))) && p2BrfShut(f, H, o))) return {k:'closed', fix:'places', no:P2BRF[0][0].toUpperCase() + P2BRF[0].slice(1) + '.', en:P2BRF[1][0].toUpperCase() + P2BRF[1].slice(1) + '.'}; }
+  if (kind === 'garn' && F.length && !(p2Jig(o) && J.length)){ const T = p2NetTys(o, placesOnly ? [] : mySets(), H); if (F.every(f => (T[f.id] === 'breiflabb' || (placesOnly && !T[f.id] && mySets().some(s => netTy(s) === 'breiflabb'))) && p2BrfShut(f, H, o)) && done()) return {k:'closed', fix:'places', no:P2BRF[0][0].toUpperCase() + P2BRF[0].slice(1) + '.', en:P2BRF[1][0].toUpperCase() + P2BRF[1].slice(1) + '.'}; }
   // (a plan with gear and the jig besides, Driftsplan 3: a jig place closed by the rules stops nothing, the day passes it by, planDay; the
   // independent check 09.12.2026: one closed jig place held a line plan for up to a month with the line in the sea)
   if (p2Jig(o) && !(o.v === DRV3 && kind)) for (const [i, j] of J.entries()){ const why = ruBlockMsg({p:j, len:BOAT.len, gear:'juksa', sp:null, hand, H}); if (why) return {k:'closed', fix:'places', no:'Juksplass ' + (i + 1) + ' er stengt: ' + why, en:'Jig place ' + (i + 1) + ' is closed: ' + why}; }
