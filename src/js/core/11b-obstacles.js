@@ -17,11 +17,11 @@
 const HIND = {C:250, idx:null, key:'', list:[], stamp:0, ctx:null, br:new WeakMap()};
 // how high the boat stands over the water (m; an estimate from her length: a 7 m snekke 2.5 m, a 15 m sjark 5 m, a 28 m ocean boat
 // 10 m), and 1 m for the tide and the sea
-const obsAir = () => Math.min(16, Math.max(2, (BOAT.len || 8) * 0.35)) + 1;
+const obsAir = () => Math.min(16, Math.max(2, (leiaBoat().len || 8) * 0.35)) + 1;   // (leiaBoat: in a search the boat it is for, else the one followed; 11-route.js)
 // how near a leg may pass (m): half the boat's beam and a margin, which grows with her length (13.11.2026, tests/allesteder.py: the 21 m
 // coastal vessel on Autonav cut the turn under the bridge at Reine and by a mark at Bøvågen and struck them at 3-5 knots with 6 m; a long
 // boat swings wider off the line in a turn)
-const obsClr = () => HIND.clrMin ? (BOAT.beam || 3) / 2 + 2 : (BOAT.beam || 3) / 2 + Math.max(6, (BOAT.len || 8) * 0.5);
+const obsClr = () => HIND.clrMin ? (leiaBoat().beam || 3) / 2 + 2 : (leiaBoat().beam || 3) / 2 + Math.max(6, (leiaBoat().len || 8) * 0.5);
 // a way round with the full margin first, and where there is none (a narrow lead with marks on both sides: Bøvågen, 13.11.2026, where the
 // leg was left passing 4 m from a mark and she struck it), one with two metres beside her half beam; null when neither is found
 function obsDetourAny(a, b){ let d = obsDetour(a, b); if (d) return d; HIND.clrMin = true; try { d = obsDetour(a, b); } finally { HIND.clrMin = false; } return d; }
@@ -360,7 +360,7 @@ function obsDist(o, ax, az, bx, bz){
 // route being planned (a boat lying at a pier, a route that ends at the naust's quay): what the end itself lies within obsOwn of
 // (before 18.11.2026 everything whose middle was within 40 m of an end, and the hunt found the route's last leg through the piers by
 // the harbour point: Dønna, Sleneset, the autonav routine)
-const obsOwn = () => (BOAT.beam || 3) / 2 + 2;
+const obsOwn = () => (leiaBoat().beam || 3) / 2 + 2;
 function obsCounts(o, air){
   if (o.t === 2 && o.under >= air) return false;
   const c = HIND.ctx; if (c && c.free){ const r = obsOwn(); for (const p of c.free) if (obsDist(o, p[0], p[1], p[0], p[1]) < r) return false; }
@@ -427,7 +427,7 @@ function obsWays(o, a, b){
   const clr = obsClr(), ax = a.x * 1000, az = a.y * 1000, bx = b.x * 1000, bz = b.y * 1000, out = [], km = (x, z) => ({x:x / 1000, y:z / 1000});
   if (o.B){
     // under the bridge: in the middle of a gap between its piers where the deck is high enough, from a point off it on each side
-    const B = o.B, air = obsAir(), need = clr + 4, D = Math.max(45, (BOAT.len || 8) * 1.5 + 20), gaps = [];
+    const B = o.B, air = obsAir(), need = clr + 4, D = Math.max(45, (leiaBoat().len || 8) * 1.5 + 20), gaps = [];
     let s0 = null; const cut = [];
     for (const d of B.deck){ if (d.under >= air){ if (s0 === null) s0 = d.s0; } else if (s0 !== null){ cut.push([s0, d.s0]); s0 = null; } }
     if (s0 !== null) cut.push([s0, B.tot]);

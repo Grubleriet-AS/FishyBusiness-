@@ -92,11 +92,11 @@ function p2SnoEnd(o, st){
 }
 // the day. Steps as planDayAuto's, with ln (the string's number in its field) on sett and trekk
 function planDaySno(o, H0, st){
-  const D = DRP2.sno, A = p2SnoH(), Z = st.sno, v = st.v, steps = [], skip = {}, F = o.places.filter(q => q.k === 'felt'), M = plan2P(o, 'M');
+  const D = DRP2.sno, A = p2SnoH(), Z = st.sno, v = st.v, steps = [], skip = {}, F = o.places.filter(q => q.k === 'felt' && !plan2NoWayTo(o, q)), M = plan2P(o, 'M');
   const hp = PALL.lift / 60 / (PALL.kg / 1000), kp = KARLV.lift / 60 / (KARLV.kg / 1000);   // hours a tonne: the clusters on pallets, the live crab in tubs
   let t = H0, at = st.at.p, atPort = st.at.port, pots = Z.pots, bait = Z.bait;
   const go = (q, port) => { t += plan2LegH(o, at, atPort, q, port, v); at = q; atPort = port || null; };
-  const R = {t0:H0, steps, skipped:[], end:H0, home:null, dayMax:24, auto:true, sno:true};
+  const R = {t0:H0, steps, skipped:o.places.filter(q => q.k === 'felt' && !F.includes(q)).map(q => Object.assign({id:q.id}, P2_NOWAYT)), end:H0, home:null, dayMax:24, auto:true, sno:true};
   // (what is not done, a line per field and reason: «Felt 1: 4 lenker står til ståtida er ute …»)
   const done = why => { R.end = t; R.why = why; for (const key in skip){ const x = skip[key]; R.skipped.push({id:x.id, no:x.n + ' ' + (x.n === 1 ? 'lenke' : 'lenker') + ' ' + x.no, en:x.n + ' ' + (x.n === 1 ? 'string' : 'strings') + ' ' + x.en}); } return R; };
   const skipAdd = (q, no, en) => { const key = q.id + '|' + no.slice(0, 24), x = skip[key] || (skip[key] = {id:q.id, n:0, no, en}); x.n++; };

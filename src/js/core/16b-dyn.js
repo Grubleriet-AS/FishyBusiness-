@@ -560,7 +560,11 @@ function lieDrift(H){
   // (only with a hand at the helm: alone at the rail she drifts on, and it is said once)
   if (b.status === 'fishing' && dist(b.pos, home) > LIE.up){
     if (lieHelmCan('up') && b.fuel > 0){
-      const d = dist(b.pos, home), st = Math.min(d, 5 * NM / 60);
+      const d = dist(b.pos, home), st = Math.min(d, 5 * NM / 60), to = {x:b.pos.x + (home.x - b.pos.x) / d * st, y:b.pos.y + (home.y - b.pos.y) / d * st};
+      // (never over the land: she has drifted round an islet, and the straight way up goes over it. Before 31.12.2026 she took it, and when
+      // the fishing ended with her on the islet she lay there for good: no way starts on land, D4-1b no. 5. She is held where she lies)
+      let clear = null; try { clear = !isLand(to) && !groundCheck(b.pos, to); } catch (e){}   // (null: the chart there is not in yet, held for the minute without a word)
+      if (!clear){ b.lieHelm = S.t; if (clear === false && !home.lee){ home.lee = true; log('Det er land eller grunt vann mellom båten og stedet fisket begynte. Motoren holder henne her.', 'There is land or shallow water between the boat and where the fishing began. The engine holds her here.', 'nav'); } return; }
       if (!home.said){ home.said = true; const solo = !crewAboard(S.t / 60).length;
         log(solo ? 'Du har drevet av feltet. Sveiver inn juksa, kjører opp igjen og driver over det på nytt.' : 'Dere har drevet av feltet. Kjører opp igjen og driver over det på nytt.',
           solo ? 'You have drifted off the ground. Reeling in, running back up and drifting over it again.' : 'You have drifted off the ground. Running back up to drift over it again.', 'nav'); }

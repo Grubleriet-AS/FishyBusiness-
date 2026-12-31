@@ -35,7 +35,14 @@ const LEIA_TIDE = {credit:0};
 // counted on is the lower (the safe side; it read BOAT.cruise, which no vessel has, and so was 6 always; with the boat's own cruising
 // speed the window was shorter and a route under Gisundbrua went nearer the skerries, obstest, 07.11.2026)
 const LEIA_KN = 6;
-const leiaLim = () => BOAT.draft + LEIA.minOver - LEIA_TIDE.credit;
+// the boat a search is for. A search goes on over many short slices, and a boat of the company that is not the one followed is only bound
+// (BOAT) while her minute is played: the slices after the first read the followed boat's draught. A small boat's way was looked for with a
+// big boat's draught and the other way about (19 of 86 ways out from 18 plants were another way, D4-1b no. 5, 31.12.2026). So a search
+// keeps the figures of the boat it began for (leiaRoute, run.boat), and outside a search they are BOAT's
+let LEIA_B = null;
+const leiaBoat = () => LEIA_B || BOAT;
+const leiaSafe = () => S.settings.safeDepth || Math.max(2, Math.ceil(leiaBoat().draft + 1.5));   // (safeDepth, 01-world.js, for that boat)
+const leiaLim = () => leiaBoat().draft + LEIA.minOver - LEIA_TIDE.credit;
 function leiaTideCredit(a, b){
   if (typeof tideCD !== 'function' || !S || S.t == null) return 0;
   const H0 = S.t / 60, kn = Math.min(S.draftSpeed || 99, LEIA_KN), hrs = Math.min(36, dist(a, b) * 1.3 / (kn * 1.852) + 4);
@@ -102,7 +109,7 @@ function legRunsWalk(W, ms){
     if (W.s >= L) return true; W.s = Math.min(L, W.s + step);
     if ((++n & 63) === 0 && ms < Infinity && performance.now() - t0 > ms) return false; }
 }
-function legRunsW(p, q, z){ const L = dist(p, q); z = Math.max(z, safeDepth() + 1); return {p, q, L, z, s:0, runs:[], k:legRunsKey(p, q, z)}; }
+function legRunsW(p, q, z){ const L = dist(p, q); z = Math.max(z, leiaSafe() + 1); return {p, q, L, z, s:0, runs:[], k:legRunsKey(p, q, z)}; }
 const legRunsPut = W => { if (LEGRUNS.size > 2000) LEGRUNS.clear(); LEGRUNS.set(W.k, W.runs); return W.runs; };
 function legRuns(p, q, z){
   const L = dist(p, q); if (L <= LEGOPEN.min) return [[0, L]];
@@ -233,7 +240,7 @@ async function leiaFind(from, to, sd, st, near){
   // and 0.5 km): the 50 m grid on the 25 m mask in a window round the straight line, where a sound the 100 m cells all touch land in
   // stays open (Havøysund, 12.10.2026); the shorter of the two is taken
   // (the smaller boats only, LEIA.fineLen: a 50 m cell is clear of land over 50 m, which is no sound for a 20 m boat)
-  if (d < LEIA.fineKm && (BOAT.len || 8) <= LEIA.fineLen && (!r || r.why || leiaLen([from].concat(r, [to])) > LEIA.detour * d + 0.5) && mapSimAt(from) && mapSimAt(to)){
+  if (d < LEIA.fineKm && (leiaBoat().len || 8) <= LEIA.fineLen && (!r || r.why || leiaLen([from].concat(r, [to])) > LEIA.detour * d + 0.5) && mapSimAt(from) && mapSimAt(to)){
     let r2 = await leiaFind1(from, to, sd, st, Math.max(1.5, d * 0.3), LEIA.fineC);
     // (and a wider one, only where nothing else found a way: between Sponvika and Halden it goes 1 km outside the first, 26.12.2026)
     if (!near && (!r || r.why) && (!r2 || r2.why)) r2 = await leiaFind1(from, to, sd, st, Math.max(5, d * 0.6), LEIA.fineC);
@@ -387,7 +394,7 @@ function legSliver(p, q, L, hp, hq, runs){
 async function leiaLegFail(p, q, tick, endP, endQ, strict){
   // (land every 2 m: islets thinner than 4 m slipped between the samples, 08.10.2026; the depth every 4 m)
   // strict: the safe depth and 25 m from rocks, as the route list's warnings (legHazard), not only the draught's minimum
-  const L = dist(p, q), n = Math.max(1, Math.ceil(L / 0.002)), lim = strict ? Math.max(safeDepth(), leiaLim()) : leiaLim();   // (the strict rule is the chart's, as the route list's warnings: no tide)
+  const L = dist(p, q), n = Math.max(1, Math.ceil(L / 0.002)), lim = strict ? Math.max(leiaSafe(), leiaLim()) : leiaLim();   // (the strict rule is the chart's, as the route list's warnings: no tide)
   // land anywhere, a harbour's quay too, except the 20 m by the route's own end when it lies in a harbour (a boat at her berth has
   // the quay's land cells beside her; endP, endQ); the depth only outside harbours, which are dredged (and in one where the chart's
   // own depths hold, steg 288: her own least depth, but for the same 20 m)
@@ -499,7 +506,7 @@ async function leiaPull(P, sd, st){
     const m = Math.ceil(L / 0.006); let hp = null; for (let k = 1; k < m; k++){ const u = k / m, pt = {x:a.x + (b.x - a.x) * u, y:a.y + (b.y - a.y) * u}; if (L * Math.min(u, 1 - u) >= 0.03 && inHarbour(pt) && !leiaHarbourClr(pt, hp || (hp = ends.concat(leiaPortsBy(a, b))))) return false; }
     return true; };
   // (a long leg skips the 8 m quick look: the full check below looks only at its pieces near the shore, legRuns)
-  const lim = Math.max(safeDepth(), leiaLim());
+  const lim = Math.max(leiaSafe(), leiaLim());
   const ok = async (a, b, eA, eB, again) => { checks++; try { await legRunsAsync(a, b, lim); if (landAt(a, b, 0.2) || (dist(a, b) <= LEGOPEN.min && landAt(a, b, 0.008)) || !shoreOk(a, b) || !obsClear(a, b)) return false; full++; return !(await leiaLegFail(a, b, tick, eA, eB, true)); } catch (e){ if (again || !packMiss(e)) return false; await lnetLoad([a, b]); return ok(a, b, eA, eB, true); } };
   const last = P.length - 1;
   // how far ahead a leg may reach: LEIA.pullKm, or any length over the open sea: its middle LEIA.pullOpen km or more from the shore and
@@ -523,7 +530,7 @@ async function leiaPull(P, sd, st){
 const LEIA_RUN = [];
 async function leiaRoute(a, b, aPort, bPort, opt){
   const tight = opt && opt.tight, shoreK = LEIA.shoreK, margins = LEIA.margins; if (tight){ LEIA.shoreK = 0; LEIA.margins = [0]; }
-  if (!LEIA_RUN.length) LEIA_RUN.base = {ctx:HIND.ctx, credit:LEIA_TIDE.credit, ice:Object.assign({}, LEIA_ICE)};
+  if (!LEIA_RUN.length) LEIA_RUN.base = {ctx:HIND.ctx, credit:LEIA_TIDE.credit, ice:Object.assign({}, LEIA_ICE), boat:null};
   // the things in the water (11b-obstacles.js) count everywhere but by the route's ends: a boat lying by a pier, a route to the naust
   // the lowest water of the trip counts as depth (leiaTideCredit); not when the chart and the tide are not to be trusted (opt.noTide)
   // (both are from the same boat at the same time, so the credits of two routes under way at once are all but the same. When one ends,
@@ -531,10 +538,13 @@ async function leiaRoute(a, b, aPort, bPort, opt){
   // put back what it found, so two that overlapped and ended in the order they began left the first one's credit behind for good, and
   // the chart plotter's moving of a tap off a shoal and the lanes went on counting it outside any route; autonavtest 9a. The ice goes
   // the same way)
-  const credit = opt && opt.noTide ? 0 : leiaTideCredit(a, b), run = {ctx:{free:[a, b].map(p => [p.x * 1000, p.y * 1000]), freeR:40}, credit, ice:leiaIceSet(a, b)};
-  LEIA_RUN.push(run); HIND.ctx = run.ctx; LEIA_TIDE.credit = credit; Object.assign(LEIA_ICE, run.ice);
+  const credit = opt && opt.noTide ? 0 : leiaTideCredit(a, b), run = {ctx:{free:[a, b].map(p => [p.x * 1000, p.y * 1000]), freeR:40}, credit, ice:leiaIceSet(a, b), vid:S.cur, boat:{draft:BOAT.draft, len:BOAT.len, beam:BOAT.beam}, mixed:false};
+  // (a search for another boat begun on top of this one: the newest one's figures hold until it ends, so the older says it was mixed, and
+  // the plan's own searches do it again, 06d-plan-felles.js drRoute)
+  for (const q of LEIA_RUN) if (q.vid !== run.vid) q.mixed = true;
+  LEIA_RUN.push(run); LEIA_B = run.boat; HIND.ctx = run.ctx; LEIA_TIDE.credit = credit; Object.assign(LEIA_ICE, run.ice);
   const back = () => { if (tight){ LEIA.shoreK = shoreK; LEIA.margins = margins; }
-    LEIA_RUN.splice(LEIA_RUN.indexOf(run), 1); const top = LEIA_RUN.length ? LEIA_RUN[LEIA_RUN.length - 1] : LEIA_RUN.base; HIND.ctx = top.ctx; LEIA_TIDE.credit = top.credit; Object.assign(LEIA_ICE, top.ice); };
+    LEIA_RUN.splice(LEIA_RUN.indexOf(run), 1); const top = LEIA_RUN.length ? LEIA_RUN[LEIA_RUN.length - 1] : LEIA_RUN.base; HIND.ctx = top.ctx; LEIA_B = top.boat; LEIA_TIDE.credit = top.credit; Object.assign(LEIA_ICE, top.ice); };
   // the end itself in the ice: said so, not searched for
   if (!bPort && leiaIce(b)){ back();
     // (a boat with an ice class is told the limit of her class, H3c)
@@ -563,7 +573,7 @@ async function leiaRoute(a, b, aPort, bPort, opt){
         // Trondheim verft's way in runs over 2 m at chart datum, and a 3.4 m boat is not sent in by it. Not at a rorbu: its point is the
         // cabin on the shore, the lane's last metres over the shallows to it, and her berth by it the site's own, rorbuSite; Sand, Herdla
         // and 60 more lost their only way out by it, allesteder-12-*.log)
-        const lim = BOAT.draft - tideCD(S.t / 60); let okLane = true; if (!RBID.has(P)) for (let i = 0, A0 = o; i <= lane.length && okLane; i++){ const B0 = i < lane.length ? lane[i] : portById(P).p, n = Math.max(1, Math.ceil(dist(A0, B0) / 0.004));
+        const lim = leiaBoat().draft - tideCD(S.t / 60); let okLane = true; if (!RBID.has(P)) for (let i = 0, A0 = o; i <= lane.length && okLane; i++){ const B0 = i < lane.length ? lane[i] : portById(P).p, n = Math.max(1, Math.ceil(dist(A0, B0) / 0.004));
           for (let k = 1; k <= n; k++){ const q = {x:A0.x + (B0.x - A0.x) * k / n, y:A0.y + (B0.y - A0.y) * k / n}; try { if (inHarbour(q) ? depthShort(q, lim) : isLand(q) || depthF(q) < lim){ okLane = false; break; } } catch (e){ okLane = false; break; } } A0 = B0; }
         if (!okLane) continue;
         const r3 = end === 'in' ? await leiaRoute0(a, {x:o.x, y:o.y}, aPort, null, false, opt) : await leiaRoute0({x:o.x, y:o.y}, b, null, bPort, false, opt);
@@ -574,7 +584,7 @@ async function leiaRoute(a, b, aPort, bPort, opt){
     // harbour's end, laneIn, and the straightening dropped the lane): the lane put back from its point nearest the leg's other end. A leg
     // over land greys «Kast loss» (estimate().bad); Træna utstyrsbutikk from Træna verft and Selvær, 15.11.2026, tests/allesteder.py
     if (r && !r.why && r.wps && r.wps.length) r.wps = leiaLaneMend(a, r.wps, aPort, bPort);
-    if (r && r.st){ r.st.tide = +credit.toFixed(2); if (LEIA_ICE.on) r.st.ice = {cap:Math.round(LEIA_ICE.cap)}; } return r; } finally { back(); }
+    if (r && r.st){ r.st.tide = +credit.toFixed(2); if (LEIA_ICE.on) r.st.ice = {cap:Math.round(LEIA_ICE.cap)}; } if (r && run.mixed) r.mixed = true; return r; } finally { back(); }
 }
 function leiaLaneMend(a, wps, aPort, bPort){
   const lane = P => { let ap = []; try { ap = approachPath(portById(P)) || []; } catch (e){} return ap.filter(q => dist(q, portById(P).p) >= 0.002); };
@@ -599,7 +609,7 @@ function leiaLaneMend(a, wps, aPort, bPort){
 // is found, and the split only takes over where they give none
 const LEIA_SPLIT = {min:60, rings:[30, 45, 60], turn:[0, 25, -25, 50, -50, 80, -80], clear:2, tries:8, why:['Fant ingen rute dit.', 'Fant ingen trygg rute dit.']};
 async function leiaSplit(a, b, aPort, bPort, opt, r0){
-  const sd = safeDepth(), ends = {a:[], b:[]};
+  const sd = leiaSafe(), ends = {a:[], b:[]};
   for (const [p, q] of [[a, b], [b, a]]){
     const brg = Math.atan2(q.x - p.x, -(q.y - p.y));
     for (const R of LEIA_SPLIT.rings) for (const t of LEIA_SPLIT.turn){
@@ -696,12 +706,12 @@ const leiaKm = (a, P) => P.reduce((s, q, i) => s + dist(i ? P[i - 1] : a, q), 0)
 const leiaTakes = (gSoft, gKm, nSoft, nKm, less) => gSoft < nSoft || gKm < (gSoft === nSoft ? less || 0.8 : gSoft === nSoft + 1 ? 0.6 : 0) * nKm;
 // (and only on its length when it keeps LEIA.harbourMin off the fine coast outside the harbours: the shorter ways through Nappstraumen's
 // and Smøla's narrowest sounds had her hull over the shore line. Not asked with opt.tight, LEIA.shoreK 0: the shortest way there is, for comparison)
-const leiaWide = (a, P) => { if (!LEIA.shoreK) return true; const lim = Math.max(safeDepth(), leiaLim()), m = LEIA.harbourMin * 1000;
+const leiaWide = (a, P) => { if (!LEIA.shoreK) return true; const lim = Math.max(leiaSafe(), leiaLim()), m = LEIA.harbourMin * 1000;
   return P.every((q, i) => { const p = i ? P[i - 1] : a, L = dist(p, q), n = Math.max(1, Math.ceil(L / 0.01));
     return legIdx(legRuns(p, q, lim), L, n).every(k => { const pt = {x:p.x + (q.x - p.x) * k / n, y:p.y + (q.y - p.y) * k / n}, d = inHarbour(pt) ? -1 : coastDistM(pt, m); return d < 0 || d >= m; }); }); };
 const leiaRound = (km, line) => line < LEIA.roundKm && km > LEIA.round * line;
 async function leiaRoute0(a, b, aPort, bPort, pocket, opt0){
-  const sd = safeDepth(), st = {slices:0, maxSlice:0, expanded:0, ms:0}, T0 = performance.now();
+  const sd = leiaSafe(), st = {slices:0, maxSlice:0, expanded:0, ms:0}, T0 = performance.now();
   const A = aPort ? portById(aPort) : null, B = bPort ? portById(bPort) : null;
   // the water round both ends first: a harbour's way in is found over the tiles' mask (approachPath), and a far harbour's tiles are
   // not in before the boat gets there (a route there threw «mask block is not loaded», 08.10.2026)

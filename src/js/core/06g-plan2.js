@@ -228,7 +228,7 @@ function p2AutoEnd(o, st){
   return null;
 }
 function planDayAuto(o, H0, st){
-  const A = p2AutoH(), v = st.v, steps = [], skipped = [], F = o.places.filter(q => q.k === 'felt'), M = plan2P(o, 'M'), hp = PALL.kg / 1000 * PALL.lift / 60;
+  const A = p2AutoH(), v = st.v, steps = [], skipped = [], F = o.places.filter(q => q.k === 'felt' && !(plan2NoWayTo(o, q) && skipped.push(Object.assign({id:q.id}, P2_NOWAYT)))), M = plan2P(o, 'M'), hp = PALL.kg / 1000 * PALL.lift / 60;
   let t = H0, at = st.at.p, atPort = st.at.port, n0 = st.auto ? st.auto.n : 0, bait = st.auto ? st.auto.bait : 0;
   const go = (q, port) => { t += plan2LegH(o, at, atPort, q, port, v); at = q; atPort = port || null; };
   const watches = () => { if (st.lag) steps.push({t, k:'lagvakt', me:!!st.me.aboard}); };
@@ -391,6 +391,17 @@ function plan2Old(o, st, H){
 }
 // a way to or from it that was looked for and not found within the day (the trip must not wait for it, plan2Go; tried again the next day)
 function plan2OldNoWay(o, q){ const c = drCK(q, null); return Object.entries(o.legs || {}).some(([k, L]) => L && L.none && S.t - (L.t || 0) < 1440 && (k.startsWith(c + '>') || k.endsWith('>' + c))); }
+// a place of the plan with no way to it, or none from it in to a harbour, looked for within the day: left out of the day, which says so, and
+// tried again the next (plan2NoWay, 06h-plan2-engine.js). Its gear stands. Only a search that said so (why), not one that failed itself
+function plan2NoWayTo(o, q){
+  const c = drCK(q, null), D = [], out = new Set(), port = k => k.startsWith('p:');
+  for (const k in o.legs || {}){ const L = o.legs[k]; if (L && L.none && L.why && S.t - (L.t || 0) < 1440) D.push(k.split('>')); }
+  // (no way between it and a harbour: it is the one shut in. Between two at sea it is the one she was to, unless the one she was from is
+  // shut in itself: the way from a place that is shut in says nothing of the next)
+  for (const [a, b] of D){ if (port(b) && !port(a)) out.add(a); if (port(a) && !port(b)) out.add(b); }
+  return out.has(c) || D.some(([a, b]) => b === c && !port(a) && !out.has(a));
+}
+const P2_NOWAYT = {no:'finner ingen vei dit for denne båten nå', en:'finds no way there for this boat now'};
 // a haul's place in the day: one of the plan's own, or a string from before, named in old. The day is kept in the save, and a build from
 // before this (the emergency brake) looks up pid and falls on one it does not know: so pid is always a real place of the plan
 const plan2OldPid = (o, q) => q.old ? {pid:(o.places[0] || {}).id, old:q.id} : {pid:q.id};
@@ -446,7 +457,7 @@ function planDay(o, H0, st, timing){
   // set again), set what is empty if gear of its kind is ready, remember what is not yet due. The jig places before the first field get
   // the day's free hours first (jig most of the day, set the line before going home); those after the fields get the hours until the
   // first haul is due and the rest of the day, as before. A line field names its kind (lk, hyse or bank): its tubs, not the other's
-  const pending = [], jigs = [], preJigs = []; { let seen = false; for (const q of o.places){ if (q.k === 'juks'){ if (!seen && kind) preJigs.push(q); } else seen = true; } }
+  const cut = new Set(o.places.filter(q => plan2NoWayTo(o, q))), pending = [], jigs = [], preJigs = []; { let seen = false; for (const q of o.places){ if (q.k === 'juks'){ if (!seen && kind && !cut.has(q)) preJigs.push(q); } else seen = true; } }
   const standing = new Set(st.sets), reserve = planFjord(kind, standing, H0);
   const setTodayK = {}, readyOf = q => kind === 'line' ? plan2Ready(kind, st, q.lk) - (setTodayK[q.lk || 'hyse'] || 0) : ready - setToday;
   // (gear3: a Driftsplan 3 plan with gear and the jig besides, 09.12.2026: a jig place gets no more than is left to `until`, and one with
@@ -468,10 +479,11 @@ function planDay(o, H0, st, timing){
       if (no){ skipped.push({id:q.id, no:no[0], en:no[1]}); continue; }
       go(q); steps.push({t, k:'trekk', ...plan2OldPid(o, q), n:q.n, kind:q.kind, h:w, soakH:t - q.s.tSet / 60, reset:false, due:Math.min(t, q.due)}); t += w; standing.delete(q.s); olds.push(q); if (q.kind === kind && kind !== 'line') oldReady += q.n; } }
   // the jig places before the fields: the day less the fields' work (legs, sets, hauls), the landing and the way home, estimated in list order
-  if (jig && preJigs.length){ const fixed = (() => { let h = 0, a = at, ap = atPort; for (const q of o.places){ if (q.k !== 'felt') continue; const s = st.sets.find(x => x.fid === q.id && !x.found); h += legH(a, ap, q, null) + Math.max(1, q.n) * (s ? W.trekk[kind] + (kind !== 'line' ? W.sett[kind] : 0) : W.sett[kind]); a = q; ap = null; }
+  if (jig && preJigs.length){ const fixed = (() => { let h = 0, a = at, ap = atPort; for (const q of o.places){ if (q.k !== 'felt' || cut.has(q)) continue; const s = st.sets.find(x => x.fid === q.id && !x.found); h += legH(a, ap, q, null) + Math.max(1, q.n) * (s ? W.trekk[kind] + (kind !== 'line' ? W.sett[kind] : 0) : W.sett[kind]); a = q; ap = null; }
       const M = plan2P(o, 'M'); if (M && (o.land || {}).when === 'trip'){ h += legH(a, ap, M, o.M) + DRP2.landH; a = M; ap = o.M; } return h + (watch ? 0 : legH(a, ap, plan2P(o, 'H'), plan2Port(o, 'H'))); })();
     if (!jigAt(preJigs, t + Math.max(0, endBy - t - fixed))) for (const j of preJigs) skipped.push({id:j.id, no:'ingen tid til juksa før redskapet i dag', en:'no time for the jig before the gear today'}); }
   for (const q of o.places){
+    if (cut.has(q)){ skipped.push(Object.assign({id:q.id}, P2_NOWAYT)); continue; }
     if (q.k === 'juks'){ if (gear3){ let why = null; try { why = ruBlockMsg({p:q, len:BOAT.len, gear:'juksa', sp:null, hand:!(S.equip && S.equip.jukse > 0), H:t}); } catch (e){ why = null; } if (why){ skipped.push({id:q.id, no:'stengt for juksa: ' + why, en:'closed to the jig: ' + why}); continue; } }   // (plan2RulesWhy does not stop the plan for it)
       if (!preJigs.includes(q)) jigs.push(q); continue; }
     if (!kind){ skipped.push({id:q.id, no:'båten fisker bare med juksa', en:'the boat fishes with the jig only'}); continue; }

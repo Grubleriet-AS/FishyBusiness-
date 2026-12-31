@@ -34,8 +34,18 @@ function drLeg(o, a, ap, b, bp){
   return null;
 }
 function drLegPut(o, key, r, a, b){
-  o.legs[key] = r && r.wps && !r.why && r.wps.length ? {w:r.wps.slice(0, -1).map(q => [+q.x.toFixed(4), +q.y.toFixed(4)]), d:Math.round(drLegD(r.wps, a) * 1000) / 1000, t:S.t} : {none:true, t:S.t};
+  o.legs[key] = r && r.wps && !r.why && r.wps.length ? {w:r.wps.slice(0, -1).map(q => [+q.x.toFixed(4), +q.y.toFixed(4)]), d:Math.round(drLegD(r.wps, a) * 1000) / 1000, t:S.t} : Object.assign({none:true, t:S.t}, r && r.why ? {why:1} : null);   // (why: searched for and not there; without it the search itself failed, the map was not in)
   const ks = Object.keys(o.legs); if (ks.length > DRP.legsMax){ ks.sort((x, y) => (o.legs[x].t || 0) - (o.legs[y].t || 0)); for (const k of ks.slice(0, ks.length - DRP.legsMax)) delete o.legs[k]; }
+}
+// a way for one boat of the company, with her own draught whichever boat is followed (11-route.js LEIA_B): begun while she is bound, after
+// the searches under way for other boats have ended (15 s at most), and done again when one for another boat came on top of it
+async function drRoute(vid, a, b, ap, bp){
+  let r = null;
+  for (let n = 0; n < 4; n++){
+    for (const t0 = Date.now(); LEIA_RUN.some(q => q.vid !== vid) && Date.now() - t0 < 15000;) await new Promise(f => setTimeout(f, 20));
+    r = await p2On(vid, () => leiaRoute(a, b, ap || null, bp || null)); if (!r || !r.mixed) break;
+  }
+  return r;
 }
 // the legs still missing are found in the background, one vessel at a time (the plan waits for them meanwhile)
 const DRBUSY = new Map();
@@ -43,7 +53,7 @@ function drFetch(o, pairs, vid){
   vid = vid || S.cur; if (DRBUSY.has(vid) || !pairs.length) return DRBUSY.get(vid) || Promise.resolve();
   const job = (async () => {
     for (const q of pairs){ const key = drLK(q.a, q.ap, q.b, q.bp), L0 = o.legs[key]; if (L0 && (!L0.none || S.t - (L0.t || 0) < 60)) continue;
-      let r = null; try { r = await leiaRoute(q.a, q.b, q.ap || null, q.bp || null); } catch (e){ console.error(e); }
+      let r = null; try { r = await drRoute(vid, q.a, q.b, q.ap, q.bp); } catch (e){ console.error(e); }
       drLegPut(o, key, r, q.a, q.b); }
   })().finally(() => { DRBUSY.delete(vid); DRBUSY_T.delete(vid); });
   DRBUSY.set(vid, job); DRBUSY_T.set(vid, Date.now()); return job;
