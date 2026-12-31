@@ -8,7 +8,7 @@ Status 31.12.2026: **pågår.** Hører til `driftsplan-4.md`. Spillet er ikke en
 - Hovedmålingen er i mars. Årsmålingen viser resten av året for jukse.
 - Mannskapet er det samme i alle kjøringer: middels gode, uthvilte ved starten, ingen sykdom og ingen fridager.
 - Slitasje på redskap og båt, bruktmarkedet og ekstra mannskap underveis er ikke regnet inn.
-- **Tapt redskap er ikke trukket fra i mars-tabellen.** Mannskapet bærer en del av tapet gjennom lotten, så en båt som mister garn, ser rikere ut enn hun er. 15-metringen i nord: 29 000 kr i døgnet med to tapte lenker mot 22 400 uten, men 14 000 når de tapte garna (107 000 kr) er regnet med. Det gjelder mest de store garnbåtene. Fra 31.12.2026 trekkes tapet fra både i tabellen og i sammenligningen av åpent og lukket, og redskap på drift, funnet igjen av radaren og tapt for godt telles hver for seg (Codex; et gjenfunn gir verdien tilbake). Garn og line kjøres på nytt med dette. Linetallene i «Lønner båt nummer to seg?» er fra før og har samme svakhet.
+- **Tapt redskap er trukket fra i mars-tabellen for line og garn** (kjørt på nytt 31.12.2026, `--navn forb`: 234 kjøringer, samme oppsett og frø; det som blir funnet igjen, er regnet med). Snittet går fra 8 379 til 7 920 kr i døgnet, mest på de store garnbåtene: 21-metringen i nord fra 5 700 i første runde til −3 000. Teinene i mars-tabellen er uten fradraget. I sammenligningen av åpent og lukket er det ikke trukket fra i noen av dem, men risikoen for å miste redskap er lik per time i de to.
 
 ## Alle båter med alt redskap
 
@@ -16,19 +16,19 @@ Status 31.12.2026: **pågår.** Hører til `driftsplan-4.md`. Spillet er ikke en
 
 | Båt | Juksa | Line | Garn | Teiner |
 |---|---:|---:|---:|---:|
-| skiff | 9,8 / 11,2 / 5,7 | 5,3 / 2,4 / 2,8 | 3,9 / 1,5 / 0,8 |  |
-| trebat | 14,4 / 11,6 / 7,5 | 6,3 / 4,4 / 3,3 | 4,6 / 1,6 / 1,0 |  |
-| snekke | 31,8 / 23,3 / 15,1 | 14,7 / 8,0 / 8,4 | 7,5 / 2,1 / 1,9 |  |
-| teinekat | 43,6 / 28,0 / 19,5 | 11,0 / 5,2 / 6,4 | 11,3 / 2,9 / 2,3 | 15,3 / 0,1 / 0,0 |
-| plastsjark | 26,2 / 15,2 / 11,1 | 9,0 / 5,2 / 3,6 | 10,1 / 6,4 / 2,7 |  |
-| hurtigsjark | 27,7 / 15,1 / 11,0 | −0,0 / 2,9 / −0,4 | 11,8 / 9,5 / 4,5 | 5,1 / −0,5 / −0,6 |
-| juksebat | 44,8 / 25,4 / 17,6 | 10,4 / 5,1 / 4,4 | 7,2 / 5,1 / 1,9 |  |
-| sjark | 40,0 / 22,1 / 15,4 | 11,0 / 5,3 / 3,8 | 14,8 / 9,8 / 5,1 |  |
-| sjarkny | 34,3 / 17,9 / 13,0 | 12,4 / 5,3 / 3,2 | 18,6 / 12,0 / 6,1 | 9,3 / −0,4 / −0,7 |
-| garnsjark | 25,9 / 14,0 / 10,8 | 10,8 / 6,1 / 4,8 | 24,9 / 14,9 / 6,6 |  |
-| breisjark | 20,6 / 11,6 / 8,5 | 17,3 / 8,7 / 8,1 | 32,3 / 18,5 / 9,0 | 5,0 / −0,7 / −0,5 |
-| kyst15 | 48,6 / 29,5 / 17,6 | 22,0 / 11,4 / 9,2 | 23,2 / 16,9 / 10,5 |  |
-| kyst21 | 55,9 / 47,0 / 29,0 | 20,8 / 10,4 / 8,5 | 5,7 / 17,9 / 3,7 | 12,6 / −0,1 / −0,5 |
+| skiff | 9,8 / 11,2 / 5,7 | 5,3 / 2,4 / 3,0 | 3,0 / 1,1 / 0,8 |  |
+| trebat | 14,4 / 11,6 / 7,5 | 6,7 / 4,4 / 3,8 | 4,7 / 1,7 / 1,0 |  |
+| snekke | 31,8 / 23,3 / 15,1 | 15,2 / 8,1 / 8,3 | 7,5 / 2,1 / 1,8 |  |
+| teinekat | 43,6 / 28,0 / 19,5 | 10,8 / 5,2 / 6,3 | 11,0 / 3,0 / 2,1 | 15,3 / 0,1 / 0,0 |
+| plastsjark | 26,2 / 15,2 / 11,1 | 8,7 / 5,3 / 4,0 | 9,4 / 5,2 / 3,2 |  |
+| hurtigsjark | 27,7 / 15,1 / 11,0 | 0,0 / 1,6 / −0,4 | 10,6 / 7,4 / 4,6 | 5,1 / −0,5 / −0,6 |
+| juksebat | 44,8 / 25,4 / 17,6 | 10,4 / 5,2 / 4,3 | 6,8 / 5,2 / 1,9 |  |
+| sjark | 40,0 / 22,1 / 15,4 | 11,0 / 5,3 / 3,5 | 13,8 / 8,8 / 4,1 |  |
+| sjarkny | 34,3 / 17,9 / 13,0 | 12,2 / 5,4 / 3,3 | 17,3 / 11,7 / 3,9 | 9,3 / −0,4 / −0,7 |
+| garnsjark | 25,9 / 14,0 / 10,8 | 10,6 / 5,8 / 4,8 | 23,1 / 14,4 / 6,6 |  |
+| breisjark | 20,6 / 11,6 / 8,5 | 17,1 / 8,7 / 8,1 | 29,7 / 18,8 / 7,7 | 5,0 / −0,7 / −0,5 |
+| kyst15 | 48,6 / 29,5 / 17,6 | 23,2 / 11,7 / 9,2 | 21,8 / 17,0 / 10,0 |  |
+| kyst21 | 55,9 / 47,0 / 29,0 | 18,2 / 10,9 / 8,0 | −3,0 / 18,6 / 4,0 | 12,6 / −0,1 / −0,5 |
 | autoliner |  | måles for seg |  |  |
 | snokrabbe |  |  |  | måles for seg |
 
@@ -49,9 +49,9 @@ Linebåten og snøkrabbebåten har turer på flere uker og måles for seg over 4
 
 - **Vi finner ingen samlet ulempe ved å lukke spillet.** Med samme båt, sted og frø er forskjellen +0,7 % i kroner og −0,2 % i kilo over 408 par, innenfor tilfeldighetene (±113 kr i døgnet).
 - **Ti av kombinasjonene skilte mer enn 10 %, alle med garn eller line** (Codex); ingen med juksa over 6,4 %. De tre største plussene med garn og line på båter uten kjent feil er kjørt på nytt med seks frø (`--navn likt1`–`likt3`): trebåten med garn i sør gikk fra +27 til −10 % (hun sto fast i fem av ni uker i begge måtene, bare i ulike frø), 15-metringen i nord fra +18 til −5 %, skiffen med line i nord fra +16 til +10 % (én ekstra tur i ett av seks frø). Utslagene er én tur mer eller mindre på ei kort uke, stopp som rammer tilfeldig, og redskap som går tapt. Faren for å miste redskapet er den samme time for time i begge måtene. Garn og line sammenlignes likevel på nytt etter rettingene.
-- **Juksa er best i 35 av 39 tilfeller** (båt og sted der hun kan velge). Unntakene er breisjarken alle steder og garnsjarken i midt, begge med garn. Det gjelder mars, én uke, urørt felt og ledig kvote; juksa tømmer også kvoten først.
-- **21-metringen tjener lite på garn:** 5 700 kr i døgnet i nord, mindre enn skiffen på juksa. Hvert trekk er for sent (inntil 76 timer), og fisken gir 17 kr kiloen mot 41 på hurtigsjarken. **Mistanken er for mye garn ute** (Codex): med planens egne tider tar 240 garn 17 timer å trekke og 4 å sette, før seiling og lossing, og planen deler alt båten eier på feltene uten å spørre om mannskapet rekker det (`plan3Split`). Prøves med en fjerdedel, halvparten, tre fjerdedeler og alt, på 15- og 21-metringen.
-- **Garn og line trekkes mer enn tre timer for sent i hvert femte trekk** (723 av 3 638), mest på de største båtene. **Tallet er for lavt:** det teller når trekket begynner, så redskap som aldri blir trukket, er ikke med (Codex). Skriptet skiller nå mellom i tide, sent på grunn av været, sent av andre grunner, fortsatt i sjøen på overtid, på drift og tapt. På 15-metringen i nord var seks av åtte trekk for sene, ingen av dem på grunn av været.
+- **Juksa er best i 36 av 39 tilfeller** (båt og sted der hun kan velge). Unntakene er breisjarken i nord og midt og garnsjarken i midt, alle med garn. Det gjelder mars, én uke, urørt felt og ledig kvote; juksa tømmer også kvoten først.
+- **21-metringen taper på garn i nord:** −3 000 kr i døgnet, mindre enn skiffen på juksa. Hvert trekk er for sent, og fisken blir dårlig betalt. **Codex' mistanke om for mye garn stemte** («Færre garn i sjøen gir mer penger»): planen deler alt båten eier på feltene uten å spørre om mannskapet rekker det (`plan3Split`).
+- **Garn og line trekkes mer enn tre timer for sent i hvert sjette trekk:** 278 av 1 563 med garn og 270 av 1 905 med line. **Bare 6 av de 548 skyldes været.** I tillegg sto 83 sett på overtid da uka var slutt, 12 garnlenker drev, og 16 var tapt for godt (15 garn, én line). Garnbåtene mister redskap for 519 kr i døgnet i snitt, linebåtene for 23.
 - **Teiner taper i midt og sør i mars.** Der tar hun rundt 120–450 kg i uka til lav pris; i nord er krabben langt mer verdt. Juni, september og november måles for seg med teinekatamaranen.
 
 ### Havbåtene over 42 spilldøgn
@@ -76,7 +76,7 @@ Linebåten og snøkrabbebåten har turer på flere uker og måles for seg over 4
 
 | Båter | 8 timer borte | 24 timer | 56 timer (taket) |
 |---:|---:|---:|---:|
-| 1 | 14 s | 19 s | 26 s |
+| 1 | 10 s | 19 s | 26 s |
 | 2 | 15 s | 26 s | 52 s |
 | 5 | 31 s | 1 min 13 s | 3 min 3 s |
 | 10 | 1 min 3 s | 2 min 41 s | **6 min 41 s** |
@@ -85,7 +85,7 @@ Linebåten og snøkrabbebåten har turer på flere uker og måles for seg over 4
 - **Etter en natt borte er det greit til og med to båter.** Med fem er det et halvt minutt, med ti over ett. Etter en helg er det minutter fra fem båter og oppover.
 - **V6 (anbefaling):** taket på 56 timer heves ikke før avspillingen er raskere. Regningen per båt må ned først. Å heve taket nå gjør ventingen lengre for dem med flest båter. Hvor mange som rammes, er ikke slått opp her.
 - **Én av de fem linebåtene leverte ingenting på 14 spilldøgn.** Det er feilen med fullt bløggekar: fra time 24 er alle tre om bord 100 % slitne, lasta står på 2 125 kg, og lina blir stående halvveis inne. I et rederi er det altså nok med én slik båt for at spilleren kommer tilbake til en låst båt.
-- Den første raden kan ha fått noen sekunder for mye (andre prøver gikk samtidig i starten) og kjøres om igjen (`tid2`).
+- Én båt i 8 timer er kjørt på nytt alene (`tid2`); første gang gikk andre prøver samtidig og ga 14 sekunder.
 
 ## Færre garn i sjøen gir mer penger
 
