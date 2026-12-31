@@ -1439,7 +1439,7 @@ The plan's shared parts (Ø12 C, 08.11.2026). The old operations plan (23.10.202
 - **87** a closed place at the hour H (Jonas 23.10.2026); o: {fields, jigs, rig, jig}. (plan2Check asks it; the quota is not the plan's
   - 89 `drRulesWhy(o, H)`
 
-## `src/js/core/06g-plan2.js` (761 linjer)
+## `src/js/core/06g-plan2.js` (785 linjer)
 
 Driftsplan 2: the day is the plan (26.10.2026, docs/planer/driftsplan-2/02-design.md). Part 1: the model, the day and the check.
 
@@ -1477,19 +1477,23 @@ Driftsplan 2: the day is the plan (26.10.2026, docs/planer/driftsplan-2/02-desig
   - 362 `planFjord(kind, standing, H)`
 - **400** gear of hers in the sea that is on no place of the plan (D4-1b no. 3): set by a plan before this one (the place or the gear changed,
   - 406 `plan2Old(o, st, H)`
-  - 423 `plan2OldNoWay(o, q)`
-  - 434 `plan2NoWayTo(o, q)`
-  - 447 `plan2OldAt(id)`
-  - 449 `plan2NoGear(o, st, kind)`
-  - 458 `planDay(o, H0, st, timing)`
-- **643** the day as text: [[clock, no, en], …], one line a step, the skipped places and the reason last
-  - 644 `planDayText(o, day)`
-- **681** the check: errors keep the plan from being switched on, warnings only inform (as driftCheck; the rhythm's rules from Jonas 26.10.2026)
-  - 685 `plan2WatchWhy(st, aboard, short)`
-  - 702 `p2Kits()`
-  - 703 `plan2Check(o, st)`
+- **422** the monkfish's closed season (D4-1b, § 39: no nets for it north of 62° N from 20 December to 20 May, brfClosed): a string of monkfish
+  - 431 `p2BrfNets(L, q, H)`
+  - 432 `p2NetTys(o, sets, H, more)`
+  - 437 `plan2OldNoWay(o, q)`
+  - 448 `plan2NoWayTo(o, q)`
+  - 461 `plan2OldAt(id)`
+  - 463 `plan2NoGear(o, st, kind)`
+  - 472 `planDay(o, H0, st, timing)`
+- **659** the day as text: [[clock, no, en], …], one line a step, the skipped places and the reason last
+  - 660 `planDayText(o, day)`
+- **697** the check: errors keep the plan from being switched on, warnings only inform (as driftCheck; the rhythm's rules from Jonas 26.10.2026)
+  - 701 `plan2WatchWhy(st, aboard, short)`
+  - 718 `p2Kits()`
+  - 723 `plan2AccessWarn(o, me)`
+  - 730 `plan2Check(o, st)`
 
-## `src/js/core/06h-plan2-engine.js` (974 linjer)
+## `src/js/core/06h-plan2-engine.js` (983 linjer)
 
 Driftsplan 2, part 2: the engine (26.10.2026, docs/planer/driftsplan-2/02-design.md chapter 2). It follows the day that planDay
 
@@ -1539,35 +1543,36 @@ Driftsplan 2, part 2: the engine (26.10.2026, docs/planer/driftsplan-2/02-design
   - 419 `plan2MeIn(o, b, H)`
   - 441 `plan2Cut(o, why)`
   - 454 `plan2RulesWhy(o, H, placesOnly)`
-  - 463 `plan2RulesOpenAt(o, H)`
-- **464** the engine: each minute, on each vessel (05-vessels.js calls it)
-  - 466 `plan2Step(H)`
-  - 475 `plan2Minute(o, H, b)`
-  - 498 `plan2Decide(o, H)`
-  - 529 `plan2MeRest(o, H)`
-  - 541 `plan2SkipGiven()`
-  - 551 `p2DayEnd(d)`
-  - 553 `plan2Boundary(o, H)`
-  - 581 `plan2Spent(o, H)`
-  - 591 `plan2NewDay(o, H)`
-  - 623 `plan2CostDay(o, r)`
-  - 626 `plan2Caught(o, tr)`
-  - 627 `plan2StatDay(o, d)`
-- **628** a trip: the steps from i0 to the next port call, as waypoints on the kept legs
-  - 629 `plan2Trip(o, D, i0)`
-  - 718 `plan2JobsHold()`
-  - 732 `plan2Afloat(o, H, far)`
-  - 740 `plan2NoWay(o, H, need)`
-  - 757 `plan2Go(o, H, i0)`
-  - 827 `plan2BedKeep(pl)`
-  - 829 `plan2Sea(o, H)`
-  - 884 `plan2WorkStop(o, H, W, hs)`
-  - 895 `plan2WorkWait(o, H, wx, pts, port)`
-  - 906 `plan2Landed(pid, k)`
-  - 918 `plan2Report(pid, kg, total, landed)`
-  - 934 `plan2Bait(o, s)`
-  - 954 `plan2Egn(o, s)`
-  - 961 `plan2WatchTick(H)`
+  - 467 `plan2RulesOpenAt(o, H)`
+  - 469 `plan2ClosedWait(o, st, at, H)`
+- **471** the engine: each minute, on each vessel (05-vessels.js calls it)
+  - 473 `plan2Step(H)`
+  - 482 `plan2Minute(o, H, b)`
+  - 505 `plan2Decide(o, H)`
+  - 536 `plan2MeRest(o, H)`
+  - 548 `plan2SkipGiven()`
+  - 558 `p2DayEnd(d)`
+  - 560 `plan2Boundary(o, H)`
+  - 588 `plan2Spent(o, H)`
+  - 598 `plan2NewDay(o, H)`
+  - 632 `plan2CostDay(o, r)`
+  - 635 `plan2Caught(o, tr)`
+  - 636 `plan2StatDay(o, d)`
+- **637** a trip: the steps from i0 to the next port call, as waypoints on the kept legs
+  - 638 `plan2Trip(o, D, i0)`
+  - 727 `plan2JobsHold()`
+  - 741 `plan2Afloat(o, H, far)`
+  - 749 `plan2NoWay(o, H, need)`
+  - 766 `plan2Go(o, H, i0)`
+  - 836 `plan2BedKeep(pl)`
+  - 838 `plan2Sea(o, H)`
+  - 893 `plan2WorkStop(o, H, W, hs)`
+  - 904 `plan2WorkWait(o, H, wx, pts, port)`
+  - 915 `plan2Landed(pid, k)`
+  - 927 `plan2Report(pid, kg, total, landed)`
+  - 943 `plan2Bait(o, s)`
+  - 963 `plan2Egn(o, s)`
+  - 970 `plan2WatchTick(H)`
 
 ## `src/js/core/06i-plan2-sno.js` (236 linjer)
 
@@ -2246,7 +2251,7 @@ passive gear: nets, line and pots that stand in the sea while the boat is away
   - 965 `finishHaul(g, H)`
 - **1006** a station on a route or the standing plan: haul what stands here and set it again, or set new gear if nothing stands here.
   - 1012 `cycleNet(nets, want, n)`
-  - 1014 `cycleSpec(kind, want, n)`
+  - 1014 `cycleSpec(kind, want, n, q)`
   - 1031 `gearCycle(w, fishAfter)`
   - 1050 `opsGearNeeds(o)`
   - 1060 `opsGearAfter()`
@@ -4130,7 +4135,7 @@ the Mannskap page in the drawer (once «Arbeid»): the samhold on top, «På dek
   - 243 `lagCardHtml()`
   - 257 `energyUi()`
 
-## `src/js/ui/05d-plan2.js` (354 linjer)
+## `src/js/ui/05d-plan2.js` (355 linjer)
 
 The operations plan's page (the Drift app; phone/06-render.js, 14-act.js). Driftsplan 3 since DP3-3 (16.11.2026,
 
@@ -4138,9 +4143,9 @@ The operations plan's page (the Drift app; phone/06-render.js, 14-act.js). Drift
 - **29** Nå: the step she is on and when it ends, what she waits for and until when, or why she stopped
 - **61** the day: today's as the engine follows it (with «← nå»), or the next as planDay reckons it from the answers
 - **90** Driftsplan 3 (DP3-3, 16.11.2026, docs/planer/driftsplan-3.md): two choices, Sted and Redskap (Jonas 16.11.2026: «Spilleren [får]
-- **194** the top: Start or Pause, Nå, and the button that fixes a stop
-- **213** the statistics (R9): today, the last seven days, and all
-- **240** the page
+- **195** the top: Start or Pause, Nå, and the button that fixes a stop
+- **214** the statistics (R9): today, the last seven days, and all
+- **241** the page
 
 ## `src/js/ui/05e-merker.js` (98 linjer)
 
@@ -4792,7 +4797,7 @@ THE CLOUD (04.10.2026; docs/lansering.md E and F)
   - 2357 `guestRegister(signIn)`
   - 2376 `guestGift()`
 
-## `src/js/ui/10g-push.js` (219 linjer)
+## `src/js/ui/10g-push.js` (221 linjer)
 
 PUSH NOTIFICATIONS (05.10.2026, the list's 9: «Push-varsler i appen»; supabase/migrations/20261005120000_push.sql and
 
@@ -4804,11 +4809,11 @@ PUSH NOTIFICATIONS (05.10.2026, the list's 9: «Push-varsler i appen»; supabase
   - 63 `pushAuto()`
   - 66 `pushAsk()`
   - 78 `pushItems(now)`
-  - 182 `pushPlan(away, again)`
-  - 195 `pushStart()`
-  - 203 `pushCardRow()`
-  - 210 `pushCatToggle(k)`
-  - 215 `pushToggle()`
+  - 184 `pushPlan(away, again)`
+  - 197 `pushStart()`
+  - 205 `pushCardRow()`
+  - 212 `pushCatToggle(k)`
+  - 217 `pushToggle()`
 
 ## `src/js/ui/10h-world.js` (514 linjer)
 
