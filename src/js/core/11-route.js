@@ -196,14 +196,20 @@ function leiaHeap(){
 // What a search counts on besides its arguments (the boat, the ends free of things in the water, the tide's credit, the ice) holds in its
 // own slices only: put in place when one begins and away again when it lets go of the page, so the sailing, the chart and another search
 // under way read their own. (Until 31.12.2026 the newest search's held for everything until it ended.) Every wait in a search goes by
-// leiaYield or leiaAway. After a wait it goes on from a turn of its own, or two that waited for the same tile would take each other's
+// leiaYield or leiaAway. After a real wait it goes on from a turn of its own, or two that waited for the same tile would take each other's
 let LEIA_ON = null, LEIA_OUT = null;   // the search whose slice this is, and what held outside it
 function leiaSwap(run){
   if (run === LEIA_ON) return; if (!LEIA_ON) LEIA_OUT = {boat:LEIA_B, ctx:HIND.ctx, credit:LEIA_TIDE.credit, ice:Object.assign({}, LEIA_ICE)};
   const q = run || LEIA_OUT; LEIA_ON = run; LEIA_B = q.boat; HIND.ctx = q.ctx; LEIA_TIDE.credit = q.credit; Object.assign(LEIA_ICE, q.ice);
 }
-async function leiaYield(ms){ const run = LEIA_ON; leiaSwap(null); await new Promise(r => setTimeout(r, ms || 0)); leiaSwap(run); }
-async function leiaAway(pr){ const run = LEIA_ON; if (!run) return pr; leiaSwap(null); let v, e = null; try { v = await pr; } catch (x){ e = {x}; } await new Promise(r => setTimeout(r, 0)); leiaSwap(run); if (e) throw e.x; return v; }
+const leiaTurn = ms => new Promise(r => setTimeout(r, ms || 0));
+async function leiaYield(ms){ const run = LEIA_ON; leiaSwap(null); await leiaTurn(ms); leiaSwap(run); }
+async function leiaAway(pr){
+  const run = LEIA_ON; if (!run) return pr; leiaSwap(null); let r = null; const got = pr.then(v => ({v}), x => ({x, bad:true})); got.then(q => { r = q; });
+  for (let i = 0; i < 12 && !r; i++) await null;   // (the tiles are in already, as they mostly are: on at once, with no turn lost to the screen)
+  if (!r){ r = await got; await leiaTurn(); } while (LEIA_ON) await leiaTurn();
+  leiaSwap(run); if (r.bad) throw r.x; return r.v;
+}
 // a slice ends: the longest so far and where it was (search, pull, drop) go to st
 function leiaSlice(st, t0, at){ const dt = performance.now() - t0; if (dt > st.maxSlice){ st.maxSlice = dt; st.at = at; } st.slices++; }
 // A* between two open cells of a grid; returns the cells in order, or null. st collects how the slices went. The clock is read every
