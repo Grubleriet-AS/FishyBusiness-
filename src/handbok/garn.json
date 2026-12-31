@@ -39,6 +39,10 @@
    "Garn settes i lenker mellom to blåser og står i sjøen til de trekkes. Tabellen viser garna utstyrsbutikken selger.",
    "Nets are set in strings between two buoys and stand in the sea until they are hauled. The table shows the nets the tackle shop sells."
   ],
+  [
+   "Velg garntype og maskevidde under **Butikk › Fiskeutstyr**. Kjøp ett blåsesett per lenke. Rigg for garn under **Om bord › Redskap** når alt er tatt opp. Stopp på feltet og velg **Redskap › Sett ut**. Ved blåsa velger du **Ta opp** eller **Trekk og sett igjen**.",
+   "Choose the type of net and mesh under **Shop › Tackle**. Buy a buoy set for each string. Once all your gear is in, rig for nets under **Aboard › Gear**. Stop on the grounds and choose **Gear › Set**. At the buoy, choose **Haul** or **Haul and set again**."
+  ],
   {
    "tabell": "garn"
   },
@@ -75,7 +79,8 @@
   "juksa-garn-eller-line",
   "line-staatid",
   "halere",
-  "blaasesett"
+  "blaasesett",
+  "sesonger"
  ],
  "kilde": [
   [

@@ -43,8 +43,12 @@
      "North of 62° N vessels of 28 metres and more may in many places not fish cod, haddock and saithe within 4 nautical miles of the baseline, and vessels from 15 metres not cod inside the fjord lines."
     ],
     [
-     "Hun kjøpes med en havfisketillatelse, og det krever blad B ([[blad-b]]).",
-     "She is bought with an ocean permit, and that needs blad B ([[blad-b]])."
+     "Velg **Verft › Båthandel**. Havtillatelsen krever blad B. Autolineren leveres med line, haler, blåser og dregger. Mistet en lenke? Legg til ved utstyrsbutikken og åpne **Om bord › Redskap**.",
+     "Open **Yard › Boat market**. The ocean permit requires blad B. The vessel comes with line, hauler, buoys and anchors. Lost a string? Moor at a tackle shop and open **Aboard › Gear**."
+    ],
+    [
+     "Kjøp agn under **Mottak › Agn**. Stopp og velg lenker under **Redskap › Sett ut**. Du må ha nok av ett slag agn til hele settingen. Gå til blåsa og velg **Ta opp**.",
+     "Buy bait under **Plant › Bait**. Stop and choose strings under **Gear › Set**. You need enough of a single bait for the whole set. Return to the buoy and choose **Haul**."
     ],
     [
      "På sjøen bytter mannskapet slitte kroker fra lageret når dere er flere om bord og har kroker på lager.",
@@ -55,7 +59,9 @@
  ],
  "se": [
   "line-staatid",
-  "reglene-og-minstemaal"
+  "reglene-og-minstemaal",
+  "blad-b",
+  "agn-og-egning"
  ],
  "kilde": [
   [

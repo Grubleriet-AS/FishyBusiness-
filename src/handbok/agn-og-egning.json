@@ -86,12 +86,33 @@
      "The ground is closed, or you have as much gear in the sea as is allowed there. The message says why ([[reglene-og-minstemaal]])."
     ]
    ]
+  },
+  {
+   "h": [
+    "Agn uten egning",
+    "Bait without hand baiting"
+   ]
+  },
+  {
+   "li": [
+    [
+     "**Autoline.** Ha [[line.auto.agn]] kg agn per lenke i frysen. Velg ett slag til hele settingen under **Redskap › Sett ut**. Egnemaskinen gjør resten.",
+     "**Autoline.** Keep [[line.auto.agn]] kg of bait per string in the freezer. Choose one kind for the entire set under **Gear › Set**. The baiting machine does the rest."
+    ],
+    [
+     "**Teiner.** Velg agnet når du setter. Snøkrabbeteiner tar [[sno.agn]] kg per full lenke. Leppefiskteiner kan stå uten agn, men fisker bedre med krabbe eller reke.",
+     "**Pots.** Choose bait when setting. Snow crab pots take [[sno.agn]] kg per full string. Wrasse pots work without bait but catch more with crab or shrimp."
+    ]
+   ]
   }
  ],
  "se": [
   "line-staatid",
   "fiskeutstyr",
-  "juksa-garn-eller-line"
+  "juksa-garn-eller-line",
+  "teiner-og-krabbe",
+  "snokrabbe",
+  "autoline"
  ],
  "flater": [
   "agn"

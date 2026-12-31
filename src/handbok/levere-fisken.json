@@ -74,6 +74,10 @@
     ]
    ]
   },
+  [
+   "**Leppefisk** betales per levende fisk. For **snøkrabbe** har levende krabbe og fryste klør hver sin pris. Sjekk artskortet i Fiskeguiden før du velger hva du skal levere.",
+   "**Wrasse** are paid by the live fish. For **snow crab**, live crab and frozen clusters have separate prices. Check the species card in the Fish guide before choosing what to land."
+  ],
   {
    "h": [
     "Når mottaket ikke tar imot båten",
@@ -119,7 +123,9 @@
  ],
  "se": [
   "lasterommet-fullt",
-  "torskekvoten"
+  "torskekvoten",
+  "snokrabbe",
+  "teiner-og-krabbe"
  ],
  "flater": [
   "lever"

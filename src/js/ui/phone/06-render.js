@@ -59,16 +59,29 @@
     runs.forEach((r, k) => { const h = hs[k]; let i = 0;
       while (i < r.length){ if (i + 1 < r.length && Math.min(h[i], h[i + 1]) >= 0.6 * Math.max(h[i], h[i + 1])) i += 2; else r[i++].classList.remove('ph-half'); } });
   }
-  // Håndboka is one app with many pages (23.12.2026): a page opened from a link further down kept the scroll of the page before and began in
-  // the middle. Each page is a place of its own: opened at its top, and the way back goes to where the one before stood
-  let hbWay = [];
-  const hbPage = () => app === 'handbok' && typeof HBUI !== 'undefined' ? '|' + (HBUI.side || HBUI.vis || '') : '';
-  function hbTop(key){ if (app !== 'handbok'){ hbWay = []; return 0; } const was = hbWay[hbWay.length - 1]; if (was && was[0] === key){ hbWay.pop(); return was[1]; }
-    if (String(shown).startsWith('handbok|')) hbWay.push([shown, view.scrollTop]); return 0; }
+  // A link deep in the handbook or fish guide opens the new card at its heading. Going back restores the
+  // previous page's scroll. A different month on the same card keeps its position.
+  let pageWay = [];
+  function pageKey(){
+    if (app === 'handbok' && typeof HBUI !== 'undefined') return '|' + (HBUI.side || HBUI.vis || '');
+    if (app === 'guide' && typeof GUIDE !== 'undefined'){
+      const {tab, sp, g} = GUIDE.st;
+      return '|' + tab + '|' + (g || '') + '|' + (sp || '');
+    }
+    return '';
+  }
+  function pageTop(key){
+    if ((app !== 'handbok' && app !== 'guide') || !String(shown).startsWith(app + '|')){ pageWay = []; return 0; }
+    const was = pageWay[pageWay.length - 1];
+    if (was && was[0] === key){ pageWay.pop(); return was[1]; }
+    if (app === 'guide' && !GUIDE.st.sp && !GUIDE.st.g) pageWay = [];
+    else pageWay.push([shown, view.scrollTop]);
+    return 0;
+  }
   // quiet: an answer from the server in the background (the lag, the friends): the page is written again only when it would come out
   // different (issue #1085: every answer wrote the whole app again, with the word pass and the cards measured, a field's scroll and an
   // open <details> lost). A tap draws in full, as before: a click handler may have changed the page by hand and wants it drawn anew
-  function render(quiet){ status(); setBadge(); if (!isOpen) return; if (app !== PSPOR){ PSPOR = app; try { if (window.DSB_ERRTRAP) DSB_ERRTRAP.spor('telefon:' + String(app).split(':')[0]); } catch (e){} } if (app === 'patch' && S.settings.patchSeen !== PATCH[0][0]){ S.settings.patchLast = S.settings.patchSeen; S.settings.patchSeen = PATCH[0][0]; } const key = app + '|' + (sub[app] || '') + hbPage(), html = app === 'home' ? home() : shell(app); if (quiet && key === shown && html === shownHtml) return; const y = key === shown ? view.scrollTop : hbTop(key); view.innerHTML = shownHtml = html; if (app !== 'home'){ ordbok(view); jobTick(view, true); } pairCards(); shown = key; view.scrollTop = y; }
+  function render(quiet){ status(); setBadge(); if (!isOpen) return; if (app !== PSPOR){ PSPOR = app; try { if (window.DSB_ERRTRAP) DSB_ERRTRAP.spor('telefon:' + String(app).split(':')[0]); } catch (e){} } if (app === 'patch' && S.settings.patchSeen !== PATCH[0][0]){ S.settings.patchLast = S.settings.patchSeen; S.settings.patchSeen = PATCH[0][0]; } const key = app + '|' + (sub[app] || '') + pageKey(), html = app === 'home' ? home() : shell(app); if (quiet && key === shown && html === shownHtml) return; const y = key === shown ? view.scrollTop : pageTop(key); view.innerHTML = shownHtml = html; if (app !== 'home'){ ordbok(view); jobTick(view, true); } pairCards(); shown = key; view.scrollTop = y; }
   // every page by name: the phone apps, and the pages that open in the dock's drawer instead (DRAWER)
   const PAGES = () => ({profil:() => PROF.page(), social:fellesskap, vaer, post, salg, kvote, regler, redning, rederi, meld, haill:kbShopFrom('haill'), skip:kbShopFrom('skip'), kaiboden:kbShop, logg, merker, naustp:() => NOTEBOOK.page(), sesong:() => SEASONAPP.page(), guide:() => GUIDE.page(), folk:() => FRIENDS.page(), lag:() => LAG2.page(), gbook:() => GBOOK.page(), trim:kbShopFrom('trim'), patch, handbok:() => HBUI.page(), tilbake:() => FEEDBACK.page(), innst, admin,
     ordl, rigg, arbeid:() => WORK.page() + PLAN2UI.line(), drift:() => PLAN2UI.page(), fiske, service, nett, fartoy:() => fartoy('marked'), maler:() => PAINT.page(), utstyr:() => utstyr('verft'), utstyrb:() => utstyr('butikk'), redskap, mannskap, bors, bank, verksted, havn, last, lever, is:isApp, agn, oppdrag, beholdning});

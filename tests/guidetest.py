@@ -14,12 +14,12 @@ async def main():
         pg = await (await b.new_context(viewport={'width': 420, 'height': 820})).new_page(); errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)))
         await boot(pg, GAME)
-        # 1. the app is on the home screen, and opens on this month with all ten species
+        # 1. the app is on the home screen, and opens on this month with all playable species
         r = await pg.evaluate("""(() => { S.tut = 0; S.lang = 'no'; PHONE.show(true); const home = !!document.querySelector('.ph-app[data-a=guide]'); PHONE.open('guide');
           const rows = [...document.querySelectorAll('.gd-row')].map(x => x.dataset.sp), chips = document.querySelectorAll('.gd-mon button').length, now = document.querySelectorAll('.gd-mon button.now.on').length;
-          return {home, rows, chips, now, n:PLAYSP.length}; })()""")
+          return {home, rows, chips, now, coast:PLAYSP.slice()}; })()""")
         print(json.dumps(r, ensure_ascii=False))
-        print(ok(r['home'] and len(r['rows']) == r['n'] == 16 and r['chips'] == 12 and r['now'] == 1), 'the app is on the home screen and opens on this month: sixteen species (the mackerel from MK1, the brown crab from MK2, the Norway lobster from S6, the lobster from S4, the anglerfish from steg 192, the wrasse from S5), twelve month chips', [r['home'], len(r['rows']), r['chips'], r['now']])
+        print(ok(r['home'] and len(r['coast']) == 16 and sorted(r['rows']) == sorted(r['coast'] + ['snokrabbe']) and r['chips'] == 12 and r['now'] == 1), 'the app is on the home screen and opens on this month: all coastal species and snow crab (the mackerel from MK1, the brown crab from MK2, the Norway lobster from S6, the lobster from S4, the anglerfish from steg 192, the wrasse from S5), twelve month chips', [r['home'], len(r['rows']), r['chips'], r['now']])
         # 2. the months, tapped: March has the skrei first; January has the halibut closed (and last); July the redfish open, the cod without skrei
         async def tap(sel):
             await pg.evaluate("sel => document.querySelector(sel).click()", sel); await pg.wait_for_timeout(120)
@@ -36,16 +36,16 @@ async def main():
         print(ok(f(jan, 'kveite')['dim'] and 'Fredet' in f(jan, 'kveite')['chips'] and 'kveite' in cl and 'leppefisk' in cl and [x['sp'] for x in jan[-len(cl):]] == cl), 'January: the halibut (and the wrasse, S5) closed, dimmed and last', [f(jan, 'kveite'), cl])
         print(ok(not f(jul, 'uer')['chips'] and 'Skrei' not in f(jul, 'torsk')['chips'] and not f(jul, 'kveite')['dim']), 'July: the redfish open, no skrei, the halibut open', f(jul, 'uer'))
         print(ok(any('21. april' in c for c in f(apr, 'kveite')['chips']) and f(apr, 'kveite')['chips'] and not f(apr, 'kveite')['dim']), 'April: the halibut opens on the 21st', f(apr, 'kveite')['chips'])
-        # 3. the year view: ten rows of twelve, the closed months striped (3 of the halibut), the redfish' nine by-catch months
+        # 3. the year view: one row per species, the closed months striped (3 of the halibut), the redfish' nine by-catch months
         await tap('.gd-tabs button[data-t=ar]')
-        y = await pg.evaluate("""(() => ({rows:document.querySelectorAll('.gd-yrow[data-sp]').length, cells:document.querySelectorAll('.gd-yrow[data-sp] i').length,
+        y = await pg.evaluate("""(() => ({species:[...document.querySelectorAll('.gd-yrow[data-sp]')].map(x => x.dataset.sp), closed:[...document.querySelectorAll('.gd-yrow[data-sp=snokrabbe] i')].map(x => x.classList.contains('cl')), cells:document.querySelectorAll('.gd-yrow[data-sp] i').length,
           kcl:document.querySelectorAll('.gd-yrow[data-sp=kveite] i.cl').length, ucl:document.querySelectorAll('.gd-yrow[data-sp=uer] i.by').length, heads:document.querySelectorAll('.gd-yh button').length}))()""")
         print(json.dumps(y))
-        print(ok(y['rows'] == 16 and y['cells'] == 192 and y['kcl'] == 3 and y['ucl'] == 9 and y['heads'] == 12), 'the year view: sixteen species by twelve months, the halibut closed in three, the redfish by-catch in nine', y)
+        print(ok(sorted(y['species']) == sorted(r['rows']) and y['closed'] == [6 <= m <= 10 for m in range(12)] and y['cells'] == 204 and y['kcl'] == 3 and y['ucl'] == 9 and y['heads'] == 12), 'the year view: seventeen species by twelve months, snow crab closed July–November, the halibut closed in three, the redfish by-catch in nine', y)
         # a letter in the header takes you to that month in the month view
         await tap('.gd-yh button[data-m="1"]')
         tb = await pg.evaluate("({tab:GUIDE.st.tab, m:GUIDE.st.m, rows:document.querySelectorAll('.gd-row').length})")
-        print(ok(tb['tab'] == 'mnd' and tb['m'] in (1, None) and tb['rows'] == 16), 'a letter in the year view takes you to that month in the month view', tb)
+        print(ok(tb['tab'] == 'mnd' and tb['m'] in (1, None) and tb['rows'] == 17), 'a letter in the year view takes you to that month in the month view', tb)
         # 4. the species card: the cod with the skrei, the Greenland halibut with its shelf edge, the king crab with its pots; the way back
         await tap('.gd-row[data-sp=torsk]')
         c = await pg.evaluate("""(() => { const t = document.querySelector('.ph-appv').innerText; return {cols:document.querySelectorAll('.gd-col').length, sk:document.querySelectorAll('.gd-col u.sk').length, skM:[...document.querySelectorAll('.gd-col')].map((x, i) => x.querySelector('u.sk') ? i : -1).filter(i => i >= 0),
@@ -92,12 +92,12 @@ async def main():
           const R = {deep:!!deep}; b.pos = {...p0}; R.shal = A(); if (deep){ b.pos = deep; R.dp = A(); } b.pos = p0; S.t = t0; PHONE.dact('guide', 'gdGBack', {}); return JSON.stringify(R); })()"""))
         print(ok(dg['deep'] and dg['dp'] > dg['shal']), 'the nets card deeper than 300 m in August: more A than in shallow water (the cold bottom water, as the haul reckons it)', dg)
         lst = dict(gr['list'])
-        print(ok(len(gr['list']) == 14 and 'leppefisk' in lst.get('teine:lepp', '').lower() and 'hummer' in lst['teine:hummer'].lower() and 'sjøkreps' in lst['teine:kreps'].lower() and 'makrell' in lst['jig:makrell'] and 'lite torsk' in lst['jig:makrell'] and 'lite torsk' in lst['jig:hoyt'] and 'sei' in lst['jig:hoyt'] and 'mye torsk' in lst['garn'] and 'mye torsk' in lst['jig'] and 'lite torsk' in lst['garn:flyt'] and 'lite torsk' in lst['line:hyse'] and 'lite torsk' in lst['jig:kveite']), 'the gear tab lists thirteen gears (the monkfish net, steg 192; the pots set for the Norway lobster: the lobster first, S6; the pots set for the lobster, S4; the jig high in the water: saithe, «lite torsk», AR2; the mackerel harp: mackerel, «lite torsk», MK1), the cod nets and the jig marked «mye torsk», the floating net, the haddock line and the halibut pilk «lite torsk»', lst)
+        print(ok(len(gr['list']) == 16 and 'Snøkrabbeteiner' in lst.get('teine:sno', '') and 'Autoline' in lst.get('line:auto', '') and 'leppefisk' in lst.get('teine:lepp', '').lower() and 'hummer' in lst['teine:hummer'].lower() and 'sjøkreps' in lst['teine:kreps'].lower() and 'makrell' in lst['jig:makrell'] and 'lite torsk' in lst['jig:makrell'] and 'lite torsk' in lst['jig:hoyt'] and 'sei' in lst['jig:hoyt'] and 'mye torsk' in lst['garn'] and 'mye torsk' in lst['jig'] and 'lite torsk' in lst['garn:flyt'] and 'lite torsk' in lst['line:hyse'] and 'lite torsk' in lst['jig:kveite']), 'the gear tab lists sixteen gears (the monkfish net, steg 192; the pots set for the Norway lobster: the lobster first, S6; the pots set for the lobster, S4; the jig high in the water: saithe, «lite torsk», AR2; the mackerel harp: mackerel, «lite torsk», MK1), the cod nets and the jig marked «mye torsk», the floating net, the haddock line and the halibut pilk «lite torsk»', lst)
         print(ok('Flytegarn' in gr['away'] and 'Hyseline' in gr['away'] and 'Bankline' in gr['away'] and 'sei' in gr['away'] and 'Torskegarn' not in gr['away'] and gr['echo']), '«Vil du unngå torsk?» names the floating net, the haddock line and the bank line with what they take and the depth, and the echo sounder has its word', gr['away'][:200])
         print(ok(gr['topF'] == 'sei' and gr['topH'] == 'hyse' and gr['codG'] == 3 and gr['codF'] <= 1), 'read from SELQ: the floating net takes saithe first and little cod, the haddock line haddock first, the cod net cod with three dots', [gr['topF'], gr['topH'], gr['codG'], gr['codF']])
         print(ok('Hvor lenge skal det stå' in gr['hyse'] and '36 timer' in gr['hyse'] and 'Kroker og agn' in gr['hyse'] and 'Sild og lodde' in gr['hyse'] and '5 000 kroker' in gr['hyse'].replace('\u00a0', ' ') and 20 <= gr['soakL'] <= 24), 'the haddock line: the standing time from the line\'s own curve (best about a day), hooks and bait, the fjord line\'s 5,000 hooks', gr['hyse'][:160])
         print(ok('Maskevidden' in gr['garn'] and '156 mm' in gr['garn'] and 'torsk rundt 5,' in gr['garn'] and '80 garn' in gr['garn'] and 'hver dag' in gr['garn'] and 'minst 2' in gr['garn'] and 24 <= gr['soakG'] <= 28), 'the cod nets: the mesh with the size of the cod it takes, 80 nets inside the fjord line, tended daily, two aboard', gr['garn'][-700:-380])
-        print(ok('Død krabbe' in gr['teine'] and 'Hånd og maskin' in gr['jig'] and 'Hvor lenge' not in gr['jig'] and gr['back'] == 14 and '60 mm' in gr['hum'] and 'meldt på hummerfisket' in gr['hum'] and 'fluktåpningene stengt' in gr['kreps'] and 'Død krabbe' in gr['kreps'] and 'Sjøkreps' in gr['kreps'] and 'går ut gjennom fluktåpningene' in gr['teine']), 'the pots show the dead crab by the hours, the jig the hand jig against the reel and no standing time, and «Alle redskap» goes back to the list')
+        print(ok('Død krabbe' in gr['teine'] and 'Hånd og maskin' in gr['jig'] and 'Hvor lenge' not in gr['jig'] and gr['back'] == 16 and '60 mm' in gr['hum'] and 'meldt på hummerfisket' in gr['hum'] and 'fluktåpningene stengt' in gr['kreps'] and 'Død krabbe' in gr['kreps'] and 'Sjøkreps' in gr['kreps'] and 'går ut gjennom fluktåpningene' in gr['teine']), 'the pots show the dead crab by the hours, the jig the hand jig against the reel and no standing time, and «Alle redskap» goes back to the list')
         # (steg 192) the monkfish net: 360 mm, tended every fourth day, the anglerfish first and little cod, its own soak curve (best about two days)
         print(ok(gr['topB'] == 'breiflabb' and gr['codB'] <= 1 and 'minst hver fjerde dag' in gr['brf'] and '96 timer' in gr['brf'] and 'Maskevidden' not in gr['brf'] and 36 <= gr['soakB'] <= 72 and 'Breiflabbgarn' in lst.get('garn:breiflabb', '')), 'the monkfish net (steg 192): the anglerfish first, little cod, tended every fourth day, the soak table to 96 hours, best after about two days', [gr['topB'], gr['codB'], gr['soakB']])
         # (the independent check 29.11.2026) «Best» is where the catch pays most, not where the gear holds most; a snow crab vessel's pots have
@@ -127,6 +127,35 @@ async def main():
         print(ok(here['hasvik']['top'].startswith('Torsk') and 'Sei' not in here['hasvik']['top'] and 'Lyr' not in here['hasvik']['top']), '«Mest å hente» off Hasvik in April: the cod first, and none the guide says there is little of', here['hasvik']['top'])
         print(ok(here['hasvik']['mar'] == 'torsk'), 'off Hasvik in March, in the skrei, the cod comes first', here['hasvik']['mar'])
         print(ok('april' in here['hasvik']['head'] and len(here['hasvik']['head']) > len('april') + 3 and here['hasvik']['head'] != here['bergen']['head']), 'and it says where it is reckoned for', [here['hasvik']['head'], here['bergen']['head']])
+        # From a species to its gear and back, including on a boat without a snow crab permit.
+        extra = await pg.evaluate("""(() => {
+          const click = sel => document.querySelector('#phone .gd ' + sel)?.click();
+          const text = () => document.querySelector('#phone .gd').innerText;
+          const species = [...document.querySelectorAll('#phone .gd-row[data-sp]')].map(x => x.dataset.sp);
+          const missing = [], view = document.querySelector('#phView');
+          view.scrollTop = view.scrollHeight;
+          const listY = view.scrollTop;
+          click('[data-sp=snokrabbe]'); const artY = view.scrollTop;
+          view.scrollTop = 180; click('[data-g="teine:sno"]'); const gearY = view.scrollTop;
+          click('.gd-back'); const restoreY = view.scrollTop;
+          click('.gd-back'); const backY = view.scrollTop;
+          const scroll = [listY, artY, gearY, restoreY, backY];
+          for (const sp of species){
+            click('[data-sp="' + sp + '"]');
+            if (!document.querySelector('#phone .gd button[data-g]') || /undefined|NaN/.test(text())) missing.push(sp);
+            click('.gd-back');
+          }
+          click('[data-m="6"]'); click('[data-sp=snokrabbe]');
+          const snow = text(); click('[data-g="teine:sno"]'); const pots = text();
+          click('.gd-back'); const back = GUIDE.st.sp; click('.gd-back');
+          click('[data-t=red]'); click('[data-g="line:auto"]'); const line = text();
+          return {scroll, missing, snow, pots, back, line};
+        })()""")
+        y0, art, gear, restore, y1 = extra['scroll']
+        print(ok(y0 > 0 and art == gear == 0 and restore == 180 and y1 == y0), 'open each card at its heading and restore the previous scroll on Back', extra['scroll'])
+        print(ok(not extra['missing'] and extra['back'] == 'snokrabbe' and all(x in extra['snow'] for x in ['1. desember', '1. juli', 'Stengt', 'Snøkrabbeteiner'])), 'every species has a gear link, snow crab opens from July and is still selected on return', extra['missing'], extra['back'])
+        print(ok(all(x in extra['pots'] for x in ['Butikk › Fiskeutstyr', 'Mottak › Agn', '100 kg', '200', '21', 'snøkrabbetillatelse']) and 'Død krabbe' not in extra['pots']), 'snow crab gear is readable before purchase, with shops, permit, bait and tending', extra['pots'][:120])
+        print(ok('Autoline' in extra['line'] and '85 kg' in extra['line'] and 'Mottak › Agn' in extra['line'] and 'Kroker per stamp' not in extra['line']), 'autoline uses strings and a baiting machine', extra['line'][:120])
         print(ok(not errs), 'no page errors', errs[:3])
         await b.close()
 

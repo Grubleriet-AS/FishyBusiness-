@@ -1722,6 +1722,11 @@ body.in-naust #dock,body.in-naust #dockFan,body.in-naust #dockInfo,body.in-naust
 .dk-tk .spchips{margin:0} .dk-tk .spchips em{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.25)}
 .dk-x{font:500 12px var(--sans);opacity:.9}
 .dk-b.ghost{opacity:.55} .dk-b.ghost .dk-i{border-style:dashed}
+.gd button.gd-g{width:100%;min-height:48px;background:transparent;border:0;border-bottom:1px solid var(--m-line,#d5dee3);cursor:pointer;text-align:left;color:var(--m-link,#1f4e79);font:600 14px var(--sans)}
+.gd button.gd-g>span:first-child{color:inherit}
+.gd .gd-st .gd-chip{max-width:100%;white-space:normal;text-align:right}
+.gd .ph-kv:not(.gd-g)>span:last-child{white-space:normal;overflow-wrap:anywhere}
+.gd .gd-h .gd-mon{margin:10px 0 0}
 .gd-g small{font-size:11px;color:var(--m-muted,#7a8a93);font-weight:400}
 .gd-g.no span:first-child{opacity:.7} .gd-dots.none{color:var(--m-bad,#9b2c24);letter-spacing:0;font-weight:700}
 .dk-bait{position:absolute;right:-2px;bottom:-2px;width:15px;height:15px;border-radius:50%;background:var(--bc);border:2px solid var(--m-link,#0d1b24)} .dk-bait.e{background:#0d1b24;border:2px dashed var(--m-line,#9aa8b0)}

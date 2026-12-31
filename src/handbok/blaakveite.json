@@ -38,8 +38,8 @@
   {
    "li": [
     [
-     "**Sesongen:** den står der hele året, mest om sommeren. Det direkte fisket for båter under 28 m åpner 25. mai og stoppes når gruppekvoten er tatt; ellers kan den bare være bifangst.",
-     "**The season:** it stands there all year, most in summer. The direct fishery for boats under 28 m opens on 25 May and is stopped when the group quota is taken; otherwise it may only be bycatch."
+     "**Sesongen.** Blåkveita står der hele året. Med blad B og kystbåt under 28 m kan du fiske direkte fra 25. mai til gruppekvoten er tatt. Du får melding før fisket stopper. Følg med i Kvote. Utenfor sesongen gjelder bifangstreglene. Havfartøy med egen blåkveitekvote kan fiske på den hele året.",
+     "**Season.** Greenland halibut are there year-round. With blad B and a coastal boat under 28 m you can target them from 25 May until the group quota is filled. You will be notified before the closure. Check Quota for updates. Bycatch rules apply outside the season. Ocean vessels with a Greenland halibut quota can fish it all year."
     ],
     [
      "**Redskapet:** blåkveitegarn og bankline tar den best ([[garn]], [[line]]). Juksa tar nesten ingen.",
@@ -62,12 +62,18 @@
  ],
  "se": [
   "hvor-er-fisken",
-  "fiskeguiden"
+  "fiskeguiden",
+  "sesonger",
+  "blad-b"
  ],
  "kilde": [
   [
    "Fiskeridirektoratet: regulering av fisket etter blåkveite nord for 62° N i 2026 (J-241-2025)",
    "The Directorate of Fisheries: the regulation of the Greenland halibut fishery north of 62° N in 2026 (J-241-2025)"
+  ],
+  [
+   "Fiskeridirektoratet, J-224-2026 §§ 4, 6 og 7.",
+   "Norwegian Directorate of Fisheries, J-224-2026 §§ 4, 6 and 7."
   ]
  ]
 }

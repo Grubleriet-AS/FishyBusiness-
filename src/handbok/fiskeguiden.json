@@ -50,8 +50,8 @@
    ]
   },
   [
-   "Øverst står de artene det er mest å hente av denne måneden. Under står hver art med dybden den står på og hvor mye det er av den. Merkene sier om en art er fredet, bare kan tas som bifangst, eller er det lite av der du er.",
-   "At the top are the species there is most to be had of this month. Below, each species is listed with the depth it keeps to and how much of it there is. The tags say whether a species is protected, may only be taken as bycatch, or is scarce where you are."
+   "Velg en måned. **Mest å hente** foreslår arter der båten er. Trykk på en art for å sjekke felt, redskap og begrensninger. **Lite der du er** betyr at det er lite av arten ved båten denne måneden.",
+   "Choose a month. **Most to be had** suggests species near your boat. Tap a species for grounds, gear and restrictions. **Little where you are** means the species is scarce near you that month."
   ],
   {
    "h": [
@@ -70,8 +70,8 @@
      "**Where**: the depth and the kind of ground it keeps to, and what you have found yourself."
     ],
     [
-     "**Hvordan**: hvilke redskap som tar den, og hvilket agn.",
-     "**How**: which gear takes it, and which bait."
+     "**Hvordan.** Trykk på et redskap med prikker. Der ser du hvor du får tak i det, hva du trenger om bord og hvordan du bruker det. Flere prikker betyr at redskapet tar arten bedre. En strek betyr at det tar lite eller ingenting.",
+     "**How.** Tap a gear type with dots to learn where to get it, what you need aboard and how to use it. More dots mean the gear catches this species better. A dash means it takes little or none."
     ],
     [
      "**Pris**: prisen for rund fisk i første hånd i måneden du ser på, og i hvilken måned den er best og lavest. Størrelsen og kvaliteten avgjør hva du får.",
@@ -92,12 +92,29 @@
   [
    "**Hele året** viser alle artene måned for måned i ett bilde. **Redskap** viser hva hvert redskap tar, hvor lenge det bør stå, og under «Vil du unngå torsk?» hvilke redskap som tar minst torsk, nyttig når torskekvoten er fisket opp.",
    "**The year** shows every species month by month in one picture. **Gear** shows what each gear takes, how long it should stand, and under «Want to keep clear of the cod?» which gear takes the least cod, useful when the cod quota is fished."
+  ],
+  {
+   "h": [
+    "Snøkrabbe og havfiske",
+    "Snow crab and ocean fishing"
+   ]
+  },
+  [
+   "For snøkrabbe viser kalenderen når fisket er åpent i Barentshavet. Trykk på **Snøkrabbe** for å se datoer, felt og kvote. Under **Redskap** kan du lese om snøkrabbeteiner og autoline før du har båten.",
+   "For snow crab, the calendar shows the open season in the Barents Sea. Tap **Snow crab** for dates, grounds and quota. Under **Gear**, read about snow crab pots and autoline before you own the vessel."
+  ],
+  [
+   "Du kan også søke på art eller redskap i Håndboka. Under **Andre steder i spillet** kan du gå rett til kortet i Fiskeguiden.",
+   "You can also search the handbook by species or gear. Under **Elsewhere in the game**, go straight to the card in the Fish guide."
   ]
  ],
  "se": [
   "line-staatid",
   "torskekvoten",
-  "fiskeutstyr"
+  "fiskeutstyr",
+  "sesonger",
+  "snokrabbe",
+  "autoline"
  ],
  "flater": [
   "guide"

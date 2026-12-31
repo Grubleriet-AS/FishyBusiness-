@@ -13,6 +13,8 @@
 //   staa.<slag>.pst.<t>   the share (%) of that most it holds after t hours (soakCurve)
 //   staa.spis             the hour from which what hangs dead is eaten off (SOAK.eatH)
 //   staa.teine.dor        the hour from which the catch starts to die in a pot (SOAK.pot.die)
+//   sno.<key>            pots and bait per string, pot limit, tending days, shell width, bank depths and soft crab limit (SNOC)
+//   leppe.lenke          wrasse pots per string (LEP_LENKE)
 //   tid.rate              game time against real time (GAME_RATE)
 //   tid.spilltime         real minutes in a game hour; tid.spilldogn: real hours in a game day
 // (OV2b, 14.12.2026: the pages for the menus of the first ten minutes)
@@ -180,6 +182,12 @@ function hbOV6(p){
 function hbFakta(key){
   const p = String(key).split('.');
   if (p[0] === 'baat' && p.length === 3){ const v = Object.prototype.hasOwnProperty.call(VESSELS, p[1]) ? VESSELS[p[1]] : null, f = Object.prototype.hasOwnProperty.call(HBF_BAAT, p[2]) ? HBF_BAAT[p[2]] : null; return v && f ? f(v) : undefined; }
+  if (p[0] === 'sno' && p.length === 2){
+    const f = {lenke:SNOC.lenke, agn:SNOC.lenke * potBaitKg('sno'), maks:SNOC.max, dogn:SNOC.tendH / 24,
+      min:SNOC.minCW / 10, grunn:SNOC.d[1], dyp:SNOC.d[2], blot:Math.round(SNOC.softMax * 100)};
+    return Object.prototype.hasOwnProperty.call(f, p[1]) ? f[p[1]] : undefined;
+  }
+  if (key === 'leppe.lenke') return LEP_LENKE;
   if (p[0] === 'staa'){
     if (p.length === 2 && p[1] === 'spis') return SOAK.eatH[0];
     if (!HBF_STAA.includes(p[1])) return undefined;
