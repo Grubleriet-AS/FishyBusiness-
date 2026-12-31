@@ -28,6 +28,12 @@ export default async function (t){
     // ---- shut: nothing is different for the players ----
     PLAN.on = false; quay(); { const pl = S.plan = trip(), n = S.stats.trips; t.ok(K.depart() === true && b.status === 'unmooring' && S.stats.trips === n + 1 && S.plan === pl && !pl.b2 && !pl.b2w && asked === 0, 'uten flagget: hun kaster loss med en gang, som før, og ingenting søkes', [b.status, asked]); }
     PLAN.on = true;
+    // saved while she lies at the quay for her way, and opened without the flag: the weather is asked as for any departure (Codex on #1188, 31.12.2026)
+    quay(); shut(); { let pl = S.plan = trip(), hs = 0.2; K.set('hsAt', () => hs); K.depart(); hs = 9; min();
+      t.ok(b.status === 'port' && !pl.delays && pl.depAt === S.t + 1, 'med flagget: holdt ved kai for veien, og avgangen utsettes ikke for været mens det søkes', [b.status, pl.delays, pl.depAt - S.t]);
+      pl = S.plan = JSON.parse(JSON.stringify(pl)); PLAN.on = false; const n = S.stats.trips; min(); min();
+      t.ok(b.status === 'port' && pl.delays === 1 && S.stats.trips === n && S.plan === pl, 'lagret imens og åpnet uten flagget i 9 m sjø: avgangen utsettes en time, som ellers', [b.status, pl.delays, S.stats.trips - n]);
+      PLAN.on = true; K.set('hsAt', () => 0.2); S.plan = null; open(); await turns(10); asked = 0; gate = Promise.resolve(); }
     // ---- the game is shut (the minutes are played on): the plan's trip ----
     quay(); shut(); LANDQ.away = true; { const pl = S.plan = trip(), n = S.stats.trips, r = K.depart();
       t.ok(!r && b.status === 'port' && S.stats.trips === n && S.plan === pl, 'spillet lukket: driftsplanens tur begynner ikke før veiene er søkt, og ingenting er bokført', [r, b.status, S.stats.trips - n]);

@@ -55,7 +55,7 @@ function panelRoute(){
     return h.join('');
   }
   if (S.plan && S.plan.depAt){
-    const H1 = S.plan.depAt / 60, rest = S.plan.wps.slice(S.plan.idx), nos = wpNos(S.plan.wps), way = S.plan.b2g;   // (way: held only till Autonav has the way, 17d-styr.js styrFirst: no hour is set, and she casts off by herself)
+    const H1 = S.plan.depAt / 60, rest = S.plan.wps.slice(S.plan.idx), nos = wpNos(S.plan.wps), way = styrHeld(S.plan);   // (way: held only till Autonav has the way, 17d-styr.js styrFirst: no hour is set, and she casts off by herself)
     h.push(way ? '<h3>' + statusText() + '</h3><p>' + GL('Båten kaster loss når veien er klar.', 'The boat casts off when the way is ready.') + '</p>' : '<h3>' + t('dep_planned') + '</h3><p>' + dayStr(H1) + ' ' + hm(H1) + ' <small class="note">' + inReal(S.plan.depAt - S.t) + '</small> · ' + dirName(windDir(H1)) + ' ' + fmt(fcWind(H1, S.t / 60), 0) + ' m/s</p>');
     h.push('<ul class="wps">' + rest.map((w, i) => wpMid(w, i, rest) ? '' : '<li' + (w.auto ? ' class="auto"' : '') + '><span class="n' + (w.fish > 0 ? ' f' : '') + '">' + wpName(nos[S.plan.idx + i]) + '</span><span class="lbl">' + (w.port ? portById(w.port).name : coordStr(w)) + '<small>' + (w.port ? '' : w.auto ? wpTag(w) : (w.fish > 0 ? t('fish_h', w.fish) : t('no_fish'))) + '</small></span></li>').join('') + '</ul>');
     h.push('<div class="btns">' + (way ? '' : '<button class="btn primary" data-act="depnow">' + t('dep_go') + '</button>') + '<button class="btn" data-act="depcancel">' + t('dep_cancel') + '</button></div>');

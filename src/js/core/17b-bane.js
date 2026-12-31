@@ -127,6 +127,7 @@ function baneCap(pl, B, s, t = S.t){ const R = pl.b2, C = R.cap; s = Math.floor(
 // (T: the seconds of the minute she has left, where she came to the end of a leg in it: she goes on along the next, as the tick does)
 function baneSail(pl, b, left0, W, T = 60){ const g = baneLeg(pl), Y = g && baneOf(g); if (!Y) return false; const B = Y.B, R = pl.b2;
   if (baneAdrift(pl, g, b.pos.x * 1000, b.pos.y * 1000)){
+    if (!planOn() && !R.plot){ baneDrop(pl, g); return false; }   // (a save from a game with #autonav2, opened without it: nothing is searched)
     return styrDrift(pl, g, b);
   }
   // (how far along she is, from the plan's own place where something else has moved her on: the boat model while the game was open, a jump)

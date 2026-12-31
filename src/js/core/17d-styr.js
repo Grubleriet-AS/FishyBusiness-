@@ -156,11 +156,14 @@ function styrWay(pl, find){ const b = S.boat, vid = S.cur, ty = b.type, W = pl.w
       pl.wps = R.wps; pl.b2 = R.b2; pl.b2.t = S.t; pl.idx = 0; pl.unsafe = pl.wps.map(() => false); if (sok >= 0) pl.sok = R.b2.legs[sok].i0;
       return {}; }); })(); }
 // At the quay (06-services.js depart, before anything of the departure is booked): whether her way is found. Where it is not, the search is begun, she lies
-// where she is and the departure is asked again the next minute (depAt; b2g: held for the way and nothing else, so 05-vessels.js vesselStep does not ask the
+// where she is and the departure is asked again the next minute (depAt; STYR_HELD: held for the way and nothing else, so 05-vessels.js vesselStep does not ask the
 // weather of it again), and the trip is counted and the stores are taken aboard once, when she goes. With no way the standing plan has the trip back and lays it
 // again in half an hour (the tide turns, a vessel leaves her berth); a trip of the player's own goes back to the chart plotter
-function styrFirst(pl, b){ if (!planOn() || !pl || pl.manual || b.status !== 'port' || pl.b2 && pl.b2.len === pl.wps.length){ if (pl) delete pl.b2g; return true; }
-  const at = pl.b2w && STYR_PENDING.get(pl.b2w), vid = S.cur; pl.depAt = S.t + 1; pl.b2g = true;
+// (which plans are held is not on the plan: a save made while she waits would have it, and opened without the flag she cast off in a sea the weather check would have
+// kept her in for. Codex on #1188, 31.12.2026)
+const STYR_HELD = new WeakSet(), styrHeld = pl => !!pl && planOn() && STYR_HELD.has(pl);
+function styrFirst(pl, b){ if (!planOn() || !pl || pl.manual || b.status !== 'port' || pl.b2 && pl.b2.len === pl.wps.length){ if (pl) STYR_HELD.delete(pl); return true; }
+  const at = pl.b2w && STYR_PENDING.get(pl.b2w), vid = S.cur; pl.depAt = S.t + 1; STYR_HELD.add(pl);
   if (at && Date.now() - at.ms < STYR.stuck) return false;
   if (at) STYR.q = null;
   if (pl.b2) styrBare(pl);
@@ -172,7 +175,7 @@ function styrNone(pl, b, why){ const o = pl.ops && typeof plan2Ops === 'function
 // A trip the player sends her on that goes at once, with no route shown first (a mission, a race, «Fortøy», «Til blåsa», a man overboard). S.plan is set to it and,
 // at sea, she is under way with it: she lies still till the way is there. null: it is, and she goes; else why there is none ([no, en], [] when something else has
 // begun meanwhile), and the plan is taken away
-async function styrTur(pl, find){ const b = S.boat, vid = S.cur, port = b.status === 'port'; if (port && pl.depAt == null){ pl.depAt = S.t + 1; pl.b2g = true; }
+async function styrTur(pl, find){ const b = S.boat, vid = S.cur, port = b.status === 'port'; if (port && pl.depAt == null){ pl.depAt = S.t + 1; STYR_HELD.add(pl); }
   let r = await styrWay(pl, find); if (r.gone && styrBound(vid, () => S.plan === pl && S.boat === b && !pl.b2)) r = await styrBound(vid, () => styrWay(pl, find));
   return styrBound(vid, () => { if (S.plan !== pl) return []; if (!r.why && !r.gone) return null; S.plan = null; if (!port){ b.status = 'idle'; b.v = 0; } return r.why || []; }); }
 // At sea, each minute and tick she is under way (05-vessels.js sail, styrTick): a plan that has no bane where she is gets one before she goes on, whoever made it: a

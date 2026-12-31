@@ -110,7 +110,7 @@ async function turGo(id){
 async function turSail(end, toPort, o = {}){
   const b = S.boat, L0 = (no, en) => S.lang === 'en' ? en : no, q = toPort ? portById(toPort) : null;
   const loading = () => b.status === 'port' && jobsLive().length > 0 && jobsFreight();
-  if (S.plan && S.plan.b2g && b.status === 'port'){ toast(L0('Autonav finner veien. Båten kaster loss når den er klar.', 'Autonav is finding the way. The boat casts off when it is ready.')); return false; }
+  if (styrHeld(S.plan) && b.status === 'port'){ toast(L0('Autonav finner veien. Båten kaster loss når den er klar.', 'Autonav is finding the way. The boat casts off when it is ready.')); return false; }
   if (S.plan && S.plan.depAt && b.status === 'port'){ toast(L0('Avgangen er bestilt til kl. ' + hm(S.plan.depAt / 60) + '.', 'Departure is set for ' + hm(S.plan.depAt / 60) + '.')); return false; }
   if (!['idle', 'port'].includes(b.status) || (S.plan && S.plan.depAt)){ toast(L0('Båten er opptatt. Stopp det den holder på med først.', 'The boat is busy. Stop what it is doing first.')); return false; }
   if (!meAboard() && !crewAboard().length){ toast(L0(...noCrewText())); return false; }
