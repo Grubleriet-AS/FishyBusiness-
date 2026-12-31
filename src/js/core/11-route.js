@@ -19,7 +19,7 @@
 // the least distance from the shore a leg the pull makes keeps (km), outside harbours; harbourMin: inside them, away from their points
 // (leiaHarbourClr, against the fine coast). tideMargin: what is kept back of the lowest
 // water over the trip before it counts as depth (leiaTideCredit)
-const LEIA = {shore:0.2, shoreK:2, shallowK:8, dryK:30, minOver:0.5, rockR:0.05, margins:[0.15, 0.1, 0.06, 0.03, 0], maxWp:12, slice:8, pad:5, padK:0.35, maxCells:600000, corr:3, fineC:0.05, fineKm:25, fineLen:15, detour:1.45, round:1.2, less:0.87, roundKm:60, pullW:64, pullKm:30, pullOpen:10, oceanC:1, shoreMin:0.1, harbourMin:0.02, tideMargin:0.3};
+const LEIA = {shore:0.2, shoreK:2, shallowK:8, dryK:30, minOver:0.5, rockR:0.05, margins:[0.15, 0.1, 0.06, 0.03, 0], maxWp:12, slice:8, pad:5, padK:0.35, maxCells:600000, corr:3, fineC:0.05, fineKm:25, fineLen:15, detour:1.45, round:1.2, less:0.87, roundKm:60, pullW:64, pullKm:30, pullOpen:10, oceanC:1, shoreMin:0.1, harbourMin:0.02, tideMargin:0.3, reroute:6};
 const LEIA_ST = {gen:0};
 // The tide in the route (Jonas 12.10.2026: «ta høyde for fartøyets dypgående samt tidevann»). The charted depths (depthF) are below
 // chart datum, near the lowest astronomical tide; the water stands tideCD(H, p) above it, from a little under 0 to about 3.5 m in
@@ -458,7 +458,7 @@ function rockOnLeg(a, b, r){
 // point to the side of where it fails (40–500 m off), else by a fine search between its ends; none found, no way (never one the
 // boat grounds on, 08.10.2026). The points, or null.
 function* leiaMendG(P, sd, st, strict){
-  const out = [P[0]]; let t0 = performance.now();
+  const out = [P[0]]; let t0 = performance.now(), stuck = null;   // (stuck: the first spot with nothing round it from the last point kept)
   const tick = function* (){ if (performance.now() - t0 > LEIA.slice){ leiaSlice(st, t0, 'mend'); yield leiaTurn(); t0 = performance.now(); } };
   // (eA, eB: the leg's ends are the route's own start or end)
   const fail = function* (a, b, eA, eB){ try { return yield leiaLegFail(a, b, tick, eA, eB, strict); } catch (e){ if (!packMiss(e)) throw e; yield lnetLoad([a, b]); return leiaLegFail(a, b, tick, eA, eB, strict); } }, safe = function* (a, b, eA, eB){ return !(yield fail(a, b, eA, eB)); };
@@ -492,7 +492,8 @@ function* leiaMendG(P, sd, st, strict){
     // strict and nothing round it: the leg stays when it keeps the boat's own minimum (st.soft counts them)
     if (!fix && strict && !(yield leiaLegFail(p, q, tick, first, last))){ out.push(q); st.soft = (st.soft || 0) + 1; continue; }
     // nothing round it: a point on the way is dropped and the next leg takes it from here; the end itself has no way
-    if (!fix){ if (!last){ st.dropped = (st.dropped || 0) + 1; continue; } st.mendFail = {p, q, f}; return null; }
+    if (!fix && (!stuck || stuck.p !== p)) stuck = {p, f};
+    if (!fix){ if (!last){ st.dropped = (st.dropped || 0) + 1; continue; } st.mendFail = {p, q, f, at:stuck.f}; return null; }
     out.push(...fix, q); st.mended = (st.mended || 0) + 1; st.mendPts = (st.mendPts || 0) + fix.length;
   }
   return out;
@@ -593,6 +594,10 @@ function* leiaRouteG(a, b, aPort, bPort, opt, credit){
     if (r && r.why && LEIA_SPLIT.why.includes(r.why[0]) && (aPort || bPort) && !(opt && opt.noRev) && kmTrue(a, b) < LEIA_SPLIT.min){
       const r2 = yield leiaRoute0(b, a, bPort, aPort, false, opt);
       if (r2 && !r2.why && r2.wps && r2.wps.length){ const back = r2.wps.slice(0, -1).reverse().concat([{x:b.x, y:b.y}]); r = {wps:back, nm:r2.nm, st:Object.assign({}, r2.st, {rev:true, firstWhy:r.why})}; } }
+    // and where neither holds: the same way again, now with the spots it stopped at shut (leiaRoute0 reroute, discord:116). Only here, so a
+    // way found turned round is the same: Dyrvik to Sistranda is 2.8 nm turned round and 9.4 with the spot shut
+    if (r && r.why && LEIA_SPLIT.why.includes(r.why[0]) && !(opt && opt.quick) && kmTrue(a, b) < LEIA_SPLIT.min){
+      const r2 = yield leiaRoute0(a, b, aPort, bPort, true, Object.assign({}, opt, {reroute:true})); if (r2 && !r2.why) r = r2; }
     // and where neither way round holds: to the harbour's own way in as a point of open water (its outer end), then in by it, which the
     // search trusts at the harbour's end anyway (laneIn); out the same way turned. Averøy from 1.5 km out: the search failed at the mend
     // both ways round, and the way to the lane's outer end and in by the lane is there (steg 126, 15.11.2026)
@@ -820,10 +825,17 @@ function* leiaRoute0G(a, b, aPort, bPort, pocket, opt0){
   // and 20 %: to the plant in Bø in Vesterålen the fairway went 37 km round the islets for 22, and nobody asked the grid)
   const round = safe && st.by === 'net' && !(opt0 && opt0.quick) && leiaRound(leiaKm(a, safe), dist(a, b));
   if (!safe || round || (st.soft && dist(from, to) < 400)){
-    const netSoft = safe ? st.soft : Infinity, only = round && !netSoft, cells = yield leiaFind(from, to, sd, st, only);
+    const netSoft = safe ? st.soft : Infinity, only = round && !netSoft, shut = []; let cells = yield leiaFind(from, to, sd, st, only);
     // (asked for its length alone and the cells' way, up to 8 % longer than the straightened one, no shorter: the rest is not worked out)
     if (only && (!cells || cells.why || 0.92 * leiaLen([from].concat(cells, [to])) >= LEIA.less * leiaKm(a, safe)));
-    else if (cells && !cells.why){ st.soft = 0; const g = yield finish([from].concat(cells, [to]), true); if (g && (!safe || leiaTakes(st.soft, leiaKm(a, g), netSoft, leiaKm(a, safe), round && LEIA.less) && (st.soft < netSoft || leiaWide(a, g)))){ safe = g; st.by = 'grid'; } else st.soft = netSoft; }
+    else if (cells && !cells.why){ st.soft = 0; st.mendFail = null; let g = yield finish([from].concat(cells, [to]), true);
+      // no way at all yet, and the cells' way goes through a sound that is too shallow between their middles: the whole search again with
+      // that spot shut, so it takes another sound (discord:116, 31.12.2026: the havsjark to Dønna was led into the
+      // same spot, 1.5 m deep, by every search there is, and after all of them the answer was no way, where there is one of 29 nm)
+      while (opt0 && opt0.reroute && !g && !safe && st.mendFail && shut.length < LEIA.reroute){ shut.push(st.mendFail.at); st.mendFail = null; st.soft = 0; LEIA_AVOID.push(...shut);
+        try { cells = yield leiaFind(from, to, sd, st, only); } finally { LEIA_AVOID.length = 0; }
+        if (!cells || cells.why) break; st.reroute = shut.length; g = yield finish([from].concat(cells, [to]), true); }
+      if (g && (!safe || leiaTakes(st.soft, leiaKm(a, g), netSoft, leiaKm(a, safe), round && LEIA.less) && (st.soft < netSoft || leiaWide(a, g)))){ safe = g; st.by = 'grid'; } else st.soft = netSoft; }
     else if (!safe) why = cells && cells.why ? ['Fant ingen rute dit. Punktet ligger for trangt til.', 'Found no route there. The point is too tight in.'] : ['Fant ingen rute dit.', 'Found no route there.'];
     if (!safe && !why) why = ['Fant ingen trygg rute dit.', 'Found no safe route there.'];
   }
