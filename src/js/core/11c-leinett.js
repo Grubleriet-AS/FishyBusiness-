@@ -129,7 +129,7 @@ async function lnetRoute(from, to, sd, st){
     st.net = {nodes:ex.nodes.length, km:+ex.cost.toFixed(1), baked:LNET.baked, exit:true};
     let sf = 0; for (let k = 1; k < ex.nodes.length; k++) if (LNET.soft.has(ex.nodes[k - 1] * LNET.n + ex.nodes[k])) sf++;
     const lane = !!A.get(ex.nodes[0]).lane, rev = P => P.slice().reverse();
-    if (LNET.baked && BOAT.draft + LEIA.minOver <= LNET.bakedDraft + 1e-6 && sd <= LNET.bakedSd + 1e-6)
+    if (LNET.baked && leiaBoat().draft + LEIA.minOver <= LNET.bakedDraft + 1e-6 && sd <= LNET.bakedSd + 1e-6)
       return fwd ? {pre, net, post:ex.post, soft:sf, preLane:lane, postLane:false} : {pre:rev(ex.post), net:rev(net), post:rev(pre), soft:sf, preLane:false, postLane:lane};
     const pts = pre.slice(0, -1).concat(net, ex.post.slice(1)); await lnetLoad(pts); return fwd ? pts : rev(pts);
   }
@@ -148,7 +148,7 @@ async function lnetRoute(from, to, sd, st){
   // a baked net's legs are taken as they are: only the ways onto and off it want the map under them
   // (only for a boat the bake's checks hold for: no deeper than its draught and safe depth; a deeper one has the legs checked here)
   // (its soft legs counted as the grid's search counts them, st.soft: on a way short enough the grid's own way is then compared)
-  if (LNET.baked && BOAT.draft + LEIA.minOver <= LNET.bakedDraft + 1e-6 && sd <= LNET.bakedSd + 1e-6){ let sf = 0; for (let k = 1; k < path.nodes.length; k++) if (LNET.soft.has(path.nodes[k - 1] * LNET.n + path.nodes[k])) sf++; return {pre, net, post, soft:sf, preLane:!!A.get(s).lane, postLane:!!B.get(e).lane}; }
+  if (LNET.baked && leiaBoat().draft + LEIA.minOver <= LNET.bakedDraft + 1e-6 && sd <= LNET.bakedSd + 1e-6){ let sf = 0; for (let k = 1; k < path.nodes.length; k++) if (LNET.soft.has(path.nodes[k - 1] * LNET.n + path.nodes[k])) sf++; return {pre, net, post, soft:sf, preLane:!!A.get(s).lane, postLane:!!B.get(e).lane}; }
   const pts = pre.slice(0, -1).concat(net, post.slice(1));
   await lnetLoad(pts);
   return pts;

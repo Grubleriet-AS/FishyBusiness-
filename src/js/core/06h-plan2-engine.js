@@ -549,8 +549,8 @@ function plan2Boundary(o, H){
   if (r && r.day && !r.replan && r.closed !== r.t0){ r.closed = r.t0; plan2CostDay(o, r); }
   if (r && !r.day && !r.replan && r.wait && r.wait.k === 'wx' && H < (r.wait.until || 0) - 1 / 60) return;
   // the gear fetched (o.fetch, the page): the plan is off when nothing stands in the sea, else another day of hauls, from now
-  // (what she cannot haul, plan2Old, is no reason to go on: said, and off)
-  if (o.fetch && mySets().length && holdTotal() < 0.5 && !mySets().some(s => o.places.some(q => q.id === s.fid))){ const L = plan2Old(o, plan2State(o), H); if (!L.some(q => !q.no)){ const n = mySets().map(s => s.n + ' ' + unitName(s.kind, s.n)).join(', '), w = [...new Set(L.map(q => q.no))].join('; '), we = [...new Set(L.map(q => q.en))].join('; ');
+  // (what she cannot haul, plan2Old, is no reason to go on: said, and off; the snow crab strings, a field q.id#k each, are all its own day's, planDaySno)
+  if (o.fetch && !p2Sno(o) && mySets().length && holdTotal() < 0.5 && !mySets().some(s => o.places.some(q => q.id === s.fid))){ const L = plan2Old(o, plan2State(o), H); if (!L.some(q => !q.no)){ const n = mySets().map(s => s.n + ' ' + unitName(s.kind, s.n)).join(', '), w = [...new Set(L.map(q => q.no))].join('; '), we = [...new Set(L.map(q => q.en))].join('; ');
     o.on = false; o.fetch = null; o.run = null; plan2Say(o, 'Planen kan ikke hente det som står igjen (' + n + ')' + (w ? ': ' + w : '') + '. Driftsplanen er av.', 'The plan cannot fetch what is left (' + n + ')' + (we ? ': ' + we : '') + '. The plan is off.'); return; } }
   if (o.fetch){ if (!mySets().length && holdTotal() < 0.5){ o.on = false; o.fetch = null; o.run = null; if (!o.retire) plan2Say(o, 'Redskapet er hentet. Driftsplanen er av.', 'The gear is fetched. The plan is off.'); return; } return plan2NewDay(o, H); }
   if (p2Watch(o)) return plan2NewDay(o, H);
@@ -678,7 +678,7 @@ function plan2Trip(o, D, i0){
       const a = goQ(q); pts.push(a); wps.push({x:a.x, y:a.y, port:null, fish:0, act:{op:'cycle', kind, n:s.n, fid:s.pid, final:true, only:'set', spec:kind === 'line' ? {lk:s.lk || q.lk || 'hyse'} : null, hdg:q.hdg != null ? q.hdg : null}}); h += s.h; }
     else if (s.k === 'trekk'){ const q = P(s.old || s.pid); if (!q) continue; const a = goQ(q); pts.push(a);   // (a string from before that is no longer in the sea, plan2OldAt)
       if (s.wait > 1 / 60){ wps.push({x:a.x, y:a.y, port:null, fish:Math.max(0.1, Math.round(s.wait * 10) / 10)}); if (!p2Jig(o)) noJig = true; h += s.wait; }   // she is there before the soak is up: jigs (or waits) by the gear until then
-      wps.push({x:a.x, y:a.y, port:null, fish:0, act:{op:'cycle', kind:q.old ? q.kind : kind, n:s.n, fid:s.old || s.pid, final:q.old || (v5 && !auto) || !(s.reset && (kind !== 'line' || s.lk === 'auto')), only:'haul', due:s.due != null ? s.due : s.t}}); h += s.h; }
+      wps.push({x:a.x, y:a.y, port:null, fish:0, act:{op:'cycle', kind:q.old ? q.kind : kind, n:s.n, fid:q.old ? q.fid : s.pid, final:q.old || (v5 && !auto) || !(s.reset && (kind !== 'line' || s.lk === 'auto')), only:'haul', due:s.due != null ? s.due : s.t, ...(q.old ? {old:s.old} : {})}}); h += s.h; }   // (old: the string itself; its own field id as well, for a build from before that takes the trip on from the save)
     else if (s.k === 'juks'){ const q = s.pid ? P(s.pid) : null; if (q){ const a = goQ(q); pts.push(a); } const w = {x:prev.x, y:prev.y, port:null, fish:Math.max(0.1, Math.round(s.h * 10) / 10)}; if (jn > 1 && q){ w.jc = ++jc; w.jn = jn; } wps.push(w); h += s.h; }
     else if (s.k === 'vent'){ const q = P(s.old || s.pid); if (!q) continue; const a = goQ(q); pts.push(a); wps.push({x:a.x, y:a.y, port:null, fish:Math.max(0.1, Math.round((s.until - s.t) * 10) / 10)}); noJig = true; h += s.until - s.t; }
     // (Driftsplan 3, DP3-2: the search, a trip of its own that ends in the ring when the pattern is sailed; plan3SokEnd reads it there)

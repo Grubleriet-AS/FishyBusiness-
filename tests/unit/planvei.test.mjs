@@ -69,6 +69,11 @@ export default async function (t){
       t.eq(seen[0], [0, 0, 0, 0].map(() => need(V.kyst21.draft)), 'hele søket går med 21-metringens dypgang'); t.eq(+K.leiaLim().toFixed(2), need(V.sjark.draft), 'og utenfor søket gjelder båten som følges');
       // (another boat's search on top: the older one says it was mixed, and the plan's own is done again)
       seen = []; const r1 = K.get('drRoute')(B.id, {x:1, y:1}, {x:2, y:2}, null, null); await nap(); const r2 = K.get('leiaRoute')({x:3, y:3}, {x:4, y:4}, null, null, {noTide:true}); const [x1, x2] = await Promise.all([r1, r2]);
-      t.ok(x1 && !x1.mixed && x2 && !x2.mixed && seen.length === 3 && seen[seen.length - 1].every(v => v === need(V.kyst21.draft)), 'to søk samtidig: det for den andre båten gjøres om igjen, med hennes dypgang', seen); void A; }
+      t.ok(x1 && !x1.mixed && x2 && !x2.mixed && seen.length === 3 && seen[seen.length - 1].every(v => v === need(V.kyst21.draft)), 'to søk samtidig: det for den andre båten gjøres om igjen, med hennes dypgang', seen);
+      // the ready-made net of sea ways is taken unchecked only for a boat no deeper than it was made for: the one the search is for
+      put('LNET', {n:2, X:[0, 20], Y:[0, 0], soft:new Set(), baked:true, bakedSd:99, bakedDraft:V.sjark.draft + K.get('LEIA').minOver, min:0, near:12, tries:8, ahead:0, aheadN:0, exitKm:999}); put('lnetNear', q => [[q.x < 10 ? 0 : 1, 0]]); put('lnetAhead', () => []); put('lnetAccess', async (q, i) => ({pts:[q, {x:i * 20, y:0}], L:1})); put('lnetPath', () => ({nodes:[0, 1], cost:20}));
+      let checked = 0; put('lnetLoad', async () => { checked++; }); put('leiaRoute0', async (p, q) => { await nap(); const r = await K.get('lnetRoute')(p, q, 2, {}); return {wps:[{x:1, y:1}], nm:1, st:{}, r}; });
+      await K.onVessel(B, () => K.get('leiaRoute')({x:0, y:0}, {x:20, y:0}, null, null, {noTide:true})); t.eq([K.get('BOAT').draft, checked], [V.sjark.draft, 1], 'det ferdige leinettet: leia for 21-metringen sjekkes, også når spilleren følger sjarken');
+      await K.get('leiaRoute')({x:0, y:0}, {x:20, y:0}, null, null, {noTide:true}); t.eq(checked, 1, 'og for sjarken brukes nettet som det er'); void A; }
   } finally { for (const n in keep) K.set(n, keep[n]); for (const n of had) delete globalThis[n]; S.ops = null; S.plan = null; S.sets = []; b.type = 'sjark'; K.applyVessel(); }
 }
