@@ -527,7 +527,7 @@ function obsRoute0(a, wps){
 }
 // the coast's packs along a way (km points), and the tiles decoded: a route is checked against what is there, so the packs come
 // first (at most ms milliseconds; a build without them, the artifact's, has Senja's embedded things only)
-async function obsLoad(pts, ms = 4000){
+function* obsLoadG(pts, ms = 4000){
   if (!MAPD.man || !pts.length) return;
   const T = MAPD.man.tile, want = new Set();
   for (let i = 0; i < pts.length; i++){ const p = pts[i], q = pts[Math.min(pts.length - 1, i + 1)], n = Math.max(1, Math.ceil(dist(p, q) / (T / 2)));
@@ -537,9 +537,10 @@ async function obsLoad(pts, ms = 4000){
   const t0 = performance.now();
   while (performance.now() - t0 < ms){
     if (tiles.every(([tx, ty]) => vecTile(tx, ty))) return;
-    await leiaYield(60);
+    yield leiaTurn(60);
   }
 }
+function obsLoad(pts, ms){ return leiaCo(obsLoadG(pts, ms)); }
 // while a boat sails: the leg she is on checked against the things there now (the packs near her come as she does), once per
 // waypoint and change of the packs; a way round goes in before the next waypoint. Any route, drawn or found.
 function obsSail(pl, b){
