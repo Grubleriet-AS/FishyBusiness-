@@ -70,7 +70,14 @@ export default async function (t){
     // ---- nothing found at sea in a gale: she cannot stay, and goes the way she came as before ----
     quay(); b.status = 'idle'; b.port = null; b.pos = at(900, 200); S.trail = [{...HP, port:home.id}, {...at(300, 100), port:null}, {...at(600, 150), port:null}]; none = true; { K.startReturn(true, 20, true, 0, false); const pl = S.plan; min(); await until(() => !pl.b2w); const p0 = {...b.pos}; min();
       t.ok(S.plan === pl && !pl.b2w && pl.wps.length === 3 && Math.hypot(b.pos.x - p0.x, b.pos.y - p0.y) > 0.01, 'finnes ingen bane, går hun hjem over vannet hun kom over', [pl.wps.length, Math.hypot(b.pos.x - p0.x, b.pos.y - p0.y)]); }
-    none = false;
+    // ---- how often she has asked, and when a way was found, are the game's own and not the player's: nothing of it is in the save, and a game opened again asks anew
+    // (Codex' review of #1188: the count lay on S.plan, so a boat that had been told no three times never asked again, map or no map) ----
+    { const ask = K.get('styrAsk'), B2 = ['legs', 'len', 'at', 's', 'i', 'cap', 'plot'], more = pl => pl.b2 ? Object.keys(pl.b2).filter(k => !B2.includes(k)).join() : 'ingen baner'; none = true; quay(); b.status = 'idle'; b.port = null; b.pos = at(900, 200); S.trail = [{...HP, port:home.id}];
+      K.startReturn(true, 20, true, 0, false); const pl = S.plan, had = Object.keys(pl).join(); asked = 0; for (let i = 0; i < 6; i++){ S.t += 21; ask(pl, b); await until(() => !pl.b2w); } const n = asked, raw = JSON.stringify(pl);
+      t.ok(n === K.STYR.ask[0] && Object.keys(pl).join() === had, 'uten noen vei: hun spør ' + K.STYR.ask[0] + ' ganger og gir seg, og planen som lagres, har ingen nye felt', [n, had, Object.keys(pl).join()]);
+      none = false; const again = S.plan = JSON.parse(raw); asked = 0; ask(again, b); await until(() => !again.b2w); t.ok(asked > 0 && !!again.b2, 'spillet lukket og åpnet igjen: hun spør på nytt, og får banen når det nå er en vei', [asked, !!again.b2]);
+      t.eq(more(again), '', 'og banene i planen har bare feltene de hadde før');
+      quay(); const q = S.plan = trip(), h2 = Object.keys(q).concat('b2', 'delays').sort().join(); K.depart(); await until(() => q.b2 && !q.b2w); min(); t.ok(q.b2 && more(q) === '' && Object.keys(q).every(k => h2.includes(k)), 'fra kai også: ingen nye felt i det som lagres', [more(q), Object.keys(q).join()]); }
     // ---- the net of the main ways not there (the file did not come): a short way is searched without it, a long one is told no and never guessed ----
     { const HL = K.HLED, was = [HL.net, HL.q], A = at(0, 0), far = {x:A.x + HL.direct + 10, y:A.y}, near = {x:A.x + 1, y:A.y}; HL.net = null; HL.q = Promise.resolve(null);
       const R = await K.get('hledBane')(A, far, 'sjark', {from:A, hour:0}), N = await K.get('hledBane')(A, near, 'sjark', {from:A, hour:0}), F = await K.get('hledFast')(A, near, 'sjark', {from:A, hour:0});

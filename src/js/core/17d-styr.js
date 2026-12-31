@@ -7,7 +7,7 @@
 // propeller, the wind's push) has her only where the plan has no bane, and when the player steers himself.
 // One call in 16b-dyn.js dynTick, before dynAuto; the minute's books while the model has her leave a plan with a bane as it is
 // (dynMinute: no detours laid into it, obsSail and landSail, which would make it a plan without a bane).
-const STYR = {job:0, hold:30, had:[12, 1], kept:40, ask:[3, 20], stuck:180000, swept:new WeakMap(), low:0.1, eps:0.02, q:null, look:{t:-1, s:-1, hit:null, since:0, told:false, again:-1e9}, mem:new WeakMap()};   // (hold: game minutes she waits for her banes before she sails as before; had: how many plotted ways are kept for the next plot, and the game hours one is good for; low, eps: m of water that are no news to a way that was swept, the tide's and the sweep's own rounding, styrClearG; snap: m from where a way starts within which she is set on it; kept: how many ways the trips that begin by themselves keep for the next one, styrSure; ask: how many times a plan at sea is asked a bane for, and the game minutes between, styrAsk; stuck: ms after which a search that has said nothing is given up at the quay, styrFirst)
+const STYR = {job:0, hold:30, had:[12, 1], kept:40, ask:[3, 20], stuck:180000, swept:new WeakMap(), asks:new WeakMap(), found:new WeakMap(), low:0.1, eps:0.02, q:null, look:{t:-1, s:-1, hit:null, since:0, told:false, again:-1e9}, mem:new WeakMap()};   // (asks: how often a plan at sea has asked for its banes, and when last; found: the game minute a plan's banes were found; hold: game minutes she waits for her banes before she sails as before; had: how many plotted ways are kept for the next plot, and the game hours one is good for; low, eps: m of water that are no news to a way that was swept, the tide's and the sweep's own rounding, styrClearG; snap: m from where a way starts within which she is set on it; kept: how many ways the trips that begin by themselves keep for the next one, styrSure; ask: how many times a plan at sea is asked a bane for, and the game minutes between, styrAsk; stuck: ms after which a search that has said nothing is given up at the quay, styrFirst)
 function styrTick(b, d, dtG){ const pl = S.plan; if (!pl) return false;
   styrAsk(pl, b);
   if (pl.b2w && styrWait(pl)){ d.u = d.v = d.r = 0; b.v = 0; return true; }   // (her banes are being found: she lies where she is)
@@ -153,7 +153,7 @@ function styrWay(pl, find){ const b = S.boat, vid = S.cur, ty = b.type, W = pl.w
       if (!mine || S.plan !== pl || S.boat !== b || b.type !== ty || pl.wps !== W || W.length !== n0 || pl.idx !== at[0] && pl.idx !== 0 || goals.some((w, k) => W[at[k]] !== w)) return {gone:true};
       if (!R || !R.b2) return {why:R && R.why || ['Autonav fant ingen trygg vei dit nå.', 'Autonav found no safe way there now.']};
       if (!styrAtOrigin(R, b)) return {gone:true};
-      pl.wps = R.wps; pl.b2 = R.b2; pl.b2.t = S.t; pl.idx = 0; pl.unsafe = pl.wps.map(() => false); if (sok >= 0) pl.sok = R.b2.legs[sok].i0;
+      pl.wps = R.wps; pl.b2 = R.b2; STYR.found.set(pl.b2, S.t); pl.idx = 0; pl.unsafe = pl.wps.map(() => false); if (sok >= 0) pl.sok = R.b2.legs[sok].i0;
       return {}; }); })(); }
 // At the quay (06-services.js depart, before anything of the departure is booked): whether her way is found. Where it is not, the search is begun, she lies
 // where she is and the departure is asked again the next minute (depAt; STYR_HELD: held for the way and nothing else, so 05-vessels.js vesselStep does not ask the
@@ -180,10 +180,10 @@ async function styrTur(pl, find){ const b = S.boat, vid = S.cur, port = b.status
   return styrBound(vid, () => { if (S.plan !== pl) return []; if (!r.why && !r.gone) return null; S.plan = null; if (!port){ b.status = 'idle'; b.v = 0; } return r.why || []; }); }
 // At sea, each minute and tick she is under way (05-vessels.js sail, styrTick): a plan that has no bane where she is gets one before she goes on, whoever made it: a
 // return, the way to shelter, the standing plan's trip or one it cut short, one saved while it waited. She lies still meanwhile. Where the search has none for a
-// way she goes on by its points as before: a boat at sea must get somewhere. Asked again STYR.ask[1] minutes later, STYR.ask[0] times in all
+// way she goes on by its points as before: a boat at sea must get somewhere. Asked again STYR.ask[1] minutes later, STYR.ask[0] times in all (STYR.asks, not in the save: a game opened again asks anew)
 function styrAsk(pl, b){ if (pl.b2w || pl.manual || pl.halt || !planOn() || b.port) return; const Y = pl.b2;
   if (Y && Y.len === pl.wps.length && baneLeg(pl)) return;
-  const N = pl.b2n; if (N && (N.n >= STYR.ask[0] || S.t >= N.t && S.t - N.t < STYR.ask[1])) return; pl.b2n = {n:(N ? N.n : 0) + 1, t:S.t};
+  const N = STYR.asks.get(pl); if (N && (N.n >= STYR.ask[0] || S.t >= N.t && S.t - N.t < STYR.ask[1])) return; STYR.asks.set(pl, {n:(N ? N.n : 0) + 1, t:S.t});
   if (Y) styrBare(pl);
   styrPlan(pl); }
 // ---- the one place the rest of the game asks for a way ----

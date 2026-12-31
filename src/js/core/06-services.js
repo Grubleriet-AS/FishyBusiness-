@@ -243,7 +243,7 @@ function depart(){
   // the passive boat of a quota cooperation neither fishes nor lands while it lasts (§ 31; core/03d-quota.js lentOn): she lies in port
   if (lentOn(S.lic, yearH(S.t / 60))){ if (S.plan) S.plan = null; log('«' + S.boatName + '» har kvoten sin i kvotesamarbeid og kan ikke gå ut så lenge det varer (' + COOP.law + '). Avslutt samarbeidet i Fiskarlag-appen for å fiske selv.', 'The «' + S.boatName + '» has her quota in a quota cooperation and cannot go out while it lasts (' + COOP.law + '). End it in the Fiskarlag app to fish yourself.'); return false; }
   // A plotted route booked for later must still fit before casting off, buying provisions or starting a race.
-  if (S.plan && S.plan.b2 && S.plan.b2.plot && S.plan.depAt != null && !(S.t - S.plan.b2.t <= 3) && !styrDue(S.plan, b)) return false;
+  if (S.plan && S.plan.b2 && S.plan.b2.plot && S.plan.depAt != null && !(S.t - STYR.found.get(S.plan.b2) <= 3) && !styrDue(S.plan, b)) return false;
   b.windArm = false; if (b.anch) weighAnchor(true);
   if (b.landQ && !(S.plan && S.plan.depAt)) landQueueEnd();   // she leaves the queue at the plant (K2); a plan waits for her turn instead (portBusy)   // armed again once the wind is under the turn-back limit (05-vessels.js)
   // the lines stay on until the catch is landed; the plan leaves when it is done
