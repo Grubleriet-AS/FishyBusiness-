@@ -1200,6 +1200,19 @@ Jonas 17.11.2026: «driften og kostnadene … så billige men stabile som mulig,
 - **Det som kan tapes:** drepes nettleseren uten å rekke å si fra, og spilleren går videre på en annen enhet, mangler opptil fem minutter seiling. Aldri et salg eller et kjøp. På samme enhet tapes ingenting (lagret hvert femte sekund).
 - **Test:** `tests/skytakt.py` spoler ti minutter med styrt klokke: 20 lagringer før, 2 nå. Lasten måles med `tools/server/dblast.sql`.
 
+## Kysten i lagringen (steg 345, VK4, 31.12.2026)
+
+Spillet skal få flere kyster (`docs/planer/verden.md`). Koden er samlet nederst i `core/01f-land.js`.
+
+- **Båten har kysten sin** i feltet `kyst`, et av feltene som følger båten (`VKEYS`, `core/03-simulation.js`). En båt uten feltet er norsk, og for Norge skrives det aldri. En norsk lagring er derfor lik tegn for tegn med en fra før. En ny båt får kysten hun kjøpes på (`kystMerk`, også en brukt fra Kystmegleren). Redskapet hører til båten som satte det, og trenger ikke noe eget felt.
+- **Havna sier kysten i id-en:** `skottland-lerwick`, kysten og en bindestrek først (`portKyst`). De norske er eldre og starter aldri slik. En landing, en båt til salgs og en nyhet har havna i seg, og trenger ikke noe nytt felt på serveren.
+- **Rutene i havet** har plassen i det felles kartet som nøkkel (`gridKey`). Nordsjøen er samme rute for en norsk og en skotsk båt. `tests/unit/kystlagring.test.mjs` holder rutene for alle kystene på Jonas' liste.
+- **Vernet** (`saveFremmed`, spurt av `load()` i `ui/02-format-state.js`): har en båt en kyst denne utgaven ikke har, eller er lagringen av et senere slag (`v` over 2), stopper oppstarten. `load()` kaster feilen i stedet for å svare «ingen lagring», for da ville et nytt spill startet oppå den. Spilleren ser «Spillet må oppdateres» med én knapp, «Last på nytt» (`bootFail`, `ui/11-boot.js`). «Hent forrige lagring» og sikker modus tilbys ikke: den første ville sendt et eldre spill over det nyere på kontoen, og den andre åpner den samme lagringen.
+- **Når det skjer:** nødbremsen har satt spillet tilbake til utgaven før en ny kyst, eller en side uten nett er gammel.
+- **Spillet fra kontoen** skrives til enheten og siden lastes på nytt, så vernet i `load()` gjelder der også. Ingenting sendes tilbake til kontoen. En lagringskode og «Tidligere lagringer» tar ikke inn et slikt spill over det som er her (`codeRead`, `cloudRestore`).
+- **De andre spillerne på en annen kyst:** en båt til salgs på et verft denne utgaven ikke har, vises ikke (`load` i `ui/10s-broker.js`). En betalt båt derfra venter på serveren til en utgave som har kysten (`mbApply`, `core/09k-market.js`). Før ble hun merket som levert uten å komme. Er et norsk verft borte, kommer båten til det nærmeste.
+- **Tester:** `tests/unit/kystlagring.test.mjs` og `tests/kystlagringtest.py`.
+
 ## En enhet som mistet spillet, tar kontoens spill ved oppstart (25.11.2026)
 
 - **Feilen** (tilbakemelding 376, 23.11.2026: «Spilte i hele dag på tlf og nå når jeg logget på pc er alt jeg gjorde bort»): hver lagring på en side som er passert av en annen enhet, også den som går når fanen skjules eller lukkes (`save()` i `visibilitychange`), setter `lastReal` til nå. Oppstarten (`cloudSync`) leste det som «spilt her siden sist i takt», valgte siste lagring etter klokka, og det gamle spillet på enheten ble tvunget over kontoens (`forceNext`). Det som ble skrevet over, lå bare i kontoens ti siste «Tidligere lagringer».
