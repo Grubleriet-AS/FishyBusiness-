@@ -207,7 +207,7 @@ Brukerens ønske: mannskapet skal være en levende og givende del av spillet, in
 - **Energien din** (`S.energy`, 0–100, `energyMinute` hvert minutt):
   - Den synker 100/24 % per time når båten du er om bord på, ikke ligger ved kai.
   - **Hvor du hviler** (Jonas 05.10.2026: «Man skal ikke kunne hvile i en åpen båt, da må man enten seile hjem til naustet sitt eller ta inn på en rorbu», `restRate` i `15-energy.js`):
-    - I land, når du har gått inn (`S.rest`, knappen «Hvil» i havn, `restStart`/`restEnd`): i fars naust i hjemhavna (ved begge liggeplassene) stiger den 100/8 % per time, med taket og ovnen raskere (`naustRest`). På en rorbu (5.25i) stiger den 100/6 % per time, for 150 kr natta.
+    - I land, når du har gått inn (`S.rest`, knappen «Hvil» i havn, `restStart`/`restEnd`): i fars naust i hjemhavna (ved begge liggeplassene) stiger den 100/8 % per time, med taket og ovnen raskere (`naustRest`). På en rorbu (5.25i) stiger den 100/6 % per time, for 150 kr natta (på kreditt når du ikke har dem og trenger hvilen, 31.12.2026).
     - Om bord ved kai på en båt med køyer (`VESSELS` `berths` > 0) stiger den 100/8 % per time som før.
     - I en åpen båt (ingen køyer) ved en annen kai står den stille. Advarselen ved 25 % peker på nærmeste rorbu.
     - Mens du hviler i land, er skipperen borte fra båten i 3D (`awaySk` i `view3d.js`). «Gå om bord» eller å kaste loss (`depart`) avslutter hvilen.

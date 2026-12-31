@@ -11,8 +11,8 @@ driftsplan2test (D2: a fixed date, a seeded Math.random, the game's loop held).
     (The home list, a rorbu or a harbour berth as home, F2 and U14, went with Driftsplan 2's page: the plan chooses the home itself.)
   Over several days with the real rules, quota and weather, played as catchUp plays them (playMinutes), and the push that would go out:
     - G, nets at Ålesund with one field in Borgundfjorden (closed to all fishing 1.3-31.5, rules.json layer 24, the real regulation):
-      from 29 February the plan stops on 1 March (closed longer than it waits), and push says so the day before and when it has; from
-      27 May it waits until 1 June with the date, and push says «Feltet er åpent igjen» on 1 June; then the nets set and hauled, the
+      from 27 February it fishes on, sets nothing that would stand into 1 March and waits at the quay until 1 June with all the nets
+      aboard, and push says so once; a save with the nets left out there hauls them first; from 27 May it waits with the date, and push says «Feltet er åpent igjen» on 1 June; then the nets set and hauled, the
       cod quota of the open group nearly used, so the cod over it is confiscated at the landing, and the weather as it comes; 8 days closed.
     - T, pots at Bodø, 10 + 10 at 48 h on the new speed sjark (kyst15 has no room for pots since OB16, valg 25 A), four days: the push for the gear in the sea while closed, the strings hauled after the soak.
     - M, a trip of several days from Hammerfest on a sjark with bunks: home only on the last night, the nights at a quay out there,
@@ -87,8 +87,8 @@ REAL_G = r"""async () => { const R = {};
   const at = (y, m, d) => Math.round((Date.UTC(y, m - 1, d, 3, 0) - EPOCH) / 6e4), day = t => gDate(t / 60).toISOString().slice(0, 16);
   // (a push's time is real, the server sends it: back to the game's clock here)
   const pz = re => pushItems().filter(p => re.test(p.tag)).map(p => [p.tag.slice(0, 9), day(S.t + (Date.parse(p.at) - Date.now()) / 60000 * GAME_RATE), p.body]);
-  S.t = at(2028, 2, 29); S.quota = null; D2.gear('garn', 12);
-  // field 1 inside Borgundfjorden (rules.json layer 24: all fishing banned 1.3-31.5 save hand line and rod), field 2 outside it; both open on 29 February
+  S.t = at(2028, 2, 27); S.quota = null; D2.gear('garn', 12);
+  // field 1 inside Borgundfjorden (rules.json layer 24: all fishing banned 1.3-31.5 save hand line and rod), field 2 outside it; both open until then
   const Hc = at(2028, 3, 2) / 60, inB = q => /Borgundfjorden/.test(ruBlockMsg({p:q, len:BOAT.len, gear:'garn', sp:null, H:Hc}) || ''); let g1 = null, g2 = null;
   for (let r = 1; r < 25 && !(g1 && g2); r += 0.5) for (let a = 0; a < 36 && !(g1 && g2); a++){ const q = {x:M.p.x + r * Math.sin(a * 0.1745), y:M.p.y - r * Math.cos(a * 0.1745)};
     try { if (isLand(q) || depthF(q) < 20 || coastDist(q) < 0.3) continue; if (!g1 && inB(q) && !ruBlockMsg({p:q, len:BOAT.len, gear:'garn', sp:null})) g1 = q; else if (!g2 && !inB(q) && !ruBlockMsg({p:q, len:BOAT.len, gear:'garn', sp:null}) && !ruBlockMsg({p:q, len:BOAT.len, gear:'garn', sp:null, H:Hc}) && dist(q, M.p) > 3) g2 = q; } catch (e){} }
@@ -96,11 +96,14 @@ REAL_G = r"""async () => { const R = {};
   R.d = [Math.round(dist(g1, M.p) * 10) / 10, Math.round(dist(g2, M.p) * 10) / 10]; R.why = ruBlockMsg({p:g1, len:BOAT.len, gear:'garn', sp:null, H:Hc});
   const o = S.ops = plan2New({v:DRV3, home:M.id, rig:'garn', jig:false, places:[D2.felt('g1', g1, 6, 24), D2.felt('g2', g2, 6, 24)], dep:5, land:{mode:'near', port:null, when:'trip'}});
   const err = await D2.make(o); if (err) return {err}; o.on = true;
-  // 1. from 29 February: the closing on 1 March is longer than the plan waits (a month), so the plan stops, and push says so before and when it does
-  await D2.run(60, 'open', 'G1a'); R.push1 = pz(/^ops-|^p2-/);
-  const t1 = performance.now(); for (let i = 0; i < 3 * 1440 && o.on; i += 60) playMinutes(60, true); R.wall1 = Math.round(performance.now() - t1);
-  R.stop = o.stop && {k:o.stop.k, no:o.stop.no, fix:o.stop.fix, at:day(o.stop.t)}; R.push2 = pz(/^ops-/);
-  R.left = mySets().map(s => [s.kind, s.n, dist(setMid(s), g1) < 2 ? 'g1' : 'g2']);
+  // 1. from 27 February: the nets are set, hauled and set again, but nothing that would still stand on 1 March, when the fjord closes for three
+  // months: she waits at the quay with all of it aboard and says until when, and push says it once, the day before and no «har stoppet»
+  await D2.run(60, 'open', 'G1a'); const to = async t => { while (S.t < t && o.on) playMinutes(Math.min(60, t - S.t), true); };
+  await to(at(2028, 2, 28) + 540); const stood = JSON.parse(JSON.stringify(mySets())); R.set1 = stood.map(s => [day(s.tSet).slice(5), dist(setMid(s), g1) < 2 ? 'g1' : 'g2']);
+  await to(at(2028, 2, 29) + 60); R.push1 = pz(/^ops-|^p2-/); const w1 = () => { const w = o.run && o.run.wait; return {on:o.on, stop:o.stop && o.stop.no, k:w && w.k, no:w && w.no, open:w && w.open && day(w.open * 60), sets:mySets().map(s => [s.kind, s.n, dist(setMid(s), g1) < 2 ? 'g1' : 'g2']), nets:S.pgear.nets.reduce((a, l) => a + l.n, 0), kg:Math.round(holdTotal()), port:S.boat.port}; };
+  await to(at(2028, 3, 3)); R.closed = w1(); R.push2 = pz(/^ops-/);
+  // a save from before 31.12.2026, with both strings left standing when it closed: hauled and landed, and then the same wait
+  S.sets.push(...stood); S.pgear.nets = []; o.run = null; o.hold = 0; await to(at(2028, 3, 6)); R.old = w1();
   // 2. on 27 May (the nets taken up, the plan on again): Borgundfjorden opens on 1 June, within the month: the plan waits with the date, and the push
   // «Feltet er åpent igjen» goes on 1 June; the cod quota of the open group nearly used, so cod over it is confiscated at the landing; six days as catchUp
   S.sets = (S.sets || []).filter(s => s.vid !== S.cur); D2.gear('garn', 12); S.t = at(2028, 5, 27); S.quota = null; const T2 = S.t;
@@ -179,15 +182,15 @@ async def towns(pg, names):
 
 async def real(pg, names):
     if not names or 'G' in names:
-        print('== G: garn ved Ålesund med ett felt i Borgundfjorden (stengt 1.3.-31.5.), fra 29.2. og fra 27.5. i åtte døgn, torskekvoten nesten brukt, været som det kommer, lukket')
-        r = await pg.evaluate(REAL_G); print('  ', json.dumps({k: r.get(k) for k in ('err', 'M', 'd', 'why', 'push1', 'wall1', 'stop', 'push2', 'left', 'quota', 'wait', 'push3', 'wall', 'stats', 'fin', 'wx')}, ensure_ascii=False)[:3000])
+        print('== G: garn ved Ålesund med ett felt i Borgundfjorden (stengt 1.3.-31.5.), fra 27.2. og fra 27.5. i åtte døgn, torskekvoten nesten brukt, været som det kommer, lukket')
+        r = await pg.evaluate(REAL_G); print('  ', json.dumps({k: r.get(k) for k in ('err', 'M', 'd', 'why', 'push1', 'closed', 'old', 'push2', 'quota', 'wait', 'push3', 'wall', 'stats', 'fin', 'wx')}, ensure_ascii=False)[:3000])
         if r.get('err'): print('FEIL G:', r['err'])
         else:
             [print('    ', x) for x in r['gear']]; [print('    ', x) for x in r['log']]
-            st = r.get('stop') or {}
-            print(ok(st.get('k') == 'closed' and st.get('fix') == 'places' and (st.get('at') or '').startswith('2028-03-01') and 'Borgundfjorden' in (st.get('no') or '')), 'G from 29 February: the plan stops on 1 March, when Borgundfjorden closes for three months (longer than it waits), with the reason and the place to change', st)
-            print(ok(any(p[0].startswith('ops-') and p[1].startswith('2028-03-01') and 'stopper' in p[2] for p in r['push1']) and any('har stoppet' in p[2] for p in r['push2'])), 'G push: «Driftsplanen … stopper» for 1 March while the app is away the day before, and «har stoppet» when it has', [r['push1'], r['push2']])
-            print('INFO G: garna som sto da planen stoppet:', r['left'], '(står i et felt som er stengt for alt fiske; se backloggen)')
+            c, u = r['closed'], r['old']; inne = lambda x: x['on'] and not x['stop'] and x['k'] == 'closed' and (x['open'] or '').startswith('2028-06-01') and '1.6.' in x['no'] and 'Borgundfjorden' in x['no'] and x['port'] == r['M'][0] and not x['sets'] and x['nets'] == 12 and x['kg'] == 0
+            print(ok(len(r['set1']) == 2 and inne(c) and 'døgn på klokka' in c['no']), 'G from 27 February: both strings fished, and on 1 March, when Borgundfjorden closes for three months, all the nets are aboard, the fish is landed and the plan waits at home with the reason and the date, on her own clock too', [r['set1'], c])
+            print(ok(inne(u)), 'G a save from before with both strings left in the sea when it closed: hauled and landed, and then the same wait', u)
+            print(ok(any(p[0].startswith('ops-') and p[1].startswith('2028-03-01') and 'venter ved kai' in p[2] and '1.6.' in p[2] for p in r['push1']) and not any('stopp' in p[2] for p in r['push1'] + r['push2'])), 'G push: «venter ved kai» for 1 March with the date it goes on, while the app is away the day before, and never that it stops', [r['push1'], r['push2']])
             w = r.get('wait') or {}
             print(ok(w.get('k') == 'closed' and (w.get('open') or '').startswith('2028-06-01') and '1.6.' in (w.get('no') or '')), 'G from 27 May: Borgundfjorden opens on 1 June, within the month: the plan waits and says until when', w)
             print(ok(any(p[0].startswith('p2-closed') and p[1].startswith('2028-06-01') and 'åpent igjen' in p[2] for p in r['push3']) and not any(p[0].startswith('p2-closed') and p[1] < '2028-06-01' for p in r['push3'])), 'G push: «Feltet er åpent igjen» on 1 June, not the next day the plan looks again', r['push3'])
