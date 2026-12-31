@@ -534,7 +534,11 @@ const FUELTAB = {nm:30, spare:1.25, more:5, low:0.1};   // (the button's trip; t
 const fuelTripL = nm => { const v = Math.max(1, BOAT.vmax || 7); return Math.min(BOAT.fuelCap || 0, Math.max(0, nm) / v * fuelLph(v, 6)); };
 // the litres the tank lacks for that trip, when the money does not last to them; else 0 (and 0 for a few litres: a heavier or fouler boat takes
 // a little more for the same trip, and what she has is not to grow short while she lies there)
-function fuelTabL(nm = FUELTAB.nm){ if (BOAT.cls === 'hav' || !(nm > 0)) return 0; const L = fuelTripL(nm), lack = L - S.boat.fuel; return lack > Math.max(0.5, FUELTAB.low * L) && lack > Math.max(0, spendable()) / fuelPrice() + 0.01 ? lack : 0; }
+function fuelTabL(nm = FUELTAB.nm, low = FUELTAB.low){ if (BOAT.cls === 'hav' || !(nm > 0)) return 0; const L = fuelTripL(nm), lack = L - S.boat.fuel; return lack > (low ? Math.max(0.5, low * L) : 0.01) && lack > Math.max(0, spendable()) / fuelPrice() + 0.01 ? lack : 0; }
+// the trip a filling is for: the plan's own (ops, plan2TabNm in 06h-plan2-engine.js), or the button's
+const fuelTabNm = ops => ops ? plan2TabNm() : FUELTAB.nm;
+// is the pump at it for more than the money lasts to? The pump asks each minute, and so do the texts: there is no mark for it in the save
+const fuelOnTab = (f = S.boat.fueling) => !!f && f.done < f.liters && fuelTabL(fuelTabNm(f.ops), 0) > 0;
 const EQUIP = {
   // a bridge navigational watch alarm for a small boat (start price): it goes off when you doze at the wheel (core/15-energy.js)
   antigro:{price:18000, name:{no:'Antigro-belegg', en:'Antifouling coat'}, desc:{no:'Bunnstoff som holder groe og rur unna skroget. Båten gror til tre ganger så sakte, og holder farten og forbruket lenger.', en:'Bottom paint that keeps weed and barnacles off the hull. The boat fouls three times as slowly and keeps her speed and fuel use longer.'}},

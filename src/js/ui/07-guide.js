@@ -301,7 +301,7 @@ function deckText(short){
 function quayText(short){
   const b = S.boat, L = (no, en) => S.lang === 'no' ? no : en;
   if (b.shift){ const to = b.shift.to === 'bunker'; return short ? [to ? L('Går til bunkerskaia', 'To the bunker quay') : L('Går til mottakskaia', 'To the plant\'s quay'), to ? L('Til bunkers', 'To bunker') : L('Til mottak', 'To plant')] : (to ? L('Båten går bort til bunkerskaia.', 'The boat is moving to the bunker quay.') : L('Båten går tilbake til mottakskaia.', 'The boat is moving back to the plant\'s quay.')); }
-  if (b.fueling){ const f = b.fueling, n = fmt(f.done, 0) + ' / ' + fmt(f.liters, 0) + ' L'; return short ? [L('Fyller ', 'Filling ') + n, n] : L('Pumpa går: ' + n + (f.tab ? ' på kreditt' : '') + ', ferdig ca. kl. ' + whenTxt(f.until) + '.', 'The pump is running: ' + n + (f.tab ? ' on credit' : '') + ', done at about ' + whenTxt(f.until) + '.'); }
+  if (b.fueling){ const f = b.fueling, n = fmt(f.done, 0) + ' / ' + fmt(f.liters, 0) + ' L'; return short ? [L('Fyller ', 'Filling ') + n, n] : L('Pumpa går: ' + n + (fuelOnTab() ? ' på kreditt' : '') + ', ferdig ca. kl. ' + whenTxt(f.until) + '.', 'The pump is running: ' + n + (fuelOnTab() ? ' on credit' : '') + ', done at about ' + whenTxt(f.until) + '.'); }
   return '';
 }
 function panelPort(){

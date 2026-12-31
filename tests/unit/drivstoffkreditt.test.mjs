@@ -1,8 +1,8 @@
 // Fuel on credit (Jonas 31.12.2026: yes to «Skal drivstoff også kunne tas på kreditt når både kassa og tanken er tomme?»). Before, a player
 // without a krone and with a litre in the tank got nothing at the pump, and the plan went out on it and lay adrift for good (six places of
 // six, tests/driftsplan4/plantank.py). Now the pump gives what the trip takes and no more; the money goes first and the rest below zero, the
-// next landing covers it, and a tank that lasts gets none, so the debt never grows while she lies there. No new saved field but the running
-// pump's own mark (b.fueling.tab), which a build from before leaves alone: its pump stops, as it did.
+// next landing covers it, and a tank that lasts gets none, so the debt never grows while she lies there. No new saved field: the running pump
+// asks the rule each minute (fuelOnTab), and a build from before that opens such a save stops its pump, as it did.
 export default function (t){
   const K = t.K; K.set('S', K.newState()); const S = K.get('S'), b = S.boat, NM = K.get('NM');
   const keep = {}; for (const n of ['drLeg', 'drFetch', 'depart', 'mapReadyAt', 'plan2JobsHold', 'hsAt', 'plan2NewDay', 'plan2RulesWhy']) keep[n] = K.get(n);
@@ -37,7 +37,18 @@ export default function (t){
       lie(q, 1e6, 1); K.startFueling(false); quay(); t.ok(b.fuel > cap() - 0.6 && !/kreditt/.test(said()), at + 'penger nok: full tank som før', b.fuel);
     }
     // the ocean vessels take tonnes, and have the overdraft: none here
-    { const ty = Object.keys(K.get('VESSELS')).find(v => K.get('VESSELS')[v].cls === 'hav'); boat(ty); lie(pick[1], 0, 10); t.ok(K.startFueling(false) === false || !b.fueling || !b.fueling.tab, 'havfartøyet: ingen kreditt ved pumpa', b.fueling); b.fueling = b.shift = null; }
+    { const ty = Object.keys(K.get('VESSELS')).find(v => K.get('VESSELS')[v].cls === 'hav'); boat(ty); lie(pick[1], 0, 10); t.ok(K.startFueling(false) === false || !b.fueling || !K.fuelOnTab(), 'havfartøyet: ingen kreditt ved pumpa', b.fueling); b.fueling = b.shift = null; }
+
+    // nothing of it is in what is saved (Codex, #1222): the running pump has the fields it always had, and a game saved while it runs and opened
+    // again fills the rest on credit all the same, for the pump asks the rule each minute
+    for (const [i, q] of pick.entries()){
+      const ty = ['trebat', 'skiff', 'sjark'][i], at = q.name + ' (' + ty + '), lagret mens pumpa går: '; boat(ty); lie(q, 0, 1); const L = need(30); K.startFueling(false); for (let k = 0; k < 60 && !b.fueling; k++){ S.t++; K.quayMinute(); }
+      const keys = Object.keys(b.fueling || {}).sort().join(), txt = JSON.stringify(S); K.set('S', JSON.parse(txt)); const S2 = K.get('S'), b2 = S2.boat; for (let k = 0; k < 60 && b2.fueling; k++){ S2.t++; K.quayMinute(); }
+      t.ok(keys === 'done,liters,lpm,ops,pumpAt,t0,until', at + 'ingen nye felt i lagringen', keys);
+      t.ok(Math.abs(b2.fuel - L) < 0.2 && S2.cash < 0 && !b2.fueling, at + 'åpnet igjen fyller hun ferdig på kreditt', {fuel:b2.fuel, L, cash:S2.cash});
+      K.set('S', S); b.fueling = b.shift = null; }
+    // the pump at it for money that is spent on something else meanwhile: on to what a trip takes, and no further
+    { const q = pick[0]; boat('trebat'); lie(q, 1e5, 1); const L = need(30); K.startFueling(false); for (let k = 0; k < 60 && !b.fueling; k++){ S.t++; K.quayMinute(); } S.cash = 0; quay(); t.ok(b.fuel < L + 0.2 && b.fuel > L * 0.85 && S.cash < 0, 'pengene brukt på noe annet mens pumpa går: til en tur, og ikke full tank på kreditt', {fuel:b.fuel, L, cash:S.cash}); }
 
     // ---- 2. the plan casts off with what the trip takes
     const setup = (q, money, fuel, km, kr = {}) => { lie(q, money, fuel); S.home = q.id; const F = {x:q.p.x + km, y:q.p.y};
@@ -55,8 +66,8 @@ export default function (t){
     }
 
     // (the pump at it already for the last kroner after a landing, when she is to go: it goes on to what the trip takes)
-    { boat('trebat'); const q = pick[1], o = setup(q, 40, 1, 15), way = need(30 / NM); K.startFueling(true); for (let k = 0; k < 30 && !b.fueling; k++){ S.t++; K.quayMinute(); } const had = b.fueling && b.fueling.liters, r = go(o);
-      t.ok(had > 0 && had < way && r.plan && r.fuel >= way * 1.2 && r.cash < 0 && /på kreditt/.test(said()), q.name + ': pumpa går alt for de siste 40 kronene: den fyller videre til det turen trenger', {had, way, ...r}); }
+    for (const ops of [true, false]){ boat('trebat'); const q = pick[1], km = ops ? 15 : 45, o = setup(q, 40, 1, km), way = need(2 * km / NM); K.startFueling(ops); for (let k = 0; k < 30 && !b.fueling; k++){ S.t++; K.quayMinute(); } const had = b.fueling && b.fueling.liters, r = go(o);
+      t.ok(had > 0 && had < way && r.plan && r.fuel >= way * 1.2 && r.cash < 0 && /på kreditt/.test(said()), q.name + ': pumpa går alt for de siste 40 kronene (' + (ops ? 'planen' : 'knappen') + '): den fyller videre til det turen trenger', {had, way, ...r}); }
 
     // ---- 3. a quay with no pump: never out on a tank that does not last the trip. To the nearest pump first, when she reaches it
     boat('trebat');

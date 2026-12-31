@@ -416,7 +416,7 @@ const plan2TabNm = () => { const o = S.plan && S.plan.p2 ? plan2Ops() : null; re
 // fuel for the way S.plan at the pump here, on credit when the money does not last to it (startFueling); true when that is under way
 function plan2FuelTab(o){
   const b = S.boat, l = S.plan && plan2Pump(b) ? fuelTabL(plan2FuelNm(o, S.plan)) : 0, f = b.fueling; if (!(l > 0)) return false;
-  if (f){ if (!f.tab){ f.tab = true; f.liters = f.done + l; f.until = Math.max(S.t, f.pumpAt) + l / f.lpm + PUMP.stow; } }   // (the pump at it already, for what the money lasted to)
+  if (f){ f.ops = true; if (f.liters - f.done < l){ f.liters = f.done + l; f.until = Math.max(S.t, f.pumpAt) + l / f.lpm + PUMP.stow; } }   // (the pump at it already, for what the money lasted to: now for the trip)
   else if (b.shift ? b.after !== 'fuelops' : !startFueling(true)) return false;
   plan2Say(o, 'Pengene rekker ikke til drivstoffet turen trenger (' + fmt(l, 0) + ' L i ' + portById(b.port).name + '). Resten er på kreditt, og neste levering dekker det.', 'The money does not last to the fuel the trip takes (' + fmt(l, 0) + ' L at ' + portById(b.port).name + '). The rest is on credit, and the next landing covers it.'); return true;
 }
