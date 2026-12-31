@@ -171,6 +171,32 @@ Hver fase er én økt om ikke annet står, og hver er nyttig alene. **Alle fasen
 - **De åpne PR-ene i de samme filene først:** #1054 har konflikt bare i kodekartet, som lages på nytt av et skript; de 21 linjene i `06h-plan2-engine.js` og enhetstesten tas inn før steg 267 bygger der. #1176 (Start fordeler redskap kjøpt etter at planen ble laget) tas med.
 - **Jonas ser resultatene før D4-2:** tabellen, tida med 10 båter, og hvorfor båter står uten plan.
 
+#### Forslaget til Jonas etter målingen (31.12.2026), delt i tre
+
+**1. Feilrettinger, som han kan si ja til samlet (D4-1b).** Ingen av dem er ment å endre balansen, og hver får sin egen PR med før- og ettertall:
+
+| Nr. | Feilen | Hva den koster i dag |
+|---:|---|---|
+| 1 | Fullt bløggekar og utslitt mannskap | hurtigsjarken med line låser seg i 17 av 18 uker, og én av fem linebåter i ti-båts-rederiet |
+| 2 | Hvilen du ikke kan få | trebåten med garn i sør i 4 av 6 uker; trolig to av fire trebåter i årsprøven |
+| 3 | Redskap som aldri trekkes, og feil melding når det driver eller er tapt | 16 lenker tapt for godt og 12 på drift i 234 uker |
+| 4 | Feil på én båt stopper båtene etter henne og kan trekke penger flere ganger | gjenskapt; sjelden hos spillerne |
+| 5 | «Finner veien …» i dagevis | 16 døgn med over ti timer hos spillerne på en uke |
+| 6 | Planen lages med feil båts redskap, og båten står når skipperen eller styrmannen slutter | gjenskapt på flere båter |
+
+Med følger steg 267, #1054, #1176, #1149 og meldingene om stengt sesong og båt uten kvoterett.
+
+**2. Endringer som påvirker balansen, avgjøres hver for seg.** Ingen av dem er med i et ja til punkt 1:
+
+| Endring | Virkning (målt) | Anbefaling |
+|---|---|---|
+| Planen setter ikke mer garn enn mannskapet rekker å hente i tide | 2 600–12 900 kr mer i døgnet på 15- og 21-metringen | ja, etter rettingene |
+| Styrmannen får hyre bare på døgndrift, slik spillet selv sier | 408 kr mer i døgnet til rederiet per båt på dagturer (500 kr fra 24 m) | ja, den retter det spillerne har fått vite |
+| Båten går over til dagturer når det er for få til døgndrift | havsjarken tjener 10 000–157 000 kr mindre på 30 spilldøgn | ja, men sammen med avløseren (V8) |
+| Kveite blir forbudt sør for 62° N, som i loven | tar bort et fiske i sør; hvor mange det gjelder, er ikke sjekket | ja, i en egen PR med patchnotat |
+
+**3. Det som bør vente:** lott, kvoter og båtpriser (til to båter på ulike felt og fiskerier er målt over et år etter 1b), fiskeriåret (D4-6 først), teinene midt og sør, taket på 56 timer (til avspillingen er raskere, V6), avløseren (V8), alene som skipper (V7) og garnkvoten (V5, D4-3).
+
 ### D4-2: Roret, båtbyttet og redskapet i sjøen (valg V2)
 
 - **Skipperen overtar når ruta di er ferdig** og båten har ligget stille i seks spilltimer (én ekte time). Mens du har båten, står det synlig: «Du styrer båten. Skipperen overtar én time etter at ruta er ferdig», med «Gi tilbake nå» og «Jeg beholder roret». En pause du har satt selv, røres aldri. Gjelder overtakelser etter oppdateringen.
@@ -282,16 +308,19 @@ A er et nytt unntak fra «ingen kjøp fra planen» (i dag bare agn, is og diesel
 **V5. Når kvoten er tatt**
 - **A (anbefalt): en ordre du kan gi, og ellers som i dag.** Planen fisker videre og sier fra hver dag, slik Jonas bestemte 27.10.2026 (en tatt torskekvote stoppet en kveiteplan).
 - B: Planen leverer og venter med en gang en målart er tatt. Ingen fisk inndratt, men båter står uten at spilleren har bedt om det.
+- **For juksa holder A** (årsmålingen 31.12.2026): når kvoten og fleksen er tatt, fisker hun videre 320–342 døgn i nord og tjener fortsatt 5 000–17 700 kr i døgnet, og nesten ingenting blir inndratt, for fisken slippes levende. Med line er året ikke målt.
 - **Nytt etter målingen (31.12.2026), avgjøres av Jonas sammen med D4-3: hva er standard for garn?** Anbefalt: A for juksa og line, men med garn slutter skipperen å sette når den ordinære kvoten for målarten er tatt, trekker det som står på fleksen, leverer, venter og sier fra. Ordlyden i valget står under D4-3. Ingenting ble inndratt i prøven, mot 2,7–4,2 tonn i dag. Hun tjener 12 000–20 000 kr mindre på seks døgn, men sparer 433–674 kg av neste års kvote, så det egentlige tapet er grovt 3 000–9 000 kr når kvoten fiskes opp også neste år. Båten ligger til hun får ny ordre. En tatt torskekvote stopper ikke et fiske etter andre arter, som Jonas bestemte 27.10.2026. Hva som er riktig for juksa og line, avgjøres når årstallene er klare.
 
 **V6. Borte i mer enn 56 timer: avgjøres etter målingen i D4-1**
 - Målet er at hele perioden spilles av på ekte. **Snitt av de siste døgnene er tatt ut** (Codex): det gir feil i kvote, sesong, vær og bestand, og gjør det lønnsomt å lukke spillet etter gode dager.
 - En telefon brukte 14,5 s på 14 spilldøgn (01.12.2026, `tests/hengboot.py`; antall båter er ikke kjent), og det spilles alt i små biter. En uke er 42 spilldøgn, altså rundt 45 s i samme rederi. Med ti båter kan det bli minutter.
+- **Målt 31.12.2026** (prosessoren strupet fire ganger, et anslag): 56 timer borte tar 26 s med én båt, 52 s med to, 3 min med fem og 6 min 41 s med ti. **Anbefalt: taket står til avspillingen er raskere.**
 - Rekkefølgen: mål, gjør avspillingen raskere, hev så taket. Å hoppe mellom hendelser blir en motor nummer to som må gi samme svar som den første, og prøves bare hvis det ikke holder. Drift på serveren er en egen sak.
 - Til da: skjermen etter fraværet sier at spillet bare har spilt av de siste 14 døgnene. I dag sier det ingenting (`catchUp`).
 
 **V7. Skal en leid skipper kunne gå alene i en båt med plass til én? Avgjøres etter D4-1**
 - Det gir gamle småbåter en ny verdi, men virkningen alene er mindre enn den ser ut til: uten egen kvoterett kan en båt med leid skipper bare ta torsk, hyse og sei som bifangst, og en rett under 7 m koster rundt 2,6 mill. «Ti billige trebåter» er derfor ikke billige. Teiner og andre arter uten kvoterett må regnes på.
+- **Målt over et år 31.12.2026:** en leid plastsjark uten kvoterett går omtrent i null (−26 000 kr i nord, +281 000 i sør), og slipper ut 88–98 % av fisken. **Anbefalt: vent.** Uten rett eller et annet fiskeri lønner det seg ikke å sende en alene.
 - Rammene (Codex): hvile som andre, ingen døgndrift alene, garn krever fortsatt to, ordinær lott, og båtens egne værgrenser. Regelverket sjekkes mot kildene først.
 
 **V8. Skal båten kunne ha en mann til når du ikke er om bord? Avgjøres etter D4-1b** (Codex 31.12.2026, sjekket i `VESSELS` og `plan2WatchWhy`)
@@ -344,7 +373,7 @@ Målene er mine startverdier. I tillegg leses av (Codex' liste): hvor mange som 
 - `plan_day` teller bare det planen selv gjør. En dag på egen rute ser derfor stille ut, og det var feilen i første utgave. De 5 prosentene er dager der hovedgrunnen var noe annet enn egen rute.
 - Når båten sist leverte eller gikk ut, er lest av hendelsene `sale` og `depart` hos spillere med én båt. En lang tur uten levering kan telle som stillstand, og drift som spilles av i ettertid, får for sent klokkeslett.
 - Mannskapsregelen er én grunn til at båter står uten plan (kapittel 3). Hvor mye adgangen ved båtbytte, hjemmel og penger betyr, er ikke undersøkt.
-- Hvor lang tid fem og ti båter bruker på å spille av en natt på en vanlig telefon, er ikke målt.
+- Hvor lang tid fem og ti båter bruker på å spille av en natt, er målt på en strupet prosessor (31 sekunder og 1 min 3 s for 8 timer), ikke på en ekte telefon.
 - Magnus sa 11.12.2026 at han går gjennom koden til driftsplanen, og #782 og #784 er hans saker. På GitHub er hans siste endring i planens filer fra 16.12.2026, og ingen av de åpne PR-ene der er hans. Om han har noe på egen maskin, vet bare han.
 - #1054 holder `core/06h-plan2-engine.js` til den er flettet.
 
