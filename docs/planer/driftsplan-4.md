@@ -1,6 +1,6 @@
 # Driftsplan 4: skipperen driver båten, du driver rederiet (plan 30.12.2026)
 
-Status: **D4-1a (målingen) er ferdig 31.12.2026** og venter på at Jonas ser tallene (`driftsplan-4-maaling.md`; forslaget delt i tre står etter D4-1). Han sa ja til 1a 30.12.2026, med A på V1–V5. **D4-1b og resten venter på hans ja.** Ingenting i spillet er endret. Åttende utgave, etter innspill fra Codex (videresendt av Jonas), prøvd mot koden og tallene.
+Status: **D4-1a (målingen) er ferdig 31.12.2026** og venter på at Jonas ser tallene (`driftsplan-4-maaling.md`; forslaget delt i tre står etter D4-1). Han sa ja til 1a 30.12.2026, med A på V1–V5. **D4-1b pågår:** Jonas svarte selv «Ja, 1b og så 1c» 31.12.2026 (de sju rettingene og de mindre, én om gangen med før- og ettertall, til testadressen når testene og Codex' kontroll er grønne; det som endrer lagringene, ser han før det tas inn; balansen er ikke godkjent; ingenting til produksjon uten hans ja). D4-1c, ytelse, kommer etterpå, når han har sett tallene fra 1b. Åttende utgave, etter innspill fra Codex (videresendt av Jonas), prøvd mot koden og tallene.
 
 ## 1. Hva Jonas ba om
 
@@ -198,7 +198,7 @@ Med følger steg 267, #1054, #1176, #1149 og meldingene om stengt sesong og båt
 
 **3. Det som bør vente:** lott, kvoter og båtpriser (til to båter på ulike felt og fiskerier er målt over et år etter 1b), fiskeriåret (D4-6 først), teinene midt og sør (til de er målt over et helt fiskeår, også etter at torskekvoten er tatt; de 14-døgnsprøvene i fire årstider sier ikke det), taket på 56 timer (til avspillingen er raskere, V6), avløseren (V8), alene som skipper (V7) og garnkvoten (V5, D4-3).
 
-**Etter Codex' gjennomgang av målingen (31.12.2026; foreslått, venter på Jonas):**
+**Etter Codex' gjennomgang av målingen (31.12.2026; Jonas sa ja til 1b med dette og til 1c etterpå samme dag):**
 
 - **De tre rettingene som lå klare, er ikke klare** (Codex, sjekket mot GitHub):
   - #1054 (snur for sjøen) har konflikt, som er i det som genereres (kodekartet) og flettes på nytt.
