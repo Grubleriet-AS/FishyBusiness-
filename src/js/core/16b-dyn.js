@@ -1006,6 +1006,12 @@ function dynAuto(d, dtG){
   if (near < 0.25) vc = Math.min(vc, 5 * KN_MS);
   // (steerage way, below: kept for the route and not on the line, which is laid again on the way in)
   const W = DYN.steer && DYN.steer.pl === pl ? DYN.steer : (DYN.steer = {pl, way:0, mute:0});
+  // (weak: this wind on her side turns her harder than the wheel hard over does at a harbour's four knots: Munk's moment of the leeway
+  // its pressure gives and its moment on her ends, as dynInt has them, against the rudder's in the race of the throttle that holds four
+  // knots. From 1.75 times the rudder's she does not come round and under it she does, on every type under 12 m in 9, 12 and 15 m/s,
+  // tests/unit/vindsving.test.mjs)
+  const u4 = 4 * KN_MS, weak = L < 12 && DYN_AIR * P.AL * (E.wE * E.wE + E.wN * E.wN) * (0.45 * P.Nv / P.Yv + 0.04 * L * Math.exp(-u4 / (0.15 * P.umax))) >
+    1.75 * Math.abs(P.xR) * P.Ydc * P.rs * DYN_RUD * (u4 * u4 + P.race * P.Tmax * dynThrEq(P, u4, 1));
   const X0 = d.X, Y0 = d.Y;
   for (let left = dtG; left > 1e-6;){
     const h = Math.min(DYN_H, left); left -= h;
@@ -1139,7 +1145,7 @@ function dynAuto(d, dtG){
     // safety hold: the sea's cap, the fog's (sjvFogCapV: after a signal ahead, and what she can stop from in what she sees), three knots by
     // a quay, past a mark or a pier what her rudder bites at, and what she can stop from; not while she lies waiting, turns off the shore or
     // gives way, nor in the last creep on to a stop)
-    const free = L < 12 && ds > 4 && !T.bow && !pl.replan && !(SJV.own && SJV.own.t1 == null), quay = (T.back > 0 && T.s < T.sOut + T.turnL + 20) || T.assist > T.s - 20;
+    const free = weak && ds > 4 && !T.bow && !pl.replan && !(SJV.own && SJV.own.t1 == null), quay = (T.back > 0 && T.s < T.sOut + T.turnL + 20) || T.assist > T.s - 20;
     const lim = Math.min(cap, sjvFogCapV(), quay ? 3 * KN_MS : 1e9, T.av && T.av.a < 1e8 ? Math.max(vTmin, 3 * KN_MS) : 1e9, dynVEase(cal, ds - 0.3));
     if (free) vCmd = Math.max(vCmd, Math.min(W.way, lim) - Math.max(0, cl));
     // she cannot stem the stream (F8b): said once a stream, with what runs against her; she holds up to it till the tide slackens
@@ -1195,7 +1201,7 @@ function dynAuto(d, dtG){
     // rate it gives in still water: the wind has more hold on her than the rudder, and she needs more way, as a skipper gives her. At the
     // harbours' four knots in 9-12 m/s the pot catamaran, the skiff and the jigging boat went on straight the wrong way with the wheel hard
     // over for minutes, in rings by the quay at Silda and onto its breakwater, tilbakemelding #2049. Up to eight knots, and let go slowly
-    // (a tenth of a knot in five game seconds), or the wind has her again as soon as she is round. A boat of 12 m or more holds her own against it, and is steered as before
+    // (a tenth of a knot in five game seconds), or the wind has her again as soon as she is round.
     W.mute = free && d.u > 0.5 && Math.abs(rud) > 0.95 && d.r * Math.sign(rud) < Kn * DYN_RUD / 3 ? W.mute + h : 0;
     W.way = W.mute > Tn + 1 ? Math.min(Math.max(W.way, d.u) + 0.3 * h, 8 * KN_MS, lim) : Math.max(0, W.way - 0.01 * h);
     // (the thrusters under four knots, where they bite: turned against each other they bring her bow to the course the line wants, and

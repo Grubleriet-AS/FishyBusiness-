@@ -38,4 +38,31 @@ export default function (t){
   // and by a quay (three knots) and past a mark, a pile or a bridge's pier (what her rudder bites at)
   { const q = turn('teinekat', 243, 318, 12, 3, (S, L) => { if (L) L.assist = L.s - 10; }); t.ok(q.kn < 3.1, 'ved kaia: manøverfarten på tre knop holdes (' + f(q.kn) + ')');
     K.set('dynAvoid', () => ({a:30, dh:0})); const m = turn('trebat', 243, 318, 12, 3); K.set('dynAvoid', () => null); t.ok(m.kn < 3.1, 'forbi et merke eller en brupilar: tre knop holdes (' + f(m.kn) + ')'); }
+  // only where the wind holds her (the control of PR 1208): with the steerage way taken from her at every step she ends in the very same
+  // place, on the same heading with the same speed, on every type and in every wind where she comes round without it
+  const off = S => { K.DYN.steer = {pl:S.plan, way:0, mute:-1e9}; }, changed = {}, wrong = [];
+  for (const w of [9, 12, 15]){ changed[w] = []; for (const k of ALL){ const no = WAYS.map(([a, b]) => turn(k, a, b, w, 4, off)), yes = WAYS.map(([a, b]) => turn(k, a, b, w)), same = JSON.stringify(no.map(r => r.end)) === JSON.stringify(yes.map(r => r.end)), slowest = Math.max(...no.map(r => r.s));
+    if (!same){ changed[w].push(k); if (slowest < 300) wrong.push(k + ' ' + w + ' m/s'); } else if (small.includes(k) && slowest > 300) wrong.push(k + ' ' + w + ' m/s blir stående'); } }
+  t.eq(wrong, [], 'båter som kommer rundt uten hjelpen, går nøyaktig som før, og alle som blir stående, får den; avvik');
+  t.eq(changed[12], ['skiff', 'trebat', 'hurtigsjark', 'teinekat', 'juksebat'], 'i 12 m/s gjelder den bare de fem som blir stående');
+  t.eq([changed[9], changed[15]], [['teinekat', 'juksebat'], ['skiff', 'trebat', 'snekke', 'plastsjark', 'hurtigsjark', 'teinekat', 'juksebat']], 'i 9 m/s to typer, i 15 m/s også snekka og plastsjarken, som blir stående der');
+  // the next corner, and the way in: from the wrong course onto a leg of m metres at the harbours' five knots, a corner of 90 degrees to either
+  // side, 60 m, and the stop at the end. How far she gets off the route once she has been past the first point, how long it takes and the fuel
+  const dir = (p, h, m) => [p[0] + m * Math.sin(h / D), p[1] + m * Math.cos(h / D)];
+  function way(type, from, W, each = none){
+    const S = K.newState(), at = q => ({x:100 + q[0] / 1000, y:100 - q[1] / 1000}); K.set('S', S); S.boat.type = type; K.applyVessel(); S.t = 600; wind = 12; const b = S.boat;
+    b.status = 'sailing'; b.port = null; b.pos = at([0, 0]); b.heading = from / D; b.v = 5; b.dyn = null; const pl = S.plan = {wps:W.map(at), idx:0, speed:5}, Q = [[0, 0], ...W].map(q => [1e5 + q[0], 1e5 - q[1]]); K.DYN.on = true; K.DYN.line = null;
+    const d = K.dynState(b), r = {s:0, off:0, fuel:0, end:1e9}; d.u = 5 * KN;
+    for (; r.s < 1500 && S.plan === pl; r.s += 0.2){ each(S); K.dynAuto(d, 0.2); S.t = 600 + Math.floor(r.s / 60); r.fuel += K.fuelLph(Math.abs(d.u) / KN, 12) / 18000; if (!pl.idx) continue;
+      let m = 1e9; for (let i = 1; i < Q.length; i++){ const [ax, ay] = Q[i - 1], vx = Q[i][0] - ax, vy = Q[i][1] - ay, u = Math.max(0, Math.min(1, ((d.X - ax) * vx + (d.Y - ay) * vy) / (vx * vx + vy * vy))); m = Math.min(m, Math.hypot(d.X - ax - u * vx, d.Y - ay - u * vy)); } r.off = Math.max(r.off, m); }
+    r.end = Math.hypot(d.X - Q[3][0], d.Y - Q[3][1]); return r;
+  }
+  { const A = [], B = [], id = []; for (const k of changed[12]) for (const [a, h] of [[243, 318], [134, 71]]) for (const v of [90, -90]) for (const m of [40, 80, 150]){ const p = dir([0, 0], h, m), q = dir(p, h + v, 60), W = [p, q, dir(q, h, 60)]; A.push(way(k, a, W, off)); B.push(way(k, a, W)); id.push(k + ' ' + h + ' ' + v + ' ' + m); }
+    const sum = (R, x) => R.reduce((n, r) => n + r[x], 0), most = (R, x) => Math.max(...R.map(r => r[x]));
+    t.ok(most(B, 's') < 250, 'to skarpe hjørner etter hverandre, ' + B.length + ' turer: ruta er gått på høyst ' + f(most(B, 's')) + ' s (uten ' + f(most(A, 's')) + ')');
+    // (the route ends where the line does, also when she is some way off it, with the help or without)
+    t.ok(sum(B, 'end') < 0.8 * sum(A, 'end'), 'nærmere stoppet når ruta er slutt: snitt ' + f(sum(B, 'end') / B.length) + ' m (uten ' + f(sum(A, 'end') / A.length) + ')');
+    t.eq(id.filter((n, i) => B[i].off > A[i].off + 12), [], 'og ingen kommer mer enn 12 m lenger av ruta enn uten hjelpen; avvik');
+    t.ok(sum(B, 'off') < 0.6 * sum(A, 'off') && most(B, 'off') < 0.5 * most(A, 'off'), 'lengst av ruta: ' + f(most(B, 'off')) + ' m (uten ' + f(most(A, 'off')) + '), snitt ' + f(sum(B, 'off') / B.length) + ' m (uten ' + f(sum(A, 'off') / A.length) + ')');
+    t.ok(sum(B, 'fuel') < sum(A, 'fuel'), 'og bruker ikke mer drivstoff: ' + sum(B, 'fuel').toFixed(2) + ' l på alle turene (uten ' + sum(A, 'fuel').toFixed(2) + ')'); }
 }
