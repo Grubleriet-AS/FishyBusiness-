@@ -54,6 +54,22 @@ Linebåten og snøkrabbebåten har turer på flere uker og måles for seg over 4
 - **Garn og line trekkes mer enn tre timer for sent i hvert femte trekk** (723 av 3 638), mest på de største båtene. **Tallet er for lavt:** det teller når trekket begynner, så redskap som aldri blir trukket, er ikke med (Codex). Skriptet skiller nå mellom i tide, sent på grunn av været, sent av andre grunner, fortsatt i sjøen på overtid, på drift og tapt. På 15-metringen i nord var seks av åtte trekk for sene, ingen av dem på grunn av været.
 - **Teiner taper i midt og sør i mars.** Der tar hun rundt 120–450 kg i uka til lav pris; i nord er krabben langt mer verdt. Juni, september og november måles for seg med teinekatamaranen.
 
+### Havbåtene over 42 spilldøgn
+
+`plandekning.py --navn hav42`: autolineren tre steder og snøkrabbebåten i nord, spillet lukket, to frø, fra 6. mars.
+
+| Båt | Sted | Turer levert | Levert | Om bord ved slutten | Trekk over 3 timer for sent |
+|---|---|---:|---:|---:|---:|
+| Snøkrabbebåten | Nord | 1 | 47 tonn | 49 tonn | 0 |
+| Autolineren | Nord | 0 | 0 | 95 tonn | 111 av 111 |
+| Autolineren | Sør | 1 | 22 tonn | 41 tonn | 119 av 119 |
+| Autolineren | Midt | avbrutt av skriptets tidsgrense | | | |
+
+- **Begge går hele tiden** (17–19 timer fiske i døgnet), og regnskapet, fisken og drivstoffet stemmer. Snøkrabbebåten tjente 25 900 kr i døgnet med 49 tonn uleverte om bord.
+- **Autolineren kan ikke bedømmes på 42 døgn.** Rommet tar 400 tonn, så en tur varer i måneder, og alt er utgifter til hun leverer. Hun spilles 120 døgn (`auto120`).
+- **Hvert eneste linetrekk er for sent,** 22 timer i snitt. Ventingen på været står for 5 % av timene. Det er samme mønster som 21-metringen med garn: planen setter mer enn mannskapet rekker å hente i tide.
+- **«Planen har stått i ro i 3 timer: lossingen blir ikke ferdig»** kom på snøkrabbebåten mens hun losset 47 tonn. Lossingen ble ferdig; varselet tar ikke hensyn til hvor mye som skal i land.
+
 ## Lønner båt nummer to seg?
 
 `planreder.py --navn reder2`: 80 kjøringer, 30 spilldøgn i mars, to frø, samme mannskap i begge. Netto etter lott, drift og renter, før skatt, avdrag og premier (Skreifestivalen i mars ga 3 000–15 000 kr i noen av kjøringene i nord; den er flaks og er tatt ut 31.12.2026). Alle båtene går med samme redskap. (Breiflabbraden er fra første runde, `--navn reder`.)

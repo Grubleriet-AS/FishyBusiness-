@@ -49,7 +49,7 @@ async def main():
                 # (a fresh page every 25th run: the map packs of three places and the runs before do not pile up)
                 if k and k % 25 == 0: await b.close(); b, pg = await LAB.page(p, errs, boot)
                 k += 1
-                try: r = await asyncio.wait_for(pg.evaluate("J => LAB.job(J)", J), 420)
+                try: r = await asyncio.wait_for(pg.evaluate("J => LAB.job(J)", J), 420 if J["days"] <= 14 else 7000)
                 except Exception as e: r = {'why': 'KRASJ: ' + str(e)[:300]}; await b.close(); b, pg = await LAB.page(p, errs, boot)
                 res.append({**J, **r})
                 if len(res) % 20 == 0: print(f'  {len(res)}/{n} etter {time.time() - t0:.0f} s', flush=True)
