@@ -220,7 +220,8 @@ let MZ = null;
 function minZone(p){ if (!(MZ && MZ.x === p.x && MZ.y === p.y)) MZ = {x:p.x, y:p.y, n62:LL(p).lat >= 62, nm:null}; return MZ; }
 const minNm = z => z.nm != null ? z.nm : (z.nm = blNm(z));
 // the minimum size in cm for a species at a place (without one: north of 62° N outside 4 and 12 nm), 0 for none
-function min47Cm(sp, p){ const M = MIN47[sp]; if (!M) return 0; if (!p) return M.n; const z = minZone(p);
+function min47Cm(sp, p){ return RB.minCm(sp, p); }   // (the coast's own, 01f-land.js; Norway's below)
+function minCmNo(sp, p){ const M = MIN47[sp]; if (!M) return 0; if (!p) return M.n; const z = minZone(p);
   if (M.i12 != null && minNm(z) < 12) return M.i12; if (M.n4 != null && z.n62 && minNm(z) < 4) return M.n4; return z.n62 ? M.n : M.s; }
 // … and in kg: what weighs less is under the minimum size and goes back (the ones § 47 does not list keep SPECIES.minKg: 0, or the npc's)
 // the brown crab (MK2): 13 cm across the carapace, and 11 cm from Rogaland to the Swedish border (§ 47 nr. 28-29; hi.no: «Minstemålet nord
@@ -237,7 +238,10 @@ const taskeSouth = p => !!p && natLL(p).lat < TASKE.lat;
 const HUM = {kg:[0.42, 0.85], rogn:0.1};
 const hummerAgder = p => { if (!p) return false; const ll = natLL(p); return ll.lat < 59.95 && (ll.lon > 8 || (ll.lon > 6.45 && ll.lat < 58.5)); };
 const hummerSouth = p => { if (!p) return false; const ll = natLL(p); return !(ll.lat >= 62.2 || (ll.lat >= 62 && ll.lon >= 5.45)); };
-function hummerOpen(p, H){ const g = gDate(H), m = g.getUTCMonth(), d = g.getUTCDate(), h = g.getUTCHours();
+function hummerOpen(p, H){ return RB.sesong('hummer', p, H); }   // (this, lepOpen and lepWhen: the coast's own, 01f-land.js; Norway's below)
+function lepOpen(p, H){ return RB.sesong('leppefisk', p, H); }
+function lepWhen(p, H){ return RB.sesongNar('leppefisk', p, H); }
+function hummerOpenNo(p, H){ const g = gDate(H), m = g.getUTCMonth(), d = g.getUTCDate(), h = g.getUTCHours();
   if (m < 9 || (m === 9 && d === 1 && h < 6)) return false;   // (08:00 Norwegian summer time on 1 October is 06:00 UTC)
   const L = gDate(H + 1); if (L.getUTCFullYear() !== g.getUTCFullYear()) return false;   // (the end in Norwegian time, UTC+1 in November and December)
   return L.getUTCMonth() < 11 || !hummerSouth(p); }
@@ -256,10 +260,10 @@ const LEP = {q:10000, n:[100, 400], k:['grønngylt', 'bergnebb', 'berggylt'], no
   open:{2026:[[6, 13], [6, 27]], 2027:[[6, 12], [6, 26]]}, lista:6.65};
 // the region of the quota for the kinds: 0 south of Varnes fyr on Lista (east of 6.65° E south of 59° N), 1 Lista to 62° N, 2 north of it
 const lepReg = p => { if (!p) return 1; const ll = natLL(p); return ll.lat >= 62 ? 2 : ll.lat < 59 && ll.lon > LEP.lista ? 0 : 1; };
-function lepOpen(p, H){ const g = gDate(H), y = g.getUTCFullYear(), O = LEP.open[y] || LEP.open[2027], o = O[p && natLL(p).lat >= 62 ? 1 : 0];
+function lepOpenNo(p, H){ const g = gDate(H), y = g.getUTCFullYear(), O = LEP.open[y] || LEP.open[2027], o = O[p && natLL(p).lat >= 62 ? 1 : 0];
   const a = Date.UTC(y, o[0], o[1], 6), b = Date.UTC(y, 9, 20, 18); return +g >= a && +g < b; }
 // the next opening as words, from the season's year (this year's until it closes, else next year's) [no, en], and its J-melding
-function lepWhen(p, H){ const g = gDate(H), y0 = g.getUTCFullYear(), y = +g >= Date.UTC(y0, 9, 20, 18) ? y0 + 1 : y0, o = (LEP.open[y] || LEP.open[2027])[p && natLL(p).lat >= 62 ? 1 : 0];
+function lepWhenNo(p, H){ const g = gDate(H), y0 = g.getUTCFullYear(), y = +g >= Date.UTC(y0, 9, 20, 18) ? y0 + 1 : y0, o = (LEP.open[y] || LEP.open[2027])[p && natLL(p).lat >= 62 ? 1 : 0];
   return [o[1] + '. juli ' + y + ' kl. 08', o[1] + ' July ' + y + ' at 08:00', y >= 2027 ? 'J-201-2026' : 'J-246-2025']; }
 // the share of a kind that passes § 8 (the normal spread of LEP.cm between min and max)
 const lepKeep = k => { const [m, sd] = LEP.cm[k], F = x => 0.5 * (1 + Math.tanh(0.7978845 * (x + 0.044715 * x * x * x))); return (LEP.max[k] ? F((LEP.max[k] - m) / sd) : 1) - F((LEP.min[k] - m) / sd); };
@@ -271,12 +275,14 @@ function lepMix(p){ const r = lepReg(p), M = LEP.mix || (LEP.mix = []); if (M[r]
 function lepDraw(p){ const q = lepMix(p).p; let r = Math.random(), k = 0;
   while (k < 2 && r >= q[k]){ r -= q[k]; k++; } const cm = Math.round((LEP.cm[k][0] + LEP.cm[k][1] * gauss(Math.random(), Math.random())) * 10) / 10;
   return {k, cm, w:LEP.w[k], ok:cm >= LEP.min[k] && !(LEP.max[k] && cm > LEP.max[k])}; }
-function minKgAt(sp, p){ if (sp === 'taskekrabbe') return TASKE.kg[taskeSouth(p) ? 1 : 0]; const M = MIN47[sp]; if (!M) return SPECIES[sp].minKg || 0; return M.kg != null ? M.kg : lwKg(sp, min47Cm(sp, p)); }
-for (const sp in MIN47) SPECIES[sp].minKg = minKgAt(sp);
+function minKgAt(sp, p){ return RB.minKg(sp, p); }   // (01f-land.js)
+function minKgNo(sp, p){ if (sp === 'taskekrabbe') return TASKE.kg[taskeSouth(p) ? 1 : 0]; const M = MIN47[sp]; if (!M) return SPECIES[sp].minKg || 0; return M.kg != null ? M.kg : lwKg(sp, minCmNo(sp, p)); }
+// (SPECIES.minKg, the weight without a place, is set when the coast's rulebook comes in force: rbVelg, 01f-land.js)
 // a fish that goes over the side as it comes up: under the minimum size where it was caught, a halibut over maxKg (100 kg, about 200 cm)
 // or in its closed season (§ 39, kveiteClosed in 03-simulation.js). The jig, the jig game, the gear in the sea and the first trip ask this
-function letGo(sp, w, p, H){ const s = SPECIES[sp]; return w < minKgAt(sp, p) || !!(s.maxKg && w > s.maxKg) || (sp === 'kveite' && kveiteClosed(H)) ||
-  (sp === 'hummer' && ((hummerAgder(p) && w >= HUM.kg[1]) || Math.random() < HUM.rogn || (H != null && !hummerOpen(p, H)))) || (sp === 'leppefisk' && H != null && !lepOpen(p, H)); }   // (S5: the wrasse's closed season, § 4; its sizes are the kind's, lepDraw in landFish)   // (S4: the maximum in the south, the roe, the season; § 12: let go at once)
+function letGo(sp, w, p, H){ return RB.slipp(sp, w, p, H); }   // (01f-land.js)
+function letGoNo(sp, w, p, H){ const s = SPECIES[sp]; return w < minKgNo(sp, p) || !!(s.maxKg && w > s.maxKg) || (sp === 'kveite' && kveiteClosed(H)) ||
+  (sp === 'hummer' && ((hummerAgder(p) && w >= HUM.kg[1]) || Math.random() < HUM.rogn || (H != null && !hummerOpenNo(p, H)))) || (sp === 'leppefisk' && H != null && !lepOpenNo(p, H)); }   // (S5: the wrasse's closed season, § 4; its sizes are the kind's, lepDraw in landFish)   // (S4: the maximum in the south, the roe, the season; § 12: let go at once)
 // live fish over the quota goes back (#341; høstingsforskriften FOR-2021-12-23-3910 § 51 a, read on Lovdata 05.12.2026: «Levedyktig fangst
 // høstet i strid med bestemmelser gitt i eller med hjemmel i havressursloven. Slik fangst skal straks slippes på sjøen»): a fish that would
 // mostly be confiscated if it went in the hold now (confMore in 03l-room.js, landConf's own rules), and that is alive as it comes up. The

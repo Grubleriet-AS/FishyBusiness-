@@ -312,7 +312,9 @@ function ruSeaRules(c, q, ll, md, add){
 // hand (a hand jig, which counts as a hand line), wid (m) and rom (m³): the boat's beam and hold, which the seine's exception inside the
 // fjord lines asks for (not given: your boat's own when len is hers, else the answer there is no)}. Each reason: {v:'no' | 'warn' | 'ok' | 'info', k, no, en, ref, url, block}, where
 // block marks what the game stops you doing today; the answer is the worst of them.
-function rulesAt(q){
+// what is allowed at a place: the coast's own rulebook answers (01f-land.js); rulesAtNo is Norway's
+function rulesAt(q){ return RB.at(q); }
+function rulesAtNo(q){
   if (q.hav === undefined) q = {...q, hav:S.lic && S.lic.hav ? S.lic.id : null};   // the boat's ocean permit when the caller does not say
   if (q.egn === undefined) q = {...q, egn:!!(typeof BOAT !== 'undefined' && BOAT && BOAT.autoHooks > 0)};   // a baiting machine aboard (§ 26)
   if (q.gear === 'snurrevad' && q.wid === undefined && q.rom === undefined && typeof BOAT !== 'undefined' && q.len === BOAT.len){ const v = snvBoat(); q = {...q, wid:v.wid, rom:v.rom}; }   // your boat's own beam and hold (§ 32 d), so no caller has to remember them
@@ -648,7 +650,10 @@ function ruBycWarn(k, pc){
     tNo:pc + ' % torsk så langt her: over bifangstgrensen på ' + a + ' %. Flytt.', tEn:pc + '% cod so far here: over the ' + e + '% bycatch limit. Move.'}; }
   return null;
 }
-function ruByc(q){
+function ruByc(q){ return RB.byc(q); }   // (this and the two below: the coast's own, 01f-land.js; Norway's: ruBycNo, ruMinSizeNo, fjordLimitsNo)
+function ruMinSize(sp, p){ return RB.minMaal(sp, p); }
+function fjordLimits(p, H){ return RB.fjord(p, H); }
+function ruBycNo(q){
   if (!RU.ok || !q || !q.p) return null; const gear = q.gear || 'juksa'; if (!['juksa', 'line', 'garn', 'snurrevad'].includes(gear)) return null;
   const p = q.p, ll = LL(p); if (ll.lat >= 62) return null;
   const sv = gear === 'snurrevad'; if (ruNsjo(p, ll)) return sv ? 'nsjosv' : 'nsjo';
@@ -666,12 +671,12 @@ const ruCapKey = () => (sorLeft('nsjo') > 0 ? 'n' : '') + (sorLeft('skag4') > 0 
 const bycOver = (k, c) => c && RU_BYC[k] ? Math.max(0, (c.cod || 0) - RU_BYC[k].share * (c.kg || 0)) : 0;
 function ruBlockMsg(q){ const r = rulesAt(q), b = r.items.find(x => x.block && x.v === 'no'); return b ? gL(b.no, b.en) : null; }
 // § 47 minimum sizes (cm) where you are, for the species the game has
-function ruMinSize(sp, p){
+function ruMinSizeNo(sp, p){
   if (sp === 'snokrabbe') return 9.5;   // (§ 47: 9.5 cm, measured over the widest part of the shell, § 46)
-  return MIN47[sp] ? min47Cm(sp, p) : null;   // § 47 for the fish: the fishing's own table (02-species-gear.js, steg 59)
+  return MIN47[sp] ? minCmNo(sp, p) : null;   // § 47 for the fish: the fishing's own table (02-species-gear.js, steg 59)
 }
 // the limits on gear in the sea inside the fjord lines where p is (§ 33, § 33a), or null outside them
-function fjordLimits(p, H){ const b = ruBits(p); if (!(b & 2)) return null; const winter = ruIn2(ruMD(H == null ? S.t / 60 : H), 1101, 430);
+function fjordLimitsNo(p, H){ const b = ruBits(p); if (!(b & 2)) return null; const winter = ruIn2(ruMD(H == null ? S.t / 60 : H), 1101, 430);
   return {nets:80, hooks:winter && (b & 32) ? null : 5000}; }
 // R3: what the HUD, the Regler app and the chart's rule layer show. The short label of each reason, and the question asked for your
 // boat where she is: her length, the gear she is rigged with, and halibut when you fish for it (otherwise any species)
@@ -710,7 +715,7 @@ let RU_NOW = null;
 function ruNow(){ const q = ruCtx(), k = [q.len, q.gear, q.sp, q.hand, q.hav, ruZlicKey(), bladB(), ruCapKey(), ruHr(q.gear), q.sp === 'hummer' && S.humReg ? S.humReg.nr + S.humReg.y : ''].join('|');   // (S4: the lobster's participant number once signed up)
   if (RU_NOW && RU_NOW.k === k && Math.abs(RU_NOW.t - S.t) < 10 && Math.hypot(RU_NOW.p.x - q.p.x, RU_NOW.p.y - q.p.y) < 0.05) return RU_NOW.r;
   const r = rulesAt(q); RU_NOW = {k, t:S.t, p:{x:q.p.x, y:q.p.y}, r}; return r; }
-const ruShort = it => it ? gL(...(RU_SHORT[it.k] || [it.no, it.en])) : '';
+const ruShort = it => it ? gL(...(RB.kort[it.k] || [it.no, it.en])) : '';
 // the chart's rule layer: the answer for your boat on a 250 m grid, a 10 km block at a time (40 x 40), 0 ok, 1 warn, 2 no; only at sea
 // (Ø3c, 09.11.2026: the key's tail, what the answer hangs on besides the block, is made once a paint by the chart, ruLayerTail, and
 // the blocks are kept by number under it; «hele landet» asks for 55 567 blocks a paint, and the tail made for each, with the zone
