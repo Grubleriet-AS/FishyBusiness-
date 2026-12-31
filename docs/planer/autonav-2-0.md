@@ -1706,3 +1706,13 @@ Alle stedene i spillet som spurte den gamle Autonav (`leiaRoute`), hva svaret br
 | «Hopp» (`06j-hopp.js` `hopRun`) | Tid og pris, og plassen hun settes på | Egen PR til Jonas (ekte penger) | Står der |
 
 `grep -rn "leiaRoute(" src/js` utenfor `core/11-route.js`: alle er enten bak `if (planOn()) return …` eller inne i `autoVei`, som spør den nye først. De tre som fortsatt kan ende i den gamle når den nye ikke finner noe (`last`), er de tre der alternativet er at båten blir liggende i sjøen: redningsskøyta (to veier) og en tegnet rute som er stengt underveis.
+
+### Det benken fant om trafikken (31.12.2026)
+
+Første runde hadde tre berøringer, alle av ferjer, og ingen av land, bunn, kai eller bru. Tre ting lå bak:
+
+1. **Ferja som så ut til å ligge fortøyd (Bru–Sørsundet, pelagisk tråler).** Et av spillets fartøy som har veket, henter inn ruta etterpå. Mens hun gjør det, vises hun der rutetabellen hadde henne litt før, men farten og det hun gjorde, kom fra klokka nå. En hurtigbåt i 48 knop sto derfor som fortøyd med 0 knop, og Autonav stoppet i veien for henne. Nå følger farten, det hun gjør og kaia hun skal til, stedet hun vises på (`sjvThen` i `core/05e-sjovei.js`).
+2. **Ferja ved siden av kaiplassen (Dønna, kystbåten).** Vakta lot et fartøy nær endene være i fred når det rakk inn i ringen rundt hennes egen plass, og la til hele rekkevidden til fartøyet. Ei ferje på 64 m som la til 40 m unna, ble dermed seilt gjennom. Nå gjelder planleggerens regel: bare et fartøy med midten i hennes egen plass.
+3. **Benken selv.** Flagget var bare på mens ruta ble lagt, så kaiplassene og ferjene var som uten flagget under seilasen. Nå er det på hele turen (`benk.py`). Tallene for trafikken fra før 31.12.2026 er målt uten.
+
+Punkt 1 er en feil alle spillere har når spillet er åpent (AIS-kortet kan si at en ferje i fart er fortøyd). Den er rettet bak flagget her, fordi punkt 5 i steget sier at ingenting skal være annerledes for spillerne, og slippes til alle i en egen PR.
