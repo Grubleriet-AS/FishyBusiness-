@@ -273,8 +273,8 @@ function lepMix(p){ const r = lepReg(p), M = LEP.mix || (LEP.mix = []); if (M[r]
   return M[r] = {p:q, w:q.reduce((a, x, k) => a + x * LEP.w[k], 0), kn:q.reduce((a, x, k) => a + x * lepKeep(k), 0), kw:q.reduce((a, x, k) => a + x * lepKeep(k) * LEP.w[k], 0)}; }
 // one wrasse as it comes up: its kind (the region's shares before the size rule) and length; ok whether § 8 lets it be kept
 function lepDraw(p){ const q = lepMix(p).p; let r = Math.random(), k = 0;
-  while (k < 2 && r >= q[k]){ r -= q[k]; k++; } const cm = Math.round((LEP.cm[k][0] + LEP.cm[k][1] * gauss(Math.random(), Math.random())) * 10) / 10;
-  return {k, cm, w:LEP.w[k], ok:cm >= LEP.min[k] && !(LEP.max[k] && cm > LEP.max[k])}; }
+  while (k < 2 && r >= q[k]){ r -= q[k]; k++; } const R = lepRegl(p), cm = Math.round((LEP.cm[k][0] + LEP.cm[k][1] * gauss(Math.random(), Math.random())) * 10) / 10;
+  return {k, cm, w:LEP.w[k], ok:cm >= R.min[k] && !(R.max[k] && cm > R.max[k])}; }
 function minKgAt(sp, p){ return RB.minKg(sp, p); }   // (01f-land.js)
 function minKgNo(sp, p){ if (sp === 'taskekrabbe') return TASKE.kg[taskeSouth(p) ? 1 : 0]; const M = MIN47[sp]; if (!M) return SPECIES[sp].minKg || 0; return M.kg != null ? M.kg : lwKg(sp, min47Cm(sp, p)); }
 // (SPECIES.minKg, the weight without a place, is set when the coast's rulebook comes in force: rbVelg, 01f-land.js)

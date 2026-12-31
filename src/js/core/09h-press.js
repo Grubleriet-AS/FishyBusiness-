@@ -189,7 +189,7 @@ function pressLand(local){
 // in every game) and where it went since last week, and from the server last week's quota sales between players: how many and the
 // median against the takst (ui/05g-press.js pressKvoteFetch, km_week; numbers, never who). Without a sale, or without the cloud, only the price
 function pressKvote(){
-  const H = S.t / 60, wk = typeof weekOf === 'function' ? weekOf(H) : -1; if (wk < 1 || typeof kpkAt !== 'function') return [];
+  const H = S.t / 60, wk = typeof weekOf === 'function' ? weekOf(H) : -1; if (wk < 1 || typeof kpkAt !== 'function' || !kvNorsk()) return [];
   const H0 = wk * 168, k = kpkAt(H0), k1 = kpkAt(H0 - 168), ch = Math.round((k / k1 - 1) * 1000) / 10, R = PRESS.kq && PRESS.kq.wk === wk - 1 ? PRESS.kq.r : null;
   const mv = k === k1 ? ['uendret fra forrige uke', 'unchanged from last week'] : ch > 0 ? ['opp ' + fmt(ch, 1) + ' % fra forrige uke', 'up ' + fmt(ch, 1) + '% from last week'] : ['ned ' + fmt(-ch, 1) + ' % fra forrige uke', 'down ' + fmt(-ch, 1) + '% from last week'];
   const body = [];
@@ -280,7 +280,8 @@ function pressList(local){
     if (D && D.h && D.text) out.push({key:'ad' + day + '_' + A.id, t:Math.min(day * 1440 + 7 * 60, S.t), kind:'annonse', x:null, y:null, me:false, big:false, img:null,
       h:[String(D.h).slice(0, 90), String(D.h_en || D.h).slice(0, 90)], ing:[String(D.text).slice(0, 400), String(D.text_en || D.text).slice(0, 400)], body:[], ad:{name:A.sponsor.name, url:spUrl(A.sponsor.site), pl:A.id}}); }
   if (!local) for (let dd = day; dd >= Math.max(0, day - 6); dd--) for (const sp of pressRecords(dd)){ const s = pressPrice(sp, dd); if (s) out.push(s); }
-  for (let dd = day; dd >= Math.max(0, day - 6); dd--) newsForDay(dd).forEach((a, i) => { if (top.length && /^Ukas toppfisker/.test(a.h.no)) return;   // the shared leaderboard's, not the local fleet's
+  for (let dd = day; dd >= Math.max(0, day - 6); dd--) newsForDay(dd).forEach((a, i) => { if (a.nat && !kvNorsk()) return;   // (the quota and regulation news is Norway's)
+    if (top.length && /^Ukas toppfisker/.test(a.h.no)) return;   // the shared leaderboard's, not the local fleet's
     if (!!a.nat === !local || (!local && dd === day && !a.nat && i < 2))
     out.push({key:'g' + dd + '_' + i + (local ? 'L' : 'N'), t:Math.min(dd * 1440 + 6 * 60, S.t), kind:'gen', me:false, big:false, img:a.img != null ? {foto:a.img} : null, h:[a.h.no, a.h.en], ing:[a.b.no, a.b.en], body:[]}); });
   return out.sort((a, b) => Math.floor(b.t / 1440) - Math.floor(a.t / 1440) || (b.kind !== 'gen') - (a.kind !== 'gen') || b.t - a.t);
