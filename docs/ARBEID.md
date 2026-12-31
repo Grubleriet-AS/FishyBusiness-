@@ -105,7 +105,7 @@ D4-1b punkt 1–3 og 5–7 er dokumentert rettet. D4-2 til D4-7 er senere forsla
 
 | Kilde | Bruk |
 |---|---|
-| [Backlogg](BACKLOG.md) | 293 hovedpunkter står igjen etter gjennomgangen, 129 øverst. Eldre anslag, målebehov og restkontroller må skilles fra bestilt arbeid. |
+| [Backlogg](BACKLOG.md) | 292 hovedpunkter står igjen, 128 øverst. Hvile ute ble flyttet til arkivet i [#1203](https://github.com/Grubleriet-AS/FishyBusiness-/pull/1203). Eldre anslag, målebehov og restkontroller må skilles fra bestilt arbeid. |
 | [Testark](spill-dette/README.md) · [Sett](spill-dette/sett.md) | 206 enkeltark. Les også nummererte punkter. Et levert steg kan fortsatt trenge en prøve. |
 | [Åpne saker](https://github.com/Grubleriet-AS/FishyBusiness-/issues?q=is%3Aissue+is%3Aopen) · [Endringsforslag](https://github.com/Grubleriet-AS/FishyBusiness-/pulls) | Se etter samme tråd, testnavn og feilmelding før ny sak opprettes. Utkast og stansede forslag må følges opp. |
 | [Spillermeldinger](https://detstorebla.no/admin/#tilbake) · [Discord](https://detstorebla.no/admin/#discord) | Les alle meldingene i samlesaken før avgjørelse. Spilleropplysninger og behandling blir i admin. |

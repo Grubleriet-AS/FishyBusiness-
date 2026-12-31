@@ -2,6 +2,10 @@
 
 Flyttet hit fra `docs/BACKLOG.md` 12.11.2026, så backloggen bare har det som er åpent. Nye «Strøket»-avsnitt skrives øverst her (dato, steg, gren, commit). Les med `grep`; fila leses aldri hel.
 
+## Strøket 31.12.2026 (Jonas' økt, gren `claude/uvaersnu-179823588514143`)
+
+- **Hvile ute på driftsplanen: nærmeste rorbu, og hvile på kreditt uten penger** (26.12.2026). Ved kai ble det bygd i #1186. Nå går en åpen båt til nærmeste seng også fra sjøen, og uten 150 kr er natta på kreditt (brukskontoen i minus, intet nytt lagret felt). `docs/systemer/driftsplan.md`, «Hvile når hun ligger ute, og natta på kreditt».
+
 ## Opprydding 31122026
 
 31. desember 2026. B-numrene viser til [linjene før ryddingen](https://github.com/Grubleriet-AS/FishyBusiness-/blob/76894c07b6ed9eaf8d3e0646f0dd5c197f68f844/docs/BACKLOG.md). Eldre beskrivelser og logger ligger her for oppslag. [Arbeidsoversikt](ARBEID.md) · [Åpne punkter](BACKLOG.md).
