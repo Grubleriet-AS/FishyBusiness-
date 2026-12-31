@@ -1443,61 +1443,61 @@ The plan's shared parts (Ø12 C, 08.11.2026). The old operations plan (23.10.202
 - **87** a closed place at the hour H (Jonas 23.10.2026); o: {fields, jigs, rig, jig}. (plan2Check asks it; the quota is not the plan's
   - 89 `drRulesWhy(o, H)`
 
-## `src/js/core/06g-plan2.js` (785 linjer)
+## `src/js/core/06g-plan2.js` (786 linjer)
 
 Driftsplan 2: the day is the plan (26.10.2026, docs/planer/driftsplan-2/02-design.md). Part 1: the model, the day and the check.
 
 - **1** Driftsplan 2: the day is the plan (26.10.2026, docs/planer/driftsplan-2/02-design.md). Part 1: the model, the day and the check.
   - 46 `p2When(H, H0)`
-  - 56 `p2MeRate(pid, anchor)`
-  - 67 `p2MeRestH(e, rate)`
-  - 72 `p2Units(kind, lk)`
-  - 79 `p2Left(o, q)`
-  - 81 `p2LineKind(o)`
-  - 103 `plan2New(over)`
-  - 117 `planBookCost(vid, before)`
-  - 132 `plan2Ops()`
-- **151** the places: a point, a port, or a key ('H' home, 'Q' the home quay, 'M' the plant, 'A' the rest anchorage)
-  - 152 `plan2P(o, k)`
-  - 161 `plan2LegH(o, a, ap, b, bp, v)`
-- **168** the state the day is reckoned from: where she lies, the hold, the gear in the sea and aboard, the crew, you. Tests pass their own
-  - 169 `plan2State(o)`
-  - 188 `plan2StateOf(o)`
-  - 189 `plan2RestOk(pid)`
-  - 191 `plan2Ready(kind, st, lk)`
-  - 195 `plan2NextDep(o, H, from)`
-  - 205 `plan2Watch(H)`
-  - 206 `plan2Roles(st)`
-- **212** the ocean vessel's day (H2c of docs/planer/havsteget-h2-autoline.md, 05.11.2026): the autoline in a loop on the fields, round the
-  - 223 `p2HavIn(o, st, gear, haulH)`
-  - 232 `p2HavShort(o, st, I, dayH)`
-  - 247 `p2AutoEnd(o, st)`
-  - 257 `planDayAuto(o, H0, st)`
-- **313** the day. H0: the hour the day begins (the departure). Returns {t0, steps:[{t, k, …}], end, why:[no, en], skipped:[{id, no, en}]}.
-  - 317 `p2TripLen(o)`
-  - 318 `p2TripLast(o, dayIndex)`
-  - 323 `p2LandsToday(o, dayIndex)`
-  - 332 `planFullHold()`
-  - 362 `planFjord(kind, standing, H)`
-- **400** gear of hers in the sea that is on no place of the plan (D4-1b no. 3): set by a plan before this one (the place or the gear changed,
-  - 406 `plan2Old(o, st, H)`
-- **422** the monkfish's closed season (D4-1b, § 39: no nets for it north of 62° N from 20 December to 20 May, brfClosed): a string of monkfish
-  - 431 `p2BrfNets(L, q, H)`
-  - 432 `p2NetTys(o, sets, H, more)`
-  - 437 `plan2OldNoWay(o, q)`
-  - 448 `plan2NoWayTo(o, q)`
-  - 461 `plan2OldAt(id)`
-  - 463 `plan2NoGear(o, st, kind)`
-  - 472 `planDay(o, H0, st, timing)`
-- **659** the day as text: [[clock, no, en], …], one line a step, the skipped places and the reason last
-  - 660 `planDayText(o, day)`
-- **697** the check: errors keep the plan from being switched on, warnings only inform (as driftCheck; the rhythm's rules from Jonas 26.10.2026)
-  - 701 `plan2WatchWhy(st, aboard, short)`
-  - 718 `p2Kits()`
-  - 723 `plan2AccessWarn(o, me)`
-  - 730 `plan2Check(o, st)`
+  - 57 `p2MeRate(pid, anchor)`
+  - 68 `p2MeRestH(e, rate)`
+  - 73 `p2Units(kind, lk)`
+  - 80 `p2Left(o, q)`
+  - 82 `p2LineKind(o)`
+  - 104 `plan2New(over)`
+  - 118 `planBookCost(vid, before)`
+  - 133 `plan2Ops()`
+- **152** the places: a point, a port, or a key ('H' home, 'Q' the home quay, 'M' the plant, 'A' the rest anchorage)
+  - 153 `plan2P(o, k)`
+  - 162 `plan2LegH(o, a, ap, b, bp, v)`
+- **169** the state the day is reckoned from: where she lies, the hold, the gear in the sea and aboard, the crew, you. Tests pass their own
+  - 170 `plan2State(o)`
+  - 189 `plan2StateOf(o)`
+  - 190 `plan2RestOk(pid)`
+  - 192 `plan2Ready(kind, st, lk)`
+  - 196 `plan2NextDep(o, H, from)`
+  - 206 `plan2Watch(H)`
+  - 207 `plan2Roles(st)`
+- **213** the ocean vessel's day (H2c of docs/planer/havsteget-h2-autoline.md, 05.11.2026): the autoline in a loop on the fields, round the
+  - 224 `p2HavIn(o, st, gear, haulH)`
+  - 233 `p2HavShort(o, st, I, dayH)`
+  - 248 `p2AutoEnd(o, st)`
+  - 258 `planDayAuto(o, H0, st)`
+- **314** the day. H0: the hour the day begins (the departure). Returns {t0, steps:[{t, k, …}], end, why:[no, en], skipped:[{id, no, en}]}.
+  - 318 `p2TripLen(o)`
+  - 319 `p2TripLast(o, dayIndex)`
+  - 324 `p2LandsToday(o, dayIndex)`
+  - 333 `planFullHold()`
+  - 363 `planFjord(kind, standing, H)`
+- **401** gear of hers in the sea that is on no place of the plan (D4-1b no. 3): set by a plan before this one (the place or the gear changed,
+  - 407 `plan2Old(o, st, H)`
+- **423** the monkfish's closed season (D4-1b, § 39: no nets for it north of 62° N from 20 December to 20 May, brfClosed): a string of monkfish
+  - 432 `p2BrfNets(L, q, H)`
+  - 433 `p2NetTys(o, sets, H, more)`
+  - 438 `plan2OldNoWay(o, q)`
+  - 449 `plan2NoWayTo(o, q)`
+  - 462 `plan2OldAt(id)`
+  - 464 `plan2NoGear(o, st, kind)`
+  - 473 `planDay(o, H0, st, timing)`
+- **660** the day as text: [[clock, no, en], …], one line a step, the skipped places and the reason last
+  - 661 `planDayText(o, day)`
+- **698** the check: errors keep the plan from being switched on, warnings only inform (as driftCheck; the rhythm's rules from Jonas 26.10.2026)
+  - 702 `plan2WatchWhy(st, aboard, short)`
+  - 719 `p2Kits()`
+  - 724 `plan2AccessWarn(o, me)`
+  - 731 `plan2Check(o, st)`
 
-## `src/js/core/06h-plan2-engine.js` (983 linjer)
+## `src/js/core/06h-plan2-engine.js` (1017 linjer)
 
 Driftsplan 2, part 2: the engine (26.10.2026, docs/planer/driftsplan-2/02-design.md chapter 2). It follows the day that planDay
 
@@ -1539,44 +1539,47 @@ Driftsplan 2, part 2: the engine (26.10.2026, docs/planer/driftsplan-2/02-design
   - 300 `plan2WxFirstOk(o, H, dur, pts)`
 - **301** shelter without a search (part 3): back the way she came to the last place or port she passed, and from a place the kept leg to its
   - 304 `plan2Shelter(W, hsOver)`
-  - 332 `plan2WxHome(o, H, wx)`
-- **354** you need rest, and the quay she lies at gives you none (an open boat in shelter at a small harbour, a home quay with no bed, a rorbu
-  - 364 `plan2Bed(o, R0 = DRP2.bedKm)`
-  - 383 `plan2BedGo(o, H)`
-  - 418 `plan2TakesIn()`
-  - 419 `plan2MeIn(o, b, H)`
-  - 441 `plan2Cut(o, why)`
-  - 454 `plan2RulesWhy(o, H, placesOnly)`
-  - 467 `plan2RulesOpenAt(o, H)`
-  - 469 `plan2ClosedWait(o, st, at, H)`
-- **471** the engine: each minute, on each vessel (05-vessels.js calls it)
-  - 473 `plan2Step(H)`
-  - 482 `plan2Minute(o, H, b)`
-  - 505 `plan2Decide(o, H)`
-  - 536 `plan2MeRest(o, H)`
-  - 548 `plan2SkipGiven()`
-  - 558 `p2DayEnd(d)`
-  - 560 `plan2Boundary(o, H)`
-  - 588 `plan2Spent(o, H)`
-  - 598 `plan2NewDay(o, H)`
-  - 632 `plan2CostDay(o, r)`
-  - 635 `plan2Caught(o, tr)`
-  - 636 `plan2StatDay(o, d)`
-- **637** a trip: the steps from i0 to the next port call, as waypoints on the kept legs
-  - 638 `plan2Trip(o, D, i0)`
-  - 727 `plan2JobsHold()`
-  - 741 `plan2Afloat(o, H, far)`
-  - 749 `plan2NoWay(o, H, need)`
-  - 766 `plan2Go(o, H, i0)`
-  - 836 `plan2BedKeep(pl)`
-  - 838 `plan2Sea(o, H)`
-  - 893 `plan2WorkStop(o, H, W, hs)`
-  - 904 `plan2WorkWait(o, H, wx, pts, port)`
-  - 915 `plan2Landed(pid, k)`
-  - 927 `plan2Report(pid, kg, total, landed)`
-  - 943 `plan2Bait(o, s)`
-  - 963 `plan2Egn(o, s)`
-  - 970 `plan2WatchTick(H)`
+  - 334 `plan2WxHome(o, H, wx)`
+- **361** you need rest, and the quay she lies at gives you none (an open boat in shelter at a small harbour, a home quay with no bed), or she
+  - 375 `plan2Bed(o, here = plan2Here(o)`
+  - 390 `plan2BedMap(o, R, H)`
+  - 397 `plan2BedSell(o, B, here)`
+  - 402 `plan2BedGo(o, H)`
+  - 436 `plan2TakesIn()`
+  - 437 `plan2MeIn(o, b, H)`
+  - 463 `p2WornLeft(o, pl, H)`
+  - 469 `plan2Cut(o, why)`
+  - 485 `plan2RulesWhy(o, H, placesOnly)`
+  - 498 `plan2RulesOpenAt(o, H)`
+  - 500 `plan2ClosedWait(o, st, at, H)`
+- **502** the engine: each minute, on each vessel (05-vessels.js calls it)
+  - 504 `plan2Step(H)`
+  - 513 `plan2Minute(o, H, b)`
+  - 536 `plan2Decide(o, H)`
+  - 567 `plan2MeRest(o, H)`
+  - 579 `plan2SkipGiven()`
+  - 589 `p2DayEnd(d)`
+  - 591 `plan2Boundary(o, H)`
+  - 619 `plan2Spent(o, H)`
+  - 632 `plan2NewDay(o, H)`
+  - 666 `plan2CostDay(o, r)`
+  - 669 `plan2Caught(o, tr)`
+  - 670 `plan2StatDay(o, d)`
+- **671** a trip: the steps from i0 to the next port call, as waypoints on the kept legs
+  - 672 `plan2Trip(o, D, i0)`
+  - 761 `plan2JobsHold()`
+  - 775 `plan2Afloat(o, H, far)`
+  - 783 `plan2NoWay(o, H, need)`
+  - 800 `plan2Go(o, H, i0)`
+  - 870 `plan2BedKeep(pl)`
+  - 872 `plan2Sea(o, H)`
+  - 927 `plan2WorkStop(o, H, W, hs)`
+  - 938 `plan2WorkWait(o, H, wx, pts, port)`
+  - 949 `plan2Landed(pid, k)`
+  - 961 `plan2Report(pid, kg, total, landed)`
+  - 977 `plan2Bait(o, s)`
+  - 997 `plan2Egn(o, s)`
+  - 1004 `plan2WatchTick(H)`
 
 ## `src/js/core/06i-plan2-sno.js` (236 linjer)
 
@@ -2998,29 +3001,29 @@ life aboard: learning, meals, the rest rule and what the crew says
   - 594 `sosMobEnd(M, out, how)`
   - 618 `sosNpc()`
 
-## `src/js/core/15-energy.js` (237 linjer)
+## `src/js/core/15-energy.js` (244 linjer)
 
 your own energy: a day at sea empties it, a night ashore fills it
 
 - **1** your own energy: a day at sea empties it, a night ashore fills it
   - 14 `alarmAck()`
-  - 47 `jobsMineUntil()`
-  - 54 `jobsCallMe()`
-  - 64 `jobsRestBack()`
-  - 78 `restRate(b)`
-  - 84 `restStart()`
-  - 103 `restEnd(quiet)`
-  - 109 `restMinute()`
-  - 124 `rorbuTip(p)`
-  - 128 `restTip(b)`
-- **138** Skippertak (Jonas 12.10.2026): an energy drink, for real money only (never for the game's kroner), in three sizes
-  - 152 `fleetCrews()`
-  - 155 `giveSkip(k, end, t0)`
-  - 170 `energyMinute()`
-  - 196 `fallAsleep(v, doze)`
-  - 212 `wakeUp()`
-  - 218 `wakeEarly(back)`
-  - 230 `sleepDrift(H)`
+  - 49 `jobsMineUntil()`
+  - 56 `jobsCallMe()`
+  - 66 `jobsRestBack()`
+  - 80 `restRate(b)`
+  - 91 `restStart(must)`
+  - 110 `restEnd(quiet)`
+  - 116 `restMinute()`
+  - 131 `rorbuTip(p)`
+  - 135 `restTip(b)`
+- **145** Skippertak (Jonas 12.10.2026): an energy drink, for real money only (never for the game's kroner), in three sizes
+  - 159 `fleetCrews()`
+  - 162 `giveSkip(k, end, t0)`
+  - 177 `energyMinute()`
+  - 203 `fallAsleep(v, doze)`
+  - 219 `wakeUp()`
+  - 225 `wakeEarly(back)`
+  - 237 `sleepDrift(H)`
 
 ## `src/js/core/16-helm.js` (296 linjer)
 

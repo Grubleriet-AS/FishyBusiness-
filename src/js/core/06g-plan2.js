@@ -14,7 +14,7 @@ const DRP2 = {
   dayFrom:6, watch:12, watchN:4, watchMin:3,                                                       // the skipper's day watch 06–18, the mate's night (Jonas 26.10.2026); watchN: round the clock needs four aboard to begin with, you counted (plan2WatchWhy; the handbook's plan.dogn.folk); watchMin: and goes on with three aboard while the fourth is only ashore (p2Hands4)
   work:{sett:{line:5 / 60, garn:1 / 60, teine:1 / 60}, trekk:{line:10 / 60, garn:4.3 / 60, teine:1 / 60}},   // hours a unit, the engine's own pace (measured 26.10.2026; the line 20 → 10 min a tub 19.12.2026, issue #870: GEAR.line.haul was halved, and the plan set off twice the hours the haul takes; tests/unit/linebalanse.test.mjs holds the two together)
   landH:1, stockH:10 / 60, legF:1.25, full:0.8, freshLand:65, jigMin:0.5, placesMax:12, fcH:5, cutH:3,                     // the forecast she goes out on: the next 5 hours; a haul due within 3 hours is still done when the day is cut
-  bedKm:60, bedKmPoor:200,                                                                           // how far she goes for a bed for you when the quay she lies at has none (plan2Bed): some 4–5 hours; bedKmPoor: to your own naust when you have no money for a rorbu, if the tank takes her
+  bedKm:60, bedKmPoor:200,                                                                           // how far she goes for a bed for you when the quay she lies at has none (plan2Bed): some 4–5 hours; bedKmPoor: to your own naust when you have no money and no rorbu takes the boat, if the tank takes her
   rest:{quay:8, night:12},                                                             // the crew's fatigue an hour of rest without bunks (04-crew.js crewTick); with bunks or a rorbu RORBU.rate (p2RestRate)
   egn:{selfH:1 / 3, coop:[0, 1, 2, 2.5, 3, 3.5, 4], shedH:3, shedPer:1 / 3,
     // Try the same order as plan2Egn on a copy. With two batches the preferred stock only needs to cover
@@ -52,12 +52,13 @@ function p2When(H, H0){
 const p2RestRate = where => where === 'anker' ? RORBU.rate * 60 * 0.85 : where === 'bunks' ? RORBU.rate * 60 : DRP2.rest.quay;   // (RORBU is defined later in the build, so it is read when used)
 // your own rest where the plan lies (U11, Jonas 05.11.2026: a day may run late «så lenge mannskapet og brukeren får den søvnen de trenger»):
 // energy an hour for you at port pid (the engine takes you in by itself, plan2MeRest), or in the bunk at anchor; 0 where there is no
-// rest for you (a quay without bunks, an open boat at anchor, no money for the rorbu's night)
+// rest for you (a quay without bunks, an open boat at anchor). A rorbu's night is to be had without the money too, on credit (rorbuTab,
+// 15-energy.js)
 function p2MeRate(pid, anchor){
   const V = VESSELS[S.boat.type] || {}, bk = (V.berths || 0) > 0;
   if (anchor) return bk ? ENERGY.quay * 60 * 0.85 : 0;
   if (!pid) return 0;
-  if (isRorbu(pid)) return spendable() >= RORBU.kr || (S.rest && S.rest.port === pid) ? RORBU.rate * 60 : 0;
+  if (isRorbu(pid)) return RORBU.rate * 60;
   if (pid === (S.home || HOME0)) return ENERGY.quay * 60 * (1 + (naustHas('tak') ? 0.25 : 0) + (naustHas('ovn') ? 0.25 : 0));
   return bk ? ENERGY.quay * 60 : 0;
 }
