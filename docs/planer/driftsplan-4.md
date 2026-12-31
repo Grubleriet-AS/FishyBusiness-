@@ -196,7 +196,27 @@ Med følger steg 267, #1054, #1176, #1149 og meldingene om stengt sesong og båt
 | Båten går over til dagturer når det er for få til døgndrift | havsjarken tjener 10 000–157 000 kr mindre på 30 spilldøgn | ja, men sammen med avløseren (V8) |
 | Kveite blir forbudt sør for 62° N, som i loven | tar bort et fiske i sør; hvor mange det gjelder, er ikke sjekket | ja, i en egen PR med patchnotat |
 
-**3. Det som bør vente:** lott, kvoter og båtpriser (til to båter på ulike felt og fiskerier er målt over et år etter 1b), fiskeriåret (D4-6 først), teinene midt og sør, taket på 56 timer (til avspillingen er raskere, V6), avløseren (V8), alene som skipper (V7) og garnkvoten (V5, D4-3).
+**3. Det som bør vente:** lott, kvoter og båtpriser (til to båter på ulike felt og fiskerier er målt over et år etter 1b), fiskeriåret (D4-6 først), teinene midt og sør (til de er målt over et helt fiskeår, også etter at torskekvoten er tatt; de 14-døgnsprøvene i fire årstider sier ikke det), taket på 56 timer (til avspillingen er raskere, V6), avløseren (V8), alene som skipper (V7) og garnkvoten (V5, D4-3).
+
+**Etter Codex' gjennomgang av målingen (31.12.2026; foreslått, venter på Jonas):**
+
+- **De tre rettingene som lå klare, er ikke klare** (Codex, sjekket mot GitHub):
+  - #1054 (snur for sjøen) har konflikt, som er i det som genereres (kodekartet) og flettes på nytt.
+  - #1149 (starter langt til havs) ble lukket 30.12. etter 24 timer uten klikk, ikke fordi den er feil: Codex sa ja, og testen var rød uten og grønn med. Den andre kontrollen var usikker på én ting: `plan3Home` er felles for alle kystbåtene. Gjenåpnes med en prøve på flere båter og redskap.
+  - #1176 (nykjøpt redskap) er rød i sin egen test tre ganger, og grunnen er ikke funnet. **Den må også ses mot garnmålingen:** den får Start til å fordele alt båten eier, og for garn på 15- og 21-metringen er alt i sjøen dårligere enn halvparten. Line og teiner kan gå først; garnet måles før og etter, og venter på garnmengden hvis det gir mindre.
+- **`driftsplan2test` er rød på arbeidsgrenen** (sak #1112: 30 timer lukket gir ikke samme landinger som åpent). Det er steg 267, og testen må være grønn før den kan vokte resten av 1b.
+- **Drivstoffet på havbåtene** (Codex, bekreftet i koden, ikke simulert): `tripHome` regner hjemveien fra det nærmeste mottaket i rett linje pluss en femdel, mens planen går til `o.M`. Gjelder også provianten, og snøkrabbebåten (`p2SnoEnd` bruker det samme tallet). Rettingen (nr. 7): tiden for å trekke alt som står ute, seilingen mellom settene, ruta til det valgte mottaket og en reserve.
+- **D4-1c, ytelse, egen fase etter 1b og før D4-2.** Målene er ambisjoner; ingen vet ennå om de kan nås:
+
+  | Båter | 56 timer borte i dag | Codex' mål | Så mye raskere |
+  |---:|---:|---:|---:|
+  | 1 | 26 s | under 5 s | 5 ganger |
+  | 2 | 52 s | under 8 s | 6 ganger |
+  | 5 | 183 s | under 15 s | 12 ganger |
+  | 10 | 401 s | under 30 s | 13 ganger |
+
+  Claudes tillegg: **ett mål til, én båt etter en natt (10 s i dag, mål under 3 s).** 1 921 av 2 033 lagringer i bruk siste 14 dager har én båt, 83 har to, 23 har tre til fire og 6 har fem eller flere. Med én båt øker ventingen bare fra 10 til 26 s når fraværet blir sju ganger så langt, så mye av den er trolig oppstarten av avspillingen og ikke døgnene. Først måles det på en ekte telefon og hvor tiden går; så rettes det største. Rettingene i 1b måles med tidsprøven, så ingen av dem gjør ventingen lengre uten at det synes.
+- **Balansen:** Codex og Claude er enige om alle radene i tabell 2 og om det som bør vente. Ingen av dem er godkjent.
 
 ### D4-2: Roret, båtbyttet og redskapet i sjøen (valg V2)
 
