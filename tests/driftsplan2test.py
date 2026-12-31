@@ -462,16 +462,16 @@ async def main():
             print(ok(L['on'] and not L['stop'] and L['enMin'] >= 15 and len(night) >= 6 and len(day) == 0), 'S18 with you and three crew the plan runs round the clock: you sleep in the bunk at night, are up by day, and never run out of energy', [L['enMin'], L['bunkHours'], L['on'], L['stop'], L['wait']])
         # S19 (U11, Jonas 05.11.2026: «Ja, så lenge mannskapet og brukeren får den søvnen de trenger»): dagdrift with you aboard an open
         # boat (no bunks), home at a rorbu or Father's naust, played closed as catchUp plays it: you go in to rest by yourself when she is
-        # home, the rorbu is paid, and the next day goes out rested; without the money for the rorbu the plan waits and says why
+        # home, the rorbu is paid, and the next day goes out rested; without the money for the rorbu you get the night on credit
         print('== S19: din egen hvile på rorbua og i naustet når planen er hjemme (U11)')
         L = await pg.evaluate("""(async () => { const R = {};
           const H0p = portById(S.home || HOME0).p, rb = RORBUER.slice().sort((a, c) => dist(a.p, H0p) - dist(c.p, H0p));
           const one = async (tag, port, cash, naust) => { D2.reset(61); const home = D2.boat('snekke', 1, true, port); S.energy = 60; if (cash != null) S.cash = cash - kkLimit(); if (naust) S.home = naust;
             if (portById(home).rorbu) rorbuSite(portById(home)); await mapNeed(portById(home).p, 14); const J = D2.spots(2, 2.5, 6, portById(home).p); if (J.length < 2) return {err:'ingen juksplasser ved ' + home};
             const o = S.ops = plan2New({home, rig:'juksa', jig:true, places:[D2.juks('j1', J[0]), D2.juks('j2', J[1])], dep:5, land:{mode:'near', port:null, when:'trip'}}); o.M = D2.plant(o);
-            const err = await D2.make(o); if (err) return {err, home}; o.on = true; const cash0 = S.cash; let enMin = 100, rest = 0, eW = 0;
-            const Lr = await D2.run((cash != null ? 1 : 3) * 1440, cash != null ? 'away' : 'closed', tag, i => { enMin = Math.min(enMin, S.energy); if (resting()) rest++; if (o.run && o.run.wait && o.run.wait.k === 'energy') eW++; });
-            return {home, days:o.stats.days.map(d => [d.d, d.out || 0, Math.round(d.cost)]), trips:o.stats.sum.trips, enMin:Math.round(enMin), restH:Math.round(rest / 6) / 10, energyWaitH:Math.round(eW / 6) / 10, paid:Lr.log.filter(e => /rorbua/.test(e[1])).map(e => e[0] + ' ' + e[1].slice(0, 60)), cash:Math.round(S.cash - cash0), on:o.on, stop:o.stop, port:S.boat.port, en:Math.round(S.energy), wait:o.run && o.run.wait && o.run.wait.no, ev:Lr.ev.filter(e => /\\?energy|\\?rest|\\?dep/.test(e[1])).slice(0, 10)}; };
+            const err = await D2.make(o); if (err) return {err, home}; o.on = true; const cash0 = S.cash; let enMin = 100, rest = 0, eW = 0, low = S.cash;
+            const Lr = await D2.run((cash != null ? 1 : 3) * 1440, cash != null ? 'away' : 'closed', tag, i => { low = Math.min(low, S.cash); enMin = Math.min(enMin, S.energy); if (resting()) rest++; if (o.run && o.run.wait && o.run.wait.k === 'energy') eW++; });
+            return {home, days:o.stats.days.map(d => [d.d, d.out || 0, Math.round(d.cost)]), trips:o.stats.sum.trips, enMin:Math.round(enMin), restH:Math.round(rest / 6) / 10, energyWaitH:Math.round(eW / 6) / 10, paid:Lr.log.filter(e => /rorbua/.test(e[1])).map(e => e[0] + ' ' + e[1].slice(0, 110)), debt:Math.round(low), cash:Math.round(S.cash - cash0), on:o.on, stop:o.stop, port:S.boat.port, en:Math.round(S.energy), wait:o.run && o.run.wait && o.run.wait.no, ev:Lr.ev.filter(e => /\\?energy|\\?rest|\\?dep/.test(e[1])).slice(0, 10)}; };
           for (const r of rb.slice(0, 6)){ const x = await one('S19rb', r.id); if (!x.err){ R.rb = x; break; } R.rbErr = x.err; }
           R.naust = await one('S19naust', S.home || HOME0);
           if (R.rb){ const h0 = S.home || HOME0, far = PORTS.slice().sort((a, c) => dist(c.p, portById(R.rb.home).p) - dist(a.p, portById(R.rb.home).p))[0].id;
@@ -486,10 +486,11 @@ async def main():
             nights = [e for e in rb['paid'] if 'tok inn' in e]
             print(ok(len(nights) >= 3 and all(d[2] >= 150 for d in rb['days'])), 'S19 the rorbu is paid a night at a time (150 kr) and counted in the plan\'s costs for the day', [len(nights), [d[2] for d in rb['days']]])
             print(ok(not na.get('err') and na['on'] and len([d for d in na['days'] if d[1] >= 1]) >= 3 and na['restH'] >= 6 and na['energyWaitH'] < 1 and na['enMin'] >= 14), 'S19 home at Father\'s naust: the same, without paying', [na.get('err'), na.get('days'), na.get('restH'), na.get('energyWaitH')])
-            print(ok(po.get('on') and po.get('wait') and 'rorbua' in po['wait'] and 'penge' in po['wait']), 'S19 without the money for the rorbu, and your naust too far off, the plan waits and says why, it does not stop', [po.get('wait'), po.get('on'), po.get('stop')])
-            # (D4-1b no. 2, 31.12.2026: with the naust in reach she goes there and you sleep for nothing; before, she lay at the rorbu for good.
-            # Until then the check above was made with the naust near by, and only that she waited was asked for)
-            print(ok(ne.get('on') and not ne.get('err') and (ne.get('trips') or 0) >= 1 and (ne.get('en') or 0) > 60), 'S19 without the money, and your naust near by, she goes there, you sleep in it for nothing, and she fishes the same day', [ne.get('naust'), ne.get('trips'), ne.get('en'), ne.get('paid'), ne.get('wait')])
+            # (Jonas 26.12.2026 and 31.12.2026: the night on credit. Until then she lay at the rorbu and the plan waited for the money with the naust
+            # far off, and went to the naust with it near by; now you sleep where she lies, one night is owed, and she is out the same day)
+            for q, x in (('far off', po), ('near by', ne)):
+                tab = [e for e in x.get('paid') or [] if 'på kreditt' in e]
+                print(ok(x.get('on') and not x.get('err') and not x.get('stop') and len(tab) == 1 and x.get('debt', 0) < 0 and (x.get('trips') or 0) >= 1), 'S19 without the money for the rorbu, your naust ' + q + ': one night on credit, and she fishes the same day', [x.get('trips'), x.get('en'), x.get('debt'), x.get('cash'), x.get('paid'), x.get('wait')])
         # ---- part 4: the game closed. The same plan with the same seed: open all the way; open, 30 h closed (playMinutes, as catchUp), open;
         # nine days closed with the wall clock on; and «Mens du var borte»
         print('== S9: lukket spill')
