@@ -40,7 +40,7 @@ const DRP2 = {
   // the ocean vessel (H2c of docs/planer/havsteget-h2-autoline.md, 05.11.2026): the autoline's soak (3-8 h in the plan, a warning outside
   // 3 and 12), the hold she turns for the plant at, the trip's longest by default (6-7 weeks, HI report 2024-11), the day's horizon at sea,
   // and the weather she works the gear in (the presets; over BOAT's own lying-to limits, 05-vessels.js windLim/seaLim, she lies to)
-  hav:{soak:[3, 3, 8, 12], soakDef:6, full:0.95, days:42, look:24, endD:1, spare:1.15, worn:0.5,   // (spare: the fuel for the ending, with a part more for the sea; worn: the autoline's condition she goes in at when the hooks are used up)
+  hav:{soak:[3, 3, 8, 12], soakDef:6, full:0.95, days:42, look:24, endD:1, spare:1.15, slow:1.6, wxD:1, worn:0.5,   // (spare: the fuel for the ending, with a part more for the sea; slow: the hauling against the books' hours, in cold and sea (measured 27 hours for 16, off Ålesund in March); wxD: a day of weather held in hand; worn: the autoline's condition she goes in at when the hooks are used up)
     wx:{safe:{wind:15, hs:4}, normal:{wind:18, hs:5}, tough:{wind:21, hs:6}}}};
 // an hour said from another: «i kveld kl. 21:00», «i natt kl. 01:45», «i morgen kl. 05:51», «om 3 døgn, kl. 07:00» (by the date, not by 24 hours)
 function p2When(H, H0){
@@ -224,13 +224,13 @@ function p2HavIn(o, st, gear, haulH){
   let at = st.at.p, ap = st.at.port, sail = 0, work = 0; const left = gear.map(s => ({p:o.places.find(q => q.id === s.fid) || s.a || s, n:s.n}));
   while (left.length){ left.sort((a, c) => dist(at, a.p) - dist(at, c.p)); const s = left.shift(); sail += plan2LegH(o, at, ap, s.p, null, st.v); work += haulH(s); at = s.p; ap = null; }
   const M = plan2P(o, 'M'); sail += M ? plan2LegH(o, at, ap, M, o.M, st.v) : st.left && st.left.home ? st.left.home.days * 24 : 0;
-  return {sail, work, h:sail + work};
+  work *= DRP2.hav.slow; return {sail, work, h:sail + work};
 }
 // is it time to go in? The fuel and the provisions must last the day that is laid now (its hours ahead and the hauls that run over them,
-// dayH) and then the ending (I), the fuel with a part to spare for the sea. The reason, or null. L: tripLeft (04-crew.js), the fuel left in
+// dayH), a day of weather (D.wxD) and then the ending (I), the fuel with a part to spare for the sea. The reason, or null. L: tripLeft (04-crew.js), the fuel left in
 // days after the straight way to the nearest plant (homeL litres of it), at burn litres a day; nmL litres a mile at the speed she goes in
 function p2HavShort(o, st, I, dayH){
-  const L = st.left; if (!L) return null; const D = DRP2.hav, E = Math.max(D.endD, dayH / 24), M = portById(o.M), to = M ? M.name : null, inD = I.h / 24;
+  const L = st.left; if (!L) return null; const D = DRP2.hav, E = Math.max(D.endD, dayH / 24) + D.wxD, M = portById(o.M), to = M ? M.name : null, inD = I.h / 24;
   const fuel = L.burn > 0 && L.nmL > 0 ? (L.fuel * L.burn + (L.homeL || 0) - (I.sail * st.v * L.nmL + I.work / 24 * L.burn) * D.spare) / L.burn : L.fuel - inD * D.spare + (L.home ? L.home.days : 0);
   const no = (I.work > 0 ? 'å trekke redskapet og ' : '') + 'å gå inn' + (to ? ' til ' + to : ''), en = (I.work > 0 ? 'to haul the gear and ' : '') + 'to go in' + (to ? ' to ' + to : '');
   if (fuel < E) return ['drivstoffet trengs snart til ' + no + ' (om lag ' + fmt(inD, 1) + ' døgn)', 'the fuel is soon needed ' + en + ' (about ' + fmt(inD, 1) + ' days)'];
@@ -744,7 +744,7 @@ function plan2Check(o, st){
     // named, and the page says who is away; tilbakemelding #1500)
     else if (!st.crew.some(c => c.sk) || !st.crew.some(c => c.mate && !c.sk)){ const cw = plan2CrewWhy(o, false); if (cw && cw.k === 'off') Wn.push(no(cw.no, cw.en) + crewBiOff()); else ER(no('Når du ikke er om bord, må både en skipper og en styrmann være utnevnt. Gjør det under mannskapet i Om bord › Mannskap og drift.', 'When you are not aboard, both a skipper and a mate must be appointed. Do it with the crew under Aboard › Crew and plan.'), 'mannskap'); } }
   const aboard = st.crew.length + st.lag + (st.me.aboard ? 1 : 0);
-  if (p2Watch(o)){ const w = plan2WatchWhy(st, aboard); if (w) ER(String(w), w.k === 'crew' ? 'mannskap' : 'rhythm'); }
+  if (o.rhythm === 'watch'){ const w = plan2WatchWhy(st, aboard); if (w) ER(String(w), w.k === 'crew' ? 'mannskap' : 'rhythm'); }
   if (o.rhythm === 'multi' && !(st.bunks > 0)) ER(no('Turer over flere døgn krever køyer om bord.', 'Trips of several days need bunks aboard.'), 'rhythm');
   if (hp && !p2Watch(o) && st.crew.length && !st.homeRest) Wn.push(no('Båten har ingen køyer, og ' + hp.name + ' er en vanlig kai. Mannskapet hviler dårlig der.', 'The boat has no bunks, and ' + hp.name + ' is an ordinary quay. The crew rest poorly there.'));
   if (o.anchor && (BOAT.len || 0) < DRP.bigLen) ER(no('Bare båter fra ' + DRP.bigLen + ' m kan ligge til ankers hjemme.', 'Only boats from ' + DRP.bigLen + ' m can lie at anchor at home.'), 'home');
