@@ -494,7 +494,13 @@ async def main():
         # ---- part 4: the game closed. The same plan with the same seed: open all the way; open, 30 h closed (playMinutes, as catchUp), open;
         # nine days closed with the wall clock on; and «Mens du var borte»
         print('== S9: lukket spill')
-        L = await pg.evaluate("""(async () => { const R = {};
+        # (a page of its own, 31.12.2026: the scenarios before it leave another world behind, S19 now fishes where it lay still, and in that
+        # world the weather, kept by the 5 km square from wherever the first to ask stood (wxPlace, 03-simulation.js), was 0.02 m/s apart
+        # open and closed and grew to 0.17-0.55 % of the catch. Alone it was alike to the kilo in 6 of 6, three at a time; the source is
+        # written down for step 267, docs/planer/fangst-lik.md F4)
+        pg9 = await (await b.new_context(viewport={'width': 1100, 'height': 800})).new_page(); pg9.on('pageerror', lambda e: errs.append(str(e))); await boot(pg9)
+        await pg9.evaluate("window.D2_V4 = true"); await pg9.evaluate(D2); await pg9.evaluate(NOLIFE)
+        L = await pg9.evaluate("""(async () => { const R = {};
           const setup = async () => { D2.reset(39); const home = D2.boat('sjark', 2, true); D2.gear('line', 4); S.pgear.bait = {makrell:60}; S.boat.svcAt = S.boat.engH || 0;   /* (19.12.2026, PR #871: every run starts with the engine just serviced. The engine hours ran on from run to run, and the run that crossed the service interval, svcOverdue, got «Motorstopp. Motoren trenger service» on the way home where the run it is held against did not: 335 h against 250 at the end) */ await mapNeed(portById(home).p, 14); return home; };
           const home = await setup(); const F = D2.spots(2, 4, 12), J = D2.spots(1, 2.5, 4);
           const mk = () => plan2New({home, rig:'line', jig:true, places:[D2.felt('f1', F[0], 2, 6), D2.felt('f2', F[1], 2, 6), D2.juks('j1', J[0])], dep:5, land:{mode:'near', port:null, when:'trip'}});
@@ -537,7 +543,7 @@ async def main():
                 for i, (ea, eb) in enumerate(itertools.zip_longest(A['ev'], B['ev'])):
                     if ea is None or eb is None or ea[1] != eb[1] or abs(tm(ea[0]) - tm(eb[0])) > 5: print('  første avvik ved', i, ea, eb); break
             kgA = sum(d['kg'] for d in A['stats']['days']); kgB = sum(d['kg'] for d in B['stats']['days']); krA = sum(d['kr'] for d in A['stats']['days']); krB = sum(d['kr'] for d in B['stats']['days'])
-            print(ok(len(A['stats']['days']) == 3 and len(B['stats']['days']) == 3 and abs(kgA - kgB) <= 0.005 * max(1, kgA) and abs(krA - krB) <= 0.005 * max(1, krA)), 'S9 30 h closed in the middle gives the same landings as open (kg and kr within 0.5 %: the same save and the same numbers, so they are alike to the kilo; 2 and 3 % before 25.12.2026)', [(kgA, krA), (kgB, krB)])
+            print(ok(len(A['stats']['days']) == 3 and len(B['stats']['days']) == 3 and abs(kgA - kgB) <= 0.001 * max(1, kgA) and abs(krA - krB) <= 0.001 * max(1, krA)), 'S9 30 h closed in the middle gives the same landings as open (kg and kr within 0.1 %: the same save and the same numbers, so they are alike to the kilo; 0.5 % before 31.12.2026)', [(kgA, krA), (kgB, krB)])
             # the kg a set gives differs a little between the runs (the density reads the sim tiles as they come in between the frames of an open run), so the minutes are compared, not the kg
             gA = [g[:2] for g in A['gearLogAll']]; gB = [g[:2] for g in B['gearLogAll']]
             # (the gear within five minutes too, as the steps: two open runs from the same state set a minute apart now and then, before
@@ -565,7 +571,8 @@ async def main():
           const err = await D2.make(o); if (err) return {err}; o.on = true;
           let deck = 0, atSloy = 0, before = 0, other = {}, rest = 0, maxF = 0, sea = 0;
           const L = await D2.run(1440, 'closed', 'S21', () => { const A = workAssign(), p = A.find(q => q.c === K); maxF = Math.max(maxF, K.fatigue); if (S.boat.status !== 'port'){ sea++; if (K.bunk || K.sleepW) rest++; }
-            if (p && S.boat.status !== 'port' && workCtx().sloy && !S.boat.gop){ deck++;   // (fish waiting for the knife: with only gutted fish for the ice, the table has no work, and she helps out, V3)
+            if (p && S.boat.status !== 'port' && workCtx().sloy && workCtx().gutKg / gutPace() > 0.01 && !S.boat.gop){ deck++;   // (more than the table has work for, 13-work.js left.sloy: 35 g left ungutted for 16 minutes read as fish waiting, 31.12.2026)
+               // (fish waiting for the knife: with only gutted fish for the ice, the table has no work, and she helps out, V3)
              if (p.st === 'sloy') atSloy++; else if (/^post(Ror|Fort|Hal|Cook)$/.test(p.why) || p.why === 'tired') before++; else other[p.st + ':' + p.why] = (other[p.st + ':' + p.why] || 0) + 1; } });
           // (the plan's view, of a v5 plan, Driftsplan 3; the engine here plays a v4): the line «Mannskapet» with the order, and «auto» without
           const view = () => { const o3 = Object.assign(plan2New({v:DRV3, home, rig:'juksa', jig:true, places:[D2.juks('j1', J[0])], dep:H, land:{mode:'near', port:null, when:'trip'}}), {ring:{x:J[0].x, y:J[0].y, r:3}}); S.ops = o3; const v = document.createElement('div'); v.innerHTML = PLAN2UI.page(); S.ops = o;

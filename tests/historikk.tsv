@@ -9789,3 +9789,20 @@
 2026-12-31 11:14	claude/beautiful-brahmagupta-o9lo5m	0e8f69592	driftsplan2kyst	OK	80	lite	samtidig	
 2026-12-31 11:18	claude/beautiful-brahmagupta-o9lo5m	0e8f69592	driftsplan2test	FEIL	189	lite	alene	FEIL S19 without the money for the rorbu the plan waits and says why, it does not stop ['Finner veien til Finnsnes …', True, None]
 2026-12-31 11:24	claude/beautiful-brahmagupta-o9lo5m	0e8f69592+	driftsplan2test	OK	161	lite	alene	
+2026-12-31 13:40	claude/uvaersnu-179823588514143	25d03f08d	driftsplan3test	OK	45	lite	samtidig	
+2026-12-31 13:40	claude/uvaersnu-179823588514143	25d03f08d	driftsplan2kyst	OK	44	lite	samtidig	
+2026-12-31 13:40	claude/uvaersnu-179823588514143	25d03f08d	planstartkai	OK	9	lite	samtidig	
+2026-12-31 13:40	claude/uvaersnu-179823588514143	25d03f08d	skipdrift	OK	30	lite	samtidig	
+2026-12-31 13:40	claude/uvaersnu-179823588514143	25d03f08d	skiptest	OK	16	lite	samtidig	
+2026-12-31 13:40	claude/uvaersnu-179823588514143	25d03f08d	sleeptest	OK	10	lite	samtidig	
+2026-12-31 13:41	claude/uvaersnu-179823588514143	25d03f08d	rorbutest	OK	14	lite	samtidig	
+2026-12-31 13:42	claude/uvaersnu-179823588514143	25d03f08d	docktest	OK	74	lite	samtidig	
+2026-12-31 13:42	claude/uvaersnu-179823588514143	25d03f08d	worktest	OK	7	lite	samtidig	
+2026-12-31 13:42	claude/uvaersnu-179823588514143	25d03f08d	boostklokke	OK	41	lite	samtidig	
+2026-12-31 13:42	claude/uvaersnu-179823588514143	25d03f08d	fleet2test	OK	17	lite	samtidig	
+2026-12-31 13:42	claude/uvaersnu-179823588514143	25d03f08d	bunktest	OK	5	lite	samtidig	
+2026-12-31 13:43	claude/uvaersnu-179823588514143	25d03f08d	havtur	OK	100	lite	samtidig	
+2026-12-31 14:01	claude/uvaersnu-179823588514143	25d03f08d	havplantest	OK	1134	lite	samtidig	
+2026-12-31 14:01	claude/uvaersnu-179823588514143	25d03f08d	planlaas_ui	OK	12	lite	samtidig	
+2026-12-31 14:01	claude/uvaersnu-179823588514143	25d03f08d	trip2	OK	12	lite	samtidig	
+2026-12-31 14:03	claude/uvaersnu-179823588514143	25d03f08d	driftsplan2test	FEIL	133	lite	alene	FEIL S9 30 h closed in the middle gives the same landings as open (kg and kr within 0.5 %: the same save and the same numbers, so they are alike to the kilo; 2 
