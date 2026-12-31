@@ -103,7 +103,7 @@ Hver fase er én økt om ikke annet står, og hver er nyttig alene. **Alle fasen
 
 ### D4-1: Båten går alltid (to til tre økter)
 
-**D4-1a, målingen, ingen endring i spillet.** Dagens versjon (`4c04f34`) er sammenligningen; den kan bygges på nytt når som helst (`KYST_DIST`), så før- og ettertallene kommer fra samme test og samme utgangspunkt. Per båt og redskap: netto per spilldøgn, timer på fiske, stillstand og grunnen, forsinkede trekk, drivstoff, åpent mot lukket, og tida det tar å spille av en natt med 1, 2, 5 og 10 båter. Hver kjøring gjentas til spennet er kjent (til punkt 2 i steg 267 er rettet, spriker like kjøringer med opptil 1,6 %). Jonas ser tabellen før rettingene.
+**D4-1a, målingen, ingen endring i spillet.** Resultatene står i `driftsplan-4-maaling.md`. Dagens versjon (`4c04f34`) er sammenligningen; den kan bygges på nytt når som helst (`KYST_DIST`), så før- og ettertallene kommer fra samme test og samme utgangspunkt. Per båt og redskap: netto per spilldøgn, timer på fiske, stillstand og grunnen, forsinkede trekk, drivstoff, åpent mot lukket, og tida det tar å spille av en natt med 1, 2, 5 og 10 båter. Hver kjøring gjentas til spennet er kjent (til punkt 2 i steg 267 er rettet, spriker like kjøringer med opptil 1,6 %). Jonas ser tabellen før rettingene.
 
 **De vanskelige tilfellene,** ett rederi per tilfelle, ikke ganget med alle båtene: fem båter trenger diesel og det er penger til tre; to like båter med ulikt utstyr og ulik plan; motorstopp på én av ti; båtbytte mens en annen plan lages; kvoten blir full med garn i sjøen, også når fangsten er større enn fleksen (da inndras resten, som i dag); spillet lukkes midt i setting, trekking og lossing; årsskifte mens spilleren er borte.
 
