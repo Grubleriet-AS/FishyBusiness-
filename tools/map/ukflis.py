@@ -322,9 +322,9 @@ def prove():
     bad = 0
     def sjekk(ok, hva, v=''):
         nonlocal bad; bad += not ok; print('OK  ' if ok else 'FAIL', hva, v)
-    # an archipelago is not land, and its name stays (ovarkiv.uten_grupper): one island, and the group drawn over the sound beside it
-    import ovarkiv, pyarrow as pa
-    g = ovarkiv.uten_grupper(pa.table({'subtype': ['land', 'land', 'physical'], 'class': ['land', 'archipelago', 'peak'], 'names': ['', 'Shetland Islands', 'Ronas Hill']})); sjekk(g.column('subtype').to_pylist() == ['land', 'archipelago', 'physical'] and g.column('names').to_pylist()[1] == 'Shetland Islands', 'an archipelago is not land, and keeps its name', g.column('subtype').to_pylist())
+    # an archipelago is not land, and its name stays (ov.uten_grupper): one island, and the group drawn over the sound beside it
+    import ov, pyarrow as pa
+    g = ov.uten_grupper(pa.table({'subtype': ['land', 'land', 'physical'], 'class': ['land', 'archipelago', 'peak'], 'names': ['', 'Shetland Islands', 'Ronas Hill']}), ['subtype', 'names']); sjekk(g.column('subtype').to_pylist() == ['land', 'archipelago', 'physical'] and g.column('names').to_pylist()[1] == 'Shetland Islands' and g.column_names == ['subtype', 'names'], 'an archipelago is not land, and keeps its name', g.column('subtype').to_pylist())
     # through the sea alone: a wall of land between 10 m and 40 m, and each side keeps its own depth; the way round it is measured in the water; a lake has none
     K = np.zeros((80, 80), bool); K[:, 0] = K[:, -1] = True; V = np.where(np.arange(80) < 40, 10., 40.) * K; sj = np.ones((80, 80), bool); sj[:, 38:42] = False; sj[30:50, 10:30] = False; sj[38:42, 18:22] = True; d, x, A = sjovei(K, V, sj); B = flate(K, V.astype(np.float32), 200)
     sjekk(abs(A[40, 36] - 10) < .1 and abs(A[40, 43] - 40) < .1 and B[40, 36] > 15 and A[40, 20] == -1 and d[40, 34] > 40 and x[40, 34] == 10, 'the depth runs through the water and not across the land', (round(float(A[40, 36]), 1), round(float(A[40, 43]), 1), 'across it', round(float(B[40, 36]), 1), 'way', float(d[40, 34])))
