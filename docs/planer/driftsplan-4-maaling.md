@@ -1,6 +1,6 @@
 # Driftsplan 4: målingen av dagens driftsplan (D4-1a)
 
-Status 31.12.2026: **pågår.** Hører til `driftsplan-4.md`. Spillet er ikke endret. Skriptene ligger i `tests/driftsplan4/`, og hver tabell sier hvilken kjøring den kommer fra. Ett spilldøgn er fire timer på klokka, så 30 spilldøgn er fem ekte døgn.
+Status 31.12.2026: **ferdig.** Hører til `driftsplan-4.md`. Spillet er ikke endret. Skriptene ligger i `tests/driftsplan4/`, og hver tabell sier hvilken kjøring den kommer fra. Ett spilldøgn er fire timer på klokka, så 30 spilldøgn er fem ekte døgn.
 
 ## Hva målingen ikke har med
 
