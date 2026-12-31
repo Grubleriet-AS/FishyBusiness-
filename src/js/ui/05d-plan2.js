@@ -172,11 +172,16 @@ const PLAN2UI = (() => {
   function check3(o){
     const e = [], go = []; if (!o.ring){ e.push(L('Velg et sted: trykk i kartplotteren der båten skal fiske.', 'Choose a place: tap the chart plotter where the boat is to fish.')); go.push('sted'); }
     if (!gearOf(o)){ e.push(L('Velg et redskap som er om bord.', 'Choose a gear that is aboard.')); go.push('gear'); }
-    if (e.length) return {ok:false, errors:e, go, warnings:[]};
+    // (what a boat without a quota right may land is said as soon as the gear is chosen, also before there is a place)
+    if (e.length){ const w = go.includes('gear') ? null : plan2AccessWarn(o, meAboard()); return {ok:false, errors:e, go, warnings:w ? [L(w[0], w[1])] : []}; }
     // (Driftsplan 2's check: what it says about the places is the ring's business now, the plan put them there; the way to mend it is to move the ring)
     if (o.places.length && o.home){ const C = plan2Check(asNow(o)), go = C.go || [], mv = L(' Flytt ringen, så finner planen nye plasser.', ' Move the ring, and the plan finds new places.');
-      return {ok:C.ok, errors:C.errors.map((e, i) => go[i] === 'places' ? e + mv : e), go:go.map(g => g === 'places' ? 'sted' : g), warnings:C.warnings || []}; }
-    return {ok:true, errors:[], go:[], warnings:[]};
+      const g = plan3Grown(o), W = (C.warnings || []).slice(), u = g && unitName(p2Kind(o), g.now), free = !o.on && !mySets().length;
+      if (g) W.unshift(L('Planen ble laget for ' + g.was + ' ' + u + ', og båten har nå nok til ' + g.now + '. ', 'The plan was made for ' + g.was + ' ' + u + ', and the boat now has enough for ' + g.now + '. ')
+        + (!g.share ? L('Den går videre med ' + g.was + '. Skal den bruke alle, så velg stedet på nytt i kartplotteren.', 'It goes on with ' + g.was + '. To use them all, choose the place again in the chart plotter.')
+          : free ? L('Redskapet fordeles på nytt når du starter planen.', 'The gear is shared out anew when you start the plan.') : L('Sett planen på pause når redskapet er om bord, og start den igjen, så fordeles alt på nytt.', 'Pause the plan when the gear is aboard and start it again, and all of it is shared out anew.')));
+      return {ok:C.ok, errors:C.errors.map((e, i) => go[i] === 'places' ? e + mv : e), go:go.map(g => g === 'places' ? 'sted' : g), warnings:W}; }
+    const w = plan2AccessWarn(o, meAboard()); return {ok:true, errors:[], go:[], warnings:w ? [L(w[0], w[1])] : []};
   }
   // a change of the place or the gear: what the plan found goes, and it is found again at Start
   function redo(o){ o.places = []; o.made = null; o.sok = null; o.err = null; o.run = null; o.derived = null; if (o.ring) o.ring.r = plan3RingKm(o.rig);
@@ -273,7 +278,8 @@ const PLAN2UI = (() => {
     const vid0 = S.cur, go = () => { if (S.cur === vid0 && (drTook() || plan2HandJig())) plan2Resume(o); p2On(vid0, () => plan2Start(o)); toast(L('Driftsplanen er på.', 'The plan is on.')); };   // (p2On: with another boat followed now, it is her own boat that lies in port or at sea)
     // (an ocean vessel's plan made before DP3-4, on the test edition only: its fields of four lenker and no lay for the snow crab's pattern;
     // made again at the next Start when none of its gear is in the sea, else it goes on with the fields it has)
-    const stale = o.v === DRV3 && (p2Auto(o) || p2Sno(o)) && (o.p3v || 0) < 4 && !plan2State(o).sets.length;
+    const stale = o.v === DRV3 && (p2Auto(o) || p2Sno(o)) && (o.p3v || 0) < 4 && !plan2State(o).sets.length
+      || !!(plan3Grown(o) || {}).share && !mySets().length;   // (and one made with less gear than the boat has now: shared out anew, with its gear aboard)
     if (plan2Made(o) && o.places.length && !stale){ go(); return; }
     if (stale) redo(o);
     const mk = busy0 = Date.now(), vid = S.cur; make3(o, err => { if (busy0 !== mk) return; busy0 = 0; if (err){ toast(err); plan2MakeErr(o, vid, err); } else go(); rerender(); });

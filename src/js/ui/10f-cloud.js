@@ -1980,6 +1980,9 @@ async function cloudRestore(id){
     } catch (e){ sp('feilet'); errOp(e, 'RESTORE_FETCH_FAILED: tidligere lagring kunne ikke hentes', 'restore', 'fetch', 'skipped', 'failed'); return; }
   }
   if (!raw){ sp('feilet'); return toast(cloudL('Fant ikke lagringen.', 'Could not find the save.')); }
+  // (steg 345: a game this version cannot open, on a coast that is not in it, does not take the place of the one here: the start would stop on it)
+  let fr = ''; try { fr = saveFremmed(JSON.parse(raw)); } catch (e){}
+  if (fr){ sp('feilet'); return toast(cloudL('Dette spillet kan ikke åpnes i denne utgaven. Det er trygt der det ligger.', 'That game cannot be opened in this version. It is safe where it is.'), 8000); }
   if (!confirm(cloudL('Hente dette spillet? Spillet du har nå, blir tatt vare på og kan hentes igjen.', 'Take this game back? The game you have now is kept and can be had again.'))) return;
   sp('start'); save(); const cur = saveRaw(); SAVE_OFF = true;
   try { localStorage.setItem(KEY_PREV, cur); } catch (e){}

@@ -136,6 +136,16 @@ function plan3Split(o){
   return {k:'felt', n:split(u, f)};
   function split(u, f){ const a = []; for (let i = 0; i < f; i++) a.push(Math.floor(u / f) + (i < u % f ? 1 : 0)); return a.filter(n => n > 0); }
 }
+// the units a made plan works and those it would share out now, when the boat owns more than it was made with (tubs, nets or pots bought
+// since), else null: the fields keep the numbers from when the plan was made, so 13 tubs more stayed aboard unused, also after Pause and Start
+// (tilbakemelding #1125). A ring with fewer spots than fields wanted is not grown: the kept candidates (o.sok.cand) say how many it has.
+// The coast's plans only; a plan that fetches its gear sets nothing. share: Start shares it out by itself, but not the nets: more of them than
+// the crew haul in time gives a 15- or 21-metre boat less (docs/planer/driftsplan-4-maaling.md), so there the player chooses
+function plan3Grown(o){
+  if (o.v !== DRV3 || !p2Kind(o) || o.fetch || p2Hav() || p2Auto(o) || p2Sno(o) || !o.sok || !o.sok.cand) return null;
+  const F = o.places.filter(q => q.k === 'felt'), sum = a => a.reduce((x, n) => x + n, 0), was = sum(F.map(q => q.n)), now = sum(plan3Split(o).n.slice(0, o.sok.cand.length));
+  return F.length && now > was ? {was, now, share:p2Kind(o) !== 'garn'} : null;
+}
 // the places in the ring: the best spots for the gear by the depth, apart from each other. They are the fields' fixed points, which the
 // legs are kept for (plan2Make, plan2Key); the echo sounder's search (DP3-2, below) puts the gear at a spot of its own in the ring (q.at),
 // and the fixed point is the reserve when the search finds nothing
@@ -174,6 +184,10 @@ function plan3Home(o){
   try { if (siteFits(b.type)) for (const R of rorbuSites(c, DRP3.homeR).filter(R => siteFits(b.type, R.id)).slice(0, 6)) add(R.id); } catch (e){}
   try { for (const q of havnOptions(c, 25).slice(0, 4)) add(q.place.id); } catch (e){}
   for (const q of PORTS.filter(q => !q.rorbu && kmTrue(q.p, c) < 30)) add(q.id);
+  // (a ring on the edge of the shelf, with the boat at sea, lies further out than all of these: the four nearest harbours she can go to and
+  // your own stand in, by the same score. Before, there was no home, and Start asked for one the page has no choice of; tilbakemelding #2029.
+  // A plan that has a home keeps it, plan3Derive)
+  if (!ids.size && !portById(o.home)){ for (const q of PORTS.filter(q => !q.rorbu && !portServices(q).verft && !portGoWhy(q, b.type)).sort((a, q) => kmTrue(a.p, c) - kmTrue(q.p, c)).slice(0, 4)) add(q.id); add(S.home || HOME0); }
   const me = meAboard(), cands = [...ids].map(id => ({id, d:kmTrue(portById(id).p, c), rest:plan2RestOk(id), me:!me || p2MeRate(id, false) > 0, rorbu:isRorbu(id)}));
   cands.sort((a, q) => plan3HomeScore(a) - plan3HomeScore(q) || a.d - q.d);
   return cands.length ? cands[0].id : null;
