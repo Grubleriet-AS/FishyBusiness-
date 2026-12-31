@@ -1,6 +1,6 @@
 # Driftsplan 4: hovedmålingen, rad for rad
 
-Hører til `driftsplan-4-maaling.md` («Alle båter med alt redskap»). `plandekning.py --navn mars2 --fro 5,6,7`: sju spilldøgn i mars, tre frø, 816 kjøringer. Kroner er netto per spilldøgn etter lott og drift, før renter, avdrag, skatt og premier. «Åpent» er forskjellen når spillet er åpent hele tiden, mot lukket. «Sene» er trekk mer enn seks timer etter ståtida (lengste i parentes). Tabellen er skrevet av et skript fra kjøringene.
+Hører til `driftsplan-4-maaling.md` («Alle båter med alt redskap»). `plandekning.py --navn mars2 --fro 5,6,7`: sju spilldøgn i mars, tre frø, 816 kjøringer. Kroner er netto per spilldøgn etter lott og drift, før renter, avdrag, skatt og premier. «Åpent» er forskjellen når spillet er åpent hele tiden, mot lukket. «Sene» er trekk mer enn tre timer etter ståtida (lengste i parentes). Tabellen er skrevet av et skript fra kjøringene.
 
 | Båt | Redskap | Sted | Kr/døgn | Åpent | Turer | Levert kg | Fiske t/d | Seil t/d | Liter/d | Trekk | Sene | Stille t/d |
 |---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|

@@ -39,7 +39,7 @@ Linebåten og snøkrabbebåten har turer på flere uker og måles for seg over 4
 - **Åpent og lukket spill gir det samme.** Med samme båt, sted og frø er forskjellen +0,7 % i kroner og −0,2 % i kilo over 408 par, innenfor tilfeldighetene (±113 kr i døgnet). Median forskjell for en kombinasjon er 2 %, mot 6 % mellom to frø i samme måte. De store utslagene (`teinekat` med garn i midt, −43 %) er tapt redskap, ikke åpent mot lukket.
 - **Juksa er best i 35 av 39 tilfeller** (båt og sted der hun kan velge). Unntakene er breisjarken alle steder og garnsjarken i midt, begge med garn. Det gjelder mars, én uke, urørt felt og ledig kvote; juksa tømmer også kvoten først.
 - **21-metringen tjener lite på garn:** 5 700 kr i døgnet i nord, mindre enn skiffen på juksa. I nord er hvert trekk for sent (inntil 76 timer), og fisken gir 17 kr kiloen mot 41 på hurtigsjarken. Hun har 240 garn ute, og været holder henne inne to av sju døgn.
-- **Garn og line trekkes for sent i hvert femte trekk** (723 av 3 638), mest på de største båtene.
+- **Garn og line trekkes mer enn tre timer for sent i hvert femte trekk** (723 av 3 638), mest på de største båtene.
 - **Teiner taper i midt og sør i mars.** Der tar hun rundt 120–450 kg i uka til lav pris; i nord er krabben langt mer verdt. Juni, september og november måles for seg med teinekatamaranen.
 
 ## Lønner båt nummer to seg?
