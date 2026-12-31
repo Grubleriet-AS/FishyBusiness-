@@ -138,7 +138,7 @@ function anchorForce(type, p, H){
   const cal = dynCal(type), P = cal.P, V = cal.V, g = gridGamma(p), U = windAt(H, p), aw = (windDir(H, p) - g + 180) * RAD;
   const Fw = 0.5 * DYN_AIR * 0.9 * P.AF * U * U, c = curAt(p, H), uc = Math.hypot(c.x, c.y), Fc = 0.5 * 1025 * 0.6 * V.beam * (P.Tm || 0.6 * V.draft) * uc * uc;
   let x = Fw * Math.sin(aw) + (uc > 1e-6 ? Fc * c.x / uc : 0), y = -Fw * Math.cos(aw) + (uc > 1e-6 ? Fc * c.y / uc : 0), Fs = 0, q = null;
-  try { q = seaPartsNear(p, H); } catch (e){}
+  try { q = hsPartsAt(p, H); } catch (e){}
   if (q) for (const [h0, tp, from] of [[q.w, q.tp, q.dir], [q.sw, q.swTp, q.swDir]]){ if (!(h0 > 0.02) || !(tp > 0.3)) continue;
     const k = (2 * Math.PI / tp) ** 2 / 9.81, F = 0.5 * 1025 * 9.81 * (h0 * h0 / 16) * V.beam * Math.tanh(1.3 * k * P.T) ** 2, w = (from - g + 180) * RAD;
     x += F * Math.sin(w); y -= F * Math.cos(w); Fs += F; }

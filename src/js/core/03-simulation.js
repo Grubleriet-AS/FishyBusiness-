@@ -345,11 +345,13 @@ function wxMeasure(p){
   return {s:best.s, c:best.c};
 }
 let WXPQ = {k:'', v:null};
-// where p lies for the weather (else the boat you follow; Senja before there is a game), kept for a 5 km cell
+// where p lies for the weather (else the boat you follow; Senja before there is a game), the middle of its 5 km cell for all of it: until
+// 31.12.2026 it was the first place asked about in the cell that was measured and kept, so the same boat at the same place and hour had a
+// little other weather by who had asked before her, and two runs of the same days gave another catch (F4, docs/planer/fangst-lik.md)
 function wxPlace(p){
   const T = wxTrack(), q = p || herePos(); if (!q) return {s:T.ref.s, c:T.ref.c, dt:0, q:null};
   const k = Math.round(q.x / 5) + ':' + Math.round(q.y / 5); if (WXPQ.k === k) return WXPQ.v;
-  const m = wxMeasure(q), v = {s:m.s, c:m.c, dt:(m.s - T.ref.s) / WX_SYN, q:{x:Math.round(q.x / 5) * 5, y:Math.round(q.y / 5) * 5}};
+  const cq = {x:Math.round(q.x / 5) * 5, y:Math.round(q.y / 5) * 5}, m = wxMeasure(cq), v = {s:m.s, c:m.c, dt:(m.s - T.ref.s) / WX_SYN, q:cq};
   WXPQ = {k, v}; return v;
 }
 // how much of low k reaches a place: more near its track (o, km out to sea, from 120 km inland to 400 km out) and near where along the
@@ -413,10 +415,10 @@ let CLIM = null; onCoast(K => { CLIM = (() => { const D = K.climate && K.climate
   const pts = D.filter(q => q.t && q.p).map(q => ({...q, at:P(q.lat, q.lon), sst:q.sst || null})), ref = pts.find(q => q.n === 'Senja') || pts[0];
   return {pts, ref}; })(); });
 let CLIMQ = {k:'', w:null};
-// the weights of the nearest points for p, kept for a 5 km cell
+// the weights of the nearest points for p, those of the middle of its 5 km cell (not of who asked first in it, wxPlace)
 function climW(p){ if (!CLIM) return null; const q = p || herePos(); if (!q) return [[CLIM.ref, 1]];
   const k = Math.round(q.x / 5) + ':' + Math.round(q.y / 5); if (CLIMQ.k === k) return CLIMQ.w;
-  const near = CLIM.pts.map(c => [c, Math.hypot(c.at.x - q.x, c.at.y - q.y)]).sort((a, b) => a[1] - b[1]).slice(0, 3);
+  const cx = Math.round(q.x / 5) * 5, cy = Math.round(q.y / 5) * 5, near = CLIM.pts.map(c => [c, Math.hypot(c.at.x - cx, c.at.y - cy)]).sort((a, b) => a[1] - b[1]).slice(0, 3);
   let w = near[0][1] < 1 ? [[near[0][0], 1]] : near.map(([c, d]) => [c, 1 / (d * d)]); const s = w.reduce((a, x) => a + x[1], 0); w = w.map(([c, x]) => [c, x / s]);
   CLIMQ = {k, w}; return w; }
 // a monthly series (key) at p and H, between the months as seasonal() does, and its difference from Senja
@@ -490,7 +492,7 @@ const jdays = H => (gDate(H).getTime() - 3600000) / 86400000 + 2440587.5 - 24515
 // before there is a game
 const herePos = () => (S && S.boat && S.boat.pos) || null;
 let OBSQ = {k:'', o:OBS};
-function obsAt(p){ if (!p) return OBS; const k = Math.round(p.x / 5) + ':' + Math.round(p.y / 5); if (OBSQ.k !== k){ const l = LL(p); OBSQ = {k, o:{lat:l.lat * RAD, lw:-l.lon * RAD}}; } return OBSQ.o; }
+function obsAt(p){ if (!p) return OBS; const k = Math.round(p.x / 5) + ':' + Math.round(p.y / 5); if (OBSQ.k !== k){ const l = LL({x:Math.round(p.x / 5) * 5, y:Math.round(p.y / 5) * 5}); OBSQ = {k, o:{lat:l.lat * RAD, lw:-l.lon * RAD}}; } return OBSQ.o; }
 function eqToHor(ra, dec, d, ob){
   const O = ob || OBS, th = RAD * (280.16 + 360.9856235 * d) - O.lw, hA = th - ra;
   const alt = Math.asin(Math.sin(O.lat) * Math.sin(dec) + Math.cos(O.lat) * Math.cos(dec) * Math.cos(hA));
@@ -549,7 +551,7 @@ let TIDEQ = {k:'', v:{zc:TIDE_ZC, C:TIDE_C}};
 function tidePlace(p){
   if (!TIDEP || !p) return TIDEQ.k === '' ? TIDEQ.v : {zc:TIDE_ZC, C:TIDE_C};
   const k = Math.round(p.x) + ':' + Math.round(p.y); if (TIDEQ.k === k) return TIDEQ.v;
-  const near = TIDEP.map(q => [(q.x - p.x) ** 2 + (q.y - p.y) ** 2, q]).sort((a, b) => a[0] - b[0]).slice(0, 3);
+  const cx = Math.round(p.x), cy = Math.round(p.y), near = TIDEP.map(q => [(q.x - cx) ** 2 + (q.y - cy) ** 2, q]).sort((a, b) => a[0] - b[0]).slice(0, 3);
   let W = 0, zc = 0; const re = TIDE_N.map(() => 0), im = TIDE_N.map(() => 0);
   for (const [d2, q] of near){ const w = 1 / Math.max(d2, 1); W += w; zc += w * q.zc; for (let i = 0; i < TIDE_N.length; i++){ re[i] += w * q.re[i]; im[i] += w * q.im[i]; } }
   TIDEQ = {k, v:{zc:zc / W, C:TIDE_N.map((n, i) => [Math.hypot(re[i], im[i]) / W, Math.atan2(im[i], re[i]) / RAD])}}; return TIDEQ.v;
