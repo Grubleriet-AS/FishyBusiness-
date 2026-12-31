@@ -70,6 +70,13 @@ export default function (t){
       o = setup(q, 0, cap(), 15); q.fuel = false; r = go(o); t.ok(r.plan && r.end === q.id && r.k !== 'fuel', at + 'tanken holder: rett ut som før', r);
       q.fuel = fuel0.get(q);
     }
+    // (out at sea between trips: the same tank, the same pump first; none within reach, or a tank that lasts: on with the day as before)
+    for (const q of pick){
+      const at = q.name + ', på sjøen: ', sea1 = (fuel, km = 60) => { const o = setup(q, 0, fuel, km); b.status = 'idle'; b.port = null; b.pos = {x:q.p.x + 8, y:q.p.y}; return o; }, near = K.PORTS.filter(z => z.fuel && !z.rorbu && !K.portWhy(z, b.type)).map(z => ({z, d:K.kmTrue(z.p, {x:q.p.x + 8, y:q.p.y})})).sort((x, y) => x.d - y.d)[0];
+      let r = go(sea1(need(near.d * 1.3 / NM))); t.ok(r.plan && r.end === near.z.id && S.plan.returning && r.k === 'fuel' && r.no.includes(near.z.name), at + 'tanken holder ikke til turen: til pumpa i ' + near.z.name + ' (' + near.d.toFixed(0) + ' km) først', r);
+      r = go(sea1(need(near.d * 0.3 / NM))); t.ok(r.plan && r.end === q.id && r.k !== 'fuel', at + 'når hun ingen pumpe: videre som før, hun blir ikke liggende der ute', r);
+      r = go(sea1(cap(), 20)); t.ok(r.plan && r.end === q.id && r.k !== 'fuel', at + 'tanken holder: videre som før', r);
+    }
     // (at the naust in a harbour with a pump, and no other within reach: over to the quay first, said)
     { const q = pick[1], qf = K.get('quayFace'), o = setup(q, 0, 0, 30); K.set('quayFace', () => ({})); b.berth = 'naust'; const r = go(o); K.set('quayFace', qf); b.berth = 'main'; t.ok(!r.plan && r.k === 'fuel' && /ved naustet/.test(r.no) && !/ingen pumpe/.test(r.no), 'ved naustet: planen sier at du må bort til kaia og fylle', r); }
     // the way to the pump not known yet, and the sea over the limit on it: she waits, and says it is the fuel
