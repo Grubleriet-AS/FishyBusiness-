@@ -4,7 +4,7 @@ Gjennomgang 31. desember 2026. Bruk denne siden for å velge arbeid. Åpne kilde
 
 ## Start her
 
-1. Sjekk først [tidsavbrudd ved lagring](https://github.com/Grubleriet-AS/FishyBusiness-/issues/156), [innlogging ved betaling](https://github.com/Grubleriet-AS/FishyBusiness-/issues/392) og risikoen for gjentatte trekk i D4-1b. Se etter nye treff etter siste slipp før gamle feil tas opp igjen.
+1. Sjekk [tap av fremdrift ved bytte av enhet](https://github.com/Grubleriet-AS/FishyBusiness-/issues/604), [kjøp på verftet](https://github.com/Grubleriet-AS/FishyBusiness-/issues/583) og risikoen for gjentatte trekk i D4-1b. Se etter nye treff etter siste slipp før gamle feil tas opp igjen.
 2. Gå gjennom [krasj og heng](https://github.com/Grubleriet-AS/FishyBusiness-/issues?q=is%3Aissue+is%3Aopen+%28krasj+OR+heng%29), første ti minutter og målinger på mobil. Behold ulike plattformer og feilspor under samme tema.
 3. Før ny prøve av [tråleren](spill-dette/32a.md) må testdataene kontrolleres. Det står 36 tillatelser i test og 35 i produksjon. Prisgrensen for snabeluer mangler i test. Selve turen og iPhone står fortsatt åpne.
 
@@ -12,9 +12,10 @@ Gjennomgang 31. desember 2026. Bruk denne siden for å velge arbeid. Åpne kilde
 
 | Plan | Arbeid | Status | Hva står igjen? |
 |---|---|---|---|
-| [D4-1b](planer/start/D4-1b.md) | Hindre at én båt stopper flåten eller gir dobbelt trekk | Avhengig | Punkt 4 venter på at [#1188](https://github.com/Grubleriet-AS/FishyBusiness-/issues/1188) frigir 05-vessels.js. Gjenskap feilen med fem båter, sjekk at de andre går videre, og kontroller saldoen ved nytt forsøk. Sammenlign netto per båt og redskap, vis avvik over 10 % og kontroller S9 i steg 267. |
+| [D4-1b](planer/start/D4-1b.md) | Hindre at én båt stopper flåten eller gir dobbelt trekk | Avhengig | Punkt 4 venter på at [#1188](https://github.com/Grubleriet-AS/FishyBusiness-/pull/1188) frigir 05-vessels.js. Gjenskap feilen med fem båter, sjekk at de andre går videre, og kontroller saldoen ved nytt forsøk. Sammenlign netto per båt og redskap, vis avvik over 10 % og kontroller S9 i steg 267. |
 | [D4-1c](planer/driftsplan-4.md) | Måle ventetid når spilleren kommer tilbake | Avhengig | Etter 1b. Mål på telefon etter én natt og 56 timer. Målene er under 3 sekunder etter natta og under 5, 8, 15 og 30 sekunder med 1, 2, 5 og 10 båter etter 56 timer. |
-| [344](https://github.com/Grubleriet-AS/FishyBusiness-/pull/1199) | Fiskeguiden og Håndboka | Pågår | Følg [#1199](https://github.com/Grubleriet-AS/FishyBusiness-/issues/1199) og kontroller arter, sesonger og redskap mot reglene i spillet. |
+| [344](https://github.com/Grubleriet-AS/FishyBusiness-/pull/1199) | Fiskeguiden og Håndboka | Pågår | Følg [#1199](https://github.com/Grubleriet-AS/FishyBusiness-/pull/1199) og kontroller arter, sesonger og redskap mot reglene i spillet. |
+| [345](https://github.com/Grubleriet-AS/FishyBusiness-/pull/1209) | Lagring per kyst | Pågår | Kontroller eldre lagringer og flere kyster i #1209. Jonas må godkjenne før fletting. Bekreft også at dybdejobben for Skottland har publisert hele datasettet før bruk. |
 
 D4-1b punkt 1–3 og 5–7 er dokumentert rettet. D4-2 til D4-7 er senere forslag. Steg 343 er flettet i tre deler ([#1191](https://github.com/Grubleriet-AS/FishyBusiness-/pull/1191), [#1192](https://github.com/Grubleriet-AS/FishyBusiness-/pull/1192) og [#1200](https://github.com/Grubleriet-AS/FishyBusiness-/pull/1200)). Fletting til arbeidsgrenen sier ingenting om dato for slipp.
 
@@ -29,7 +30,7 @@ D4-1b punkt 1–3 og 5–7 er dokumentert rettet. D4-2 til D4-7 er senere forsla
 | [160](https://github.com/Grubleriet-AS/FishyBusiness-/blob/76894c07b6ed9eaf8d3e0646f0dd5c197f68f844/docs/planer/koen.md#L90) | Melde fangst per art | 159 er levert. Kontroller avvik per art, også krabbe, snøkrabbe og blåkveite. |
 | [188](https://github.com/Grubleriet-AS/FishyBusiness-/blob/76894c07b6ed9eaf8d3e0646f0dd5c197f68f844/docs/planer/koen.md#L113) | Finjustere utseendet på detaljkartet | Undersøk overganger snø, berg og høstfarger på nettbrettet. |
 | [32d](https://github.com/Grubleriet-AS/FishyBusiness-/blob/76894c07b6ed9eaf8d3e0646f0dd5c197f68f844/docs/planer/koen.md#L184) | Modeller av tråleren og utstyret | 32a er bygd. Modellene kan lages parallelt når båtfilene er ledige. |
-| [267](https://github.com/Grubleriet-AS/FishyBusiness-/blob/76894c07b6ed9eaf8d3e0646f0dd5c197f68f844/docs/planer/koen.md#L274) | Lik fangst på tvers av enheter | Været er rettet i [#1205](https://github.com/Grubleriet-AS/FishyBusiness-/issues/1205). Følg [#1112](https://github.com/Grubleriet-AS/FishyBusiness-/issues/1112) og D4-1b. Gjenta S9 i 30 timer med åpent og lukket spill. Sammenlign fangst, vei og lineretning. |
+| [267](https://github.com/Grubleriet-AS/FishyBusiness-/blob/76894c07b6ed9eaf8d3e0646f0dd5c197f68f844/docs/planer/koen.md#L274) | Lik fangst på tvers av enheter | Været er rettet i [#1205](https://github.com/Grubleriet-AS/FishyBusiness-/pull/1205). Følg [#1112](https://github.com/Grubleriet-AS/FishyBusiness-/issues/1112) og D4-1b. Gjenta S9 i 30 timer med åpent og lukket spill. Sammenlign fangst, vei og lineretning. |
 | [264](https://github.com/Grubleriet-AS/FishyBusiness-/blob/76894c07b6ed9eaf8d3e0646f0dd5c197f68f844/docs/planer/koen.md#L278) | Driftsstatus øverst i admin | 258 er ferdig. Skriv startmelding for lagring, kjøp, krasj og oppstart. |
 | [280](https://github.com/Grubleriet-AS/FishyBusiness-/blob/76894c07b6ed9eaf8d3e0646f0dd5c197f68f844/docs/planer/koen.md#L294) | Kjøp og visning av snurrevad | 143 er levert. Kontroller de to båtene, kast og innhiving i admin. Hold funksjonen skjult. |
 
@@ -37,8 +38,8 @@ D4-1b punkt 1–3 og 5–7 er dokumentert rettet. D4-2 til D4-7 er senere forsla
 
 | Steg | Oppgave | Neste handling |
 |---|---|---|
-| [145](https://github.com/Grubleriet-AS/FishyBusiness-/blob/76894c07b6ed9eaf8d3e0646f0dd5c197f68f844/docs/planer/koen.md#L77) | Autonav 2.0 og trafikken | Følg [#1188](https://github.com/Grubleriet-AS/FishyBusiness-/issues/1188). Kontroller hindringer, vikeplikt, redning og ny klokke for Hopp. |
-| [263](https://github.com/Grubleriet-AS/FishyBusiness-/blob/76894c07b6ed9eaf8d3e0646f0dd5c197f68f844/docs/planer/koen.md#L277) | Varsler om automatiseringen i dagsmeldingen | Se utkast [#779](https://github.com/Grubleriet-AS/FishyBusiness-/issues/779) før videre arbeid. Kontroller tilbakerulling ved null økter. |
+| [145](https://github.com/Grubleriet-AS/FishyBusiness-/blob/76894c07b6ed9eaf8d3e0646f0dd5c197f68f844/docs/planer/koen.md#L77) | Autonav 2.0 og trafikken | Følg [#1188](https://github.com/Grubleriet-AS/FishyBusiness-/pull/1188). Kontroller hindringer, vikeplikt, redning og ny klokke for Hopp. |
+| [263](https://github.com/Grubleriet-AS/FishyBusiness-/blob/76894c07b6ed9eaf8d3e0646f0dd5c197f68f844/docs/planer/koen.md#L277) | Varsler om automatiseringen i dagsmeldingen | Se utkast [#779](https://github.com/Grubleriet-AS/FishyBusiness-/pull/779) før videre arbeid. Kontroller tilbakerulling ved null økter. |
 
 ### Mål før neste valg (3)
 
@@ -55,7 +56,7 @@ D4-1b punkt 1–3 og 5–7 er dokumentert rettet. D4-2 til D4-7 er senere forsla
 | [141b](https://github.com/Grubleriet-AS/FishyBusiness-/blob/76894c07b6ed9eaf8d3e0646f0dd5c197f68f844/docs/planer/koen.md#L69) | Seilingshøyde under bruer | Se tabellen over båt og bru før ekte høyder slås på. |
 | [290](https://github.com/Grubleriet-AS/FishyBusiness-/blob/76894c07b6ed9eaf8d3e0646f0dd5c197f68f844/docs/planer/koen.md#L75) | Utvide dybdedata langs kysten etter måling på mobil | Mål 287–289 på mobil eller nettbrett før området utvides. Se ark 288. |
 | [174](https://github.com/Grubleriet-AS/FishyBusiness-/blob/76894c07b6ed9eaf8d3e0646f0dd5c197f68f844/docs/planer/koen.md#L99) | Beregne bunntype fra dybde og kart | Avklar anslaget der kart mangler og nettverkstilgang til NGU. |
-| [232](https://github.com/Grubleriet-AS/FishyBusiness-/blob/76894c07b6ed9eaf8d3e0646f0dd5c197f68f844/docs/planer/koen.md#L163) | Varemerke, domene og betalingsoppsett for The Cold Blue | Sjekk varemerke, domene, WorkOS, Managed Payments og regnskap. Se også [#637](https://github.com/Grubleriet-AS/FishyBusiness-/issues/637). |
+| [232](https://github.com/Grubleriet-AS/FishyBusiness-/blob/76894c07b6ed9eaf8d3e0646f0dd5c197f68f844/docs/planer/koen.md#L163) | Varemerke, domene og betalingsoppsett for The Cold Blue | Sjekk varemerke, domene, WorkOS, Managed Payments og regnskap. Se også [#637](https://github.com/Grubleriet-AS/FishyBusiness-/pull/637). |
 | [33c](https://github.com/Grubleriet-AS/FishyBusiness-/blob/76894c07b6ed9eaf8d3e0646f0dd5c197f68f844/docs/planer/koen.md#L179) | Detaljkart langs hele kysten | Mål ved Finnsnes mot 71 bilder/s. Én kartjobb om gangen. Se ark 33b. |
 | [32b](https://github.com/Grubleriet-AS/FishyBusiness-/blob/76894c07b6ed9eaf8d3e0646f0dd5c197f68f844/docs/planer/koen.md#L182) | Driften om bord på tråleren | Kontroller testdata i 32a. Fabrikk, priser, lott, lossing og to mottak gjenstår. Jonas godkjenner åpning. |
 | [37](https://github.com/Grubleriet-AS/FishyBusiness-/blob/76894c07b6ed9eaf8d3e0646f0dd5c197f68f844/docs/planer/koen.md#L189) | Skipsfart fra AIS-data | Avklar tilgang til Kystverket og henting av AIS før arbeidet med skipsfarten. |
@@ -66,7 +67,7 @@ D4-1b punkt 1–3 og 5–7 er dokumentert rettet. D4-2 til D4-7 er senere forsla
 | [135](https://github.com/Grubleriet-AS/FishyBusiness-/blob/76894c07b6ed9eaf8d3e0646f0dd5c197f68f844/docs/planer/koen.md#L244) | Måle ytelsen når mannskapet tegnes | Avvent klarsignal. Sammenlign tiden med og uten folk. |
 | [128](https://github.com/Grubleriet-AS/FishyBusiness-/blob/76894c07b6ed9eaf8d3e0646f0dd5c197f68f844/docs/planer/koen.md#L246) | Betaling inne i spillet | Avstem mot 127 og dagens kasse. Ekte penger krever egen gjennomgang. |
 | [297](https://github.com/Grubleriet-AS/FishyBusiness-/blob/76894c07b6ed9eaf8d3e0646f0dd5c197f68f844/docs/planer/koen.md#L302) | Varsel ved grunn, kai og andre båter | Prøv styringen i 294 før varsel og reaksjon på hele skroget endres. |
-| [299](https://github.com/Grubleriet-AS/FishyBusiness-/blob/76894c07b6ed9eaf8d3e0646f0dd5c197f68f844/docs/planer/koen.md#L304) | Prøve førsteperson på havsjarken | Prøven er bygd i [#1070](https://github.com/Grubleriet-AS/FishyBusiness-/issues/1070). Prøv havsjarken på nettbrettet i admin. |
+| [299](https://github.com/Grubleriet-AS/FishyBusiness-/blob/76894c07b6ed9eaf8d3e0646f0dd5c197f68f844/docs/planer/koen.md#L304) | Prøve førsteperson på havsjarken | Prøven er bygd i [#1070](https://github.com/Grubleriet-AS/FishyBusiness-/pull/1070). Prøv havsjarken på nettbrettet i admin. |
 
 ### Sjekk mot dagens spill (9)
 
@@ -116,10 +117,10 @@ Unngå dobbelttelling. Trinn 43 inkluderer oppfølging av sjø og skum, 47 omfat
 
 ### Delvis levert i GitHub
 
-- [#156](https://github.com/Grubleriet-AS/FishyBusiness-/issues/156) · Tidsavbruddet er håndtert i [#127](https://github.com/Grubleriet-AS/FishyBusiness-/issues/127). Avklar bare om eldre versjoner skal filtreres fra varslingen.
-- [#583](https://github.com/Grubleriet-AS/FishyBusiness-/issues/583) · Etter [#1109](https://github.com/Grubleriet-AS/FishyBusiness-/issues/1109) må det konkrete kjøpet på verftet fortsatt kontrolleres for eventuell refusjon.
-- [#1006](https://github.com/Grubleriet-AS/FishyBusiness-/issues/1006) · Avklar om siste aktivitet kan telles samlet uten samtykke. Se [#1013](https://github.com/Grubleriet-AS/FishyBusiness-/issues/1013) og [#1036](https://github.com/Grubleriet-AS/FishyBusiness-/issues/1036) før nye endringer.
-- [#870](https://github.com/Grubleriet-AS/FishyBusiness-/issues/870) · Etter [#871](https://github.com/Grubleriet-AS/FishyBusiness-/issues/871) gjenstår blant annet 45 stamper på dekk og sammenligning per spilt dag med garn.
+- [#156](https://github.com/Grubleriet-AS/FishyBusiness-/issues/156) · Tidsavbruddet er håndtert i [#127](https://github.com/Grubleriet-AS/FishyBusiness-/pull/127). Avklar bare om eldre versjoner skal filtreres fra varslingen.
+- [#583](https://github.com/Grubleriet-AS/FishyBusiness-/issues/583) · Etter [#1109](https://github.com/Grubleriet-AS/FishyBusiness-/pull/1109) må det konkrete kjøpet på verftet fortsatt kontrolleres for eventuell refusjon.
+- [#1006](https://github.com/Grubleriet-AS/FishyBusiness-/issues/1006) · Avklar om siste aktivitet kan telles samlet uten samtykke. Se [#1013](https://github.com/Grubleriet-AS/FishyBusiness-/pull/1013) og [#1036](https://github.com/Grubleriet-AS/FishyBusiness-/pull/1036) før nye endringer.
+- [#870](https://github.com/Grubleriet-AS/FishyBusiness-/issues/870) · Etter [#871](https://github.com/Grubleriet-AS/FishyBusiness-/pull/871) gjenstår blant annet 45 stamper på dekk og sammenligning per spilt dag med garn.
 - [#502](https://github.com/Grubleriet-AS/FishyBusiness-/issues/502) · Behold tidsmåling og regresjonsgrense for første lasting. Størrelsesmålingen alene dekker ikke kravet.
 - [#519](https://github.com/Grubleriet-AS/FishyBusiness-/issues/519) · Prøv lasteskjermen på en kald telefon og kontroller fremdriften visuelt etter O3.
 
