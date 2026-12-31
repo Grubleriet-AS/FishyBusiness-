@@ -276,7 +276,7 @@
   const LCOL = {w:[1, 0.93, 0.78], r:[1, 0.14, 0.1], g:[0.12, 1, 0.42], y:[1, 0.82, 0.2]};
   // a light's rhythm: its period and where in it the light starts (Senja's by their order, as before; the coast's by where they are)
   const lightLP = (L, i) => L.lp || (L.lp = (() => { const per = L[4].reduce((a, v) => a + Math.abs(v), 0) || 1; return {per, ph:hash(i >= 0 ? i * 31 + 7 : Math.floor(L[0] * 1000) * 31 + Math.floor(L[1] * 1000) * 7) * per}; })());
-  SEAMARKS.lights.forEach((L, i) => lightLP(L, i));
+  onCoast(() => SEAMARKS.lights.forEach((L, i) => lightLP(L, i)));   // (the coast's pack comes after this script is read: core/01-world.js)
   const lightsHere = (eye, R) => marksNear('lights', eye[0] / 1000, eye[2] / 1000, R);
   // where a light shines: its height is over the sea (the seamark's focal height), but never less than 4 m over the ground the terrain
   // has there (07.10.2026; before, it was over the ground, and a lighthouse on a hill had its light far over the tower)
