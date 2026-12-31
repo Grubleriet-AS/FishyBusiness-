@@ -243,6 +243,7 @@ function tripLeft(b = S.boat){
   const fuelDay = d < 0.5 ? (BOAT.plantLph || 0) * 24 + TRIPX.gearL : T.fuelL / d, homeL = home ? home.km / NM / vh * (typeof fuelLph === 'function' ? fuelLph(vh, 8) : (BOAT.lph || 0)) : 0;
   const prod = holdLoad(), prodDay = d < 0.5 || prod < 1000 ? TRIPX.prodDay : prod / d, L = BOAT.autoHooks && pg ? autoL(pg) : null, R = {d, home};
   R.fuel = Math.max(0, b.fuel - homeL) / Math.max(1, fuelDay);
+  R.homeL = homeL; R.burn = Math.max(1, fuelDay); R.nmL = (typeof fuelLph === 'function' ? fuelLph(vh, 8) : (BOAT.lph || 0)) / vh;   // (for a plan's own reckoning of the way in, 06g-plan2.js p2HavShort)
   if (L){ const lenker = BOAT.autoHooks / LINE_KINDS.auto.hooks; R.bait = baitKg(pg) / (lenker * LINE_KINDS.auto.baitKg); R.hooks = (pg.hooks || 0) / (BOAT.autoHooks * AUTOFIX.day); }
   R.hold = Math.max(0, capHold() - prod) / prodDay; if (lagOf()) R.prov = provOf(b) / Math.max(1, provMen());
   if (snoVessel()) snoTrip(R, b, d);   // (H3b: the bait for the pots, the room in the tanks on a live trip, 10e-krabbefabrikk.js)
