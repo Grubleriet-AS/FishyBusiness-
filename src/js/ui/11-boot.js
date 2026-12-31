@@ -231,7 +231,7 @@ async function coastGet(){
   const els = coastEls(); if (!els.length) return;
   await Promise.all(els.map(el => dataGet(el)));
   const read = id => { const t = new TextDecoder().decode(DATAB.get(id)); DATAB.delete(id); return JSON.parse(t); };
-  coastStart(read('kyst-' + COAST_PACK.id), read('kyst-ramme'));
+  coastStart(read('kyst-' + COAST_PACK.id), read('kyst-ramme')); kystHavner();
 }
 async function bootData(){
   const early = dataEarly(), els = dataEls().filter(early);
@@ -710,7 +710,16 @@ function bootFail(e){
   const safe = /safe/.test(location.hash), prev = (() => { try { return !!localStorage.getItem(KEY_PREV); } catch (e2){ return false; } })();
   loaderGone();   // the loading screen lies over the dialog otherwise
   const m = document.getElementById('modal'); if (!m) return; m.hidden = false;
-  m.innerHTML = '<div class="box"><h2>' + L('Spillet startet ikke', 'The game did not start') + '</h2><p class="note">' + msg.replace(/</g, '&lt;') + '</p>' +
+  // a save this version cannot open (saveFremmed, core/01f-land.js; steg 345): a page from before its coast came, or the version the
+  // emergency brake put back. The save lies as it was, so all there is to do is to get the newest version; the save before is not offered (a
+  // forced start with it would go over the newer game on the account), nor the safe start, which opens the same save
+  if (e && e.fremmed) m.innerHTML = '<div class="box"><h2>' + L('Spillet må oppdateres', 'The game needs an update') + '</h2><p>' +
+    (/^v\d/.test(e.fremmed) ? L('Spillet ditt er lagret i en nyere utgave av spillet enn denne.', 'Your game was saved in a newer version of the game than this one.')
+      : L('Spillet ditt er på en kyst som ikke er med i denne utgaven.', 'Your game is on a coast that is not in this version.')) + '</p><p>' +
+    L('Last siden på nytt for å få den nyeste utgaven. Hjelper ikke det, så prøv igjen om en stund. Lagringen din er trygg, og ingenting er endret.',
+      'Load the page again to get the newest version. If that does not help, try again in a while. Your save is safe, and nothing has been changed.') +
+    '</p><div class="btns"><button id="bfRetry" class="btn">' + L('Last på nytt', 'Load again') + '</button></div></div>';
+  else m.innerHTML = '<div class="box"><h2>' + L('Spillet startet ikke', 'The game did not start') + '</h2><p class="note">' + msg.replace(/</g, '&lt;') + '</p>' +
     '<p>' + L('Feilen er sendt til oss. Lagringen din er trygg.', 'The error has been sent to us. Your save is safe.') + '</p><div class="btns">' +
     '<button id="bfRetry" class="btn">' + L('Prøv igjen', 'Try again') + '</button>' +
     (safe ? '' : '<button id="bfSafe" class="btn">' + L('Start i sikker modus (uten 3D)', 'Start in safe mode (no 3D)') + '</button>') +
