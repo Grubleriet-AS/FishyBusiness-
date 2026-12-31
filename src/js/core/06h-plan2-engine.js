@@ -228,7 +228,6 @@ function plan2Delete(o){ const hm = o.home, cut = !!(S.plan && S.plan.ops); if (
 // Start: a plan paused at sea (or started there) lays the day from where she lies, after the rest if the day's work is spent (plan2Spent);
 // an anchor Pause dropped comes up when she goes (depart weighs it), so she lies at anchor through that rest instead of drifting
 function plan2Start(o){
-  if (o === S.ops) vesselWake();   // (at rest after a fault, vesselTry: the player's Start starts her)
   const sea = S.boat.status !== 'port' && !(o.homeA && dist(S.boat.pos, o.homeA) < 0.4);
   o.on = true; o.stop = null; o.held = null; o.hold = 0; o.paused = null; o.blk = null; if (o.t0 == null) o.t0 = S.t;
   o.run = sea ? {day:null, i:0, trip:null, wait:null, replan:true, dayN:(o.run && o.run.dayN) || 0} : null;
@@ -390,7 +389,7 @@ const plan2BedName = to => ['rorbua i ' + to.name + ' (' + kr(RORBU.kr) + ' natt
 // the map at a rorbu fetched before its shore can be judged
 function plan2BedMap(o, R, H){
   const vid = S.cur; plan2Wait(o, 'route', 'Finner nærmeste sted du kan hvile …', 'Finding the nearest place you can rest …', H + 10 / 60);
-  if (!DRBUSY.has(vid)){ P2_BEDMAP.set(R.id, S.t); DRBUSY_T.set(vid, Date.now()); DRBUSY.set(vid, mapNeed(R.cand, 0.8 + NAUST_WAY.km).then(() => drFound(o, []), () => {}).finally(() => { DRLATE.delete(vid); DRBUSY.delete(vid); DRBUSY_T.delete(vid); })); } return true;
+  if (!DRBUSY.has(vid)){ P2_BEDMAP.set(R.id, S.t); DRBUSY_T.set(vid, Date.now()); DRBUSY.set(vid, mapNeed(R.cand, 0.8 + NAUST_WAY.km).catch(() => {}).finally(() => { DRBUSY.delete(vid); DRBUSY_T.delete(vid); })); } return true;
 }
 // fish aboard and no money for the bed (or not for the fuel there): the plan's plant, landed first, so the night is paid and not owed; null
 // when there is nothing to land, when she lies at a plant (landed there, plan2BedGo), the tank does not last to it or no way there was found
@@ -534,7 +533,6 @@ function plan2Minute(o, H, b){
   const g = plan2Guard(b); if (g) return 'g:' + g;
   if (b.status === 'port' && b.landWait && b.port === b.landWait) return 'land';
   plan2MeRest(o, H);
-  if (plan2Late(o)) return 'stop';
   if (o.hold && H < o.hold) return 'w:' + (o.run && o.run.wait ? o.run.wait.k : 'hold');
   if (!plan2Made(o)){ if (plan2Building(o)) return 'w:make'; const C = plan2Check(o); if (!C.ok){ plan2Stop(o, 'check', C.errors[0], C.errors[0]); return 'stop'; }
     plan2Wait(o, 'make', 'Lager planen på nytt …', 'Making the plan again …', H + 1 / 60); plan2Make(o, plan2MakeFail(o, S.cur)); return 'w:make'; }
@@ -542,13 +540,6 @@ function plan2Minute(o, H, b){
   if (o.run && o.run.trip){ const tr = o.run.trip; o.run.trip = null; plan2Caught(o, tr); if (tr.sok) plan3SokEnd(o, tr, H); if (tr.anchor && b.anch) o.run.i = tr.to + 1; else o.run.replan = true; }
   P2_DEPTH = 0; plan2Decide(o, H);
   return 'act';
-}
-// a way that took longer to find than the time away waits for it (drWaiting, DRBUSY_MAX): the plan stops and says so, rather than play the
-// rest of the time away «Finner veien …» (V3 A in docs/planer/fangst-lik.md). The search goes on, so the next Start has its way
-function plan2Late(o){
-  if (!DRLATE.has(S.cur)) return false; if (!DRBUSY.has(S.cur)){ DRLATE.delete(S.cur); return false; }
-  if (!o.run || !o.run.wait || o.run.wait.k !== 'route') return false;
-  DRLATE.delete(S.cur); plan2Stop(o, 'slow', 'Det tok for lang tid å finne veien på denne enheten. Vent litt og start planen igjen, så leter den videre.', 'It took too long to find the way on this device. Wait a little and start the plan again, and it goes on searching.'); return true;
 }
 // what keeps the plan from its day at the quay or lying still, in the order the engine asks it; null when nothing does
 const plan2Guard = b => !['port', 'idle'].includes(b.status) ? 'st:' + b.status : shelterBusy() ? 'shelter' : S.plan ? 'route' : b.land ? 'landing' : b.shift ? 'shift' : b.status === 'port' && portBusy(b) ? 'busy' : null;

@@ -175,10 +175,9 @@ export default function (t){
     S.sets = [{vid:S.cur, kind:'line', n:2, fid:'f1#3', id:'s9', a:{x:500, y:300}, b:{x:501, y:300}, tSet:S.t}]; const n1 = plan3SokNeed(o2, plan2State(o2)).length;
     S.sets = []; const n2 = plan3SokNeed(o2, plan2State(o2)).length; S.ops = null;
     t.ok(n1 === 0 && n2 === 1, 'et felt med en lenke i sjøen («f1#3») søkes ikke; uten søkes det (' + n1 + ', ' + n2 + ')'); }
-  // (the catch-up stops while a plan's leg is fetched, playMinutes: drWaiting is true for two minutes after a fetch begins, DP3-4 and D4-1b V3:
-  // with 20 s a phone that took longer played the rest of the time away with her at the quay)
-  { const T = K.get('DRBUSY_T'), w0 = K.drWaiting(), at = ms => { T.set('t1', Date.now() - ms); return K.drWaiting(); }, w1 = at(0), w2 = at(25000), w3 = at(119000), w4 = at(121000); T.delete('t1'); K.get('DRLATE').delete('t1');
-    t.eq([w0, w1, w2, w3, w4], [false, true, true, true, false], 'lukket spill venter mens en lei hentes, også når den tar 25 s, og høyst to minutter'); }
+  // (the catch-up stops while a plan's leg is fetched, playMinutes: drWaiting is true for 20 s after a fetch begins, DP3-4)
+  { const T = K.get('DRBUSY_T'), w0 = K.drWaiting(); T.set('t1', Date.now()); const w1 = K.drWaiting(); T.set('t1', Date.now() - 25000); const w2 = K.drWaiting(); T.delete('t1');
+    t.ok(!w0 && w1 && !w2, 'lukket spill venter mens en lei hentes, høyst 20 s (' + [w0, w1, w2] + ')'); }
   // the Greenland halibut net in the plan (Discord 12.12.2026): its places in the slope's band, where eggaArea has the fish; the cod net's as before
   { const ns = S.pgear.nets, ok = typeof K.plan3Band === 'function';
     t.ok(ok, 'plan3Band finnes'); if (ok){

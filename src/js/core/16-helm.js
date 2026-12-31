@@ -141,7 +141,6 @@ function seenKn(b = S.boat){ return HELM.pace && b === S.boat ? (b.v || 0) * HEL
 function helmCan(){ const b = S.boat; return !!(S.settings && S.settings.manual) && (['sailing', 'idle'].includes(b.status) || trwHelm(b)) && !b.gop && !trwDeck(b) && !sleepAlone(); }   // (trwHelm: she tows, and the trawl follows her, 10f-trawl.js)
 // the controls were touched: the hand takes the helm (from a route, Autonav or lying still), at the speed she has
 function helmTake(){
-  vesselWake();   // (at rest after a fault, 03-simulation.js vesselTry)
   const b = S.boat, had = helmOn(); if (!helmCan()) return false;   // (had: the hand has her already; after a route it has not, whatever S.helm.on was left at)
   if (b.anch){ weighAnchor(); toast(gL('Hiver ankeret først.', 'Weighing the anchor first.')); return false; }   // (06e-anchor.js: the helm when it is up)
   if (S.plan){ S.plan = null; log('Du tok roret. Ruta er stoppet.', 'You took the helm. The route is stopped.'); }

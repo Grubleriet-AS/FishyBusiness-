@@ -1,16 +1,12 @@
 [
  "planlikt-311226",
- "31.12.2026 14:05",
- "Driftsplanen venter kortere på veien",
- "The plan waits less for the way",
+ "31.12.2026 19:55",
+ "Driftsplanen setter lina likt",
+ "The plan sets the line the same way",
  [
   [
-   "Når driftsplanen må finne en ny vei, går båten så snart veien er funnet. Før lå hun alltid ti minutter til.",
-   "When the plan must find a new way, the boat goes as soon as the way is found. Before, she always lay ten minutes more."
-  ],
-  [
-   "Er spillet lukket, og telefonen bruker lang tid på å finne veien, venter spillet på den når du åpner det igjen, så båtene ikke mister tid.",
-   "If the game is closed and the phone takes long to find the way, the game waits for it when you open it again, so the boats lose no time."
+   "Driftsplanen setter nå lina og garna i samme retning enten spillet er åpent eller lukket: den veien båten kommer inn til plassen. Har du tegnet retningen selv i kartplotteren, gjelder den som før.",
+   "The operations plan now sets lines and nets in the same direction whether the game is open or closed: the way the boat comes in to the spot. If you have drawn the direction yourself in the chart plotter, it stands as before."
   ]
  ]
 ]
