@@ -5,7 +5,7 @@
 const ORDBOK = [
   // [regex for Norwegian, regex for English, Norwegian sentence, English sentence], and the handbook page that says more (OV5, steg 244:
   // «Les mer» in the explanation opens it, ui/07e-hjelpknapp.js HJQ.lesMer; the build stops a page that is not there, tools/handbok/sider.mjs)
-  ['sluttsedd\\p{L}*', 'landing notes?', 'Kvitteringen fra fiskemottaket på det du leverte: art, vekt, kvalitet, pris og trekkene. Den sendes også til salgslaget og Fiskeridirektoratet.', 'The fish plant\'s receipt for what you landed: species, weight, quality, price and the levies. It also goes to the sales organisation and the Directorate of Fisheries.', 'levere-fisken'],
+  ['sluttsedd\\p{L}*', 'landing notes?', 'Kvitteringen fra fiskemottaket på det du leverte: art, vekt, kvalitet, pris og trekkene. Den sendes også til salgslaget og {tilsyn}.', 'The fish plant\'s receipt for what you landed: species, weight, quality, price and the levies. It also goes to the sales organisation and {tilsyn}.', 'levere-fisken'],
   ['bløgg\\p{L}*', 'bled|bleeding', 'Å skjære over blodårene ved gjellene så fisken blør ut. Bløgget fisk blir hvit i fisken og gir bedre pris.', 'Cutting the blood vessels by the gills so the fish bleeds out. Bled fish stays white and pays better.', 'is-og-kvalitet'],
   ['sløy(?:d|de|ing|er|e)?', 'gutted|gutting', 'Å ta ut innvollene. Sløyd fisk veier mindre, men holder seg lenger.', 'Taking out the innards. Gutted fish weighs less but keeps longer.', 'lasterommet-fullt'],
   ['rund ?vekt\\p{L}*', 'round weight', 'Vekten av hel fisk med hode og innvoller, slik den kom opp. Kvoten og prisen regnes i rund vekt, også for fisk som er sløyd.', 'The weight of whole fish with head and guts, as it came up. The quota and the price are reckoned in round weight, also for fish that is gutted.', 'lasterommet-fullt'],
@@ -34,13 +34,17 @@ const ORDBOK = [
   ['garantert(?:e)? kvot\\p{L}*', 'guaranteed quotas?', 'Det båten kan lande uansett, også etter at fisket på maksimalkvotene er stoppet.', 'What the boat may land in any case, also after fishing on the maximum quotas is stopped.', 'torskekvoten'],
   ['fartøykvot\\p{L}*', 'vessel quotas?', 'Båtens egen kvote: i lukket gruppe, og for havfartøyene etter tillatelsen.', 'The boat\'s own quota: in the closed group, and for the ocean vessels by their permit.', 'hjemmel'],
   ['kvotefaktor\\p{L}*', 'quota factors?', 'Tallet som sier hvor stor del av gruppas kvote hjemmelen eller tillatelsen gir.', 'The figure that says how large a part of the group\'s quota the right or the permit gives.', 'mer-kvote'],
-  ['inndratt|inndras|inndrar', 'confiscated', 'Fisk over kvoten eller regelen betaler salgslaget ikke for. Du får 20 % av verdien for å føre den i land.', 'Fish over the quota or the rule the sales organisation does not pay for. You get 20% of its value for landing it.', 'inndratt'],
+  ['inndratt|inndras|inndrar', 'confiscated', 'Fisk over kvoten eller regelen betaler salgslaget ikke for. Du får {andel} av verdien for å føre den i land.', 'Fish over the quota or the rule the sales organisation does not pay for. You get {andel} of its value for landing it.', 'inndratt'],
   ['blad B', 'blad B', 'Den delen av fiskermanntallet der de med fiske som hovedyrke står. Kreves for å kjøpe en båt med hjemmel.', 'The part of the fishermen\'s register for those with fishing as their main occupation. Needed to buy a boat with a participation right.', 'blad-b'],
   ['ferskfiskordning\\p{L}*', 'fresh-fish scheme', 'Et tillegg fra slutten av juni og ut året: en del av ukas ferske leveringer kan være torsk utenom kvoten.', 'An allowance from the end of June to the end of the year: a part of the week\'s fresh landings may be cod beyond the quota.', 'torskekvoten'],
   ['strukturkvot\\p{L}*', 'structure quotas?', 'Kvoten fra en annen båt i samme gruppe, lagt til din i 20 år med 10 % avkorting.', 'The quota of another boat in the same group, added to yours for 20 years less 10%.', 'mer-kvote'],
   ['høvedsmann\\p{L}*', 'owner as master', 'Den som fører båten. I åpen gruppe må eieren selv være om bord.', 'The one in command of the boat. In the open group the owner must be aboard.', 'mannskapet'],
   ['knop', 'knots?', 'Fart på sjøen: én nautisk mil i timen, omtrent 1,85 km/t. Skrives kn.', 'Speed at sea: one nautical mile an hour, about 1.85 km/h. Written kn.'],
 ];
+// (steg 343, VK3 del c) the words of Norway's own schemes, by how the Norwegian pattern begins: on another coast they are not explained
+const ORD_NORSK = ['åpen gruppe', 'lukket gruppe', 'hjemmel', 'maksimalkvot', 'garantert', 'fartøykvot', 'kvotefaktor', 'blad B', 'ferskfiskordning', 'strukturkvot', 'høvedsmann'];
+// the sentence, with the country's names in it (ordT, core/01f-land.js) and the share paid for what is confiscated
+const ordTekst = (w, i) => ordT(w[2 + i], i).replace('{andel}', Math.round(RB.kvote.vederlag('torsk') * 100) + (i ? '%' : ' %'));
 // the word as the funnel names it (hjelp {s:'ord:<word>'}, OV5): the Norwegian pattern's first form without its endings, the same in both
 // languages, so OV7 counts «hjemmel» once whether it was tapped as «hjemmelen» or «participation right»
 const ordNavn = w => w[0].replace(/\(\?:[^)]*\)\??|\\p\{L\}\*|\?/g, '').split('|')[0].trim().toLowerCase();
@@ -50,7 +54,7 @@ const ordRx = lang => ORDRX[lang] || (ORDRX[lang] = ORDBOK.map(w => new RegExp('
 const ORD_SKIP = 'button,a,select,option,input,textarea,label,h1,h2,h3,h4,th,[data-act],[data-pa],[data-close],.pl-head,.ordw,.ph-tabs,.ph-sub,#drawerTabs';
 function ordbok(root){
   if (!root || (S.settings && S.settings.ordbok === false)) return;
-  const rx = ordRx(S.lang), done = new Set(), tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {acceptNode:n => n.nodeValue.length > 2 && !(n.parentElement && n.parentElement.closest(ORD_SKIP)) ? 1 : 3});
+  const rx = ordRx(S.lang), done = new Set(kvNorsk() ? [] : ORDBOK.flatMap((w, i) => ORD_NORSK.some(x => w[0].startsWith(x)) ? [i] : [])), tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {acceptNode:n => n.nodeValue.length > 2 && !(n.parentElement && n.parentElement.closest(ORD_SKIP)) ? 1 : 3});
   const nodes = []; for (let n = tw.nextNode(); n; n = tw.nextNode()) nodes.push(n);
   for (const n of nodes){
     if (done.size === rx.length) break;
@@ -67,7 +71,7 @@ let ORD_TIP = null;
 function ordTip(el, head, text){
   if (!ORD_TIP){ ORD_TIP = document.createElement('div'); ORD_TIP.id = 'ordTip'; ORD_TIP.setAttribute('role', 'tooltip'); document.body.appendChild(ORD_TIP); }
   let mer = '';
-  if (text == null){ const w = ORDBOK[+el.dataset.gl]; if (!w) return; head = el.textContent; text = S.lang === 'en' ? w[3] : w[2]; if (w[4] && typeof HJQ !== 'undefined') mer = HJQ.lesMer(ordNavn(w), w[4]); }
+  if (text == null){ const w = ORDBOK[+el.dataset.gl]; if (!w) return; head = el.textContent; text = ordTekst(w, S.lang === 'en' ? 1 : 0); if (w[4] && typeof HJQ !== 'undefined') mer = HJQ.lesMer(ordNavn(w), w[4]); }
   ORD_TIP.innerHTML = '<b>' + head + '</b>' + text + mer;
   ORD_TIP.hidden = false; ORD_TIP.style.left = '0px'; ORD_TIP.style.top = '0px';
   const r = el.getBoundingClientRect(), tr = ORD_TIP.getBoundingClientRect(), W = innerWidth, H = innerHeight;

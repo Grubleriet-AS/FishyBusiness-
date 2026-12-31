@@ -34,7 +34,7 @@ const ACH = [
   {id:'land', ch:0, n:['Første levering', 'First landing'], p:() => (S.landN || 0) >= 1 || (S.sales || []).length > 0},
   {id:'own', ch:0, n:['Første tur på egen hånd', 'First trip of your own'], p:() => (S.landN || 0) >= 2 || (S.sales || []).length >= 2},
   {id:'l10', ch:0, n:['Én levering over 10 000 kr', 'A landing worth over NOK 10,000'], p:() => [achBest(), 10000]},
-  {id:'reg', ch:0, n:['Ført i fiskermanntallet, båten døpt', 'In the fishermen\'s register, the boat named'], p:() => !!S.intro && !S.unnamed && !(typeof isGuest === 'function' && isGuest())},
+  {id:'reg', ch:0, get n(){ return kvNorsk() ? ['Ført i fiskermanntallet, båten døpt', 'In the fishermen\'s register, the boat named'] : ['Eget navn, og båten døpt', 'Your own name, and the boat named']; }, p:() => !!S.intro && !S.unnamed && !(typeof isGuest === 'function' && isGuest())},
   {id:'sleep', ch:0, n:['Første natt i køya', 'First night in the bunk'], p:() => !!achC('sleep')},
   // the first days
   {id:'equip', ch:1, n:['Første utstyrskjøp', 'First equipment bought'], p:() => !!achC('equip') || achFleet(v => Object.values(vget(v, 'equip') || {}).some(Boolean))},
@@ -149,12 +149,12 @@ function achPool(scale){
   if (lines + pots > 0) add(0, 3, () => { const kg = sc(15); return {apply:() => { const B = baitOf(pg); B.makrell = (B.makrell || 0) + kg; }, t:L('Butikken gir deg ' + kg + ' kg makrell til agn.', 'The shop gives you ' + kg + ' kg of mackerel for bait.')}; });
   if (iceRoom > 20) add(0, 2, () => { const kg = Math.round(Math.min(iceRoom, sc(120))); return {apply:() => { b.ice = (b.ice || 0) + kg; }, t:L('Mottaket gir deg ' + kg + ' kg is.', 'The plant gives you ' + kg + ' kg of ice.')}; });
   if (fuelRoom > 5) add(0, 2, () => { const l = Math.round(Math.min(fuelRoom, Math.max(10, sc(BOAT.fuelCap * 0.25)))); return {apply:() => { fuelAdd(b, l, 0); }, t:L('Bunkerskaia fyller ' + l + ' liter på tanken.', 'The bunker quay puts ' + l + ' litres in the tank.')}; });
-  add(0, 2, money(1000, 3000, ['Salgslaget sender en premie for leveringene:', 'The sales organisation sends a prize for your landings:']));
+  add(0, 2, money(1000, 3000, [(kvNorsk() ? 'Salgslaget' : ordC(ORD.salgslag[0])) + ' sender en premie for leveringene:', ordC(ORD.salgslag[1]) + ' sends a prize for your landings:']));
   if (fuelRoom > 10) add(1, 2, () => { const l = Math.round(fuelRoom); return {apply:() => { fuelAdd(b, BOAT.fuelCap - (b.fuel || 0), 0); }, t:L('Full tank fra bunkerskaia, ' + l + ' liter.', 'A full tank from the bunker quay, ' + l + ' litres.')}; });
   if (nets.some(n => (n.cond == null ? 1 : n.cond) < 0.95)) add(1, 3, () => ({apply:() => { for (const n of nets) n.cond = 1; }, t:L('Bøteriet bøter garna dine gratis.', 'The net loft mends your nets for free.')}));
   if ((b.foul || 0) > 0.1) add(1, 2, () => ({apply:() => { b.foul = 0; }, t:L('Dykkeren renser skroget gratis.', 'The diver cleans the hull for free.')}));
   if ((b.engH || 0) - (b.svcAt || 0) > (BOAT.svcH || 200) * 0.3) add(1, 2, () => ({apply:() => { b.svcAt = b.engH || 0; }, t:L('Mekanikeren går over motoren gratis.', 'The mechanic services the engine for free.')}));
-  add(1, 2, money(5000, 10000, ['Salgslaget sender en premie:', 'The sales organisation sends a prize:']));
+  add(1, 2, money(5000, 10000, [(kvNorsk() ? 'Salgslaget' : ordC(ORD.salgslag[0])) + ' sender en premie:', ordC(ORD.salgslag[1]) + ' sends a prize:']));
   const eq = Object.keys(EQUIP).filter(q => !EQUIP[q].multi && !(S.equip || {})[q] && equipFits(q, b.type) && EQUIP[q].price <= 25000 * scale && !(S.jobs || []).some(j => j.k === q));
   if (eq.length) add(2, 2, r => { const q = eq[Math.floor(r * eq.length) % eq.length], E = EQUIP[q];
     // a gift is fitted at once, with no wait (Jonas 09.10.2026: «Gaver skal aldri ha ventetid»)
