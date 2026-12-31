@@ -14,6 +14,9 @@ const FRIENDS = (() => {
   const list = () => F.d && Array.isArray(F.d.friends) ? F.d.friends : [];
   const is = hid => list().some(f => f.id === hid);
   const names = () => list().map(f => f.user).filter(Boolean);
+  // (the chart asks for every set in every redraw: the names as keys, made once per answer from the server)
+  let keys = new Set(), keysOf = null;
+  const owns = s => { if (keysOf !== F.d){ keysOf = F.d; keys = new Set(names().map(nbKey).filter(Boolean)); } const k = nbKey(s && s.user); return !!k && keys.has(k); };
   // a friend's gear within reach of your boat (PEERGEAR, steg 349): the nearest of her sets, or null
   function gearOf(f){ let best = null, bd = 1e9; for (const s of PEERGEAR) if (nbFriend(s, [f.user])){ const d = Math.min(dist(S.boat.pos, s.a), dist(S.boat.pos, s.b)); if (d < bd){ bd = d; best = s; } } return best && {s:best, nm:bd / NM, n:PEERGEAR.filter(s => nbFriend(s, [f.user])).length}; }
   const gearTxt = g => { const G = GEAR[g.s.k], w = G ? L(G.no, G.en).toLowerCase() : g.s.k; return L('Bruk i sjøen nær deg: ', 'Gear in the sea near you: ') + (g.n > 1 ? g.n + ' ' + L('sett', 'sets') + ', ' + L('nærmeste ', 'the nearest ') : '') + w + ' ' + fmt(g.nm, 1) + ' nm ' + L('unna', 'away'); };
@@ -137,5 +140,5 @@ const FRIENDS = (() => {
     e.preventDefault(); e.stopPropagation(); ask(b.dataset.fr); b.outerHTML = '<span class="fr-chip">' + L('Forespørsel sendt', 'Request sent') + '</span>';
   }, true);
   setInterval(() => fetch(false), 20000);
-  return {page, act, svg, chip, is, names, fetch, ask, count:() => list().length, _F:F};
+  return {page, act, svg, chip, is, names, owns, fetch, ask, count:() => list().length, _F:F};
 })();

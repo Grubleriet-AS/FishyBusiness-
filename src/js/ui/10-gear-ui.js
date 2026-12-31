@@ -171,7 +171,7 @@ function gearPanel(){
   return h.join('');
 }
 const FRIEND_COL = '#3ccf86';
-const friendGear = s => typeof FRIENDS !== 'undefined' && nbFriend(s, FRIENDS.names());
+const friendGear = s => typeof FRIENDS !== 'undefined' && FRIENDS.owns(s);
 // the chart: two buoys and the string between them, for every vessel in the company
 function gearSvg(u){
   const g = [];
