@@ -25,7 +25,7 @@ export default function (t){
     globalThis.fmt = globalThis.fmt || String; globalThis.kr = globalThis.kr || String; globalThis.hm = globalThis.hm || String;
     const M = K.portById('botnhamn'), F = {x:M.p.x + 4, y:M.p.y};
     // she lies at the plant, in watches, with the given rig; nothing in the sea, nothing in the hold
-    // (with the four aboard that round the clock takes, you counted: with fewer the plan makes day trips, D4-1b no. 6)
+    // (with the four aboard that round the clock takes, you counted: with fewer than three the plan makes day trips, D4-1b no. 6)
     const fresh = (rig, rhythm = 'watch') => {
       S.crew = rhythm === 'watch' ? ['A B', 'C D', 'E F'].map(name => ({name, fatigue:0})) : [];
       b.status = 'port'; b.port = M.id; b.pos = {...M.p}; b.anch = null; b.gop = null; b.land = null; b.landWait = null; b.shift = null;

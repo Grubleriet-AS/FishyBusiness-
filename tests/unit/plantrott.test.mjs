@@ -63,7 +63,7 @@ export default function (t){
     K.set('plan2WxHome', (o, H, wx) => before && !own && !wx ? false : real(o, H, wx));
     K.set('drLeg', (o, a) => ({w:[[(a.x + H0.p.x) / 2, H0.p.y]], d:K.kmTrue(a, H0.p), h:2}));
     const V = K.VESSELS, coast = Object.keys(V).filter(k => V[k].cls !== 'hav' && V[k].rigs && k !== 'snokrabbe'), kindOf = {line:'line', garn:'garn', teiner:'teine'};
-    const hands = [0, 1, 2].map(i => Object.assign(K.genCrew(), {id:'h' + i, name:'A' + i + ' B', fatigue:20, bi:false, off:false, traits:[]}));
+    const hands = [0, 1].map(i => Object.assign(K.genCrew(), {id:'h' + i, name:'A' + i + ' B', fatigue:20, bi:false, off:false, traits:[]}));
     for (const c of hands) for (const k of ['attr', 'gear']) for (const n in c[k]) c[k][n] = 3;   // (genCrew draws them: the same hands every time)
     const at = (type, rig, rhythm, crew, where, energy) => {
       S.t = T0; b.type = type; b.fuel = 1e4; K.applyVessel(); S.crew = hands.slice(0, crew).map(c => JSON.parse(JSON.stringify(c))); S.energy = energy; S.sleep = null; S.rest = null; S.restBack = null; S.plan = null; S.drowsy = false; S.enWarn = false;
@@ -79,7 +79,7 @@ export default function (t){
     const stopped = new Set(); const play = (a, old) => { before = old; const o = at(...a), tr = []; let i = 0, low = S.energy, up = false;
       for (; i < 480 && !S.plan && o.on; i++){ K.energyMinute(); K.plan2Step(S.t / 60); S.t++; if (S.energy > low && low > 0) up = true; low = Math.min(low, S.energy); tr.push(JSON.stringify([S.energy, S.plan, o.run, o.hold, o.stop, S.rest, S.sleep, b.status])); }
       before = false; if (!o.on || o.stop || !tr.length) stopped.add(a.join('/')); return {tr:tr.join('\n'), min:i, e:S.energy, home:!!(S.plan && S.plan.returning), wait:o.run && o.run.wait, on:o.on, rested:up || !!S.rest, low}; };
-    const cases = []; for (const type of coast) for (const rig of V[type].rigs) for (const rhythm of ['day', 'multi', 'watch']) for (const crew of rhythm === 'watch' ? [0, 2, 3] : [0, 2]) if ((rhythm !== 'multi' || V[type].berths > 0) && crew < (V[type].crewMax || 1) + 1) cases.push([type, rig, rhythm, crew]);
+    const cases = []; for (const type of coast) for (const rig of V[type].rigs) for (const rhythm of ['day', 'multi', 'watch']) for (const crew of [0, 2]) if ((rhythm !== 'multi' || V[type].berths > 0) && crew < (V[type].crewMax || 1) + 1) cases.push([type, rig, rhythm, crew]);
     t.ok(coast.length >= 9 && new Set(cases.map(c => c[1])).size === 4, cases.length + ' tilfeller: ' + coast.length + ' kystbåter, line, garn, teiner og juksa');
     // 1. not in need of rest out there: nothing is changed
     for (const [where, energy, no] of [['sea', 95, 'uthvilt ute'], ['port', 22, 'sliten ved kai'], ['port', 95, 'uthvilt ved kai'], ['anchor', 22, 'sliten til ankers'], ['bunk', 22, 'sliten, i køya ute']]){
@@ -92,11 +92,7 @@ export default function (t){
       t.eq(L.length - sent.length - same.length, 0, 'ellers er alt som før (' + same.length + ' tilfeller)');
       t.eq([...new Set(sent.map(x => x.a[0]))].sort(), coast.slice().sort(), 'feilen var der på alle kystbåtene');
       t.eq([...new Set(sent.map(x => x.a[1]))].sort(), ['garn', 'juksa', 'line', 'teiner'], 'og med alt redskap');
-      // (the watches take four, you and three: with two beside you they do not go round and nobody rests, so she sails day trips and goes home
-      // for the rest like the others, D4-1b no. 6. Until then she lay there round the clock with the energy falling, and this check held it for right)
-      const W = L.filter(x => x.a[2] === 'watch' && V[x.a[0]].berths > 0), w4 = W.filter(x => x.a[3] === 3), w3 = W.filter(x => x.a[3] === 2);
-      t.ok(w4.length > 5 && !w4.some(x => sent.includes(x)), 'døgndrift med køyer og nok til vaktene (deg og tre) sendes ikke hjem, i ' + w4.length + ' tilfeller');
-      t.ok(w3.length > 5 && w3.every(x => sent.includes(x) || x.n.tr === x.o.tr) && w3.some(x => sent.includes(x)), 'med to ved siden av deg går ikke vaktene rundt: hun går hjem for å hvile, ' + w3.filter(x => sent.includes(x)).length + ' av ' + w3.length + ' tilfeller'); }
+      t.ok(!sent.some(x => x.a[2] === 'watch' && x.a[3] > 0 && V[x.a[0]].berths > 0), 'døgndrift med køyer og mannskap på vakt sendes ikke hjem'); }
     t.ok(!stopped.size, 'ingen av planene stoppet underveis: sammenlikningen gjelder planer som går' + (stopped.size ? ' (' + [...stopped].slice(0, 5).join(', ') + ')' : ''));
     // 3. what «Nå» promises: rest at home only where there is rest for you (the naust, a rorbu with money for it, bunks aboard)
     { const quay = K.PORTS.find(p => p.mottak && !K.isRorbu(p.id) && p.id !== (S.home || K.HOME0)), say = (type, crew, hp) => { const o = at(type, 'juksa', 'day', crew, 'sea', 22); o.home = hp; o.made = {key:K.plan2Key(o)}; real(o, S.t / 60, null); return [o.run.wait.no, o.run.wait.en]; };

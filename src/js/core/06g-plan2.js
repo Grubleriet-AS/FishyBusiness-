@@ -11,7 +11,7 @@ const DRV2 = 4;
 const p2IsPlan = o => !!o && (o.v === DRV2 || o.v === DRV3);
 const DRP2 = {
   dayMax:14, minDay:2, tired:72, worn:85, rested:25, late:8, fatH:5, enH:100 / 24, enMin:15,     // the day's length: 14 h, the crew at 72 with 5 an hour, you at 15 % with 4.2 an hour
-  dayFrom:6, watch:12, watchN:4,                                                       // the skipper's day watch 06–18, the mate's night (Jonas 26.10.2026); watchN: round the clock needs four aboard, you counted (plan2WatchWhy; the handbook's plan.dogn.folk)
+  dayFrom:6, watch:12, watchN:4, watchMin:3,                                                       // the skipper's day watch 06–18, the mate's night (Jonas 26.10.2026); watchN: round the clock needs four aboard to begin with, you counted (plan2WatchWhy; the handbook's plan.dogn.folk); watchMin: and goes on with three, one alone on a watch (p2Watch)
   work:{sett:{line:5 / 60, garn:1 / 60, teine:1 / 60}, trekk:{line:10 / 60, garn:4.3 / 60, teine:1 / 60}},   // hours a unit, the engine's own pace (measured 26.10.2026; the line 20 → 10 min a tub 19.12.2026, issue #870: GEAR.line.haul was halved, and the plan set off twice the hours the haul takes; tests/unit/linebalanse.test.mjs holds the two together)
   landH:1, stockH:10 / 60, legF:1.25, full:0.8, freshLand:65, jigMin:0.5, placesMax:12, fcH:5, cutH:3,                     // the forecast she goes out on: the next 5 hours; a haul due within 3 hours is still done when the day is cut
   bedKm:60, bedKmPoor:200,                                                                           // how far she goes for a bed for you when the quay she lies at has none (plan2Bed): some 4–5 hours; bedKmPoor: to your own naust when you have no money for a rorbu, if the tank takes her
@@ -391,10 +391,12 @@ function plan2Old(o, st, H){
 }
 // a way to or from it that was looked for and not found within the day (the trip must not wait for it, plan2Go; tried again the next day)
 function plan2OldNoWay(o, q){ const c = drCK(q, null); return Object.entries(o.legs || {}).some(([k, L]) => L && L.none && S.t - (L.t || 0) < 1440 && (k.startsWith(c + '>') || k.endsWith('>' + c))); }
-// round the clock as the plan was made, while the four it takes are aboard: with one signed off, ashore or hurt, or you gone to another
-// boat, the watches do not go round and nobody would rest, so the days go as day trips till there are four again (D4-1b no. 6; before,
-// plan2WatchTick took the watches away and the plan went on round the clock). p2LandAs: the landing that goes with it, as plan3Derive sets it
-const p2Watch = o => o.rhythm === 'watch' && (o.v !== DRV3 || p2Hav() || p2Lag() || crewAboard(null, true).length + (meAboard() ? 1 : 0) >= DRP2.watchN);
+// round the clock as the plan was made, while there are hands for two watches: it is begun with four, and goes on with three when one has
+// signed off or is ashore, one of them alone on a watch (D4-1b no. 6; before, plan2WatchTick took the watches away when the fourth signed
+// off, and the plan went on round the clock with nobody resting). With fewer than three the days go as day trips till there are more:
+// measured with three, watches left them less worn out than day trips with the same nets. p2LandAs: the landing that goes with it, as
+// plan3Derive sets it
+const p2Watch = o => o.rhythm === 'watch' && (o.v !== DRV3 || p2Hav() || p2Lag() || crewAboard(null, true).length + (meAboard() ? 1 : 0) >= DRP2.watchMin);
 const p2LandAs = o => o.rhythm === 'watch' && !p2Watch(o) ? 'trip' : (o.land || {}).when;
 // a place of the plan with no way to it, or none from it in to a harbour, looked for within the day: left out of the day, which says so, and
 // tried again the next (plan2NoWay, 06h-plan2-engine.js). Its gear stands. Only a search that said so (why), not one that failed itself

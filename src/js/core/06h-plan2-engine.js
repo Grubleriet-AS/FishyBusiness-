@@ -956,7 +956,7 @@ function plan2Egn(o, s){
 }
 // round the clock: who sleeps this hour (04-crew.js crewTick): the watch off sleeps in the bunks
 function plan2WatchTick(H){
-  const o = plan2Ops(), me = meAboard(), on = !!o && o.on && p2Watch(o) && (S.crew.length + (me ? 1 : 0) >= 4 || p2Lag());   // (an ocean vessel's teams, H2c)
+  const o = plan2Ops(), me = meAboard(), ab = crewAboard(null, true), on = !!o && o.on && p2Watch(o) && (ab.length + (me ? 1 : 0) >= DRP2.watchMin || p2Lag());   // (an ocean vessel's teams, H2c)
   if (!on){ for (const c of S.crew) if (c.sleepW) delete c.sleepW; return; }
   // you keep the day watch (06-18) and sleep in the bunk the night watch (Jonas 26.10.2026); the bunk is the game's own (15-energy.js restStart)
   if (me && S.boat.status !== 'port' && S.plan && S.plan.ops){ const mine = plan2Watch(H).w === 'A', r = o.run || (o.run = {});
@@ -964,7 +964,7 @@ function plan2WatchTick(H){
     if (mine && S.energy != null && S.energy <= DRP2.enMin && !resting() && restWhere(S.boat) === 'koye' && !S.sleep){ r.nap = H + 6; restStart(); plan2Say(o, 'Du er tom for energi midt i vakta og går i køya seks timer. Styrmannen har dekket.', 'You are out of energy in your watch and take six hours in the bunk. The mate has the deck.'); }
     else if (!mine && !resting() && restWhere(S.boat) === 'koye' && !S.sleep) restStart();
     else if (mine && resting() && S.rest && S.rest.w === 'koye' && !(r.nap && H < r.nap)){ r.nap = null; restEnd(); } }
-  const sk = meAboard() ? null : crewSkipper(), m0 = crewMate(), mate = m0 && m0 !== sk ? m0 : S.crew.find(c => c !== sk) || null, deck = S.crew.filter(c => c !== sk && c !== mate);
+  const sk = meAboard() ? null : crewSkipper(), m0 = crewMate(), mate = m0 && m0 !== sk && ab.includes(m0) ? m0 : ab.find(c => c !== sk) || null, deck = ab.filter(c => c !== sk && c !== mate);   // (those aboard: with one ashore the others are shared between the watches)
   const A = [sk].filter(Boolean).concat(deck.filter((c, i) => i % 2 === 0)), B = [mate].filter(Boolean).concat(deck.filter((c, i) => i % 2 === 1)), off = plan2Watch(H).w === 'A' ? B : A;
   for (const c of S.crew){ if (off.includes(c)) c.sleepW = true; else delete c.sleepW; }
 }
