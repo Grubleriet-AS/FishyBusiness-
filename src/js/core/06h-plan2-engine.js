@@ -449,13 +449,20 @@ function plan2Cut(o, why){
 function plan2RulesWhy(o, H, placesOnly){
   const kind = p2Kind(o), hand = !(S.equip && S.equip.jukse > 0), F = o.places.filter(q => q.k === 'felt'), J = o.places.filter(q => q.k === 'juks');
   for (const [i, f] of F.entries()){ const why = ruBlockMsg({p:f, len:BOAT.len, gear:o.rig === 'teiner' ? 'teiner' : kind, sp:kind === 'teine' ? potSp(undefined, undefined, f) : null, H}); if (why) return {k:'closed', fix:'places', no:'Felt ' + (i + 1) + ' er stengt: ' + why, en:'Field ' + (i + 1) + ' is closed: ' + why}; }
+  // (monkfish nets in the closed season: when no field can be set, nothing of hers stands and there is no jig besides, 06g-plan2.js P2BRF)
+  if (kind === 'garn' && F.length && !(p2Jig(o) && J.length) && (placesOnly || !mySets().length)){ const T = p2NetTys(o, placesOnly ? [] : mySets(), H); if (F.every(f => (T[f.id] === 'breiflabb' || (placesOnly && !T[f.id] && mySets().some(s => netTy(s) === 'breiflabb'))) && p2BrfShut(f, H))) return {k:'closed', fix:'places', no:P2BRF[0][0].toUpperCase() + P2BRF[0].slice(1) + '.', en:P2BRF[1][0].toUpperCase() + P2BRF[1].slice(1) + '.'}; }
   // (a plan with gear and the jig besides, Driftsplan 3: a jig place closed by the rules stops nothing, the day passes it by, planDay; the
   // independent check 09.12.2026: one closed jig place held a line plan for up to a month with the line in the sea)
   if (p2Jig(o) && !(o.v === DRV3 && kind)) for (const [i, j] of J.entries()){ const why = ruBlockMsg({p:j, len:BOAT.len, gear:'juksa', sp:null, hand, H}); if (why) return {k:'closed', fix:'places', no:'Juksplass ' + (i + 1) + ' er stengt: ' + why, en:'Jig place ' + (i + 1) + ' is closed: ' + why}; }
   // (the cod quota is not the plan's business, Jonas 27.10.2026: a used-up quota stopped a halibut line plan. Cod over the bycatch share is confiscated at the landing, as the rules say, and the statistics show it)
   return null;
 }
-function plan2RulesOpenAt(o, H){ for (let k = 1; k <= 31; k++) if (!plan2RulesWhy(o, H + 24 * k, true)) return H + 24 * k; return null; }
+// the date it opens again, within a year: one closed the year round has none, and the plan stops and asks for another place. (31 days until
+// D4-1b: the monkfish's five months, or a coastal cod closing of three, stopped the plan as if it were for good)
+function plan2RulesOpenAt(o, H){ for (let k = 1; k <= 366; k++) if (!plan2RulesWhy(o, H + 24 * k, true)) return H + 24 * k; return null; }
+// the wait for the opening, at both the places that ask: the date, and how long it is on the player's own clock when it is long
+function plan2ClosedWait(o, st, at, H){ const d = gDate(at + 1), dd = d.getUTCDate() + '.' + (d.getUTCMonth() + 1) + '.', D = Math.round((at - H) / 144), l = D >= 2;   // (144 game hours in a day on the clock)
+  plan2Wait(o, 'closed', st.no + ' Planen venter til ' + dd + (l ? ', om ' + D + ' døgn på klokka. Endre planen om hun skal fiske noe annet imens.' : ''), st.en + ' The plan waits until ' + dd + (l ? ', ' + D + ' days from now on the clock. Change the plan if she is to fish something else meanwhile.' : ''), Math.min(at, H + 24), at); }
 // ---- the engine: each minute, on each vessel (05-vessels.js calls it)
 let P2_DEPTH = 0;
 function plan2Step(H){
@@ -561,7 +568,7 @@ function plan2Boundary(o, H){
   if (r && r.replan && !spent) return plan2NewDay(o, H);
   const from = spent ? H + spent : r && r.day ? p2DayEnd(r.day) : H, dep = plan2NextDep(o, H, from);
   // the rules at the next departure: a closed place waits for its date, a used-up quota stops the plan now, not tomorrow morning
-  { const st = plan2RulesWhy(o, dep); if (st){ if (st.k === 'closed'){ const at = plan2RulesOpenAt(o, dep); if (at != null){ const d = gDate(at); plan2Wait(o, 'closed', st.no + ' Planen venter til ' + d.getUTCDate() + '.' + (d.getUTCMonth() + 1) + '.', st.en + ' The plan waits until ' + d.getUTCDate() + '.' + (d.getUTCMonth() + 1) + '.', Math.min(at, H + 24), at); return; } } plan2Stop(o, st.k, st.no, st.en, st.fix); return; } }
+  { const st = plan2RulesWhy(o, dep); if (st){ if (st.k === 'closed'){ const at = plan2RulesOpenAt(o, dep); if (at != null){ plan2ClosedWait(o, st, at, H); return; } } plan2Stop(o, st.k, st.no, st.en, st.fix); return; } }
   // (your rest is needed and she lies at sea, not at anchor: the plan gives you no bunk there (plan2MeRest), so home first; before, she
   // waited out there hour after hour, your energy ran down to 0 and the gear stood, tilbakemelding #1653)
   // (and lying at a quay with no rest for you: to the nearest place that has, plan2BedGo)
@@ -761,7 +768,7 @@ function plan2Go(o, H, i0){
   // (the crew's own jobs at anchor too: a string of nets mended while she rests is back aboard before she sets, 10b-gearcare.js)
   if (plan2JobsHold()){ const until = Math.max(H + 5 / 60, (jobsDone() || S.t) / 60 + 1 / 60); plan2Wait(o, 'jobs', jobsFreight() ? 'Lasta tas om bord eller i land. Går kl. ' + driftClock(driftHod(until)) + '.' : jobsCrewOnly() ? 'Mannskapet gjør ferdig arbeidet ' + (S.boat.status === 'port' ? 'på kaia' : 'om bord') + '. Går kl. ' + driftClock(driftHod(until)) + '.' : 'Verkstedet jobber på båten, så den venter.', jobsFreight() ? 'The freight goes aboard or ashore. Leaving at ' + driftClock(driftHod(until)) + '.' : jobsCrewOnly() ? 'The crew finish the work ' + (S.boat.status === 'port' ? 'at the quay' : 'aboard') + '. Leaving at ' + driftClock(driftHod(until)) + '.' : 'The yard is working on the boat, so she waits.', until); return; }
   if (!p2Sno(o)){ const st = plan2RulesWhy(o, H); if (st){   // (the snow crab's day keeps the season and the rules itself: a string held by the ice must still come in, H3c)
-      if (st.k === 'closed'){ const at = plan2RulesOpenAt(o, H); if (at != null){ const d = gDate(at); plan2Wait(o, 'closed', st.no + ' Planen venter til ' + d.getUTCDate() + '.' + (d.getUTCMonth() + 1) + '.', st.en + ' The plan waits until ' + d.getUTCDate() + '.' + (d.getUTCMonth() + 1) + '.', Math.min(at, H + 24), at); return; } }
+      if (st.k === 'closed'){ const at = plan2RulesOpenAt(o, H); if (at != null){ plan2ClosedWait(o, st, at, H); return; } }
       plan2Stop(o, st.k, st.no, st.en, st.fix); return; } }
   // the day was laid for an earlier departure (the weather, the quay): it is made again from now, so the soak and the hours are right
   if (i0 === 1 && D.t0 < H - 0.5 && !r.remade){ r.remade = true; return plan2NewDay(o, H); }

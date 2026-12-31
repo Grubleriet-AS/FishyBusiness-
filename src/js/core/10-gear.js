@@ -1012,9 +1012,9 @@ function finishHaul(g, H){
 // larger (it is split), else the largest (planFjord asks too, 06g-plan2.js: the plan and the setting must mean the same string)
 function cycleNet(nets, want, n){ const ok = x => !want || (x.mesh === want.mesh && netTy(x) === netTy(want)), L = nets.filter(ok).length ? nets.filter(ok) : nets;
   return n ? L.find(x => x.n === n) || L.filter(x => x.n > n).sort((a, c) => a.n - c.n)[0] || L.slice().sort((a, c) => c.n - a.n)[0] : L[0]; }
-function cycleSpec(kind, want, n){
+function cycleSpec(kind, want, n, q){   // (q: the plan's field, for the monkfish's closed season, 06g-plan2.js p2BrfNets)
   const pg = S.pgear;
-  if (kind === 'garn'){ let l = cycleNet(pg.nets, want, n);
+  if (kind === 'garn'){ let l = cycleNet(q && !want ? p2BrfNets(pg.nets, q, S.t / 60) : pg.nets, want, n);
     if (l && n && l.n > n && splitNets(l.id, n)) l = pg.nets[pg.nets.length - 1];
     return l ? {nid:l.id} : null; }
   // all the baited tubs of the kind go out, those with the bait the station named first (startSet)
@@ -1042,7 +1042,7 @@ function gearCycle(w, fishAfter){
   if (s){ b.pos = dist(b.pos, s.a) <= dist(b.pos, s.b) ? {...s.a} : {...s.b}; const why = startHaul(s.id, (a.kind !== 'line' || isAuto(s.lk)) && !gale && !a.final, fishAfter); if (!why && gale) log('Kuling i varselet. Tar redskapet med hjem.', 'A gale in the forecast. Taking the gear home.'); return why; }
   if (!s && !rigKindOk(a.kind)) return rigWrong(a.kind);
   if (gale) return [gL('Kuling i varselet. Setter ikke ut redskap nå.', 'A gale in the forecast. Not setting gear now.')];
-  const spec = cycleSpec(a.kind, a.spec && (a.kind === 'garn' ? {mesh:(S.pgear.nets.find(l => l.id === a.spec.nid) || {}).mesh, ty:(S.pgear.nets.find(l => l.id === a.spec.nid) || {}).ty} : a.spec), a.n);
+  const spec = cycleSpec(a.kind, a.spec && (a.kind === 'garn' ? {mesh:(S.pgear.nets.find(l => l.id === a.spec.nid) || {}).mesh, ty:(S.pgear.nets.find(l => l.id === a.spec.nid) || {}).ty} : a.spec), a.n, a.fid && S.ops ? (S.ops.places || []).find(x => x.id === a.fid) : null);
   if (!spec) return [gL('Ikke noe ' + GEAR[a.kind].no.toLowerCase() + ' klart om bord.', 'No ' + GEAR[a.kind].en.toLowerCase() + ' ready aboard.')];
   if (a.fid) spec.fid = a.fid;
   return startSet(a.kind, spec, fishAfter, a.hdg != null ? a.hdg : undefined);   // (Driftsplan 2: the string's heading from the chart's card, 03g-planmap.js)
