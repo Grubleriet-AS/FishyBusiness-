@@ -360,10 +360,12 @@ function plan2Bed(o, R0 = DRP2.bedKm){
     if (rorbuUsable(R) && siteFits(b.type, R.id) && !noWay(R.id, R.p)) return {to:{id:R.id, p:R.p, name:R.name, d:km(R.p), rorbu:true}, pend:null, poor, dry}; if (++n >= 12) break; }
   return {to:near, pend:null, poor, dry};
 }
+const plan2NoBed = port => !!port && BOAT.cls !== 'hav' && meAboard() && S.energy != null && !energyOff() && !skipOn() && !(p2MeRate(port) > 0);   // (you aboard, and this quay gives you no rest)
+const plan2StockKr = pt => { const b = S.boat; return (pt.fuel ? Math.max(0, BOAT.fuelCap - b.fuel) * fuelPrice() : 0) + (pt.ice ? Math.max(0, BOAT.iceCap - b.ice) * PRICE.ice : 0) + (b.gear ? 0 : PRICE.gear); };   // (what autoRestock buys here when the money lasts)
 // off to that bed. True when she is on her way, or waits for the way, the weather or the money and says so; false when the quay she lies
 // at will do (or it is not your rest that is missing)
 function plan2BedGo(o, H){
-  const b = S.boat, here = plan2Here(o); if (!here.port || BOAT.cls === 'hav' || !meAboard() || S.energy == null || energyOff() || skipOn() || resting() || p2MeRate(here.port) > 0 || plan2JobsHold()) return false;
+  const b = S.boat, here = plan2Here(o); if (!plan2NoBed(here.port) || resting() || plan2JobsHold()) return false;
   const r = o.run || (o.run = {day:null, i:0, trip:null, wait:null}), B = plan2Bed(o), en = Math.round(S.energy);
   if (B.pend){ const vid = S.cur; plan2Wait(o, 'route', 'Finner nærmeste sted du kan hvile …', 'Finding the nearest place you can rest …', H + 10 / 60);
     if (!DRBUSY.has(vid)){ P2_BEDMAP.set(B.pend.id, S.t); DRBUSY_T.set(vid, Date.now()); DRBUSY.set(vid, mapNeed(B.pend.cand, 0.8 + NAUST_WAY.km).catch(() => {}).finally(() => { DRBUSY.delete(vid); DRBUSY_T.delete(vid); })); } return true; }
@@ -382,7 +384,7 @@ function plan2BedGo(o, H){
   if (r.day && !r.replan && r.closed !== r.t0){ r.closed = r.t0; plan2CostDay(o, r); } r.i = r.day ? r.day.steps.length : 0; r.day = null; r.trip = null; r.replan = true;
   // (ice, fuel and a jig as before a trip when the money for the bed is left after it; else only fuel, for what is over: plan2BedKeep)
   const pt = portById(here.port) || {}, keep = to.rorbu ? RORBU.kr : 0, room = Math.max(0, BOAT.fuelCap - b.fuel), left = spendable() - keep;
-  if (left >= (pt.fuel ? room * fuelPrice() : 0) + (pt.ice ? Math.max(0, BOAT.iceCap - b.ice) * PRICE.ice : 0) + (b.gear ? 0 : PRICE.gear)) autoRestock(); else if (pt.fuel && room > 0.5 && left / fuelPrice() >= 1) startFueling(true);
+  if (left >= plan2StockKr(pt)) autoRestock(); else if (pt.fuel && room > 0.5 && left / fuelPrice() >= 1) startFueling(true);
   const wps = pts.map(z => ({x:z.x, y:z.y, port:null, fish:0, leia:true})).concat([{x:to.p.x, y:to.p.y, port:to.id, fish:0}]);
   S.plan = {wps, idx:0, speed:BOAT.vmax, full:true, returning:true, ops:true, opsK:'ly', unsafe:wps.map(() => false), p2:{from:r.i, to:r.i, ly:true, start:{x:here.p.x, y:here.p.y, port:here.port}}};
   if (to.sell) plan2Wait(o, 'mehome', 'Du må hvile, og ' + lack[0] + '. Går til ' + to.name + ' og leverer fisken først.', 'You must rest, and ' + lack[1] + '. Going to ' + to.name + ' to land the fish first.', null);
@@ -847,7 +849,9 @@ function plan2Landed(pid, k){
 // the landing note is in (07-harbours.js finishLanding): the statistics, the report, and the day steps on
 function plan2Report(pid, kg, total, landed){
   const o = plan2Ops(); if (!o) return; const port = portById(pid), sale = (S.sales || [])[S.sales.length - 1], L = S.lastSale || {};
-  autoRestock();
+  // (you aboard with no rest at this quay, and not the money for the stores and a night at a rorbu both: the stores wait for the next
+  // departure, which buys them (plan2Go), or leaves the night's price when it is to a bed (plan2BedGo))
+  if (!plan2NoBed(pid) || spendable() - RORBU.kr >= plan2StockKr(port)) autoRestock();
   const sk = p2SkName();
   if (landed){
     const d = gDate(S.t / 60).toISOString().slice(0, 10), D = plan2StatDay(o, d), M = o.stats.sum, lott = L.t === S.t ? (L.lott || 0) : 0, conf = L.t === S.t ? Math.round(L.confKg || 0) : 0;

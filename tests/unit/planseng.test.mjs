@@ -69,6 +69,14 @@ export default function (t){
       const e = run(5000, 0.2, false); t.ok(!e.g && /tanken holder ikke/.test(e.no), 'tom tank der det ikke selges drivstoff: hun blir liggende, og planen sier det', e);
       const N = K.PORTS.filter(z => !z.rorbu && z.id !== q.id).map(z => ({z, d:K.kmTrue(z.p, q.p)})).filter(z => z.d > 5 && z.d < 55).sort((x, y) => x.d - y.d)[0], home = fuel => { pt.fuel = false; const o = lie(q.id, N.z.id, 10, 0); o.home = N.z.id; b.fuel = fuel; K.plan2Boundary(o, H()); return {g:end() && end().port, no:o.run.wait && o.run.wait.no}; };
       const u = home(0.2), v = home(cap); t.ok(!u.g && /tanken holder ikke/.test(u.no) && v.g === N.z.id, 'uten penger, naustet ' + N.d.toFixed(0) + ' km unna: hjem med full tank, aldri ut med tom', [u, v]);
+      // (the whole of it in one, Codex' fourth review: the fish that is to pay for the bed is landed, and the pump leaves the price of the
+      // night then too, before there is a way to a bed to leave it for)
+      const chain = (paid, fuel, money = 0) => { pt.fuel = true; const o = lie(q.id, far, 10, money); o.M = q.id; b.gear = true; b.fuel = fuel; b.fueling = null; b.shift = null; b.after = null; S.hold = [{sp:'torsk', kg:80, t:S.t}]; globalThis.sell = () => { S.hold = []; S.cash += paid; }; let ls = 0; K.set('startLanding', () => { ls++; b.land = {pid:q.id, kg:80, ops:true, until:S.t + 20}; return true; });
+        K.plan2Boundary(o, H()); let n = 0; for (; n < 900 && !(b.status === 'sailing'); n++){ S.t++; if (b.land && S.t >= b.land.until) K.finishLanding(); K.quayMinute(); K.plan2Step(H()); } const g = end() && end().port, x = {ls, g, bed:!!g && K.isRorbu(g), cash:Math.round(S.cash), fuel:Math.round(b.fuel), n, no:o.run && o.run.wait && o.run.wait.no}; b.fueling = null; b.shift = null; b.after = null; b.land = null; S.hold = []; return x; };
+      const l1 = chain(500, 0.2); t.ok(l1.ls === 1 && l1.bed && l1.cash >= 150 && l1.cash < 165 && l1.fuel > 20, 'levert for 500 kr med tom tank: pumpa lar natta stå igjen, og hun går til rorbua', l1);
+      const l2 = chain(500, 0.2, 150); t.ok(l2.ls === 1 && l2.bed && l2.cash >= 150 && l2.cash < 165, '150 kr og tom tank, så 500 kr for fisken: samme vei', l2);
+      const l3 = chain(9000, 0.2); t.ok(l3.ls === 1 && l3.bed && l3.fuel > cap - 1.6, 'godt betalt: full tank med en gang, som før', l3);
+      delete globalThis.sell; K.set('startLanding', keep.startLanding);
       pt.fuel = f0; pt.ice = i0; b.fuel = cap; K.set('depart', dep); }
     // 5d. the map's index not in yet (a game just opened, the other unit tests): no rorbu can be judged, and nothing falls over
     { const o = lie(q.id, far, 10, 50000), m = MD.man; MD.man = null; let err = null; try { K.plan2Boundary(o, H()); } catch (e){ err = String(e); } MD.man = m; t.ok(!err && !S.plan && o.run.wait, 'kartets innhold ikke hentet ennå: hun venter, og ingenting faller', err || (o.run.wait && o.run.wait.no)); }
