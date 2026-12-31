@@ -437,17 +437,30 @@ function plan2MeIn(o, b, H){
 }
 // the day is cut short (you are out of energy, the crew are tired): no more jigging, the hauls that are due are still done, the rest stands
 // ('worn': tired already, and near the end of their strength when a string is in: the strings that are left stand till they have rested. A
-// string of nets full of fish takes three hands five or six hours, and before 31.12.2026 they hauled all that was due, up to ten hours more)
+// string of nets full of fish takes three hands five or six hours, and before 31.12.2026 they hauled all that was due, up to ten hours more).
+// What stands is what they have not the strength for: p2WornLeft gives the hauls they still do, in the day's order. With
+// nothing hauled the last three hours the first is always done (they waited beside it: two short lines were left four minutes before the
+// soak was up, driftsplan2test S5), the next only when the wait, the way and the haul end before they are spent (100). A haul is reckoned at DRP2.wornF times the books, as with a deck
+// full of fish (measured 31.12.2026, 46 strings of 40 nets with three hands: 1.0 to 3.2 times, the slowest with the bleeding tub full)
+function p2WornLeft(o, pl, H){
+  const A = pl.wps.slice(pl.idx), max = H + Math.max(0, 100 - drFat()) / DRP2.fatH, keep = new Set(); let t = H, at = S.boat.pos, any = (S.gearLog || []).some(e => e.vid === S.cur && e.tHaul != null && e.tHaul > S.t - DRP2.cutH * 60);
+  for (const w of A){ if (!w.act) continue; if (w.act.only !== 'haul' || (w.act.due && w.act.due > H + DRP2.cutH)) continue;
+    const e = Math.max(t + plan2LegH(o, at, null, w, null), w.act.due || 0) + (w.act.n || 1) * (DRP2.work.trekk[w.act.kind] || 0) * DRP2.wornF; if (any && e > max) break; keep.add(w); any = true; t = e; at = w; }
+  return keep;
+}
 function plan2Cut(o, why){
   const b = S.boat, pl = S.plan, H = S.t / 60, worn = why === 'worn'; if (!pl || (pl.cut && !(worn && pl.cut === 'tired'))) return; pl.cut = why;
   // (a haul due within three hours is still done: she waits by the gear for it, without the jig; the rest stands until tomorrow)
-  const rest = pl.wps.slice(pl.idx), keep = rest.filter(w => w.leia || w.anchor || (w.port && (w.port !== o.M || holdTotal() >= 0.5 || w.port === o.home)) || (w.act && !worn && w.act.only === 'haul' && (!w.act.due || w.act.due <= H + DRP2.cutH)));
+  const left = worn ? p2WornLeft(o, pl, H) : null, act = w => w.act && (worn ? left.has(w) : w.act.only === 'haul' && (!w.act.due || w.act.due <= H + DRP2.cutH));
+  // (the plant is on the way in also with an empty hold when there is a string to haul first)
+  const rest = pl.wps.slice(pl.idx), fish = holdTotal() >= 0.5 || rest.some(act), keep = rest.filter(w => w.leia || w.anchor || (w.port && (w.port !== o.M || fish || w.port === o.home)) || act(w));
   for (let i = 0; i < keep.length; i++){ const w = keep[i]; if (w.act || w.port || w.anchor) continue; const nx = keep[i + 1]; w.fish = nx && nx.act && nx.act.due && nx.act.due > H ? Math.round((nx.act.due - H) * 10) / 10 : 0; }
   if (keep.some(w => w.fish > 0)) pl.noJig = true;
   pl.wps = pl.wps.slice(0, pl.idx).concat(keep); if (pl.unsafe) pl.unsafe = pl.unsafe.slice(0, pl.idx).concat(keep.map(() => false));
   if (b.status === 'fishing' && !b.gop && b.fishUntil != null) b.fishUntil = S.t;
   const last = pl.wps[pl.wps.length - 1]; if (!last || (!last.port && !last.anchor)){ const Hp = plan2P(o, 'H'), hp = plan2Port(o, 'H'); const from = last ? {x:last.x, y:last.y} : {x:b.pos.x, y:b.pos.y}; const L = drLeg(o, from, null, Hp, hp); if (L) for (const z of L.w) pl.wps.push({x:z[0], y:z[1], port:null, fish:0, leia:true}); pl.wps.push(hp ? {x:Hp.x, y:Hp.y, port:hp, fish:0} : {x:Hp.x, y:Hp.y, port:null, fish:0, anchor:true}); }
-  if (worn){ log('Mannskapet er utslitt. Resten av redskapet står til de har hvilt, og båten går inn.', 'The crew are worn out. The rest of the gear stands until they have rested, and the boat goes in.'); return; }
+  if (worn){ if (left.size) log('Mannskapet er utslitt. De trekker ' + (left.size > 1 ? left.size + ' lenker' : 'ei lenke') + ' til, resten av redskapet står til de har hvilt.', 'The crew are worn out. They haul ' + (left.size > 1 ? left.size + ' more strings' : 'one more string') + ', the rest of the gear stands until they have rested.');
+    else log('Mannskapet er utslitt. Resten av redskapet står til de har hvilt, og båten går inn.', 'The crew are worn out. The rest of the gear stands until they have rested, and the boat goes in.'); return; }
   log(why === 'energy' ? 'Du er tom for energi. Avslutter fisket, trekker det som skal trekkes og går inn.' : 'Mannskapet er slitne. Avslutter juksinga, trekker det som skal trekkes og går inn.', why === 'energy' ? 'You are out of energy. Stopping the fishing, hauling what is due and going in.' : 'The crew are tired. Stopping the jigging, hauling what is due and going in.');
 }
 // the rules at an hour: a closed place, or the cod quota used up (as drRulesWhy in 06d-plan-felles.js, with the quota), and the first day within a month a closed place opens
@@ -830,7 +843,7 @@ function plan2Sea(o, H){
   const b = S.boat, pl = S.plan; if (!pl || !pl.p2) return; if (b.fueling) plan2BedKeep(pl);
   if (o.v === DRV3 && !p2Auto(o) && !p2Sno(o) && plan3HaulWatch(o, H)) return;   // (Driftsplan 3, DP3-2: a haul that fell, searched again before the set)
   if (pl.opsK === 'fish' && !pl.cut && !pl.returning && !p2Watch(o)){ if (meAboard() && S.energy != null && S.energy <= DRP2.enMin) plan2Cut(o, 'energy'); else if (drTired()) plan2Cut(o, 'tired'); }   // (round the clock: the watches rest, you in the bunk, plan2WatchTick)
-  if (pl.opsK === 'fish' && pl.cut === 'tired' && !pl.returning && !b.gop && b.status === 'sailing' && !p2Watch(o) && !skipOn() && drFat() >= DRP2.worn && pl.wps.slice(pl.idx).some(w => w.act)) plan2Cut(o, 'worn');
+  if (pl.opsK === 'fish' && pl.cut === 'tired' && !pl.returning && !b.gop && b.status === 'sailing' && !p2Watch(o) && !skipOn() && drFat() >= DRP2.worn && pl.wps.slice(pl.idx).some(w => w.act) && pl.wps.slice(pl.idx).filter(w => w.act).length > p2WornLeft(o, pl, H).size) plan2Cut(o, 'worn');
   const nx = pl.wps[pl.idx];
   // (the jig before a haul ends when the soak is up, whether she came to the grounds early or late: the haul starts at its hour)
   // (Driftsplan 3, the jig besides the gear, 09.12.2026: the haul may lie beyond the route's points from a jig place in the ring, so the

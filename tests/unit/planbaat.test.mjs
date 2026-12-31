@@ -73,15 +73,29 @@ export default async function (t){
 
     // ---- 4. worn out on a long haul: the rest of the strings stand till they have rested (before, all that was due was hauled, up to ten hours more)
     for (const M of pick){
-      const P = k => ({x:M.p.x + 3 + k, y:M.p.y}), h = (fat, {crew = 3, rhythm = 'day', gop = null, status = 'sailing', cut = 'tired', skip = false} = {}) => K.onVessel(v2, () => { boat(M, 'kyst15', 'garn', crew); const o = plan(M, 'garn', rhythm), b = S.boat; o.on = true;
+      const P = k => ({x:M.p.x + 3 + k, y:M.p.y}), h = (fat, {crew = 3, rhythm = 'day', gop = null, status = 'sailing', cut = 'tired', skip = false, last = 10, kind = 'garn', n = 40, due = [-2, -1], other = false} = {}) => K.onVessel(v2, () => { boat(M, 'kyst15', 'garn', crew); const had = S.gearLog; S.gearLog = last == null ? [] : [{id:'h0', vid:other ? 'x' : S.cur, kind, n, t:S.t - 1440, tHaul:S.t - last}]; const o = plan(M, 'garn', rhythm), b = S.boat; o.on = true;
         o.run = {day:{t0:S.t / 60, steps:[], why:['', ''], skipped:[]}, i:0, trip:null, wait:null}; S.crew[1].fatigue = fat; b.status = status; b.port = null; b.gop = gop; b.pos = P(0); S.skip = skip ? {until:S.t + 600} : null;
-        S.plan = {ops:true, p2:{}, opsK:'fish', idx:0, cut, wps:[{...P(1), port:null, fish:0, act:{op:'cycle', kind:'garn', n:6, fid:'ny', only:'haul', due:S.t / 60 - 2}}, {...P(2), port:null, fish:0, act:{op:'cycle', kind:'garn', n:6, fid:'ny2', only:'haul', due:S.t / 60 - 1}}, {x:M.p.x, y:M.p.y, port:M.id, fish:0}], unsafe:[false, false, false]};
-        K.plan2Sea(o, S.t / 60); return [S.plan.cut, S.plan.wps.slice(S.plan.idx).filter(w => w.act).length, S.plan.wps[S.plan.wps.length - 1].port === M.id]; });
+        S.plan = {ops:true, p2:{}, opsK:'fish', idx:0, cut, wps:[{...P(1), port:null, fish:0, act:{op:'cycle', kind, n, fid:'ny', only:'haul', due:S.t / 60 + due[0]}}, {...P(2), port:null, fish:0, act:{op:'cycle', kind, n, fid:'ny2', only:'haul', due:S.t / 60 + due[1]}}, {x:M.p.x, y:M.p.y, port:M.id, fish:0}], unsafe:[false, false, false]};
+        K.plan2Sea(o, S.t / 60); S.gearLog = had; return [S.plan.cut, S.plan.wps.slice(S.plan.idx).filter(w => w.act).length, S.plan.wps[S.plan.wps.length - 1].port === M.id]; });
       t.eq(h(88), ['worn', 0, true], M.name + ': utslitte etter ei lenke: resten står til i morgen, og hun går inn');
       t.eq(h(78), ['tired', 2, true], M.name + ': slitne, men ikke utslitt: det som skal trekkes, trekkes som før');
       t.eq(h(88, {gop:{op:'haul', kind:'garn', n:6, done:2}, status:'fishing'}), ['tired', 2, true], M.name + ': midt i ei lenke trekkes den ferdig');
       t.eq(h(88, {crew:4, rhythm:'watch'})[1], 2, M.name + ': døgndrift med fire: vaktene hviler, og ingenting kuttes');
       t.eq(h(88, {skip:true})[1], 2, M.name + ': mens tida spoles uten slitasje, kuttes ingenting');
+      // (31.12.2026, driftsplan2test S5: two short lines due in minutes were left with nothing hauled, the crew had waited two hours beside them)
+      // the plant is kept on the way in with an empty hold when a string is hauled first (it was cut out, and the fish lay till the next day)
+      const viaM = (fat, due) => K.onVessel(v2, () => { boat(M, 'kyst15', 'line', 3); const o = plan(M, 'line', 'day'), b = S.boat, hm = o.home; o.on = true; o.home = 'hjemme'; S.hold = []; S.crew[1].fatigue = fat; b.status = 'sailing'; b.port = null; b.gop = null; b.pos = P(0); S.skip = null; S.gearLog = [];
+        S.plan = {ops:true, p2:{}, opsK:'fish', idx:0, cut:null, wps:[{...P(1), port:null, fish:0, act:{op:'cycle', kind:'line', n:2, fid:'ny', only:'haul', due:S.t / 60 + due}}, {x:M.p.x, y:M.p.y, port:M.id, fish:0}, {x:M.p.x - 2, y:M.p.y, port:'hjemme', fish:0}], unsafe:[false, false, false]};
+        K.plan2Cut(o, 'tired'); const r = S.plan.wps.map(w => w.act ? 'trekk' : w.port === M.id ? 'mottak' : w.port); o.home = hm; return r; });
+      t.eq(viaM(75, 1), ['trekk', 'mottak', 'hjemme'], M.name + ': slitne med tom last og ei line å trekke: innom mottaket med fisken');
+      t.eq(viaM(75, 9), ['hjemme'], M.name + ': slitne med tom last og ingenting å trekke: rett hjem, som før');
+      const L = {kind:'line', n:2};
+      t.eq(h(88, {...L, last:null, due:[0.07, 0.4]}), ['tired', 2, true], M.name + ': utslitte ved to korte liner som skal trekkes nå: begge trekkes, det rekker de');
+      t.eq(h(88, L), ['tired', 2, true], M.name + ': ei kort line om bord, to korte igjen: de rekker dem også');
+      t.eq(h(97, L), ['worn', 0, true], M.name + ': nesten helt tomme (97) etter ei line: resten står');
+      t.eq(h(88, {last:null}), ['worn', 1, true], M.name + ': fulle garn og ingenting trukket ennå: ei lenke trekkes, den neste står');
+      t.eq(h(88, {last:400}), ['worn', 1, true], M.name + ': det som ble trukket i morges, teller ikke: ei lenke trekkes');
+      t.eq(h(88, {last:10, other:true}), ['worn', 1, true], M.name + ': det en annen båt i rederiet trakk, teller ikke');
     }
   } finally { for (const n in keep) K.set(n, keep[n]); for (const n of had) delete globalThis[n]; }
 }
