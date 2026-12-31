@@ -275,6 +275,8 @@ function legHazardMemo(a, c, sd){
   return h;
 }
 function draftHazards(){
+  // (a route Autonav 2.0 has plotted and checked, #autonav2, has the water she needs for all of her hull, all the way: nothing of it is yellow. ui/03b-route.js)
+  if (planOn() && typeof draftPlotCurrent === 'function' && draftPlotCurrent()) return S.draft.map(() => ({minD:1e9, rocks:0, unsafe:false}));
   const sd = safeDepth(), k = sd + '|' + S.boat.pos.x.toFixed(3) + ',' + S.boat.pos.y.toFixed(3) + '|' + S.draft.map(w => w.x.toFixed(3) + ',' + w.y.toFixed(3)).join(';');
   if (hzCache.k === k || hzCache.k === 'wait|' + k || hzCache.k === 'fail|' + k) return hzCache.v;
   // a drawn leg can cross tiles whose packs are not in yet (08.10.2026: «mask block … is not loaded» from the route editor stopped
