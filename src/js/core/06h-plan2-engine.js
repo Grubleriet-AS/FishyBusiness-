@@ -60,7 +60,7 @@ async function plan2Make(o, cb){
       const near = p2Plants().map(q => ({q, d:dist(q.p, mid)})).sort((x, y) => x.d - y.d).slice(0, 3).map(x => x.q);   // (an ocean vessel: the plants whose quay takes her, H2c)
       if (!near.length) throw gL('Fant ikke noe fiskemottak.', 'Found no fish plant.');
       let M = null, mh = 1e9;
-      for (const q of near){ const k = drLK(first, null, q.p, q.id); if (!o.legs[k] || o.legs[k].none){ let r = null; try { r = await leiaRoute(first, q.p, null, q.id); } catch (e){} drLegPut(o, k, r, first, q.p); }
+      for (const q of near){ const k = drLK(first, null, q.p, q.id); if (!o.legs[k] || o.legs[k].none){ let r = null; try { r = await autoVei(first, q.p, null, q.id); } catch (e){} drLegPut(o, k, r, first, q.p); }
         const L = o.legs[k]; if (L && !L.none && L.d < mh){ mh = L.d; M = q; } }
       if (!own()) return;
       if (!M) throw gL('Fant ingen vei fra plassene til et fiskemottak.', 'Found no way from the places to a fish plant.');
