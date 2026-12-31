@@ -339,6 +339,8 @@
     }
     else if (a === 'accOpen'){ sub.accOpen = !sub.accOpen; }   // (the bank's «Detaljer», kept open when the page is drawn anew)
     else if (a === 'vsel'){ selV = d.id; }
+    // (a boat at rest after a fault, 03-simulation.js vesselTry: with her plan, when that is what stopped)
+    else if (a === 'vwake'){ const v = vesselById(d.id); if (!v) return; withVessel(v, () => { const o = S.ops; if (o && !o.on && o.stop && o.stop.k === 'halt') plan2Start(o); else vesselWake(); }); toast(L('«' + vget(v, 'boatName') + '» er i gang igjen.', 'The «' + vget(v, 'boatName') + '» is going again.')); save(); }
     else if (a === 'goto'){ const v = vesselById(d.id); if (!v) return; if (SEL_APPS.includes(d.a)) selV = v.id; else if (v.id !== S.cur){ storeVessel(curVessel()); bindVessel(v); selV = null; if (typeof G3 !== 'undefined') G3.vesselChanged(); refreshAll(); } app = d.a; }
     else if (a === 'vfollow'){ const v = vesselById(d.id); if (!v || v.id === S.cur) return; storeVessel(curVessel()); bindVessel(v); selV = null; if (typeof G3 !== 'undefined') G3.vesselChanged(); refreshAll(); }
     else if (a === 'vboard'){ const v = vesselById(d.id), mv = vesselById(S.me); if (!v || v.id === S.me || vget(v, 'boat').status !== 'port' || (mv && vget(mv, 'boat').status !== 'port')) return;
