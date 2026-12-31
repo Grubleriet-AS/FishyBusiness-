@@ -630,9 +630,10 @@ function farbStripWater(a, b, boat, lvl, lim, off, seek){ const D = FARB.strip, 
   const line = (u0, u1) => { const r = Math.hypot(f, g), L = (tr + r * Math.abs(T)) * (u1 - u0), n = Math.max(1, Math.ceil(L / D.d)), w = T * (u1 - u0) / n, e = r * w * w / 8; at(u0); let x = X, z = Z, k = ask(), s = FARB.fs, u = u0; if (!on(k, u0)) return false;
     for (let i = 1; i <= n; i++){ const v = u0 + (u1 - u0) * i / n; at(v); const p = X, q = Z, m = ask(), t = FARB.fs; if (!on(m, v)) return false; let G = farbSteep(x, z, p, q, e); if (seek && G === Infinity){ if (!nick(u, x, z, v, p, q, L / n, e)) return false; G = -D.steep; } if (!clear(u, x, z, k, s, v, p, q, m, t, L / n, G, e)) return false; u = v; x = p; z = q; k = m; s = t; } return true; };
   // (straight ahead or astern her whole length draws the same few lines, one for each distance to the side she is asked at in one position, farbKeelSide: from its aftermost place at the after end to its
-  // foremost at the other; else each place of her outline and keel its own)
+  // foremost at the other; else each place of her outline and keel its own. Straight: the places go no more than a thousandth of a millimetre beside one another's way in her whole length. A thousandth of the
+  // way to the side was taken for straight till 31.12.2026, and by the bow of a boat of 75 m the line lay 7 cm off: the independent control)
   if (seek){ let to = 1; for (const [e, o] of farbKeelPts(boat, !off)){ f = e; g = o; if (!line(0, to)){ to = low; if (!(to > 0)) break; } } return low; }
-  if (tr > 0 && Math.abs(T) < 1e-9 && Math.abs(dx * ca + dz * sa) < 1e-3 * tr){ const on = dx * sa - dz * ca > 0 ? 1 : -1; for (const [e, f0, f1] of farbKeelSide(boat)){ g = e; f = on > 0 ? f0 : f1; if (!line(0, 1 + (f1 - f0) / tr)) return false; } return true; }
+  if (tr > 0 && (Math.abs(dx * ca + dz * sa) + Math.abs(T) * (tr + boat.L)) * boat.L <= 1e-6 * tr){ const on = dx * sa - dz * ca > 0 ? 1 : -1; for (const [e, f0, f1] of farbKeelSide(boat)){ g = e; f = on > 0 ? f0 : f1; if (!line(0, 1 + (f1 - f0) / tr)) return false; } return true; }
   for (const [e, o] of farbKeelPts(boat, true)){ f = e; g = o; if (!line(0, 1)) return false; } return true; }
 // Whether the foreshore leaves her water enough all the way between two places h m apart. The depth goes in steps there: it ends in one 13.5 m from the coast, it is not in a pocket nor in a pit, and by a
 // breakwater it is steeper; so two places with deep water can have a wedge of it between them, where she goes out of the pit in front of a boathouse (31.12.2026). Never shallower than the coast's own
@@ -689,7 +690,7 @@ function farbCellCut(node, i, j){ const Q = [node(i, j), node(i + 1, j), node(i,
 // The lines her keel draws straight ahead, [to the side, from, to] (m along her, from her middle): her whole length at least every 2 m across, and each place of farbKeelPts that is not on one of them, from
 // the aftermost to the foremost that far to the side. There were only the first till 30.12.2026, and a ridge under 0.42 of her beam lay between two of them (the independent control)
 function farbKeelSide(boat){ const Y = farbKeelPts(boat, true); if (!Y.side){ const n = Math.max(2, Math.ceil(boat.B / 2)), O = Array.from({length:n + 1}, (_, j) => [-boat.B / 2 + boat.B * j / n, -boat.L / 2, boat.L / 2]), G = new Map();
-  for (const [f, g] of Y){ if (O.some(o => Math.abs(o[0] - g) < 1e-3)) continue; const k = Math.round(g * 1000), o = G.get(k); if (!o) G.set(k, [g, f, f]); else { o[1] = Math.min(o[1], f); o[2] = Math.max(o[2], f); } }
+  for (const [f, g] of Y){ if (O.some(o => Math.abs(o[0] - g) < 1e-6)) continue; const k = Math.round(g * 1e6), o = G.get(k); if (!o) G.set(k, [g, f, f]); else { o[1] = Math.min(o[1], f); o[2] = Math.max(o[2], f); } }
   Y.side = O.concat([...G.values()]); } return Y.side; }
 // the convex outline round some points
 function farbAround(Q){ Q.sort((p, q) => p[0] - q[0] || p[1] - q[1]); const H = []; for (const s of [1, -1]){ const k0 = H.length; for (let i = s > 0 ? 0 : Q.length - 1; i >= 0 && i < Q.length; i += s){ while (H.length >= k0 + 2 && farbTurn(H[H.length - 2][0], H[H.length - 2][1], H[H.length - 1][0], H[H.length - 1][1], Q[i][0], Q[i][1]) <= 0) H.pop(); H.push(Q[i]); } H.pop(); } return H; }
