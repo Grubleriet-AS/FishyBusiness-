@@ -10,7 +10,7 @@
 // game's frame (Bjørnøya, Svalbard, the snow crab's banks, Shetland, Iceland, the Russian zone), and the sea ice (03h-is.js) shuts a
 // ground for a trip that starts while it lies in the drift ice, and the way out goes round the ice (havIceWay). Only the ships within
 // AIS_KM of the boat you follow are given out (havNear), and their lines, pots and nets go into NPCGEAR as the coast boats' do.
-const HAV_T = /*@text(data/havflaate.json)*/null;
+let HAV_T = null; onCoast(D => { HAV_T = D.havflaate; });
 // (wayMax: the ways kept; from H1b R6 the 192 grounds of 248 ships, with the plants they land at, are some 1 500, and at 600 the store
 // was cleared over and over)
 const HAV = {d:null, way:new Map(), wayMax:4000, k:'', v:[], gear:[]};

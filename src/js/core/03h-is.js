@@ -10,16 +10,15 @@
 // latter what a hull that is not ice-strengthened should keep out of; so 40 %, the lower edge of open drift ice (an estimate, BACKLOG).
 // What shuts: Autonav's grid and its legs (11-route.js), the sailing on a route (groundCheck, 01-world.js: she stops short of the
 // ice and Autonav finds a way round), and the helm (16b-dyn.js: she stops at the edge, she does not run aground on it).
-const SEA_ICE_D = /*@include(data/is.json)*/null;
-const SEA_ICE = (() => {
-  const D = SEA_ICE_D; if (!D || !D.m || D.m.length !== 12) return null;
+let SEA_ICE = null; onCoast(K => { SEA_ICE = (() => {
+  const D = K.is; if (!D || !D.m || D.m.length !== 12) return null;
   const N = D.nx * D.ny, dec = s => { const b = typeof atob === 'function' ? atob(s) : Buffer.from(s, 'base64').toString('binary'), a = new Uint8Array(N); let k = 0;
     for (let i = 0; i + 1 < b.length; i += 2){ const v = b.charCodeAt(i) * D.step, n = b.charCodeAt(i + 1); a.fill(v, k, Math.min(N, k + n)); k += n; }
     if (k !== N) throw new Error('is.json: a month has ' + k + ' cells, not ' + N); return a; };
   const M = D.m.map(dec), any = new Uint8Array(N);   // any: the most a cell has in any month (the quick way past open sea)
   for (const a of M) for (let i = 0; i < N; i++) if (a[i] > any[i]) any[i] = a[i];
   return {c:D.c, ix0:D.ix0, iy0:D.iy0, nx:D.nx, ny:D.ny, M, any, src:D.src, license:D.license, synthetic:!!D.synthetic};
-})();
+})(); });
 const SEA_ICE_LIM = 40;
 // where in the year H is, in months from the middle of January (0) to the middle of December (11), and on to 12 = the next January
 function seaIceMonth(H){

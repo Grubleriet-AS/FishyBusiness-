@@ -16,9 +16,8 @@
 // Only what concerns the game's species and gear (Jonas 04.10.2026: no lobster, nothing for species the game does not have).
 // Said plainly: the closed fields are a snapshot of the day the data were fetched and hold in the game whatever its date; the zones
 // follow the game's 200 m land, so where the sea is narrow they can be 100-200 m off; a point is looked up in 100 m cells.
-const RULES_D = /*@include(data/rules.json)*/null;
-const RU = (() => {
-  const D = RULES_D || {}, U = D.unit || 0.01;
+let RU = null; onCoast(K => { RU = (() => {
+  const D = K.rules || {}, U = D.unit || 0.01;
   const dec = a => { const o = new Float64Array(a.length); let x = 0, y = 0; for (let i = 0; i + 1 < a.length; i += 2){ x += a[i]; y += a[i + 1]; o[i] = x * U; o[i + 1] = y * U; } return o; };
   const bbOf = rs => { const b = [1e9, 1e9, -1e9, -1e9]; for (const r of rs) for (let i = 0; i < r.length; i += 2){ const x = r[i], y = r[i + 1]; if (x < b[0]) b[0] = x; if (y < b[1]) b[1] = y; if (x > b[2]) b[2] = x; if (y > b[3]) b[3] = y; } return b; };
   const polys = r => (r || []).map(rr => { const rings = rr.map(dec); return {rings, bb:bbOf(rings)}; });
@@ -29,7 +28,7 @@ const RU = (() => {
   return {D, ok:!!D.bl, made:D.made || '', bl:D.bl ? dec(D.bl) : new Float64Array(0), blin:polys(D.blin), zones, L,
     hom:(D.hom || []).map(h => ({c:h.c, P:polys(h.r)})), lok:(D.lok || []).map(h => ({c:h.c, P:polys(h.r)})), nm:D.nm || {}, dec,
     sea:(D.sea || []).map(z => ({c:z.c, P:polys(z.r)})), shelf:polys(D.shelf), skag:polys(D.skag), lokal:(D.lokal || []).map(z => ({id:z.id, n:z.n, f:z.f, p:z.p, a:z.a, t:z.t || null, P:polys(z.r)}))};
-})();
+})(); });
 function ruPip(rings, x, y){ let c = false; for (const r of rings){ const n = r.length; for (let i = 0, j = n - 2; i < n; j = i, i += 2){ const yi = r[i + 1], yj = r[j + 1]; if ((yi > y) !== (yj > y) && x < (r[j] - r[i]) * (y - yi) / (yj - yi) + r[i]) c = !c; } } return c; }
 function ruIn(P, x, y){ for (const p of P){ const b = p.bb; if (x < b[0] || x > b[2] || y < b[1] || y > b[3]) continue; if (ruPip(p.rings, x, y)) return true; } return false; }
 // the zones and the baseline in 100 m cells, a 10 km block at a time when first asked for (scanlines over the rings): bit 1 inside the
