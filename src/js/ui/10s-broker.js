@@ -39,11 +39,12 @@ var MBC = (() => {
   }
   // what an answer says, without the server's clock (that changes with every answer)
   const sigOf = r => JSON.stringify(Object.assign({}, r, {now:null}));
-  // what is for sale, from the boat you follow (nearest first); force: now, else at most every 30 s
+  // what is for sale, from the boat you follow (nearest first); force: now, else at most every 30 s. A boat at a yard on a coast that is not
+  // in cannot be fetched from here, so she is not offered (steg 345)
   async function load(force){
     if (!on() || st.busy) return st.data; if (!force && st.at && Date.now() - st.at < 30000) return st.data;
     st.busy = true; const sig0 = st.sig, err0 = !!st.err;
-    try { const p = S.boat.pos, r = await cloudRpc('listings_get', {x:p.x, y:p.y, r:null}); if (r && Array.isArray(r.list)){ st.sig = sigOf(r); st.data = r; st.at = Date.now(); st.err = null; if (r.now) st.skew = Date.parse(r.now) - Date.now(); wishTell(); } }
+    try { const p = S.boat.pos, r = await cloudRpc('listings_get', {x:p.x, y:p.y, r:null}); if (r && Array.isArray(r.list)){ r.list = r.list.filter(x => x.mine || portById(x.port)); st.sig = sigOf(r); st.data = r; st.at = Date.now(); st.err = null; if (r.now) st.skew = Date.parse(r.now) - Date.now(); wishTell(); } }
     catch (e){ st.err = e; st.at = Date.now(); if (/ 404$/.test(String(e && e.message))) st.off = true; }   // (an error waits its half minute too: the page asks on every draw)
     finally { st.busy = false; }
     if (st.sig !== sig0 || !!st.err !== err0) redraw(false); return st.data;
