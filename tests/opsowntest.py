@@ -53,7 +53,7 @@ async def main():
         print('effort:', json.dumps(eff))
         # a saved game from before the fix: a plan trip at sea with you aboard, marked as the skipper's
         await pg.evaluate("(()=>{ S.me = S.cur; S.plan = {wps:[{x:S.boat.pos.x, y:S.boat.pos.y, port:null, fish:1}], idx:0, speed:16, returning:false, ops:true, unsafe:[]}; S.boat.status = 'fishing'; S.boat.port = null; S.tripOwner = false; save(); })()")
-        await pg.reload(); await pg.wait_for_timeout(1800)
+        await pg.reload(); await pg.wait_for_function("typeof S !== 'undefined' && !!S", timeout=60000); await pg.wait_for_timeout(300)   # (till the game is up: 1.8 s was less than a start takes here, 2.1 to 3 s)
         mig = await pg.evaluate("({owner:S.tripOwner, ops:!!(S.plan && S.plan.ops), st:S.boat.status})")
         print('saved game:', json.dumps(mig))
         print(ok(own['left'] and own['back'] == 'port' and own['owner'] is True), 'the plan went out with you aboard, and the trip is yours')

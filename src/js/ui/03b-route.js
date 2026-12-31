@@ -31,7 +31,6 @@ function draftTimeline(){
   if (stats && stats.legs.length === S.draft.length){
     const plot = {...e, nm:stats.nm, hours:stats.hours, fuel:stats.fuel, bad:-1};
     S.draft.forEach((w, i) => {
-      if (plot.bad < 0 && !legClearMemo(a, w)) plot.bad = i;
       const l = stats.legs[i], arrive = T + l.minutes;
       T = arrive + (w.fish || 0) * 60;
       out.push({nm:l.nm, crs:courseDeg(a, w), arrive, leave:T}); a = w;
@@ -467,7 +466,7 @@ function leiaCompare(){
     if (LEIA_CMP.busy) return; LEIA_CMP.busy = true;
     try {
       let nm = 0;
-      for (let i = 1; i < st.length; i++){ const r = await leiaRoute(st[i - 1].p, st[i].p, st[i - 1].port, st[i].port); if (r.why){ nm = null; break; } nm += r.nm; }
+      for (let i = 1; i < st.length; i++){ const r = await autoVei(st[i - 1].p, st[i].p, st[i - 1].port, st[i].port, planOn() ? {quick:true} : undefined); if (r.why){ nm = null; break; } nm += r.nm; }
       LEIA_CMP.key = key; LEIA_CMP.res = nm == null ? null : {nm};
     } finally { LEIA_CMP.busy = false; }
     panelDirty = true; renderPanel();

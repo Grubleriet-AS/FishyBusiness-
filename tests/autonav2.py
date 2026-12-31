@@ -1,6 +1,7 @@
 """Autonav 2.0 behind #autonav2 (steg 143, core/17d-styr.js; Jonas 27.11.2026: «Ført langs banen»). At «Kast loss» the plan is put on
-checked banes (styrPlan: planBane from her berth, with her whole hull), she lies at the quay while they are found (styrWait), and
-the minute step follows the bane to the stop and back to her berth. Without the flag nothing of it happens.
+checked banes (styrFirst: planBane from her berth, with her whole hull), she lies moored while they are found, casts off when they are
+(steg 145: the trip is counted then, once; till then she cast off first and waited with the lines in), and the minute step follows the
+bane to the stop and back to her berth. Without the flag nothing of it happens.
 1. Without the flag: depart leaves the plan as it was (no bane, no wait).
 2. With it, out of Husøy to open water with the game shut (the minute step alone): she waits while the banes are found and has
    not moved, the plan gets a bane, the minute step follows it every minute to the stop, and she ends there, never aground.
@@ -30,10 +31,11 @@ OFF = """() => { const b = S.boat, T = window.T2; PLAN.on = false; S.plan = {wps
 # cast off with the flag, the minute steps while the banes are found (she waits), then till the search is done
 GO = """async ([to, eng]) => { const b = S.boat, T = window.T2, p0 = {x:b.pos.x, y:b.pos.y}; PLAN.on = true; DYN.on = eng === 'modell';
   S.plan = {wps:[to === 'sea' ? {x:T.open.x, y:T.open.y, port:null, fish:0} : {x:portById(T.pid).p.x, y:portById(T.pid).p.y, port:T.pid, fish:0}], idx:0, speed:BOAT.vcruise, returning:false, depAt:null};
-  const pl = S.plan, r = {dep:depart(), wait0:!!pl.b2w, st0:b.status};
-  // (three minutes of the game while the search is at it: the lines are in after one, and she lies where the quay put her)
+  const pl = S.plan, trips = S.stats.trips, r = {dep:depart(), wait0:!!pl.b2w, st0:b.status};
+  // (three minutes of the game while the search is at it: she lies where she is, moored where she was moored)
   step(); const p1 = {x:b.pos.x, y:b.pos.y}; r.st1 = b.status; if (eng === 'modell') for (let k = 0; k < 40; k++) dynTick(0.25); step(); step(); r.waitStill = !!pl.b2w || !!pl.b2; r.moved = Math.round(dist(b.pos, p1) * 1000); r.cast = Math.round(dist(p1, p0) * 1000);
   const t0 = performance.now(); while (pl.b2w && performance.now() - t0 < 150000) await new Promise(q => setTimeout(q, 100));
+  r.st2 = b.status; r.trips0 = S.stats.trips - trips; for (let k = 0; k < 4 && ['port', 'unmooring'].includes(b.status); k++) step(); r.trips = S.stats.trips - trips;
   r.ms = Math.round(performance.now() - t0); r.b2 = !!pl.b2; r.legs = pl.b2 ? pl.b2.legs.length : 0; r.n = pl.wps.length; r.same = S.plan === pl;
   const g = pl.b2 && pl.b2.legs[0]; r.time = g && baneOf(g) ? Math.round(baneOf(g).B.time) : null; r.len = g && baneOf(g) ? Math.round(baneOf(g).B.len) : null;
   const T0 = S.t, going = () => S.plan === pl && b.status !== 'port' && b.status !== 'idle' && b.status !== 'aground' && S.t - T0 < 240; let n = 0, on = 0;
@@ -229,8 +231,9 @@ async def main():
         off = await pg.evaluate(OFF); print('uten flagget', json.dumps(off))
         check(off['dep'] and not off['wait'] and not off['b2'] and off['n'] == 1, 'without the flag «Kast loss» leaves the plan as it was (no bane, no wait)')
         ut = await pg.evaluate(GO, ['sea', 'bakgrunn']); print('ut', json.dumps(ut))
-        check(ut['dep'] and ut['wait0'], 'with the flag she waits for her banes at «Kast loss»')
-        check(ut['st1'] == 'sailing' and ut['moved'] == 0 and ut['waitStill'], 'and lies at the quay while they are found (the lines in, two minute steps more: 0 m)', [ut['st1'], ut['moved'], ut['cast']])
+        check(not ut['dep'] and ut['wait0'] and ut['st0'] == 'port', 'with the flag she waits for her banes at «Kast loss»', [ut['dep'], ut['st0']])
+        check(ut['st1'] == 'port' and ut['st2'] == 'port' and ut['moved'] == 0 and ut['waitStill'] and ut['trips0'] == 0, 'and lies moored while they are found (three minute steps: 0 m), with no trip counted', [ut['st1'], ut['st2'], ut['moved'], ut['cast'], ut['trips0']])
+        check(ut['trips'] == 1, 'then she casts off, and the trip is counted once', ut['trips'])
         check(ut['b2'] and ut['legs'] == 1 and ut['len'] > 300 and ut['same'], 'the plan gets a bane in place of its one point', [ut['legs'], ut['len'], ut['ms']])
         check(ut['on'] == ut['n'] and ut['n'] > 1, 'the minute step follows the bane every minute she sails (the game shut)', [ut['on'], ut['n']])
         check(ut['st'] == 'idle' and ut['dEnd'] <= 3 and ut['inc'] == 0, 'she ends at the stop, never aground', [ut['st'], ut['dEnd'], ut['inc']])

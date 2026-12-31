@@ -153,7 +153,7 @@ LAB = r"""window.LAB = (() => {
     const T1 = S.t + n; let idle = 0; const free = async ms => { Math.random = NAT; await new Promise(r => setTimeout(r, ms)); Math.random = RNG; };
     Math.random = RNG; const w0 = performance.now(); let busy = 0;
     try { while (S.t < T1 && idle < 400){ const t0 = S.t, p0 = performance.now(); DYN.on = false;
-        if (mode === 'closed'){ playMinutes(Math.min(chunk || 2880, T1 - S.t), true, 250); CATCH_LEFT = 0; } else if (simAreaReady() && !(sailWaiting() || drWaiting() || styrWaiting())) for (let i = 0; i < 10 && S.t < T1; i++) step();   // (a way being found is waited for: in the game a minute is ten real seconds, here ten go in a few milliseconds)
+        if (mode === 'closed'){ playMinutes(Math.min(chunk || 2880, T1 - S.t), true, 250); CATCH_LEFT = 0; } else for (let i = 0; i < 10 && S.t < T1 && simAreaReady() && !(sailWaiting() || drWaiting() || styrWaiting()); i++) step();   // (a way being found is waited for: in the game a minute is ten real seconds, here ten go in a few milliseconds)
         busy += performance.now() - p0; if (S.t === t0){ idle++; await free(25); } else { idle = 0; await free(0); } } }
     finally { Math.random = NAT; }
     return {ms:Math.round(performance.now() - w0), busy:Math.round(busy), left:T1 - S.t};
@@ -174,8 +174,8 @@ LAB = r"""window.LAB = (() => {
   const seedRnd = sd => { let s = sd >>> 0; Math.random = () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
   // one boat with one gear at one place for `days` game days, from the plan made in port to the answer
   // the save at the start, a number for each field (the hired hands, the gear and the plan are in it): the same for two seeds, or luck is not all that differs
-  // (not the log, what was last said aboard, the count of saves, the badges had already (the first run on a page gets three for the boat, the crew and the gear), the clock of the machine or the places' names, which plan2Sid makes of it; the plan field by field)
-  const mark = () => { const O = {}, put = (k, v) => { let h = 0; for (const c of (JSON.stringify(v) || '').replace(/p[0-9a-z]{5,8}(?=["|:])/g, 'p')) h = Math.imul(h, 31) + c.charCodeAt(0) | 0; O[k] = h; };
+  // (not the log, what was last said aboard, the count of saves, the badges had already (the first run on a page gets three for the boat, the crew and the gear), the clock of the machine or the places' names, which plan2Sid makes of it; the plan field by field; a field with nothing in it is the same as no field: bindVessel makes them all from the second run on a page)
+  const mark = () => { const O = {}, put = (k, v) => { if (v == null || (Array.isArray(v) && !v.length)) return; let h = 0; for (const c of (JSON.stringify(v) || '').replace(/p[0-9a-z]{5,8}(?=["|:])/g, 'p')) h = Math.imul(h, 31) + c.charCodeAt(0) | 0; O[k] = h; };
     for (const k in S) if (k === 'ops') for (const q in S.ops) put('ops.' + q, S.ops[q]); else if (!['log', 'lastReal', 'psayLast', 'seq'].includes(k)) put(k, k === 'ach' && S.ach ? S.ach.seed : S[k]); return O; };
   // (the seed is the luck of the run alone. The hands are the same ones in every run, J.mann: drawn with the seed, two runs differed in the
   // hands' skill, endurance and share too; found by Codex 31.12.2026)
