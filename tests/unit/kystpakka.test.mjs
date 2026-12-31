@@ -7,6 +7,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
+import { del, forut } from '../../tools/oppstart/kystdel.mjs';
 
 const SRC = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'src');
 const START = 'coastStart(COAST_PACK, FRAME_PACK);\n', REG = '  for (const f of COAST_IN.q.splice(0)) f(COAST_IN.d);\n}\n';   // (the last line of the core; the end of coastStart itself)
@@ -54,4 +55,34 @@ export default function (t){
   const one = t.edited(s => SEED + s.replace(START, `COAST_PACK.tide.points[0][COAST_PACK.tide.cols.indexOf('zc')] += 0.01; COAST_PACK.rorbuer.r[0][0] += 0.001; COAST_PACK.strom.s[0][0] += 0.001; COAST_PACK.climate.pts[3].t[6] += 0.1; COAST_PACK.piers[0][1] += 0.001;\n` + START));
   const D = diff(A, marks(one)); t.eq(['TIDEP', 'RORBUER', 'STROM', 'CLIM', 'PIERS'].filter(n => !D.includes(n)), [], 'ett tall endret i fem av filene ses i tabellene deres');
   t.eq(D.filter(n => ['PORTS', 'RU', 'SEA_ICE', 'LNET', 'FLEET'].includes(n)), [], 'og de andre er som før');
+
+  // ---- out of the page (part b, tools/oppstart/kystdel.mjs): the page has the names, the two files the values ----
+  const HODE = '<title>x</title><script id="bld" type="application/octet-stream"></script>', bygd = {};
+  const side = t.edited(s => { const o = Object.assign(bygd, del(HODE + s)); return SEED + o.html.slice(o.html.indexOf(HODE.slice(16)) + HODE.length - 16); });
+  t.eq(bygd.packs.map(p => p.id), ['kyst-' + t.K.COAST_PACK.id, 'kyst-ramme'], 'to pakker: kystens og den alle kyster deler');
+  const urort = t.edited(s => SEED + s.replace(START, ''));   // (the game works on the pack's own tables once it is in)
+  t.ok([urort.COAST_PACK, urort.FRAME_PACK].every((o, i) => JSON.stringify(o) === bygd.packs[i].json), 'filene har det pakka i kjernen har');
+  t.eq([side.COAST_PACK.id, side.COAST_KEYS, side.FRAME_KEYS], [t.K.COAST_PACK.id, t.K.COAST_KEYS, t.K.FRAME_KEYS], 'siden har navnene');
+  t.eq(TAB.concat('COAST_IN').filter(n => n === 'COAST_IN' ? side.COAST_IN.d !== null : side.get(n) !== null), [], 'og ingen verdier: kjernen er lest uten at kysten er lagt inn');
+  let linjer = 0; t.edited(s => { linjer = (HODE + s).split('\n').length; return s + '\n'; });
+  t.eq(bygd.html.split('\n').length, linjer, 'ingen linje flyttes, så feillista peker på rett linje');
+  t.throws(() => side.coastStart({...side.COAST_PACK}, side.FRAME_PACK), 'de tomme navnene tas ikke for en kyst');
+  const [kyst, ramme] = bygd.packs.map(p => JSON.parse(p.json)); side.coastStart(kyst, ramme);
+  t.eq(diff(A, marks(side)).filter(n => !['COAST_PACK', 'FRAME_PACK'].includes(n)), [], 'med filene lagt inn er spillet det samme');
+  // (what the build must not let through)
+  t.edited(s => { const H = HODE + s;
+    t.throws(() => del(H.replace('\n  rules:', ' rules:')), 'et navn som ikke begynner sin egen linje');
+    t.throws(() => del(H.replace('\n  rules:', '\n  rules:1 && ')), 'et uttrykk i pakka: verdiene leses som data og kjøres aldri');
+    t.throws(() => del(H.replace('\n  rules:', '\n  tide:{},\n  rules:')), 'et navn som står to ganger');
+    t.throws(() => del(H.replace("{id:'norge'", "{id:'Norge/x'")), 'et navn som ikke kan stå i et filnavn');
+    t.throws(() => del(H.replace(START, '')), 'linja som legger pakka inn, er borte');
+    t.throws(() => del(H + START), 'linja som legger pakka inn, står to ganger');
+    return s + '\n'; });
+  // (build.mjs' marks of the source file stay on their lines: without them the error list names a wrong line for the code after the pack)
+  const M = l => '/*@@src js/core/01-world.js:' + l + '@@*/', liten = [HODE + 'const FRAME_PACK = {', '  is:{"a":1}' + M(2) + ',', '  havflaate:"{}"' + M(3), '};', "const COAST_PACK = {id:'prove',",
+    '  piers:[1,', ' 2', ']' + M(6) + ',', '  fyr:{', '}' + M(7), '};', 'const COAST_KEYS = 1;', 'coastStart(COAST_PACK, FRAME_PACK);', ''].join('\n'), kort = del(liten);
+  const merker = s => s.split('\n').flatMap((l, i) => (l.match(/\/\*@@src [^*]*\*\//g) || []).map(m => i + ' ' + m));
+  t.eq(merker(kort.html), merker(liten), 'kildemerkene står på de samme linjene som før');
+  t.eq(kort.packs.map(p => p.json), ['{"id":"prove","piers":[1,2],"fyr":{}}', '{"is":{"a":1},"havflaate":"{}"}'], 'og er ikke med i filene');
+  t.throws(() => forut(bygd.html), 'ingen lenker i hodet til pakker som ikke er skrevet til fil');
 }
