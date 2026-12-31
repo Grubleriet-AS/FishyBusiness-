@@ -1072,7 +1072,9 @@ const BLADB = {days:10, kr:136549};
 // the fisheries research levy (1,35 %), the resource levy to the state (0,42 %) and the control levy (0,22 %, not yet taken from
 // vessels under 15 m). The crew's share is reckoned on what is left (an assumption: the crew agreements reckon it after the common costs)
 const TREKK_NO = {lag:0.0043, pens:0.004, prod:0.016, forsk:0.0135, ress:0.0042, ktrl:0.0022, ktrlLen:15};
-let TREKK = null, MVA = null, TAX = null;   // the country's own, in force with the rulebook (rbVelg, 01f-land.js); a levy the country has not is 0
+let TREKK = null;
+let MVA = null;
+let TAX = null;   // the country's own, in force with the rulebook (rbVelg, 01f-land.js); a levy the country has not is 0
 // VAT on the first-hand sale through the sales organisation: 11,11 % (merverdiavgiftsloven § 5-8) of the gross less the public levies
 // (the same page), only for a fisher in the VAT register, who settles it with the state himself; the game passes it straight on.
 // A business must register when its sales pass 50 000 kr in twelve months (merverdiavgiftsloven § 2-1); a fisher's business is then a

@@ -69,6 +69,11 @@ const PLANT_MID = 250, PLANT_BIG = 3500, PLANT_COLS = 4;
 // (a quay with no depth in the register or the map counts as 3 m, a guess; also the fleet's berths, 07-harbours.js quayFit)
 const QUAY_DEPTH_UNKNOWN = 3;
 let STEDER_D = null; onCoast(D => { STEDER_D = D.steder; });   // the shops and yards (06c-steder.js), here so the plants below can keep 1.5 km to them
+// the plants that buy Greenland halibut, once the rulebook is in (called by 09j-kystvakt.js, after Norway's): in Norway every plant north of
+// 62° N (Jonas 07.10.2026: «Alle mottak skal kunne ta i mot blåkveite»), with what the register says it took in (kg, and in which
+// months; else all year, the direct fishery's period decides)
+const BKREG = [];
+function bkMerk(){ for (const [p, mk, r] of BKREG.splice(0)) if (RB.kvote.blakveite(p, r.length > 0)) mk.sp.blakveite = {kg:r.reduce((a, v) => a + (v[0] || 0), 0), months:r.length ? r.reduce((a, v) => a | (v[3] || 0), 0) || 4095 : 4095}; }
 onCoast(() => {
   if (!MOTTAK || !MOTTAK.m) return;
   const wf = x => COAST_WF.reduce((a, s) => a + ((x.sp[s] || [0])[0] || 0), 0);
@@ -108,10 +113,8 @@ onCoast(() => {
     const hsp = {}; for (const r of withHav) for (const s of HAV_SP){ const v = r.sp[s]; if (v) hsp[s] = (hsp[s] || 0) + (v[0] || 0); }
     const mk = {ids:all.map(r => r.id), hav:g.hav.map(r => r.id), k:x.k, kg:Math.round(kg), small:x.small, gear, big, hsp, q:[qx.q[3], qx.q[4]], tot:Math.round(withHav.reduce((a, r) => a + (r.kg || 0), 0)), boats:all.reduce((a, r) => a + (r.boats || 0), 0),
       sp:Object.fromEntries(COAST_WF.filter(s => all.some(r => r.sp[s])).map(s => [s, {kg:all.reduce((a, r) => a + ((r.sp[s] || [0])[0] || 0), 0), months:all.reduce((a, r) => a | ((r.sp[s] || [0, 0, 0, 0])[3] || 0), 0)}])), idx:Math.round(idx * 100) / 100};
-    // every plant north of 62° N takes Greenland halibut (Jonas 07.10.2026: «Alle mottak skal kunne ta i mot blåkveite»), with what
-    // the register says it took in (kg, and in which months; else all year, the direct fishery's period decides): for the orders
-    // (on another coast: those the register says took it in)
-    const bk = all.map(z => z.sp.blakveite).filter(Boolean); if (RB.kvote.blakveite({x:x.p[0], y:x.p[1]}, bk.length > 0)){ const r = bk; mk.sp.blakveite = {kg:r.reduce((a, v) => a + (v[0] || 0), 0), months:r.length ? r.reduce((a, v) => a | (v[3] || 0), 0) || 4095 : 4095}; }
+    // what the register says it took in of Greenland halibut; whether it buys it is the coast's rulebook's (bkMerk below, for the orders)
+    BKREG.push([{x:x.p[0], y:x.p[1]}, mk, all.map(z => z.sp.blakveite).filter(Boolean)]);
     // one of Senja's own harbours: it keeps its quay and unit and takes what the register knows
     const near = own.find(pt => dist(pt.p, {x:x.p[0], y:x.p[1]}) < 2);
     if (near){ if (!near.mk) near.mk = mk; if (UNITS[near.id] && !UNITS[near.id].l && longShips(near)) unitLong(UNITS[near.id]); continue; }

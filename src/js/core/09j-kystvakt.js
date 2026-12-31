@@ -387,3 +387,4 @@ regelverk('no', {at:rulesAtNo, byc:ruBycNo, fjord:fjordLimitsNo, minMaal:ruMinSi
   tau:snvRopeMaxNo, begrens:p => LL(p).lat >= 62, kontroll:kvCheckNo, kort:RU_SHORT, setNei:setNeiNo, rokting:roktNo, paamelding:s => { if (s.hu) hummerReg(); if (isLepSet(s)) lepAgree(); },
   kvote:{norsk:true, adgang:accessNo, inndras:landConfNo, maalere:rmMetersNo, plass:turRoomNo, vederlag:sp => CONF_NOPAY.includes(sp) ? 0 : CONF_PAY,
     blakveite:p => natLL(p).lat >= 62, leppefisk:p => ({q:LEP.q, n:LEP.n[p && hummerAgder(p) ? 0 : 1], min:LEP.min, max:LEP.max})}, trekk:TREKK_NO, mva:MVA_NO, skatt:TAX_NO});
+onCoast(bkMerk);   // (06b-coastports.js; the rulebook in force is chosen by now, whenever the coast came)

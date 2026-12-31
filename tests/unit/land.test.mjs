@@ -46,7 +46,7 @@ export default function (t){
 
   // del b: a whole fishery on the made-up coast's quota, levy and tax. The page's sell() is the real one, with the page's own words left out
   const s0 = readFileSync(join(ROOT, 'src/js/ui/08-actions.js'), 'utf8'), a0 = s0.indexOf('\nfunction sell(){'), SELL = s0.slice(a0, s0.indexOf('\n}\n', a0) + 3);
-  const spurt = globalThis.__landSpurt = {}, Q = coast(`regelverk('xx', ${BOK});`, undefined, SELL + "\nconst HJQ = {toastHvorfor(){}}, cashFx = () => {}, nameNudge = () => {}, pushAsk = () => {}, toast = () => {}, dayStr = H => String(H), DIRS = {no:Array(16).fill('N'), en:Array(16).fill('N')}, dirName = d => String(d), p2 = n => String(n), FEEDBACK = {nudge(){}};\n" +
+  const spurt = globalThis.__landSpurt = {}, Q = coast(`regelverk('xx', ${BOK});`, undefined, SELL + "\nconst HJQ = {toastHvorfor(){}}, cashFx = () => {}, nameNudge = () => {}, pushAsk = () => {}, toast = () => {}, dayStr = H => String(H), DIRS = {no:Array(16).fill('N'), en:Array(16).fill('N')}, BFN = {no:[], en:[]}, dirName = d => String(d), p2 = n => String(n), coordStr = () => 'her', FEEDBACK = {nudge(){}};\n" +
     BARE_NORGE.map(n => `{ const f = ${n}; ${n} = (...a) => { if (!/newsForDay/.test(new Error('x').stack)) globalThis.__landSpurt.${n} = 1; return f(...a); }; }\n`).join('')), h = n => Q.get(n);
   const Z = Q.newState(); Q.set('S', Z); Q.ensureFleet(); Z.me = Z.cur; Z.tripOwner = true; Z.quota = null; const SP = h('SPECIES'), havn = h('PORTS').find(p => p.mottak), dag0 = Math.round((Date.UTC(2027, 11, 21) - h('EPOCH')) / 6e4), salg = [], avis = [];
   Z.t = dag0; Z.tx = null; h('txInit')(Z.t / 60, 0);
