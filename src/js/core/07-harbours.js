@@ -753,10 +753,13 @@ function startFueling(ops){
   if (BOAT.fuelCap - b.fuel < 0.5) return false;
   if (hasBunker(pt.id) && berthKind(b) !== 'bunker') return startShift('bunker', ops ? 'fuelops' : 'fuel');
   if (berthKind(b) === 'naust'){ log(NAUST_SAIL[0], NAUST_SAIL[1]); return false; }   // no pump at the naust: sail over first
-  const lpm = (VESSELS[b.type] || {}).cls === 'hav' ? PUMP.hav : BOAT.diesel ? PUMP.diesel : PUMP.petrol, l = Math.min(BOAT.fuelCap - b.fuel, Math.max(0, spendable()) / fuelPrice());   // (with the overdraft where there is one, as every other purchase: 16.11.2026)
+  const lpm = (VESSELS[b.type] || {}).cls === 'hav' ? PUMP.hav : BOAT.diesel ? PUMP.diesel : PUMP.petrol;
+  // (with the overdraft where there is one, as every other purchase: 16.11.2026; and with neither the money nor the tank for the trip, what
+  // that takes on credit, the money first: tab, fuelTabL in 02-species-gear.js, 31.12.2026)
+  const tab = fuelTabL(ops ? plan2TabNm() : FUELTAB.nm), l = tab || Math.min(BOAT.fuelCap - b.fuel, Math.max(0, spendable()) / fuelPrice());
   if (l < 0.5){ log('Har ikke penger til drivstoff.', 'No money for fuel.'); return false; }
-  b.fueling = {t0:S.t, pumpAt:S.t + PUMP.hose, until:S.t + PUMP.hose + l / lpm + PUMP.stow, liters:l, lpm, done:0, ops:!!ops};
-  log('Fyller ' + fmt(l, 0) + ' L ' + (BOAT.diesel ? 'diesel' : 'bensin') + ', ferdig ca. kl. ' + hm(b.fueling.until / 60) + '.', 'Filling ' + fmt(l, 0) + ' L of ' + (BOAT.diesel ? 'diesel' : 'petrol') + ', done at about ' + hm(b.fueling.until / 60) + '.');
+  b.fueling = {t0:S.t, pumpAt:S.t + PUMP.hose, until:S.t + PUMP.hose + l / lpm + PUMP.stow, liters:l, lpm, done:0, ops:!!ops}; if (tab) b.fueling.tab = true;
+  log('Fyller ' + fmt(l, 0) + ' L ' + (BOAT.diesel ? 'diesel' : 'bensin') + (tab ? ' på kreditt' : '') + ', ferdig ca. kl. ' + hm(b.fueling.until / 60) + '.' + (tab ? ' Neste levering dekker det.' : ''), 'Filling ' + fmt(l, 0) + ' L of ' + (BOAT.diesel ? 'diesel' : 'petrol') + (tab ? ' on credit' : '') + ', done at about ' + hm(b.fueling.until / 60) + '.' + (tab ? ' The next landing covers it.' : ''));
   return true;
 }
 // a minute at the quay: the pump runs, the boat moves along, and what was waiting for it starts
@@ -764,7 +767,7 @@ function quayMinute(){
   const b = S.boat, f = b.fueling;
   if (b.landQ) landQueueAsk();   // her turn at the quay (K2): every 15 real seconds
   if (f){
-    if (S.t > f.pumpAt && f.done < f.liters){ const l = Math.min(f.lpm, f.liters - f.done), c = l * fuelPrice(); if (c > spendable()){ f.liters = f.done; f.until = S.t + PUMP.stow; } else { fuelAdd(b, Math.min(BOAT.fuelCap, b.fuel + l) - b.fuel, c); f.done += l; f.paid = (f.paid || 0) + c; book('diesel', -c, 'Bunkring', 'Bunkering'); if (f.done >= f.liters - 0.01) f.until = Math.min(f.until, S.t + PUMP.stow); } }
+    if (S.t > f.pumpAt && f.done < f.liters){ const l = Math.min(f.lpm, f.liters - f.done), c = l * fuelPrice(); if (c > spendable() && !f.tab){ f.liters = f.done; f.until = S.t + PUMP.stow; } else { fuelAdd(b, Math.min(BOAT.fuelCap, b.fuel + l) - b.fuel, c); f.done += l; f.paid = (f.paid || 0) + c; book('diesel', -c, 'Bunkring', 'Bunkering'); if (f.done >= f.liters - 0.01) f.until = Math.min(f.until, S.t + PUMP.stow); } }
     if (S.t >= f.until){ b.fueling = null; log('Fylte ' + fmt(f.done, 0) + ' L for ' + kr(Math.round(f.paid || 0)) + '.', 'Filled ' + fmt(f.done, 0) + ' L for ' + kr(Math.round(f.paid || 0)) + '.'); }
   }
   const s = b.shift;
