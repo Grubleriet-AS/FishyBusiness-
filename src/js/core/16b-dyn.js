@@ -1004,6 +1004,8 @@ function dynAuto(d, dtG){
   const E = dynEnv(b, d, cal, H, dtG), cap = E.cap, capF = E.capF;
   let vc = Math.min((pl.speed || BOAT.vcruise) * KN_MS, cap), near = 1e9; for (const q of PORTS){ const dq = dist(q.p, b.pos); if (dq < near) near = dq; }
   if (near < 0.25) vc = Math.min(vc, 5 * KN_MS);
+  // (steerage way, below: kept for the route and not on the line, which is laid again on the way in)
+  const W = DYN.steer && DYN.steer.pl === pl ? DYN.steer : (DYN.steer = {pl, way:0, mute:0});
   const X0 = d.X, Y0 = d.Y;
   for (let left = dtG; left > 1e-6;){
     const h = Math.min(DYN_H, left); left -= h;
@@ -1133,6 +1135,9 @@ function dynAuto(d, dtG){
     // (away from a stop never under the speed her rudder bites at, vTmin: in a following stream stronger than a corner's speed
     // she would else be told to go astern through it; into a stop she may, to stand on the point)
     vCmd = Math.min(vCmd, cl && ds > 3 * L ? Math.max(vG - cl, Math.min(vTmin, vG)) : vG - cl);
+    // (steerage way, W.way below: what the wheel needs to turn her in this wind, over a harbour's speed limit too, never more than she can
+    // stop from; not while she lies waiting, turns off the shore, gives way or lies still for a fog signal)
+    const free = L < 12 && !T.bow && !pl.replan && !(SJV.own && SJV.own.t1 == null) && !(sj && sj.v < 1); if (free && W.way > vCmd) vCmd = Math.max(vCmd, Math.min(W.way, cap, dynVEase(cal, ds - 0.3)) - Math.max(0, cl));
     // she cannot stem the stream (F8b): said once a stream, with what runs against her; she holds up to it till the tide slackens
     if (cl < -1 && d.u + cl < 0.15 && vCmd > 1){ T.stem = (T.stem || 0) + h; if (T.stem > 120 && !T.stemSaid){ T.stemSaid = true; const kn = fmt1(-cl / KN_MS); log('Strømmen er for sterk: ' + kn + ' knop imot. Båten holder seg opp mot den til den løyer.', 'The stream is too strong: ' + kn + ' knots against her. She holds up to it until it slackens.', 'nav'); } } else if (cl > -0.5){ T.stem = 0; T.stemSaid = false; }   // giving way (Ø11.1, 05e-sjovei.js): off the line to starboard, or slower
     // (the lever goes over gradually, a quarter of its travel a game second, as a hand moves it)
@@ -1182,6 +1187,13 @@ function dynAuto(d, dtG){
     // vessel north of Karmsundbrua undid on each stroke astern the few degrees she had turned ahead, and lay there for good: 14.11.2026,
     // tests/allesteder.py, steg 126)
     const rud = T.bow ? (T.bow.astern ? -T.bow.side : T.bow.side) : clamp((Kp * dynAng(chi, chiD) - Kd * d.r) / DYN_RUD, -1, 1);
+    // steerage way: the wheel hard over for longer than she takes to answer it (Nomoto's T) and her bow not coming round at a third of the
+    // rate it gives in still water: the wind has more hold on her than the rudder, and she needs more way, as a skipper gives her. At the
+    // harbours' four knots in 9-12 m/s the pot catamaran, the skiff and the jigging boat went on straight the wrong way with the wheel hard
+    // over for minutes, in rings by the quay at Silda and onto its breakwater, tilbakemelding #2049. Up to eight knots, and let go slowly
+    // (a tenth of a knot in five game seconds), or the wind has her again as soon as she is round. A boat of 12 m or more holds her own against it, and is steered as before
+    W.mute = free && d.u > 0.5 && Math.abs(rud) > 0.95 && d.r * Math.sign(rud) < Kn * DYN_RUD / 3 ? W.mute + h : 0;
+    W.way = W.mute > Tn + 1 ? Math.min(Math.max(W.way, d.u) + 0.3 * h, 8 * KN_MS) : Math.max(0, W.way - 0.01 * h);
     // (the thrusters under four knots, where they bite: turned against each other they bring her bow to the course the line wants, and
     // together they push her sideways back onto the line (ye, + when she is off it to starboard; d.v her way sideways, + to starboard);
     // not while she backs and fills off the shore, T.bow, which has its own way)
