@@ -34,7 +34,25 @@ export default function (t){
       const T = []; for (let k = 0; k < 5; k++){ const t0 = performance.now(); K.plan2RulesOpenAt(mk(north[0], bf()), H()); T.push(performance.now() - t0); } t.ok(Math.min(...T) < 60, 'å finne åpningsdatoen koster lite', T.map(x => +x.toFixed(1))); }
     // a place closed the year round: no season to wait for, the plan stops and asks for another
     { at(2028, 1, 10); const o = mk(north[1], [N('a', 'bunn', 6)]); K.set('ruBlockMsg', () => 'verneområde.'); t.ok(K.plan2RulesOpenAt(o, H()) === null, 'stengt hele året: ingen åpning å vente på'); K.plan2Boundary(o, H()); t.ok(!o.on && o.stop && /stengt/.test(o.stop.no), 'da stopper planen og ber om et nytt sted', o.stop && o.stop.no);
+      // (round the clock too, where the day is laid without the look ahead: with all aboard, and once the string that stood there is in)
+      for (const out of [0, 1]){ const o3 = mk(north[1], out ? [] : [N('a', 'bunn', 6), N('c', 'bunn', 6)], 48, {rhythm:'watch'}); S.crew = [0, 1, 2, 3].map(i => Object.assign(K.genCrew(), {id:'v' + i, name:'V' + i + ' B', fatigue:5, bi:false, off:false, traits:[]})); K.setSkipper('v0'); K.setMate('v1');
+        if (out){ set(o3, 0, 'bunn', 60); t.ok(!K.plan2RulesWhy(o3, H()) && n(day(o3), 'trekk') === 1, 'stengt hele året, og ei lenke står der: den trekkes først'); S.sets = []; S.pgear.nets = [N('a', 'bunn', 6)]; }
+        K.plan2Boundary(o3, H()); t.ok(!o3.on && o3.stop && /stengt/.test(o3.stop.no), 'på døgndrift stopper den også og ber om et nytt sted', o3.stop || o3.run.wait); }
       // (one closed for three months, before a month was the longest it waited)
       const H1 = H() + 90 * 24, o2 = mk(north[1], [N('a', 'bunn', 6)]); K.set('ruBlockMsg', q => q.H < H1 ? 'fredet en tid.' : null); K.plan2Boundary(o2, H()); t.ok(o2.on && o2.run.wait && o2.run.wait.k === 'closed', 'stengt i tre måneder: planen venter til det åpner', o2.stop || o2.run.wait); K.set('ruBlockMsg', () => null); }
+    // a field closed by the rules of the place (the first of two, 1 March to 31 May): nothing is set that would stand into it, what stands is
+    // hauled, not set again and landed, and then she waits at the quay with the date. Before, both strings stood in the sea all the three months
+    { const T1 = (Date.UTC(2028, 2, 1) - E0) / 36e5, T2 = (Date.UTC(2028, 5, 1) - E0) / 36e5, bunn = () => [N('a', 'bunn', 6), N('c', 'bunn', 6)];
+      for (const [i, M] of [north[1], north[2], south].entries()){ const x1 = M.p.x + 3.5; K.set('ruBlockMsg', q => q.H >= T1 && q.H < T2 && q.p.x < x1 ? 'fredet 1.3–31.5.' : null);
+        at(2028, 2, 26); let o = mk(M, bunn(), 24), d = day(o); t.eq(n(d, 'sett'), 2, M.name + ': tre døgn før stengingen settes garna som før');
+        at(2028, 2, 29); o = mk(M, bunn(), 24); d = day(o); t.ok(!n(d, 'sett') && d.skipped.some(x => /stenger før ståtida er ute/.test(x.no)), M.name + ': døgnet før settes ikke det som ville stått når det stenger', [d.steps.map(s => s.k), d.skipped.map(x => x.no)]);
+        for (const [rhythm, days] of [['day'], ['watch'], ['multi', 3]]){ for (const [mo, da] of [[2, 29], [3, 1], [3, 20]]){ at(2028, mo, da, 9); o = mk(M, [], 24, {rhythm, days, land:{mode:'port', port:M.id, when:'full'}}); set(o, 0, 'bunn', 30); set(o, 1, 'bunn', 30); d = day(o);
+            t.ok(!K.plan2RulesWhy(o, H()) && n(d, 'trekk') === 2 && !n(d, 'sett') && n(d, 'lever') === 1 && (rhythm === 'watch' || n(d, 'hjem') === 1), M.name + ', ' + rhythm + ', ' + da + '.' + mo + '.: det som står, trekkes, leveres og settes ikke på nytt, og hun går hjem', d.steps.map(s => s.k + (s.reset ? '+' : ''))); }
+          at(2028, 3, 2, 9); o = mk(M, bunn(), 24, {rhythm, days, land:{mode:'port', port:M.id, when:'full'}}); S.hold = [{sp:'torsk', kg:400, fresh:98, t:S.t}]; d = day(o); t.ok(!K.plan2RulesWhy(o, H()) && n(d, 'lever') === 1, M.name + ', ' + rhythm + ': fisken i lasten leveres før hun venter', d.steps.map(s => s.k));
+          S.hold = []; const w = K.plan2RulesWhy(o, H()), op = w && K.plan2RulesOpenAt(o, H()), g = op && K.gDate(op + 1); t.ok(w && w.k === 'closed' && /^Felt 1 er stengt/.test(w.no) && g && g.getUTCMonth() === 5 && g.getUTCDate() === 1, M.name + ', ' + rhythm + ': med alt om bord og tom last venter hun til 1. juni', w); }
+        at(2028, 6, 1); o = mk(M, bunn(), 24); t.eq([K.plan2RulesWhy(o, H()), n(day(o), 'sett')], [null, 2], M.name + ': 1. juni settes garna igjen');
+      }
+      // what the rules cost the day's planning: asked for once a date
+      { const M = north[1]; let c = 0; K.set('ruBlockMsg', () => { c++; return null; }); at(2028, 2, 26); day(mk(M, bunn(), 24)); t.ok(c <= 8, 'reglene spørres det om én gang per dato og felt når dagen legges', c); K.set('ruBlockMsg', () => null); } }
   } finally { for (const k in keep) K.set(k, keep[k]); for (const k of had) delete globalThis[k]; }
 }
