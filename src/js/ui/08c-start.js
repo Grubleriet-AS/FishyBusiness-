@@ -191,7 +191,7 @@ async function chooseStart(pt, onProgress){
   // even from the plant's quay («Fant ingen trygg rute dit.»), and the first trip had nowhere to go. The next best is tried, up to four;
   // where none is reached (never seen), the best stands as before. From Father's naust the way goes by the harbour where it must (leiaTo)
   { const land = portById(pt.mottak ? pt.id : 'botnhamn'), skip = []; let f = tutFieldNear(pt, land), f0 = f;
-    for (let k = 0; k < 4 && f && !f.last; k++){ let r = null; try { r = await leiaRoute({x:pt.p.x, y:pt.p.y}, f.p, pt.id, null); } catch (e){ console.error(e); break; }
+    for (let k = 0; k < 4 && f && !f.last; k++){ let r = null; try { r = await autoVei({x:pt.p.x, y:pt.p.y}, f.p, pt.id, null, planOn() ? {quick:true} : undefined); } catch (e){ console.error(e); break; }
       if (!r.why) break; skip.push(f.p); f = tutFieldNear(pt, land, skip); if (!f || f.last || k === 3){ f = f0; break; } }
     S.tutStart = {land:pt.mottak ? pt.id : 'botnhamn', reg:startInfo(pt).region}; if (f) S.tutStart.f = {...f, at:{no:'utenfor ' + pt.name, en:'off ' + pt.name}}; if (S.tut && S.tut.v === 2) Object.assign(S.tut, S.tutStart); }
   view.cx = pt.p.x; view.cy = pt.p.y;
