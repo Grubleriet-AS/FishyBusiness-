@@ -1135,9 +1135,13 @@ function dynAuto(d, dtG){
     // (away from a stop never under the speed her rudder bites at, vTmin: in a following stream stronger than a corner's speed
     // she would else be told to go astern through it; into a stop she may, to stand on the point)
     vCmd = Math.min(vCmd, cl && ds > 3 * L ? Math.max(vG - cl, Math.min(vTmin, vG)) : vG - cl);
-    // (steerage way, W.way below: what the wheel needs to turn her in this wind, over a harbour's speed limit too, never more than she can
-    // stop from; not while she lies waiting, turns off the shore, gives way or lies still for a fog signal)
-    const free = L < 12 && !T.bow && !pl.replan && !(SJV.own && SJV.own.t1 == null) && !(sj && sj.v < 1); if (free && W.way > vCmd) vCmd = Math.max(vCmd, Math.min(W.way, cap, dynVEase(cal, ds - 0.3)) - Math.max(0, cl));
+    // (steerage way, W.way below: what the wheel needs to turn her in this wind, over a harbour's speed limit too. The speeds set for
+    // safety hold: the sea's cap, the fog's (sjvFogCapV: after a signal ahead, and what she can stop from in what she sees), three knots by
+    // a quay, past a mark or a pier what her rudder bites at, and what she can stop from; not while she lies waiting, turns off the shore or
+    // gives way, nor in the last creep on to a stop)
+    const free = L < 12 && ds > 4 && !T.bow && !pl.replan && !(SJV.own && SJV.own.t1 == null), quay = (T.back > 0 && T.s < T.sOut + T.turnL + 20) || T.assist > T.s - 20;
+    const lim = Math.min(cap, sjvFogCapV(), quay ? 3 * KN_MS : 1e9, T.av && T.av.a < 1e8 ? Math.max(vTmin, 3 * KN_MS) : 1e9, dynVEase(cal, ds - 0.3));
+    if (free) vCmd = Math.max(vCmd, Math.min(W.way, lim) - Math.max(0, cl));
     // she cannot stem the stream (F8b): said once a stream, with what runs against her; she holds up to it till the tide slackens
     if (cl < -1 && d.u + cl < 0.15 && vCmd > 1){ T.stem = (T.stem || 0) + h; if (T.stem > 120 && !T.stemSaid){ T.stemSaid = true; const kn = fmt1(-cl / KN_MS); log('Strømmen er for sterk: ' + kn + ' knop imot. Båten holder seg opp mot den til den løyer.', 'The stream is too strong: ' + kn + ' knots against her. She holds up to it until it slackens.', 'nav'); } } else if (cl > -0.5){ T.stem = 0; T.stemSaid = false; }   // giving way (Ø11.1, 05e-sjovei.js): off the line to starboard, or slower
     // (the lever goes over gradually, a quarter of its travel a game second, as a hand moves it)
@@ -1193,7 +1197,7 @@ function dynAuto(d, dtG){
     // over for minutes, in rings by the quay at Silda and onto its breakwater, tilbakemelding #2049. Up to eight knots, and let go slowly
     // (a tenth of a knot in five game seconds), or the wind has her again as soon as she is round. A boat of 12 m or more holds her own against it, and is steered as before
     W.mute = free && d.u > 0.5 && Math.abs(rud) > 0.95 && d.r * Math.sign(rud) < Kn * DYN_RUD / 3 ? W.mute + h : 0;
-    W.way = W.mute > Tn + 1 ? Math.min(Math.max(W.way, d.u) + 0.3 * h, 8 * KN_MS) : Math.max(0, W.way - 0.01 * h);
+    W.way = W.mute > Tn + 1 ? Math.min(Math.max(W.way, d.u) + 0.3 * h, 8 * KN_MS, lim) : Math.max(0, W.way - 0.01 * h);
     // (the thrusters under four knots, where they bite: turned against each other they bring her bow to the course the line wants, and
     // together they push her sideways back onto the line (ye, + when she is off it to starboard; d.v her way sideways, + to starboard);
     // not while she backs and fills off the shore, T.bow, which has its own way)
