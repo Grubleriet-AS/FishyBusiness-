@@ -19,7 +19,7 @@ HAV = {'autoliner': {'nord': (70.3, 19.0, 71.0, 17.0), 'midt': (62.47, 6.15, 62.
 
 def args():
     a = argparse.ArgumentParser(); a.add_argument('--navn', default='dagens'); a.add_argument('--dager', type=int, default=7); a.add_argument('--baat'); a.add_argument('--redskap'); a.add_argument('--sted')
-    a.add_argument('--fro', default='5'); a.add_argument('--modus', default='closed,open'); a.add_argument('--dato', default='2028-03-06'); a.add_argument('--arb', type=int, default=3)
+    a.add_argument('--fro', default='5'); a.add_argument('--modus', default='closed,open'); a.add_argument('--dato', default='2028-03-06'); a.add_argument('--arb', type=int, default=3); a.add_argument('--folk', help='hired hands aboard, 1,2,3 (else all she has bunks for)')
     return a.parse_args()
 
 async def main():
@@ -38,8 +38,9 @@ async def main():
                 for rig in rr:
                     if not pick(rig, A.redskap): continue
                     for fro in map(int, A.fro.split(',')):
-                        for mode in A.modus.split(','):
-                            jobs.append(dict(sted=sted, t=t, rig=rig, la=w[0], lo=w[1], gla=w[2] if len(w) > 2 else None, glo=w[3] if len(w) > 2 else None, me=crew < 2, mode=mode, seed=fro, days=A.dager, date=[y, m - 1, d, 3]))
+                        for mode, folk in [(m, f) for m in A.modus.split(',') for f in (map(int, A.folk.split(',')) if A.folk else [None])]:
+                            if folk and folk > crew: continue
+                            jobs.append(dict(sted=sted, t=t, rig=rig, la=w[0], lo=w[1], gla=w[2] if len(w) > 2 else None, glo=w[3] if len(w) > 2 else None, me=crew < 2, crew=folk, mode=mode, seed=fro, days=A.dager, date=[y, m - 1, d, 3]))
         n = len(jobs); it = iter(jobs)
         async def worker():
             b, pg = await LAB.page(p, errs, boot); k = 0
@@ -65,12 +66,12 @@ async def main():
 def show(res):
     """One line a boat, gear and place: closed (the mean of the seeds), and the difference open against closed."""
     print('\nbåt         redskap  sted  tak   kr/døgn  åpent  tur  kg levert  fiske t/d  seil t/d  liter/d  trekk sene(maks)  stille t/d og hvorfor')
-    order = lambda r: (list(PLACES).index(r['sted']), r['t'], r['rig'])
+    order = lambda r: (list(PLACES).index(r['sted']), r['t'], r['rig'], r.get('crew') or 0)
     seen = []
     for r in sorted(res, key=order):
-        k = (r['t'], r['rig'], r['sted'])
-        if k in seen: continue
-        seen.append(k); C = [x for x in res if (x['t'], x['rig'], x['sted']) == k and x['mode'] == 'closed'] or [r]; O = [x for x in res if (x['t'], x['rig'], x['sted']) == k and x['mode'] == 'open']
+        k = (r['t'], r['rig'], r['sted']); f = r.get('crew')
+        if (k, f) in seen: continue
+        seen.append((k, f)); C = [x for x in res if (x['t'], x['rig'], x['sted'], x.get('crew')) == (*k, f) and x['mode'] == 'closed'] or [r]; O = [x for x in res if (x['t'], x['rig'], x['sted'], x.get('crew')) == (*k, f) and x['mode'] == 'open']
         ok = [x for x in C if 'perDay' in x]
         if not ok: print(f"{k[0]:11} {k[1]:8} {k[2]:5} INGEN PLAN: {C[0].get('why')}"); continue
         D = C[0]['days']; av = lambda f: st.mean(f(x) for x in ok); net = av(lambda x: x['perDay']); oo = [x['perDay'] for x in O if 'perDay' in x]

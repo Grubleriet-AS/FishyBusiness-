@@ -52,7 +52,7 @@ LAB = r"""window.LAB = (() => {
   // the ring: the first water near the port the plan can be made in, 3-14 km out and on to 50 km for a boat of 15 m and more (the fjord
   // lines keep them out of the fjords), 0-60 km round the ground given for an ocean vessel; or the last reason
   async function plan(rig, pid, c0, ocean){
-    const c = c0 || portById(pid).p, big = VESSELS[S.boat.type].len > 14, R = ocean ? [0, 60, 7] : big ? [3.5, 50, 3.5] : [3.5, 15, 1.5]; let why = null, tries = 0;
+    const c = c0 || portById(pid).p, big = VESSELS[S.boat.type].len > 14 || (rig === 'garn' && ownedUnits('garn') > 80), R = ocean ? [0, 60, 7] : big ? [3.5, 50, 3.5] : [3.5, 15, 1.5]; let why = null, tries = 0;
     await mapNeed(c, ocean ? 65 : big ? 55 : 20);
     for (let r = R[0]; r <= R[1]; r += R[2]) for (let a = 0; a < 12; a++){ const q = {x:c.x + r * Math.sin(a * 0.5236), y:c.y - r * Math.cos(a * 0.5236)};
       // (within the fjord lines at most 80 nets and 5 000 hooks: a boat with more has her ring outside them, as a player must)
@@ -117,7 +117,7 @@ LAB = r"""window.LAB = (() => {
     const T1 = S.t + n; let idle = 0; const free = async ms => { Math.random = NAT; await new Promise(r => setTimeout(r, ms)); Math.random = RNG; };
     Math.random = RNG; const w0 = performance.now(); let busy = 0;
     try { while (S.t < T1 && idle < 400){ const t0 = S.t, p0 = performance.now(); DYN.on = false;
-        if (mode === 'closed'){ playMinutes(Math.min(chunk || 2880, T1 - S.t), true, 250); CATCH_LEFT = 0; } else if (simAreaReady()) for (let i = 0; i < 10 && S.t < T1; i++) step();
+        if (mode === 'closed'){ playMinutes(Math.min(chunk || 2880, T1 - S.t), true, 250); CATCH_LEFT = 0; } else if (simAreaReady() && !(sailWaiting() || drWaiting() || styrWaiting())) for (let i = 0; i < 10 && S.t < T1; i++) step();   // (a way being found is waited for: in the game a minute is ten real seconds, here ten go in a few milliseconds)
         busy += performance.now() - p0; if (S.t === t0){ idle++; await free(25); } else { idle = 0; await free(0); } } }
     finally { Math.random = NAT; }
     return {ms:Math.round(performance.now() - w0), busy:Math.round(busy), left:T1 - S.t};
