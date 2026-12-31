@@ -22,6 +22,17 @@ def args():
     a.add_argument('--fro', default='5'); a.add_argument('--modus', default='closed,open'); a.add_argument('--dato', default='2028-03-06'); a.add_argument('--arb', type=int, default=3); a.add_argument('--uten', action='store_true', help='no right: the boat number two of a company, with what she may land all of'); a.add_argument('--mann', type=int, default=5, help='which hands: 105 are those of the second boat in planreder.py'); a.add_argument('--andel', type=float, help='the share of the gear she has room for: 0.25 of the 21-metre boat is 60 nets'); a.add_argument('--folk', help='hired hands aboard, 1,2,3 (else all she has bunks for)')
     return a.parse_args()
 
+def unlike(v):
+    """The fields that are not the same in all the starts v: every field any of them has, for one that is empty (LAB mark leaves it out) in the first and filled in a later is a difference too."""
+    return sorted(q for q in set().union(*v) if len({z.get(q) for z in v}) > 1)
+
+
+def selftest():
+    """python3 tests/driftsplan4/plandekning.py --selftest: the check of the starts finds a field changed, filled in later and emptied later, and nothing in two that are alike."""
+    bad = [(v, w) for v, w in (([{'a': 1}, {'a': 2}], ['a']), ([{'a': 1}, {'a': 1, 'ops.stop': 5}], ['ops.stop']), ([{'ops.stop': 5}, {}, {}], ['ops.stop']), ([{'a': 1}, {'a': 1}], []), ([{}, {}], [])) if unlike(v) != w]
+    print('OK  ' if not bad else 'FEIL', 'kontrollen av startlagringen: endret, fylt senere, tømt senere og like', bad)
+
+
 async def main():
     A = args(); y, m, d = map(int, A.dato.split('-')); pick = lambda v, s: not s or v in s.split(',')
     res, errs, t0 = [], [], time.time()
@@ -68,7 +79,7 @@ async def main():
     stuck = [r for r in whole if (r.get('stillH') or 0) > 3]; print('OK  ' if not stuck else 'FEIL', 'redskapsarbeidet går framover (ingen står over 3 timer uten framgang)', len(stuck), [(r['t'], r['rig'], r['sted'], r.get('crew'), r['seed'], r['mode'], r['stillH']) for r in stuck[:12]])
     S0 = {}
     for r in whole: S0.setdefault((r['t'], r['rig'], r['sted'], r.get('crew')), []).append(r.get('start') or {})
-    un = [(k, d) for k, v in S0.items() if (d := sorted(q for q in v[0] if any(z.get(q) != v[0][q] for z in v)))]; print('OK  ' if not un else 'FEIL', 'samme lagring ved starten i alle frø (bare flaksen er ulik)', len(un), 'av', len(S0), un[:4])
+    un = [(k, d) for k, v in S0.items() if (d := unlike(v))]; print('OK  ' if not un else 'FEIL', 'samme lagring ved starten i alle frø (bare flaksen er ulik)', len(un), 'av', len(S0), un[:4])
     pairs(whole)
     print('sidefeil', errs[:5])
     show(res); tapt(whole)
@@ -125,4 +136,4 @@ def show(res):
         diff = f'{100 * (st.mean(oo) - net) / net:+.0f} %' if oo and abs(net) > 1 else '-'
         print(f"{k[0]:11} {k[1]:8} {k[2]:5} {ok[0]['n']:4}{f' ({f} leid)' if f else ''} {net:9.0f} {diff:>6} {av(lambda x: x['trips']):4.1f} {av(lambda x: x['landed']):9.0f} {av(lambda x: x['fishH']) / D:9.1f} {av(lambda x: x['sailH']) / D:9.1f} {av(lambda x: x['liters']) / D:8.0f} {av(lambda x: x['hauls']):6.0f} {av(lambda x: x['late']):4.0f}({max(x['lateMax'] for x in ok):.0f}) {av(lambda x: x.get('relKg', 0)):10.0f} {av(lambda x: x.get('hold1', 0)):8.0f} {max(x.get('stillH', 0) for x in ok):8.1f}  {w}" + (f'  STOPP {stop}' if stop else '') + ('' if all(x['on'] for x in ok) else '  AV'))
 
-if __name__ == '__main__': asyncio.run(main())
+if __name__ == '__main__': selftest() if '--selftest' in sys.argv else asyncio.run(main())
