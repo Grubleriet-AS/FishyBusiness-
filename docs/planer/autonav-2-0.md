@@ -1719,4 +1719,13 @@ Første runde hadde tre berøringer, alle av ferjer, og ingen av land, bunn, kai
 
 **Tiden viste det siste.** Skiffen brukte 37 minutter fra Ålesund verft til Ålesund med spillet åpent og 17 med det lukket, uten å røre noe. Et skip lå i banen, og hun så så langt fram som hun trengte for å stoppe: når hun hadde stoppet, så hun det ikke lenger, gikk videre, så det og stoppet, 23 ganger. Omveien ble aldri søkt, for hun lå aldri stille i to minutter. Nå leter hun etter det hun har sett til det er borte, slakker jevnt og stopper én gang (`styrWatch`): 14 minutter. To av de lange turene hadde det samme, 28 minutter hver.
 
+**Tilfeldige møter fant det kartet ikke hadde.** Møter trukket med frø i enhetstestens åpne vann (4–18 knop, 15–120 m, kurs inntil 10° av linja hennes, en sving på inntil 40° underveis), der de andre aldri viker selv.
+
+| Møter | Spillet åpent | Spillet lukket |
+|---|---|---|
+| Ett skip | 1 berøring av 954 | 0 av 383 |
+| To skip samtidig | 5 av 1 626 | 1 av 1 626 |
+
+Uten vikeplikt rører 79 av de 383 henne, så prøven kan bli rød. Med to skip fant den tre hull som er tettet: farten så bare på ett skip om gangen (`styrMost`), hun gikk tilbake på banen uten å se på den neste (`W.look`), og et sidesteg kunne gå nærmere en tredje. Det som er igjen, er tre oppsett (ett av dem kom igjen i tre av trekningene). I alle tre kommer et raskere skip bakfra fra starten av og holder fart og kurs rett gjennom henne; det skal vike for henne (regel 13), og i spillet gjør det det når spillet er åpent.
+
 Punkt 1 er en feil alle spillere har når spillet er åpent (AIS-kortet kan si at en ferje i fart er fortøyd). Den er rettet bak flagget her, fordi punkt 5 i steget sier at ingenting skal være annerledes for spillerne, og slippes til alle i en egen PR.
