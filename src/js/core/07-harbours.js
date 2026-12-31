@@ -16,7 +16,7 @@ const QUAYS = {
   frovag:{main:{a:[19636, 71906], b:[19631, 71932], n:[0.987, 0.163]}}
 };
 for (const pid in QUAYS) for (const kind in QUAYS[pid]){ const f = QUAYS[pid][kind]; f.a = LGm(f.a); f.b = LGm(f.b); }   // legacy metres into the game's frame
-Object.assign(QUAYS, COASTQ);   // the receivers' quays along the coast (06b-coastports.js), in the game's metres already
+onCoast(() => Object.assign(QUAYS, COASTQ));   // the receivers' quays along the coast (06b-coastports.js), in the game's metres already
 const QUAY_DEPTH = 10;   // how far the quay deck reaches in from the face (m)
 // The harbour unit (UNIT, UNITS in 01-world.js) is the quay in every harbour with a plant: its berths, its dredged basin.
 // the depth below chart datum at p (km) where a unit stands: 0 on the quay itself and its fill, at least the dredged depth in the basin, rising
@@ -66,7 +66,7 @@ function quayFace(pid, kind){
   const dx = q.b[0] - q.a[0], dz = q.b[1] - q.a[1], L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L, s = -uz * q.n[0] + ux * q.n[1] >= 0 ? 1 : -1;
   return {x:(q.a[0] + q.b[0]) / 2, z:(q.a[1] + q.b[1]) / 2, ux, uz, nx:-uz * s, nz:ux * s, hl:L / 2, depth:QUAY_DEPTH};
 }
-const PIERBOX = (() => {
+let PIERBOX = null; onCoast(() => { PIERBOX = (() => {
   const out = [];
   // OpenStreetMap's piers and breakwaters (01c-vec.js pierBoxes, as the coast's packs have them)
   PIERS.forEach((pr, i) => pierBoxes(out, pr[0], (pr.length - 1) / 2, k => pr[1 + k * 2] * 1000, k => pr[2 + k * 2] * 1000, i));
@@ -86,7 +86,7 @@ const PIERBOX = (() => {
     out.push({x:px + ux * (ql / 2 + 8), z:pz + uz * (ql / 2 + 8), w:9, l:ql, ang:Math.atan2(ux, uz), bw:false, closed:false, made:true});
   }
   return out;
-})();
+})(); });
 // ===== the NPC boats' berths at the quays of the map data (part 4 of the coast-wide plan; the user's wish 03.10.2026: the quays made
 // from the map data are where the NPC boats lie, and a quay's size decides how big a boat can come in) =====
 // The faces are the coast's packs' (01c-vec.js quays, Senja's too). A face takes a boat when 90 % of its length is her length and 2 m,
@@ -106,7 +106,7 @@ const SITE_MAXLEN = 15;
 // one at Langvasseid, which has no way by water out at all, 0. The others the test found no way from, the rorbuer at Austein and
 // Åsværgården and the naust at Tufjord, Gjesvær, Sørarnøy and Hidrasund, kyst15 gets out from as the chart plotter finds the way,
 // ui/03b-route.js draftWay)
-const SITE_SILL = /*@include(data/siteout.json)*/null || {};
+let SITE_SILL = {}; onCoast(D => { SITE_SILL = D.siteout || {}; });
 // (where the chart's own depths hold, the try-out #dybde2: the draught the place was found for, by the depth in front of its quay and on the
 // way out, siteFor below; steg 289. -1 where not even the open boats get out: no boat is offered it, whatever SITE_SILL has)
 const siteSill = pid => { const l = !SJO.on ? null : RBID.has(pid) ? (RBID.get(pid).site || {}).lim : S && S.naust && S.naust.port === pid ? naustLim() : null; return l != null ? l : SITE_SILL[pid]; };

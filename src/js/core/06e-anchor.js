@@ -54,14 +54,14 @@ function anchorAwake(){ return (meAboard() && !(typeof asleep === 'function' && 
 // Only the national core is read (the openness and the distance to land of what looks far), never the tiles' detail, so the current is
 // the same whatever is loaded, and the chart can draw it far from the boat.
 const CUR = {k:0.09, ref:0.76, wind:0.02, ekman:20, d:0.4, dc:2, shore:0.6, max:8 * 1852 / 3600, coast:0.18, spread:0.3, cell:10};
-const STROM = (() => {
-  const D = /*@include(data/strom.json)*/null, idx = new Map(); if (!D || !D.s) return {s:[], idx};   // (A: the basin the narrows fill)
+let STROM = null; onCoast(K => { STROM = (() => {
+  const D = K.strom, idx = new Map(); if (!D || !D.s) return {s:[], idx};   // (A: the basin the narrows fill)
   const c = D.cols, at = n => c.indexOf(n), s = D.s.map(r => ({x:r[at('x')], y:r[at('y')], ax:r[at('ax')], ay:r[at('ay')], w:r[at('w')], d:r[at('d')], A:r[at('A')], ro:r[at('ro')], ri:r[at('ri')], A0:at('A0') >= 0 ? r[at('A0')] : r[at('A')]}));
   // a grid of CUR.cell km: each sound in every cell its reach touches
   for (const q of s){ const R = 1.5 * Math.max(q.ro, q.ri) + 0.2 + q.w / 1000, k = CUR.cell;
     for (let i = Math.floor((q.x - R) / k); i <= Math.floor((q.x + R) / k); i++) for (let j = Math.floor((q.y - R) / k); j <= Math.floor((q.y + R) / k); j++){ const key = i * 100000 + j; if (!idx.has(key)) idx.set(key, []); idx.get(key).push(q); } }
   return {s, idx};
-})();
+})(); });
 // the sounds whose reach may touch p
 function stromNear(p){ return STROM.idx.get(Math.floor(p.x / CUR.cell) * 100000 + Math.floor(p.y / CUR.cell)) || []; }
 // the stream of one sound at p with the tide rising dh m an hour: m/s along its axis (+ into the basin), 0 outside its reach

@@ -92,7 +92,8 @@ function trwRules(q, c, add){
 // sounder and the chart hold for the trawl too), the stock from year to year (stockF), what the players have fished down (stockDev), and the draws.
 // What the grid lets out is in the numbers already: the hauls and the landing notes are what came aboard. sz is the size of the fish on the
 // ground by area and quarter and sel the grid's hold on them (sedler_tral.py), so the share under the minimum size is worked out and not set.
-const TRW_T = /*@text(data/tral.json)*/null, TRW_D = {d:undefined, sz:new Map()};
+let TRW_T = null; onCoast(D => { TRW_T = D.tral; });
+const TRW_D = {d:undefined, sz:new Map()};
 function trwTab(){ if (TRW_D.d !== undefined) return TRW_D.d; try { TRW_D.d = typeof TRW_T === 'string' ? JSON.parse(TRW_T) : false; } catch (e){ TRW_D.d = false; } return TRW_D.d; }
 // The numbers of the tow. Measured in the electronic logbooks (steg 32a; the plan, chapter 2b): 55-65 m tow five hours at a time, 61 minutes pass
 // from one tow ends to the next begins on the same ground, and 99 hauls of 100 are under 34 tonnes. How the hour is split between shooting, hauling and the bag is

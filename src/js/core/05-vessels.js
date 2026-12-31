@@ -13,8 +13,8 @@ for (const f of FLEET){ f.hp = LGa(f.hp); f.rt = f.rt.map(r => r.map(LGa)); }   
 const HOMES = {"finnsnes":[55.838,54.288],"botnhamn":[53.208,23.505],"husoy":[43.838,19.863],"senjahopen":[36.662,25.316],"gryllefjord":[19.888,39.688],"Torsken":[21.338,42.788],"Skaland":[29.263,30.763],"Mefjordv\u00e6r":[34.988,22.288],"Hamn":[24.213,33.788],"Skrolsvik":[19.662,71.888]};
 const HOME_NAMES = {finnsnes:'Finnsnes', botnhamn:'Botnhamn', husoy:'Husøy', senjahopen:'Senjahopen', gryllefjord:'Gryllefjord'};
 // vessels of 15 m or more may not fish inside the fjord line (høstingsforskriften § 31): keep only their grounds outside it
-FLEET.forEach(f => { if (f.L >= 15){ const out = f.rt.filter(r => { const q = r[r.length - 1]; return !insideFjord({x:q[0], y:q[1]}); }); if (out.length) f.rt = out; } });
-FLEET.forEach(f => { f.R = f.rt.map(prepRoute); f.RR = f.rt.map(r => prepRoute(r.slice().reverse())); f.homeName = HOME_NAMES[f.home] || f.home; });
+onCoast(() => FLEET.forEach(f => { if (f.L >= 15){ const out = f.rt.filter(r => { const q = r[r.length - 1]; return !insideFjord({x:q[0], y:q[1]}); }); if (out.length) f.rt = out; } }));
+onCoast(() => FLEET.forEach(f => { f.R = f.rt.map(prepRoute); f.RR = f.rt.map(r => prepRoute(r.slice().reverse())); f.homeName = HOME_NAMES[f.home] || f.home; }));
 // where fleet vessel i is at time H: harbour speed near home, its own cruising speed at sea (slower in big waves),
 // and jig fishing on the bank: drift with the wind, then steam back up for a new drift
 const DRIFT = new Map();
@@ -168,7 +168,7 @@ function coastWayAt(w, u, back){
 // boat under 11 m fishes in the open group by a draw (about OPENF.n of them along the coast) and stays in port when the group is stopped
 // and the boats are done (trykkOpenScale); the boats that answer to the rights players hold (the register on the server, npcReg) are
 // not shown; and the ground of the day is drawn by the fleet's pressure there (fleetF, 03g-trykk.js).
-const FLAATE_T = /*@text(data/flaate.json)*/null;
+let FLAATE_T = null; onCoast(D => { FLAATE_T = D.flaate; });
 const FLAATE = {d:null, stop:new Map()};
 function flaateData(){
   if (FLAATE.d !== null) return FLAATE.d;

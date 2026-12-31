@@ -13,7 +13,7 @@
 // its middle and the shore point 30 m in. The price factor is the receiver's price
 // index (what it paid against the month's average, by kilo over the game's species) halfway to 1, between 0.94 and 1.06. Every coast
 // harbour has fuel, and every plant sells ice (Jonas 07.10.2026: «Fiskemottaket - kun levering av fisk, salg av is og agn»).
-const MOTTAK = /*@include(data/mottak.json)*/null;
+let MOTTAK = null; onCoast(D => { MOTTAK = D.mottak; });
 const COAST_WF = ['torsk', 'hyse', 'sei', 'lyr', 'lange', 'brosme', 'uer', 'kveite', 'kongekrabbe', 'krabbe'];
 const HAV_SP = ['sild', 'makrell', 'snokrabbe'];   // the ocean species the register counts per receiver (tools/mottak/mottak.py hav)
 // ---- the registration mark (Malerverkstedet, 07.10.2026): the county's letters, a serial number and the municipality's letters,
@@ -23,7 +23,7 @@ const HAV_SP = ['sild', 'makrell', 'snokrabbe'];   // the ocean species the regi
 // choosing (the paint shop's «ønskenummer») replaces it. Two players may wear the same number (Jonas 07.11.2026: «to ulike spillere skal
 // kunne ha samme nummer om de ønsker, men når de tildeles tilfeldige nummer må vi etterstrebe å skape variasjon»), so the number the game
 // gives is drawn at random (regDraw); it came from the boat's name, id and type, and everyone with the same home, boat and name wore one. ----
-const REGM = /*@include(data/regmerke.json)*/null;
+let REGM = null; onCoast(D => { REGM = D.regmerke; });
 // the home harbour's municipality: a coast harbour is a plant's ('m' + its id, with its municipality), the old Senja harbours are named
 // here (Sommarøy and Brensholmen are in Tromsø), anything else takes the nearest plant's
 const PORTK = {finnsnes:'senja', botnhamn:'senja', husoy:'senja', senjahopen:'senja', gryllefjord:'senja', torsken:'senja', frovag:'senja', sommaroy:'tromsø', brensholmen:'tromsø'};
@@ -68,8 +68,8 @@ const COASTQ = {};
 const PLANT_MID = 250, PLANT_BIG = 3500, PLANT_COLS = 4;
 // (a quay with no depth in the register or the map counts as 3 m, a guess; also the fleet's berths, 07-harbours.js quayFit)
 const QUAY_DEPTH_UNKNOWN = 3;
-const STEDER_D = /*@include(data/steder.json)*/null;   // the shops and yards (06c-steder.js), here so the plants below can keep 1.5 km to them
-(() => {
+let STEDER_D = null; onCoast(D => { STEDER_D = D.steder; });   // the shops and yards (06c-steder.js), here so the plants below can keep 1.5 km to them
+onCoast(() => {
   if (!MOTTAK || !MOTTAK.m) return;
   const wf = x => COAST_WF.reduce((a, s) => a + ((x.sp[s] || [0])[0] || 0), 0);
   const conv = x => Object.entries(x.gear || {}).reduce((a, [k, v]) => a + (/Konv|Garn|Line|Jukse|Teine|Snurre/.test(k) ? v : 0), 0);
@@ -138,7 +138,7 @@ const STEDER_D = /*@include(data/steder.json)*/null;   // the shops and yards (0
   // what stands at each plant, Senja's own too, and in which colours
   const L = plantLooks(UNITA.map(U => { const pt = PORTS.find(p => p.id === U.id), ll = natLL({x:U.o[0] / 1000, y:U.o[1] / 1000}); return {id:U.id, t:pt && pt.mk ? pt.mk.tot / 1000 : 0, k:pt && pt.mk ? pt.mk.kg / 1000 : 0, lat:ll.lat, lon:ll.lon, x:U.o[0] / 1000, y:U.o[1] / 1000}; }));
   for (const U of UNITA) if (L[U.id]){ U.v = L[U.id].v; U.c = L[U.id].c; }
-})();
+});
 // ===== which plant stands where (steg 323, 29.12.2026, docs/planer/bygg-2.md) =====
 // Six plants (tools/harbour/mottak.py), two of a size: under PLANT_MID tonnes a year the small ones, d (old: a white gabled house, sheds, a
 // quay on piles) and e (new: a steel hall and containers); up to PLANT_BIG b (old: a row of wharf houses) and a (new: a hall of panels);
@@ -211,7 +211,7 @@ const portGoWhy = (pt, type) => portWhy(pt, type) || (SJO.on ? innWhy(pt, type) 
 // grenser.py; by type, not by length: the crab vessel of 50 m draws more than the trawler of 60 m). Such a vessel is not sent there: the chart plotter says
 // why and shows the place toned down (ui/03b-route.js, ui/03-map.js). Only where she is sent: a vessel that lies at such a place
 // already lands and bunkers there as before (portWhy is not changed), and leaves as before. The coast's boats go everywhere.
-const INNSEILING = /*@include(data/innseiling.json)*/null;
+let INNSEILING = null; onCoast(D => { INNSEILING = D.innseiling; });
 // With the chart's own depths on (steg 289; Jonas 22.12.2026: «Vi må forholde oss til ekte dybdedata», no dredging) a place can be too
 // shallow for a coast boat as well: the file's «dybde» has, per place, every boat type the chart keeps out, and why: kai (the berth), else
 // as above. A place measured there is judged by that alone; without the depths the coast's boats go everywhere, as before.

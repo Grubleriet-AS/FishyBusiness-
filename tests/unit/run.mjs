@@ -125,6 +125,8 @@ async function runFile(f){
     const mod = await import(pathToFileURL(join(DIR, f)).href);
     const {K} = fresh(mod.stubs, mod.scripts, mod.data), t = harness(name, K);
     t.fresh = stubs => fresh(stubs, mod.scripts, mod.data).K;
+    // a core whose source edit(source) has changed first (kystpakka: the coast put in at another time, or half a coast)
+    t.edited = edit => { const src = edit(CORE); if (src === CORE) throw new Error('t.edited: ingenting ble endret'); const w = browserStubs(); w.Math = Object.create(Math); return new Function(...PARAMS, src + EXPORTER)(...PARAMS.map(p => w[p])); };
     for (const [k, f] of Object.entries(uiFormats(K))) if (!(k in globalThis)) globalThis[k] = f;
     try { await mod.default(t); }
     catch (e){ t.out.push('FEIL ' + name + ': ' + (e && e.stack || e)); fails++; }

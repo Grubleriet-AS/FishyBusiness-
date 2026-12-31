@@ -750,7 +750,7 @@ function turEkkoSaw(m){
   } catch (e){ return ['', '']; }
 }
 // ---- a picture of a lighthouse for Kystposten ----
-const FYR = /*@include(data/fyr.json)*/null;
+let FYR = null; onCoast(D => { FYR = D.fyr; });
 const TUR_LYS = {
   sol:{no:'i lav sol', en:'in low sun', ok:(H, p) => { const e = sunAt(H, p).el; return e > -1 && e < 6; }},
   natt:{no:'mens fyret lyser', en:'with the light lit', ok:(H, p) => sunAt(H, p).el < -4},

@@ -1126,7 +1126,7 @@ function sjvSweep(n, A, H, gs, on){
 // shared clock); by hand the strip says so when she is over, and a passage well over it is a line in the log and a row in the Sikkerhet
 // card (V1 A: no fines). The cardinal marks (IALA region A): by hand, close by a cardinal mark on the side it warns of, the strip says
 // «Du går på feil side av merket». The lateral marks are not judged: the direction of buoyage is not in the data.
-const FART_D = /*@include(data/fart.json)*/null;
+let FART_D = null; onCoast(D => { FART_D = D.fart; });
 const FART = {R:null, cell:null, n:-1, last:null,   // the areas' runs (null not read yet, false never), the harbours by 1 km cell, the last answer
   w:null,                   // what the strip says now: {k:'fart', kn, v, name} or {k:'merke', cat}
   over:null, done:null,     // over the limit now: {id (vessel|zone), H1 (a knot over since), peak}; the visit already written (vessel|zone)

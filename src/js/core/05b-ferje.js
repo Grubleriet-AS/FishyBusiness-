@@ -21,7 +21,7 @@
 // route Bergen - Kirkenes (data k) is one round journey with its calls and times from Entur, leaving Bergen every day: the departure
 // of day d is sailed by ship d mod n, so each ship goes round in n days (11) and is a pure function of the clock as the ferries are
 // (kystStates). Senja's hand-laid «MS Kystpilen» is gone: she is one of these ships, and at Finnsnes they call by the timetable.
-const FERJE_D = /*@include(data/ferje.json)*/null;
+let FERJE_D = null; onCoast(D => { FERJE_D = D.ferje; });
 // length, beam and draught (m) by the crossing's kind (ferje.json y: car ferry, express boat, passenger ferry) and size class (k: an
 // estimate from the departures a day and the longest leg, or for an express boat the longest journey)
 const FERJE_SIZE = [[[34.0, 9.6, 2.6], [64.0, 13.4, 3.4], [112.0, 17.5, 4.4]], [[27.0, 8.6, 1.3], [35.0, 10.5, 1.6]], [[19.9, 6.5, 1.9], [28.0, 8.0, 2.4]]];

@@ -13,7 +13,7 @@ const YARD_SMALL = 21, YARD_QUAY = 45;
 const YARD_UP = new Set(['sv1307392_207983', 'sv1147500_174505', 'sv976778_272362', 'sv234348_1140404', 'sv762463_-634964']);
 const yardSmall = (pt, type) => !!pt && pt.stor === false && (VESSELS[type] || {len:0}).len > YARD_SMALL;   // (a small yard, and a boat too long for it)
 // (STEDER_D, the places' data, is read in 06b-coastports.js, so the ocean fleet's plants can keep their distance to them)
-(() => {
+onCoast(() => {
   if (!STEDER_D || !STEDER_D.r) return;
   // Senja's own plants (01-world.js UNITS and PORTS, set by hand there) moved to a real quay with water enough (step 289, tools/steder/
   // kaiflytt.py): {id: [x, y, the normal's angle, length, depth]}, set down as the coast's plants are (06b-coastports.js)
@@ -55,7 +55,7 @@ const yardSmall = (pt, type) => !!pt && pt.stor === false && (VESSELS[type] || {
       U.v = L[Math.floor(h % 7 / 7 * L.length)]; U.c = (h >>> 3) % 4; let n = null, bd = 60; for (const q of V){ const d = dist(p.p, q.p); if (d < bd){ bd = d; n = q; } }
       if (n && UNITS[n.id].v === U.v) U.v = L[(L.indexOf(U.v) + 1) % L.length]; if (n && UNITS[n.id].c === U.c) U.c = (U.c + 1) % 4; V.push(p); }
   }
-})();
+});
 // What a place offers, as {mottak, butikk, verft, bunker}: the plant takes the catch and sells ice, bait and fuel; the tackle shop sells
 // gear and electronics; the yard sells and mends boats and sells fuel; Finnsnes has the shop and the boat hall in one. Father's naust
 // (berth 'naust') and the rorbuer sell nothing, they are homes (Jonas 07.10.2026).
