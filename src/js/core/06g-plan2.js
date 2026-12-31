@@ -335,7 +335,7 @@ function planFullHold(){
   const rest = pl.wps.slice(pl.idx);
   if (!rest.some(w => w.act) && rest.some(w => w.port === o.M) && r.day.steps[r.trip.to]?.k === 'lever') return;
   // (a jig stop has hours and no act: the place nearest to where she lay, its legs are the ones kept)
-  const last = pl.wps[pl.idx-1], q = last?.act ? o.places.find(x => x.id === last.act.fid) || plan2OldAt(last.act.fid) : last?.fish > 0 ? o.places.slice().sort((a,b) => dist(a,last)-dist(b,last))[0] : null;
+  const last = pl.wps[pl.idx-1], q = last?.act ? plan2OldAt(last.act.old) || o.places.find(x => x.id === last.act.fid) : last?.fish > 0 ? o.places.slice().sort((a,b) => dist(a,last)-dist(b,last))[0] : null;
   const plant = plan2P(o, 'M'), leg = q && plant && drLeg(o, q, null, plant, o.M);
   const via = p => ({x:p.x, y:p.y, port:null, fish:0, leia:true});
   if (leg && !groundCheck(S.boat.pos, last) && !groundCheck(last, q)){
@@ -438,7 +438,7 @@ const P2_NOWAYT = {no:'finner ingen vei dit for denne båten nå', en:'finds no 
 // before this (the emergency brake) looks up pid and falls on one it does not know: so pid is always a real place of the plan
 const plan2OldPid = (o, q) => q.old ? {pid:(o.places[0] || {}).id, old:q.id} : {pid:q.id};
 // the string a step names by 'set:' and its id, as a place, or null when it is no longer in the sea
-function plan2OldAt(id){ const s = /^set:/.test(String(id)) && mySets().find(x => 'set:' + x.id === id); return s ? {id, k:'felt', x:s.a.x, y:s.a.y, n:s.n, kind:s.kind, lk:s.lk || null, old:true} : null; }
+function plan2OldAt(id){ const s = /^set:/.test(String(id)) && mySets().find(x => 'set:' + x.id === id); return s ? {id, k:'felt', x:s.a.x, y:s.a.y, n:s.n, kind:s.kind, lk:s.lk || null, old:true, fid:s.fid || null} : null; }
 // why a field has no gear to set: adrift (a radar of the company's may find it, for how long), lost and to be reported, reported, or none aboard
 function plan2NoGear(o, st, kind){
   const L = (st.lost || []).filter(e => e.kind === kind && !(st.H - e.t / 60 > 24 * 14)).sort((a, b) => (b.left || 0) - (a.left || 0) || a.told - b.told || b.t - a.t)[0], n = L ? L.n + ' ' : '', u = L ? unitName(kind, L.n) : '';
@@ -480,7 +480,9 @@ function planDay(o, H0, st, timing){
   // bait for the pots (two rounds, for those aboard and in the sea); short for a re-set today, she goes to the plant first
   const potsSea = kind === 'teine' ? st.sets.filter(x => x.kind === 'teine' && !isLepSet(x)).reduce((a, x) => a + x.n, 0) : 0, baitRound = kind === 'teine' ? (st.aboard.teine + potsSea) * GPRICE.potBait : 0;
   const dueSoon = kind === 'teine' ? st.sets.filter(x => x.kind === 'teine' && (() => { const q = o.places.find(y => y.id === x.fid); return q && x.tSet / 60 + q.soak <= H0 + dayMax; })()).reduce((a, x) => a + x.n, 0) : 0;
-  if (kind === 'teine' && dueSoon > 0 && st.aboard.bait < dueSoon * GPRICE.potBait - 1e-6 && plan2P(o, 'M')){ go(plan2P(o, 'M'), o.M); steps.push({t, k:'agn', port:o.M, kg:Math.ceil(baitRound * 2 - st.aboard.bait)}); t += DRP2.stockH; st = Object.assign({}, st, {aboard:Object.assign({}, st.aboard, {bait:baitRound * 2})}); }
+  // (and for the pots on no place of the plan that are hauled today and go out on its empty fields, plan2Old)
+  const oldSoon = kind === 'teine' && !fetch ? Math.min(plan2Old(o, st, H0).reduce((a, q) => a + (!q.no && q.kind === 'teine' && q.due <= H0 + dayMax ? q.n : 0), 0), o.places.reduce((a, q) => a + (q.k === 'felt' && !st.sets.some(x => x.fid === q.id && !x.found) ? q.n : 0), 0)) : 0;
+  if (kind === 'teine' && dueSoon + oldSoon > 0 && st.aboard.bait < (dueSoon + oldSoon) * GPRICE.potBait - 1e-6 && plan2P(o, 'M')){ go(plan2P(o, 'M'), o.M); steps.push({t, k:'agn', port:o.M, kg:Math.ceil(baitRound * 2 - st.aboard.bait)}); t += DRP2.stockH; st = Object.assign({}, st, {aboard:Object.assign({}, st.aboard, {bait:baitRound * 2})}); }
   // Driftsplan 3 (DP3-2, 06k-plan3.js): the search with the echo sounder in the ring before the gear goes out, when a field has never been
   // searched or its haul fell. She sails the pattern from the first place to the nearest place it ends by; the engine reads it there (plan3SokEnd) and lays
   // the day again with the spots found, so the sets after it in this day stand at the fixed points as an estimate
@@ -529,7 +531,7 @@ function planDay(o, H0, st, timing){
     } else if (fetch) skipped.push({id:q.id, no:'ingenting står her', en:'nothing stands here'});
     else {
       // (the nets or pots just hauled go out here the same day, at a place already searched)
-      const readyN = Math.min(q.n, readyOf(q) + (o.v !== DRV3 || q.sokT != null ? oldReady : 0)), n = reserve(q,readyN);
+      const readyN = Math.min(q.n, readyOf(q) + (o.v !== DRV3 || q.sokT != null ? oldReady : 0), kind === 'teine' ? Math.max(0, Math.floor(st.aboard.bait / GPRICE.potBait + 1e-9) - setToday) : Infinity), n = reserve(q,readyN);
       if (timing?.fjord){ timing.fjord.total += readyN; timing.fjord.fits += n; }
       if (n < readyN) skipped.push({id:q.id, no:'grensen innenfor fjordlinja gir plass til ' + n + ' av ' + readyN, en:'the fjord limit leaves room for ' + n + ' of ' + readyN});
       if (n >= 1){ go(q); steps.push({t, k:'sett', pid:q.id, n, kind, lk:q.lk || null, h:n * W.sett[kind]}); t += n * W.sett[kind]; setToday += n; if (kind === 'line') setTodayK[q.lk || 'hyse'] = (setTodayK[q.lk || 'hyse'] || 0) + n; pending.push({q, due:t + q.soak, setToday:true, n}); }
