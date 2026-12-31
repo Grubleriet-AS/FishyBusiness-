@@ -271,7 +271,7 @@ function planDayAuto(o, H0, st){
   for (let k = 0; k < 40 && cyc.length; k++){
     cyc.sort((a, c) => a.due - c.due); const p = cyc[0]; if (p.due > until && !end) break;
     go(p.q); const tArr = t; t = Math.max(t, p.due);
-    if (t - tArr > 1 / 60) steps.push({t:tArr, k:'vent', pid:p.q.id, until:t});
+    if (t - tArr > 1 / 60) steps.push({t:tArr, k:'vent', ...plan2OldPid(o, p.q), until:t});
     const reset = !p.old && !end && bait >= p.n * A.bait - 1e-6;
     steps.push({t, k:'trekk', ...plan2OldPid(o, p.q), n:p.n, kind:'line', lk:'auto', h:p.n * A.haul, soakH:t - p.set, reset, wait:0, due:p.due});
     t += p.n * A.haul;
@@ -607,7 +607,7 @@ function planDayText(o, day){
     else if (s.k === 'trekk'){ const rs = s.reset && s.lk !== 'auto'; no = 'Trekker ' + pl(s.old || s.pid)[0] + ' (sto ' + fmt(s.soakH, 1) + ' t)' + (rs ? ', setter på nytt' : s.lk === 'auto' && !s.reset ? ', inn på magasinene' : ''); en = 'Hauls ' + pl(s.old || s.pid)[1] + ' (stood ' + fmt(s.soakH, 1) + ' h)' + (rs ? ', sets again' : s.lk === 'auto' && !s.reset ? ', back to the magazines' : ''); }
     else if (s.k === 'lagvakt'){ const G = typeof lagOf === 'function' ? lagOf() : null, sh = G ? lagShName(G.on) : 'A'; no = 'Lagene går seks og seks: 1. vakt 00–06 og 12–18, 2. vakt 06–12 og 18–24 (skift ' + sh + ' om bord, ' + lagN() + ' mann' + (s.me ? ', og du' : '') + ')'; en = 'The teams go six and six: 1st watch 00–06 and 12–18, 2nd watch 06–12 and 18–24 (crew ' + sh + ' aboard, ' + lagN() + ' men' + (s.me ? ', and you' : '') + ')'; }
     else if (s.k === 'juks'){ no = 'Jukser ' + (s.pid ? 'på ' + pl(s.pid)[0] : 'ved redskapet') + ' til ' + kl(s.until) + ' (' + fmt(s.h, 1) + ' t)'; en = 'Jigs ' + (s.pid ? 'at ' + pl(s.pid)[1] : 'by the gear') + ' until ' + at(s.until) + ' (' + fmt(s.h, 1) + ' h)'; }
-    else if (s.k === 'vent'){ no = 'Venter ved ' + pl(s.pid)[0] + ' til ståtida er ute ' + kl(s.until); en = 'Waits by ' + pl(s.pid)[1] + ' until the soak is up at ' + at(s.until).replace(/^tomorrow at /, 'tomorrow, '); }
+    else if (s.k === 'vent'){ no = 'Venter ved ' + pl(s.old || s.pid)[0] + ' til ståtida er ute ' + kl(s.until); en = 'Waits by ' + pl(s.old || s.pid)[1] + ' until the soak is up at ' + at(s.until).replace(/^tomorrow at /, 'tomorrow, '); }
     else if (s.k === 'lever'){ const ph = day.auto && s.h ? ' (paller, om lag ' + fmt(s.h, 0) + ' t)' : '', phe = day.auto && s.h ? ' (pallets, about ' + fmt(s.h, 0) + ' h)' : ''; no = s.full ? 'Leverer i ' + nm(s.port) + ' når lasten er full' : 'Leverer i ' + nm(s.port) + ph; en = s.full ? 'Lands at ' + nm(s.port) + ' when the hold is full' : 'Lands at ' + nm(s.port) + phe; }
     else if (s.k === 'behold'){ no = 'Beholder ' + s.kg + ' kg om bord til i morgen'; en = 'Keeps ' + s.kg + ' kg aboard until tomorrow'; }
     else if (s.k === 'agn'){ const w = s.kg >= 1000 ? fmt(s.kg / 1000, 1) + ' t' : s.kg + ' kg', we = s.kg >= 1000 ? (s.kg / 1000).toFixed(1) + ' t' : s.kg + ' kg'; no = day.auto ? 'Kjøper ' + w + ' agn for turen i ' + nm(s.port) + ' (blekksprut og saury)' : 'Kjøper ' + s.kg + ' kg agn i ' + nm(s.port); en = day.auto ? 'Buys ' + we + ' of bait for the trip at ' + nm(s.port) + ' (squid and saury)' : 'Buys ' + s.kg + ' kg of bait at ' + nm(s.port); }

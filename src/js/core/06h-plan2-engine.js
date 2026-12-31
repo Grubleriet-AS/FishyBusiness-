@@ -667,7 +667,7 @@ function plan2Trip(o, D, i0){
       if (s.wait > 1 / 60){ wps.push({x:a.x, y:a.y, port:null, fish:Math.max(0.1, Math.round(s.wait * 10) / 10)}); if (!p2Jig(o)) noJig = true; h += s.wait; }   // she is there before the soak is up: jigs (or waits) by the gear until then
       wps.push({x:a.x, y:a.y, port:null, fish:0, act:{op:'cycle', kind:q.old ? q.kind : kind, n:s.n, fid:s.old || s.pid, final:q.old || (v5 && !auto) || !(s.reset && (kind !== 'line' || s.lk === 'auto')), only:'haul', due:s.due != null ? s.due : s.t}}); h += s.h; }
     else if (s.k === 'juks'){ const q = s.pid ? P(s.pid) : null; if (q){ const a = goQ(q); pts.push(a); } const w = {x:prev.x, y:prev.y, port:null, fish:Math.max(0.1, Math.round(s.h * 10) / 10)}; if (jn > 1 && q){ w.jc = ++jc; w.jn = jn; } wps.push(w); h += s.h; }
-    else if (s.k === 'vent'){ const q = P(s.pid), a = goQ(q); pts.push(a); wps.push({x:a.x, y:a.y, port:null, fish:Math.max(0.1, Math.round((s.until - s.t) * 10) / 10)}); noJig = true; h += s.until - s.t; }
+    else if (s.k === 'vent'){ const q = P(s.old || s.pid); if (!q) continue; const a = goQ(q); pts.push(a); wps.push({x:a.x, y:a.y, port:null, fish:Math.max(0.1, Math.round((s.until - s.t) * 10) / 10)}); noJig = true; h += s.until - s.t; }
     // (Driftsplan 3, DP3-2: the search, a trip of its own that ends in the ring when the pattern is sailed; plan3SokEnd reads it there)
     else if (s.k === 'sok'){ const K = o.sok, A0 = o.places[0], tk = K && K.track[s.tier] ? s.tier : 'basic', tr0 = K && K.track[tk], E = plan3SokEnd0(o, tk); if (!A0 || !tr0) continue;
       h += leg(A0); pts.push(A0); wps.push({x:A0.x, y:A0.y, port:null, fish:0, leia:true}); sokAt = wps.length; let p0 = A0;
