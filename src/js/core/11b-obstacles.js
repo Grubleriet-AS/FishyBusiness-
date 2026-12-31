@@ -411,7 +411,7 @@ function obsSafe(a, b, ref){
   // it stands in for had: by Tustna that leg ran into the harbour, where no rock is asked, and the way round stepped out of it, 9 m from
   // two, tests/allpairs.py 16.11.2026. A drawn route keeps the rule above, trip2 under Gisundbrua)
   if (HIND.auto && !inHarbour(b) && rockOnLeg(a, b, 0.0125)) return false;
-  const sd = safeDepth(), h = legHazardMemo(a, b, sd);
+  const sd = leiaSafe(), h = legHazardMemo(a, b, sd);
   // (the second try round a thing, obsDetourAny: a leg deep enough for the boat and 8 m from rocks will do, where none as good as the
   // drawn leg goes round it; that leg ran over the mark; 13 m from rocks, above)
   if (HIND.clrMin) return h.minD >= Math.min(sd, leiaLim()) - 0.2;
@@ -486,7 +486,7 @@ function obsTurnable(a, w, b, pre){
 // round); [] when a-b is clear already, null when no way was found
 function obsDetour(a, b, depth = 3, ref){
   if (!legClear(a, b) || (ref && !obsSafe(a, b, ref))) return null;   // the legs it makes are no worse than the one given (the route's)
-  if (!ref){ const h = legHazardMemo(a, b, safeDepth()); ref = {minD:h.minD, rocks:h.rocks, a, b}; }
+  if (!ref){ const h = legHazardMemo(a, b, leiaSafe()); ref = {minD:h.minD, rocks:h.rocks, a, b}; }
   const o = obsSegHit(a, b); if (!o) return [];
   if (depth <= 0) return null;
   for (const w of obsWays(o, a, b)){
@@ -514,7 +514,7 @@ function obsRoute0(a, wps){
     const pre = out.length > 1 ? out[out.length - 2] : out.length ? a : null;
     let d = obsDetourAny(p, q), k = i;
     if (!d || !obsTurnable(p, d, q, pre)) for (let j = i + 1; j <= Math.min(i + 2, wps.length - 1) && !wpStop(wps[j - 1]); j++){
-      const sd = safeDepth(), legs = [[p, wps[i]]]; for (let m = i + 1; m <= j; m++) legs.push([wps[m - 1], wps[m]]);
+      const sd = leiaSafe(), legs = [[p, wps[i]]]; for (let m = i + 1; m <= j; m++) legs.push([wps[m - 1], wps[m]]);
       const ref = {minD:Infinity, rocks:0, rock:Infinity, a:p, b:wps[j]};
       for (const [u, v] of legs){ const h = legHazardMemo(u, v, sd); ref.minD = Math.min(ref.minD, h.minD); if (h.rocks){ ref.rocks = Math.max(ref.rocks, h.rocks); ref.rock = Math.min(ref.rock, obsRock(u, v)); } }
       if (!ref.rocks) ref.rock = undefined;
