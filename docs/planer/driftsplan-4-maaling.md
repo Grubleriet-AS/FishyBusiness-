@@ -48,7 +48,7 @@ Alle hører til D4-1b. Ingen er rettet.
 |---|---|---|---|
 | Fullt bløggekar og utslitt mannskap | Uten deg om bord går ingen til bordet når alle er over 85 % slitne (`workAssign`). Karet blir aldri tømt, trekket aldri ferdig, og mannskapet får aldri hvile. Gjenskapt på seks båter, med line og med garn (Codex) | `13-work.js`, `05-vessels.js` (`fish`), `04-crew.js` | 3 av 540 spillere hadde tre eller flere døgn på rad på sjøen uten fangst siste 30 dager. Ikke sikkert at alle har denne årsaken |
 | Døgndrift uten vaktfolk | Planen velger døgndrift når den lages, og da trengs fire om bord. Går du over på en annen båt, sitter døgndriften igjen, men hvilevaktene slutter (`plan2WatchTick` krever fire). Lages planen etter byttet, blir det dagdrift. Det samme gjelder når noen slutter, er syke eller har fri. Funnet av Codex, bekreftet i koden | `06k-plan3.js` (`plan3Rhythm`), `06h-plan2-engine.js` (`plan2WatchTick`, `plan2Key`) | Ukjent |
-| En feil på én båt stopper båtene etter henne | De får ikke minuttet sitt, og det som er betalt før feilen, betales på nytt hvert minutt | `03-simulation.js` (`eachVessel`) | Ikke sett. Prøvd med en feil lagt inn med vilje |
+| En feil på én båt stopper båtene etter henne | De får ikke minuttet sitt, og det som er betalt før feilen, betales på nytt hvert minutt | `03-simulation.js` (`eachVessel`) | Sjelden: 8 av 64 363 innsendte feil siste 30 dager kom inne i en båts minutt, hos minst 2 spillere. Om noen betalte to ganger, er ikke kjent. Prøvd med en feil lagt inn med vilje |
 | Planen lages med feil båts redskap | Bytter du båt mens planen lages, brukes den andre båtens redskap, og hun kan bli rigget om | `06h-plan2-engine.js` (`plan2Make`), `06k-plan3.js` (`plan3Make`) | Ukjent |
 | «Finner veien …» i dagevis | Båten ligger der kartet har dybde 0 ved land, og veien ut finnes ikke. Den prøves på nytt hvert tiende minutt, og du får ikke vite det | `06d-plan-felles.js` (`drFetch`) | 16 døgn med over ti timer siste uke |
 | Båt uten rett fisker for ingenting | Prøven på 14 døgn: 137 timer fiske, 23 tonn sluppet ut, 19 kg beholdt. Advarselen kommer når planen lages, ikke under drift | `06g-plan2.js` (`plan2Check`) | Ukjent |
@@ -66,6 +66,26 @@ Alle hører til D4-1b. Ingen er rettet.
 | 3 | 2 av 30 står fast | 9 av 30 står fast |
 
 Med to leide og full last line står hurtigsjarkene og 15-metringen fast i alle forsøkene, og havsjarken i fire av seks. Med tre leide er lina nesten kvitt feilen. For garn gjelder det de tre største båtene. To er det minste planen godtar uten deg om bord, så dette er oppsettet en spiller får når han går over på båt nummer to.
+
+## Når kvoten blir full med garn i sjøen
+
+`planflaate.py vanskelig slutt` (forslaget er Codex'): havsjark med leid mannskap, fire garnlenker i sjøen, seks spilldøgn videre fra samme utgangspunkt, snitt av to frø.
+
+| Utgangspunkt | Skipperen | Landet | Inndratt | Netto på seks døgn |
+|---|---|---:|---:|---:|
+| 1 500 kg igjen av ordinær kvote | setter på nytt, som i dag | 6 431 kg | 2 669 kg | 67 800 kr |
+| | trekker ved vanlig ståtid, setter ikke | 1 298 kg | 0 | 19 000 kr |
+| | henter med en gang | 1 254 kg | 0 | 21 900 kr |
+| Ordinær kvote nettopp tatt, hele fleksen igjen | setter på nytt, som i dag | 6 449 kg | 4 182 kg | 38 900 kr |
+| | trekker ved vanlig ståtid, setter ikke | 1 298 kg | 0 | 19 000 kr |
+| | henter med en gang | 1 254 kg | 0 | 21 900 kr |
+| 200 kg igjen av fleksen | setter på nytt, som i dag | 6 182 kg | 5 630 kg | 6 900 kr |
+| | trekker ved vanlig ståtid, setter ikke | 1 298 kg | 1 033 kg | 4 800 kr |
+| | henter med en gang | 1 254 kg | 992 kg | 5 900 kr |
+
+- **Nesten all inndragningen kommer av garn som settes etter at kvoten er tatt.** Garnene som alt sto ute, gir 0 kg inndratt så lenge fleksen er igjen, og rundt 1 000 kg når den er brukt.
+- **Så lenge fleksen er igjen, tjener båten på å fortsette,** men hun låner av neste års kvote.
+- **Når fleksen er tatt, er det nesten ingenting igjen å tjene:** 1 000–2 100 kr på seks døgn, mot 4,6 tonn mer inndratt.
 
 ## Sett hos spillerne og forklart
 

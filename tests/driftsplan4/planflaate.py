@@ -114,7 +114,26 @@ async def feil(pg):
     print('   minutter spilt per båt av 30:', [R['n'].get(i, 0) for i in R['ids']], ' trukket for båten som feiler:', R['paid'], 'kr')
     print(ok(all(R['n'].get(i, 0) == 30 for i in R['ids'] if i != R['bad'])), 'de andre båtene får alle minuttene sine'); print(ok(R['paid'] <= 1000), 'det som er betalt før feilen, betales ikke om igjen', R['paid'])
 
-CASES = [('diesel', diesel), ('ulikt', ulikt), ('motor', motor), ('bytte', bytte), ('kvote', kvote), ('lukket', lukket), ('aarsskifte', aarsskifte), ('feil', feil)]
+async def slutt(pg):
+    """How much of the confiscation a skipper could have saved: the same start with four strings of nets in the sea, three ways to go on."""
+    tab = {}
+    for left, nm in ((1500, 'ordinær kvote: 1 500 kg igjen'), (0, 'ordinær kvote nettopp tatt, hele fleksen igjen'), (-1, '200 kg igjen av fleksen')):
+        for way, wn in (('dagens', 'som i dag: setter på nytt'), ('vent', 'trekker ved vanlig ståtid, setter ikke'), ('hent', '«Hent redskapet» med en gang')):
+            RR = []
+            for seed in (5, 6):
+                RR.append(await pg.evaluate("""async ([L, left, way, seed]) => { await LAB.fleet(L, 5); LAB.count(); await LAB.play(20 * 60, 'closed', 5); const o = S.ops, out = mySets().length, H = S.t / 60, q = quotaState(), own = codOwn(S.lic, H), max = codLimitNow(H); q.torsk = left >= 0 ? own - left : max - 200;
+                  // (the day laid as the plan lays it, with nothing set and no string set again: what «lever og vent» would ask of it)
+                  const pd = window.planDay; if (way === 'vent') window.planDay = function(){ const D = pd.apply(this, arguments); D.steps = D.steps.filter(s => s.k !== 'sett' && s.k !== 'sok'); for (const s of D.steps) if (s.k === 'trekk') s.reset = false; return D; };
+                  if (way === 'hent'){ plan2Abort(o); o.fetch = true; o.on = true; o.stop = null; o.held = null; o.hold = 0; o.run = null; o.paused = null; }   // (05d-plan2.js fetch)
+                  // (from here on: what the hold has now is with it, as the skipper has it to land)
+                  LAB.count(); const h0 = holdTotal(); let sets = 0; const ids = new Set(mySets().map(s => s.id)), st = window.step; window.step = function(){ const r = st.apply(this, arguments); for (const s of mySets()) if (!ids.has(s.id)){ ids.add(s.id); sets++; } return r; };
+                  await LAB.play(6 * 1440, 'closed', seed); window.step = st; window.planDay = pd; return Object.assign(LAB.all(6), {out, sets, h0:Math.round(h0), igjen:Math.round(max - q.torsk), tork:Math.round(quotaState().torsk - (left >= 0 ? own - left : max - 200))}); }""", [boats(2)[1:], left, way, seed]))
+            v = [r['v'][0] for r in RR]; m = lambda k: sum(x[k] for x in v) / len(v); tab[(left, way)] = m('conf')
+            print(f"   {nm:48} {wn:40} landet {m('landed'):6.0f} kg, inndratt {m('conf'):6.0f} ({100 * m('conf') / max(1, m('landed')):.0f} %), netto {m('net'):7.0f} kr, satt på nytt {sum(r['sets'] for r in RR) / len(RR):.0f}, i sjøen til slutt {m('gear'):.1f}, om bord {m('hold1'):.0f} kg", flush=True)
+            print('   ', ok(all(books(r) == 'OK  ' for r in RR) and (way == 'dagens' or all(r['sets'] == 0 and r['v'][0]['gear'] == 0 for r in RR))), 'regnskapet stemmer' + ('' if way == 'dagens' else ', ingenting satt på nytt og ingenting igjen i sjøen'))
+        d = tab[(left, 'dagens')]; print(f"MÅLT {nm}: av {d:.0f} kg inndratt kunne skipperen spart {d - tab[(left, 'vent')]:.0f} kg ved ikke å sette på nytt, og {d - tab[(left, 'hent')]:.0f} kg ved å hente med en gang")
+
+CASES = [('slutt', slutt), ('diesel', diesel), ('ulikt', ulikt), ('motor', motor), ('bytte', bytte), ('kvote', kvote), ('lukket', lukket), ('aarsskifte', aarsskifte), ('feil', feil)]
 
 async def main():
     a = argparse.ArgumentParser(); a.add_argument('hva', choices=['tid', 'vanskelig']); a.add_argument('navn', nargs='*'); a.add_argument('--strup', type=int, default=4); A = a.parse_args(); errs = []
