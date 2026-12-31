@@ -86,7 +86,7 @@ async def main():
         pg.on('pageerror', lambda e: errs.append(str(e)))
         await boot(pg); pg.set_default_timeout(600000)
         r = await pg.evaluate(PLACES); print('steder', json.dumps(r, ensure_ascii=False))
-        print(ok(sorted(r['names']) == ['Longyearbyen utstyrsbutikk', 'Longyearbyen storbåtverft']), 'Longyearbyen har verft og utstyrsbutikk, navngitt etter stedet', r['names'])
+        print(ok(sorted(r['names']) == ['Longyearbyen storbåtverft', 'Longyearbyen utstyrsbutikk']), 'Longyearbyen har verft og utstyrsbutikk, navngitt etter stedet', r['names'])
         print(ok(r['gap'] and r['gap'] >= 1500 and r['near'] >= 1500), 'minst 1,5 km mellom dem og til alle andre steder', [r['gap'], r['near']])
         sv = r['serv']; print(ok(all(not s.get('mottak') for s in sv) and any(s.get('verft') and s.get('bunker') for s in sv) and any(s.get('butikk') for s in sv)), 'ikke mottak; diesel og båter på verftet, utstyr i butikken', sv)
         print(ok(all(r['wet']) and all(d >= 2 for d in r['depth'])), 'havnepunktene på vann med dybde', r['depth'])

@@ -20,14 +20,14 @@
 // observer (tools/autonav/benk.js) reads the raw data itself, not this, and tools/autonav/farsjekk.py holds the two against each other.
 // Metres on the grid throughout: x east, z south, psi from north clockwise (as the boat model); H game hours.
 const FARB = {C:250, cap:100, airOver:1, keel:0.5, side:2, eps:0.03, step:0.3, skip:60, slice:0.6, t0:0, live:false,
-  shore:{top:2, g:1 / 3, gMole:1 / 1.5, deep:-2.5, reach:13.5},
+  shore:{top:2, g:1 / 3, gMole:1 / 1.5, deep:-2.5, reach:13.5}, strip:{turn:0.13, d:1, steep:40, fine:0.02, least:1.2, cells:{v:'', pc:null, g:new Map(), at:new Map(), wait:new Set()}},   // (strip: farbStrip, farbSweep: radians, m, m down for each m along, and m, the closest it asks and the shortest looked at; farbSteep)
   // a breakwater as the 3D view builds it (view3d/05-quays-breakwaters.js MOLO): its rock meets the water at mean sea level half m
   // out from a line (on the outline of one mapped as an area), and falls 1 in run from there down to foot m under it
   molo:{half:8, run:1.4, foot:6},
   // her waterline, the starboard half from the bow aft: fractions of L forward and of B abeam (a rounded bow, a square stern)
   hullF:[[0.5, 0], [0.44, 0.27], [0.33, 0.45], [0.2, 0.5], [-0.5, 0.5]],
-  lay:{stat:null, statN:-1, unit:null, unitN:-1, site:null, siteKey:null}, til:new WeakMap(), nTil:0, mk:new Map(), rk:new Map(), keelP:new Map(),
-  kn:new Map(), knV:'', buf:[], cs:[], pk:new WeakMap(), tp:new Map(), rkm:new Map(), rkV:-1, ovr:new Map(), ovd:new Set(), pz:null, q:0, mole:0, test:null, w:null, n:{pose:0, near:0, ms:0}};
+  lay:{stat:null, statN:-1, unit:null, unitN:-1, site:null, siteKey:null}, til:new WeakMap(), tq:new Map(), nTil:0, mk:new Map(), rk:new Map(), keelP:new Map(),
+  kn:new Map(), knV:'', buf:[], cs:[], pk:new WeakMap(), tp:new Map(), td:{H:NaN, f:null, M:new Map()}, rkm:new Map(), rkV:-1, ovr:new Map(), ovd:new Set(), pz:null, q:0, mole:0, fs:Infinity, test:null, w:null, n:{pose:0, near:0, ms:0}};
 const FARB_UNK = {d:NaN, what:'ukjent', id:'', x:0, z:0, o:null}, FARB_NONE = [];
 // (the 3D view's own generator for a rock's shape, view3d/00-head.js rng)
 const farbRng = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -114,6 +114,20 @@ function farbMoloR(o, y){ const M = FARB.molo; return Math.max(0, o.base + M.run
 // metres from a point, and from her outline, to a breakwater's line or outline itself
 function farbCoreDp(o, x, z){ if (o.k !== 'l') return farbD(o, x, z); const Q = o.P; let m = Q.length === 1 ? Math.hypot(x - Q[0][0], z - Q[0][1]) : Infinity; for (let i = 1; i < Q.length; i++){ const d = farbSegD(x, z, Q[i - 1][0], Q[i - 1][1], Q[i][0], Q[i][1]); if (d < m) m = d; } return m; }
 function farbCoreD(P, o){ if (o.k !== 'l') return farbRingD(P, o.P); const Q = o.P; let m = Q.length === 1 ? farbPtPoly(P, Q[0][0], Q[0][1]) : Infinity; for (let i = 1; i < Q.length && m > 0; i++){ const d = farbSegPoly(P, Q[i - 1][0], Q[i - 1][1], Q[i][0], Q[i][1]); if (d < m) m = d; } return m; }
+// Whether the points Q (or two, a line), each with r m round it, lie wholly ahead of her, astern or to one side, farther from her middle X, Z than hl along her and hb across (s, c: her heading's
+// sine and cosine): then nothing of what is drawn between them is nearer her outline than the margin in hl and hb, and the distance itself is not worked out. What lies by a berth is mostly so, and a
+// manoeuvre asks for thousands of places there (steg 142, 29.12.2026)
+function farbApart(Q, r, X, Z, s, c, hl, hb){ let a = true, b = true, d = true, e = true; hl += r; hb += r; for (let i = 0; i < Q.length; i++){ const x = Q[i][0] - X, z = Q[i][1] - Z, u = x * s - z * c, v = x * c + z * s; if (u <= hl) a = false; if (u >= -hl) b = false; if (v <= hb) d = false; if (v >= -hb) e = false; if (!a && !b && !d && !e) return false; } return Q.length > 0; }
+function farbApartL(ax, az, bx, bz, X, Z, s, c, hl, hb){ ax -= X; az -= Z; bx -= X; bz -= Z; const u = ax * s - az * c, w = bx * s - bz * c; if (u > hl && w > hl || u < -hl && w < -hl) return true; const v = ax * c + az * s, y = bx * c + bz * s; return v > hb && y > hb || v < -hb && y < -hb; }
+// the same for a thing (a mole with the farthest its stones reach)
+function farbApartO(o, X, Z, s, c, hl, hb){
+  switch (o.k){
+    case 'c': return farbApartL(o.x, o.z, o.x, o.z, X, Z, s, c, hl + o.r, hb + o.r);
+    case 's': return farbApartL(o.ax, o.az, o.bx, o.bz, X, Z, s, c, hl + o.r, hb + o.r);
+    case 'b': return farbApart(o.Q || (o.Q = farbBoxPts(o)), 0, X, Z, s, c, hl, hb);
+    case 'l': case 'p': return farbApart(o.P, o.molo ? farbMoloR(o, Infinity) : o.k === 'l' ? o.r : 0, X, Z, s, c, hl, hb);
+    case 'u': { const G = o.G || (o.G = farbUnitRings(o.U)); return farbApart(G[0], 0, X, Z, s, c, hl, hb) && (!G[1] || farbApart(G[1], 0, X, Z, s, c, hl, hb)); }
+  } return false; }
 // a thing's box (m), kept on it
 function farbBB(o){ if (o.bb) return o.bb; let x0, z0, x1, z1;
   if (o.k === 'c' || o.k === 'e' || o.k === 'b' || o.k === 'u'){ const e = o.k === 'c' ? o.r : o.k === 'e' ? Math.max(o.a, o.b) : o.k === 'b' ? Math.hypot(o.l, o.w) : (o.U.y ? 200 : 120), cx = o.k === 'u' ? o.U.o[0] : o.x, cz = o.k === 'u' ? o.U.o[1] : o.z; x0 = cx - e; x1 = cx + e; z0 = cz - e; z1 = cz + e; }
@@ -142,7 +156,9 @@ function farbOver(M, tx, ty, id, get){ if (!M || !MAPD.man) return; const T = MA
 // lets go (ms); the longest it was held, by that and the step it was in, is kept in FARB.F.n.slice (farsjekk.py reads it with the
 // CPU slowed four times: 4 ms at most).
 function farbRun(g){ let r; while (!(r = g.next()).done); return r.value; }
-const farbBreath = () => new Promise(r => { if (typeof MessageChannel === 'function'){ const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); r(); }; c.port2.postMessage(0); } else setTimeout(r, 0); });
+// (one channel for them all, those that wait in turn: made anew and closed for each breath, as it was till 29.12.2026, the breaths of a plan took more time than its reckoning)
+const farbBreath = () => new Promise(r => { const W = FARB.wait || (FARB.wait = []); if (typeof MessageChannel !== 'function') return void setTimeout(r, 0);
+  if (!FARB.port){ const c = new MessageChannel(); c.port1.onmessage = () => { const f = W.shift(); if (f) f(); if (!W.length && c.port1.unref) c.port1.unref(); }; FARB.port = c; } if (!W.length && FARB.port.port1.ref) FARB.port.port1.ref(); W.push(r); FARB.port.port2.postMessage(0); });   // (ref, unref: Node's, which else never ends)
 function farbTurn0(){ if (FARB.live) return; FARB.live = true; FARB.t0 = performance.now(); farbBreath().then(() => { FARB.live = false; }); }
 async function farbRunA(g){ let r; const F = FARB.F, note = () => { const dt = performance.now() - FARB.t0; if (!F) return; if (dt > F.n.slice) F.n.slice = dt; F.n.h[dt >= 8 ? 8 : Math.floor(dt)]++; if (dt > 3 && F.n.long.length < 40) F.n.long.push([Math.round(FARB.t0), +dt.toFixed(1), F.at]); };
   const breath = async () => { note(); await farbBreath(); FARB.live = false; farbTurn0(); };
@@ -267,7 +283,7 @@ function farbMarks(k){ const t = MARKS.tiles.get(k); if (!t) return null; const 
 // The ground of the foreshore at x, z as the 3D view draws it (m over mean sea level): FARB.shore.top on the coast line and on land,
 // falling seaward to FARB.shore.deep; null off it (the chart's depth holds there), NaN where the coast is not known. From the coast's
 // line as it is (raw): the view draws the ramp from the line whether or not a pocket lies over it
-function farbShoreG(x, z){ const c = farbCoast(x, z, FARB.shore.reach + 2, true); if (c !== c) return NaN; if (c === 0) return FARB.shore.top;
+function farbShoreG(x, z){ const c = farbCoast(x, z, FARB.shore.reach + 2, true); if (c !== c) return NaN; FARB.fs = FARB.mole ? 100 + Math.max(c, Math.min(FARB.moleC, c * FARB.shore.gMole / FARB.shore.g)) : c; if (c === 0) return FARB.shore.top;
   if (c >= FARB.shore.reach + 2) return null; const g = FARB.shore.top - c * (FARB.mole ? FARB.shore.gMole : FARB.shore.g); return g > FARB.shore.deep ? g : null; }
 // A rock as the 3D view shapes it (view3d/17i-rocks.js rockShape: the same seed and the same draws): an ellipse of its whole foot, which
 // lies 2.4 m under mean sea level, so no boat is sent over any of it. Not one well inside a harbour's water or under the foreshore's
@@ -336,22 +352,23 @@ function farbLand(x, z){ if (FARB.w) return FARB.w.land(x, z); const p = {x:x / 
 // nearest edge was a breakwater's. The fine coast's line, of every tile the reach touches (01d-coast.js coastDistQ asks the point's
 // own tile and the cells round its own: an edge just across a tile's border, or more than a cell away, was not seen); by a harbour
 // the line outside the pockets and the pockets' walls (farbPockets). A tile without a fine coast (the open sea) has the coarse
-// distance. raw: the coast's line as it is, the pockets not taken out: what the foreshore's ground is drawn from
-function farbCoast(x, z, cap, raw){ FARB.mole = 0;
-  if (FARB.w){ const r = FARB.w.coast(x, z, cap); if (!r) return NaN; if (FARB.w.land(x, z)) return 0; FARB.mole = r[1]; return Math.min(cap, r[0]); }
+// distance. raw: the coast's line as it is, the pockets not taken out: what the foreshore's ground is drawn from; then FARB.moleC is
+// the metres to the nearest edge that is no breakwater's (0: not known)
+function farbCoast(x, z, cap, raw){ FARB.mole = 0; FARB.moleC = 0;
+  if (FARB.w){ const r = FARB.w.coast(x, z, cap); if (!r) return NaN; if (FARB.w.land(x, z)) return 0; FARB.mole = r[1]; FARB.moleC = Math.min(cap, r[2] || 0); return Math.min(cap, r[0]); }
   const p = {x:x / 1000, y:z / 1000};
   try { if (isLand(p)) return 0; if (raw && inHarbourPocket(p) && coastAt(p) > 0) return 0;
-    const PK = raw ? null : farbPockets(x, z), T = MAPD.man.tile * 1000, CC = COAST.CC, tx0 = Math.floor(x / T), ty0 = Math.floor(z / T); let d2 = cap * cap, own = false, mole = 0;
+    const PK = raw ? null : farbPockets(x, z), T = MAPD.man.tile * 1000, CC = COAST.CC, tx0 = Math.floor(x / T), ty0 = Math.floor(z / T); let d2 = cap * cap, own = false, mole = 0, c2 = d2;
     for (let ty = Math.floor((z - cap) / T); ty <= Math.floor((z + cap) / T); ty++) for (let tx = Math.floor((x - cap) / T); tx <= Math.floor((x + cap) / T); tx++){
       const pk = MAPD.byTile.get('chart:' + tx + ':' + ty); if (!pk) continue; const I = pk.coast; if (!I) return NaN; if (tx === tx0 && ty === ty0) own = true; const N = I.N; if (!N) continue;
       const ox = tx * T, oz = ty * T, lx = x - ox, lz = z - oz, ed = I.ed, i0 = Math.max(0, Math.floor((lx - cap - COAST.COX) / CC) + 1), i1 = Math.min(N - 1, Math.floor((lx + cap - COAST.COX) / CC) + 1), j0 = Math.max(0, Math.floor((lz - cap - COAST.COY) / CC) + 1), j1 = Math.min(N - 1, Math.floor((lz + cap - COAST.COY) / CC) + 1);
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++){ const c = j * N + i;
         for (let q = I.cs[c]; q < I.cs[c + 1]; q++){ const e = I.ce[q], o = e * 4, ax = ed[o], az = ed[o + 1], dx = ed[o + 2] - ax, dz = ed[o + 3] - az, L2 = dx * dx + dz * dz, u = L2 ? Math.max(0, Math.min(1, ((lx - ax) * dx + (lz - az) * dz) / L2)) : 0, ex = ax + u * dx - lx, ez = az + u * dz - lz; let dd = ex * ex + ez * ez;
-          if (dd >= d2) continue; if (PK){ dd = farbSegOutD2(PK, x, z, ax + ox, az + oz, ed[o + 2] + ox, ed[o + 3] + oz); if (dd >= d2) continue; }
+          if (raw && dd < c2 && !I.K[e]) c2 = dd; if (dd >= d2) continue; if (PK){ dd = farbSegOutD2(PK, x, z, ax + ox, az + oz, ed[o + 2] + ox, ed[o + 3] + oz); if (dd >= d2) continue; }
           d2 = dd; mole = I.K[e]; } } }
     if (PK) for (const b of PK) for (const w of farbWalls(b)){ const d = farbSegD(x, z, w[0], w[1], w[2], w[3]); if (d * d < d2){ d2 = d * d; mole = 0; } }
-    if (!own){ const far = Math.min(cap, coastDist(p) * 1000), near = Math.sqrt(d2); if (near < far){ FARB.mole = mole; return near; } return far; }   // (the coarse distance, or a neighbour tile's fine line where that is nearer)
-    FARB.mole = mole; return Math.sqrt(d2); } catch (e){ return NaN; } }
+    if (!own){ const far = Math.min(cap, coastDist(p) * 1000), near = Math.sqrt(d2); if (near < far){ FARB.mole = mole; FARB.moleC = Math.min(far, Math.sqrt(c2)); return near; } return far; }   // (the coarse distance, or a neighbour tile's fine line where that is nearer)
+    FARB.mole = mole; FARB.moleC = Math.sqrt(c2); return Math.sqrt(d2); } catch (e){ return NaN; } }
 // the chart's depth for navigation at chart datum (07-harbours.js depthNav: the harbours dredged), before the foreshore
 function farbDepthRaw(x, z){ if (FARB.w) return FARB.w.rawDepth ? FARB.w.rawDepth(x, z) : 50; try { return depthNav({x:x / 1000, y:z / 1000}); } catch (e){ return NaN; } }
 // (the tide's place by the km, kept: 03-simulation.js tidePlace keeps only the last km asked for and sorts the stations for every other,
@@ -362,25 +379,32 @@ const farbZC = (x, z) => FARB.w ? FARB.w.zc(x, z) : farbTideP(x, z).zc;
 // (what a bridge's sailing height is measured from), the sum of the tide's parts at the place. Kept on the piece
 const farbHat = (x, z) => { if (FARB.w) return FARB.w.hat ? FARB.w.hat(x, z) : 0; let a = 0; for (const c of farbTideP(x, z).C) a += c[0]; return a; };
 const farbUnder = o => o.uh !== undefined ? o.uh : (o.uh = o.under - farbHat((o.ax + o.bx) / 2, (o.az + o.bz) / 2));
-// the water level over chart datum at H (game hours)
-const farbTide = (H, x, z) => FARB.w ? FARB.w.tide(H, x, z) : tideCD(H, {x:x / 1000, y:z / 1000});
+// the water level over chart datum at H (game hours). Kept by the km for the hour asked last, and for the tide's function (a test puts its own there): it is asked for every place her hull is laid
+// down at, a tenth of a way's whole check and half of it where the ways looked at lay over a km's border (29.12.2026)
+function farbTide(H, x, z){ if (FARB.w) return FARB.w.tide(H, x, z); const T = FARB.td; if (T.H !== H || T.f !== tideH || T.M.size > 4000){ T.H = H; T.f = tideH; T.M.clear(); }
+  const rx = Math.round(x / 1000), rz = Math.round(z / 1000), k = rx * 65536 + rz; let v = T.M.get(k); if (v === undefined) T.M.set(k, v = tideCD(H, {x:rx, y:rz})); return v; }
 // Whether x, z lies in the pit the 3D view digs in front of Father's naust's or a rorbu's quay (view3d/03-berths-naust.js siteTerr:
 // the bank in front of the face cut down to the berth's depth, «also where the 3D shore stood over the sea there»): the pocket the
 // simulation dredges (07-harbours.js sitePockE: 12 m each way along the face, 14 m out and as far as the quay is built to her),
 // from a metre off the face, where the view's bank under the deck begins. The foreshore is not there. (The bench, steg 142: the
 // skiff had no bane to the naust at Tufjord and Vallersund, for the map had the foreshore across the berth the view digs out.)
-function farbSitePit(x, z){ if (FARB.w) return FARB.w.site ? !!FARB.w.site(x, z) : false;
-  const one = s => { if (!s || !s.o || !s.u || Math.abs(x - s.o[0]) > 80 || Math.abs(z - s.o[1]) > 80) return false; return -(x - s.o[0]) * s.u[1] + (z - s.o[1]) * s.u[0] >= 1 && sitePockE(s, x, z) === 0; };
+function farbSitePit(x, z, all){ if (FARB.w) return FARB.w.site ? !!FARB.w.site(x, z) : false;   // (all: other places that are to lie in the same one, [x, z, x, z ...])
+  const inn = (s, x, z) => -(x - s.o[0]) * s.u[1] + (z - s.o[1]) * s.u[0] >= 1 && sitePockE(s, x, z) === 0, one = s => { if (!s || !s.o || !s.u || Math.abs(x - s.o[0]) > 80 || Math.abs(z - s.o[1]) > 80 || !inn(s, x, z)) return false; if (all) for (let i = 0; i < all.length; i += 2) if (!inn(s, all[i], all[i + 1])) return false; return true; };
   try { if (typeof S !== 'undefined' && S && S.naust && one(S.naust)) return true; for (const Rb of siteCandidates(x, z)) if (one(Rb.site)) return true; } catch (e){} return false; }
+// Whether the two places lie in one and the same harbour's pocket, or the same pit: each is a rectangle, so all between them lies in it too. e: how far to the side of the straight line between them the way can go (m)
+function farbSameBox(x, z, u, v, e = 0){ if (FARB.w) return FARB.w.box ? !!FARB.w.box(x, z, u, v, e) : false; const A = e > 0 ? [x - e, z - e, x + e, z - e, x - e, z + e, x + e, z + e, u - e, v - e, u + e, v - e, u - e, v + e, u + e, v + e] : [x, z, u, v];
+  if (farbSitePit(x, z, A)) return true; if (!harbourNear(x, z)) return false; const c = HCELL.get(Math.floor(x / 200) * 65536 + Math.floor(z / 200)), inn = (U, Q) => { for (let i = 0; i < A.length; i += 2) if (!pocketHit(U, Q, A[i], A[i + 1])) return false; return true; }; if (!c) return false;
+  for (const U of c.U) if (inn([U], FARB_NONE)) return true; for (const f of c.Q) if (inn(FARB_NONE, [f])) return true; return false; }
 // The depth at chart datum for navigation at x, z (m; under 0: dry at chart datum): the chart's, and the foreshore's ramp where that
 // is shallower. NaN where it is not known
 // (off: the caller knows the foreshore is not there, the coast being farther off than it reaches)
-function farbDepth(x, z, off){ if (FARB.w && FARB.w.depth) return FARB.w.depth(x, z);
+// FARB.fs: what was found of the foreshore there. Infinity: not asked for, there is none; -1 in a harbour's pocket, -2 in a pit, where it is not; else m to the coast, and by a breakwater 100 and how far from the coast its ground is as deep (farbShoreOk)
+function farbDepth(x, z, off){ FARB.fs = Infinity; if (FARB.w && FARB.w.depth) return FARB.w.depth(x, z);
   let d = farbDepthRaw(x, z); if (d !== d) return NaN;
   // (the foreshore is a guess: where the chart's own depths hold, 01b-mapdata.js depthFine, there is none, steg 288, and at the edge of
   // a window it goes over into them with the rest of the depth, as the 3D view's ground does, terrRaw)
   const f = FARB.w ? null : depthFineM(x, z), fb = f ? f.b : 1, fa = f ? f.a : 0, fc = f ? f.c : 0;
-  if (!off && fb > 0 && !(FARB.w ? FARB.w.pocket(x, z) : inHarbourPocket({x:x / 1000, y:z / 1000}))){ const g = farbShoreG(x, z); if (g !== g) return NaN; if (g != null && !farbSitePit(x, z)){ const r = -g - farbZC(x, z); d = Math.min(d, fb < 1 ? sjoMix({a:fa, b:fb, c:fc}, r) : r); } }
+  if (!off && fb > 0){ if (FARB.w ? FARB.w.pocket(x, z) : inHarbourPocket({x:x / 1000, y:z / 1000})) FARB.fs = -1; else { const g = farbShoreG(x, z); if (g !== g) return NaN; if (g != null){ if (farbSitePit(x, z)) FARB.fs = -2; else { const r = -g - farbZC(x, z); d = Math.min(d, fb < 1 ? sjoMix({a:fa, b:fb, c:fc}, r) : r); } } } }
   return d; }
 // the water under her keel at x, z now (m; under 0 she is on the bottom): squat is hers at the speed she has, when the caller knows it
 function farbKeel(x, z, boat, H, squat, off){ return farbDepth(x, z, off) + farbTide(H, x, z) - boat.T - (squat || 0); }
@@ -388,13 +412,15 @@ function farbKeel(x, z, boat, H, squat, off){ return farbDepth(x, z, off) + farb
 // ---- what is known ----
 // Whether everything within R of x, z is in: the simulation's and the chart's packs with the coast's index (mapReadyAt), and every
 // vec tile there decoded and sorted into its layer. Kept per cell of 1 km until a pack comes or a layer is built
+function farbTilesIn(x0, z0, x1, z1, R, T){ const f = (v, d) => Math.floor((Math.floor(v / 1000) * 1000 + d) / T), out = []; for (let ty = f(z0, -R); ty <= f(z1, 1000 + R); ty++) for (let tx = f(x0, -R); tx <= f(x1, 1000 + R); tx++) out.push([tx, ty]); return out; }   // (the tiles of T m within R m of the km cells that the box touches)
 function farbKnown(x, z, R){ if (FARB.w) return FARB.w.known ? !!FARB.w.known(x, z, R) : true;
   if (!MAPD.man) return false;
   const v = VEC.ver + '|' + COAST.built + '|' + FARB.nTil + '|' + UNITA.length; if (v !== FARB.knV){ FARB.knV = v; FARB.kn.clear(); }
   const key = Math.floor(x / 1000) * 1048576 + Math.floor(z / 1000), e = FARB.kn.get(key); if (e >= R) return true;
   const T = MAPD.man.tile * 1000, Rk = Math.max(R, 150); let ok = true; try { ok = mapReadyAt({x:x / 1000, y:z / 1000}, (Rk + 1500) / 1000); } catch (e2){ ok = false; }
-  // (a cell's answer holds for the whole cell: the look is 1.5 km wider than what is asked)
-  if (ok) for (let ty = Math.floor((z - Rk - 1500) / T); ty <= Math.floor((z + Rk + 1500) / T) && ok; ty++) for (let tx = Math.floor((x - Rk - 1500) / T); tx <= Math.floor((x + Rk + 1500) / T); tx++){ if (!vecHas(tx, ty)) continue; const t = VEC.tiles.get(tx + ':' + ty); if (!t || !farbTile(t)){ ok = false; break; } }
+  // (a cell's answer holds for the whole cell: the look is Rk m round it. It was 1.5 km round what was asked, which farbNeed had not always fetched: «the map is not loaded
+  // there» for the first trip in Båtsfjord, 1.3 km from the next tile, and a way the second time)
+  if (ok) for (const [tx, ty] of farbTilesIn(x, z, x, z, Rk, T)){ if (!vecHas(tx, ty)) continue; const t = VEC.tiles.get(tx + ':' + ty); if (!t || !farbTile(t)){ ok = false; break; } }
   if (ok) FARB.kn.set(key, Rk); return ok; }
 // the rasters' blocks over a box (m), unpacked off this thread before they are read (01b-mapdata.js mapBlockWarm): the depth's, and
 // the 25 m mask's where a tile has no fine coast
@@ -408,11 +434,15 @@ async function farbNeed(pts, padKm = 1.5, ms = 60000){ if (FARB.w || !MAPD.man |
   const T = MAPD.man.tile, x0 = Math.min(...pts.map(p => p.x)) - padKm, x1 = Math.max(...pts.map(p => p.x)) + padKm, y0 = Math.min(...pts.map(p => p.y)) - padKm, y1 = Math.max(...pts.map(p => p.y)) + padKm, t0 = performance.now();
   const lat = []; for (let y = y0; y < y1 + 3; y += 3) for (let x = x0; x < x1 + 3; x += 3) lat.push({x:Math.min(x, x1), y:Math.min(y, y1)});
   if (FARB.F) FARB.F.at = 'vent:pakker'; try { for (const p of lat) await mapNeed(p, 3); } catch (e){ return false; }
-  const tiles = []; for (let ty = Math.floor(y0 / T); ty <= Math.floor(y1 / T); ty++) for (let tx = Math.floor(x0 / T); tx <= Math.floor(x1 / T); tx++) if (vecHas(tx, ty)){ tiles.push([tx, ty]); vecWant(tx * T, ty * T, (tx + 1) * T - 0.001, (ty + 1) * T - 0.001); }
+  const tiles = []; for (const [tx, ty] of farbTilesIn(x0 * 1000, y0 * 1000, x1 * 1000, y1 * 1000, 150, T * 1000)) if (vecHas(tx, ty)){   // (what farbKnown asks for each km the box is in)
+    tiles.push([tx, ty]); vecWant(tx * T, ty * T, (tx + 1) * T - 0.001, (ty + 1) * T - 0.001); }
   if (FARB.F) FARB.F.at = 'vent:vec'; while (!tiles.every(([tx, ty]) => vecTile(tx, ty))){ if (performance.now() - t0 > ms) return false; await new Promise(r => setTimeout(r, 50)); }
   const Y = FARB.lay, n = UNITA.length;
   if (!Y.stat || Y.statN !== n){ Y.stat = await farbRunA(farbStatG()); Y.statN = n; } if (!Y.unit || Y.unitN !== n){ Y.unit = await farbRunA(farbUnitG()); Y.unitN = n; }
-  for (const [tx, ty] of tiles){ const t = VEC.tiles.get(tx + ':' + ty); if (!t) return false; const o = FARB.til.get(t); if (o && o.n === n) continue; FARB.til.set(t, await farbRunA(farbTileG(t))); FARB.nTil++; farbOver(FARB.til.get(t).M, tx, ty, 'v' + tx + ':' + ty, () => { const tt = VEC.tiles.get(tx + ':' + ty), Y = tt && FARB.til.get(tt); return Y ? Y.M : null; }); }
+  for (const [tx, ty] of tiles){ const t = VEC.tiles.get(tx + ':' + ty); if (!t) return false; const o = FARB.til.get(t); if (o && o.n === n) continue;
+    // (one builds it, and who asks meanwhile waits for that one: the warm-up as the chart opens, and the trip plotted before it is done)
+    let q = FARB.tq.get(t); if (!q || q.n !== n){ q = {n, p:farbRunA(farbTileG(t))}; FARB.tq.set(t, q); } let r = null; try { r = await q.p; } finally { if (r === null) FARB.tq.delete(t); } if (FARB.tq.get(t) !== q) continue; FARB.tq.delete(t);
+    FARB.til.set(t, r); FARB.nTil++; farbOver(FARB.til.get(t).M, tx, ty, 'v' + tx + ':' + ty, () => { const tt = VEC.tiles.get(tx + ':' + ty), Y = tt && FARB.til.get(tt); return Y ? Y.M : null; }); }
   // the harbours' pockets there with their walls, and the rocks' shapes (where the box is under 250 km2: a longer way has them
   // shaped as it is asked, a cell at a time), so what asks afterwards finds them made
   if (FARB.F) FARB.F.at = 'vent:blokker'; await farbBlocks(x0 * 1000, y0 * 1000, x1 * 1000, y1 * 1000);
@@ -500,10 +530,11 @@ function farbWallTouch(P, X, Z, W, m, bb){ for (const w of W){ if (Math.max(w[0]
 // The watch also runs during catch-up. Check only traffic on an already swept curve, building
 // the waterline lazily when a hull or mooring circle can actually reach the boat.
 function farbBoatTouch(X, Z, psi, boat, m, out, P){
-  const reach = Math.hypot(boat.L, boat.B) / 2 + m;
+  const reach = Math.hypot(boat.L, boat.B) / 2 + m, s = Math.sin(psi), c = Math.cos(psi), hl = boat.L / 2 + m + 1e-6, hb = boat.B / 2 + m + 1e-6;
   for (const o of farbBoats(X, Z)){
     const limit = reach + (o.t === 0 ? o.r : o.l + o.w);
     if (Math.abs(o.x - X) > limit || Math.abs(o.z - Z) > limit) continue;
+    if (o.t === 0 ? farbApartL(o.x, o.z, o.x, o.z, X, Z, s, c, hl + o.r, hb + o.r) : farbApart(o.Q || (o.Q = farbBoxPts(o)), 0, X, Z, s, c, hl, hb)) continue;
     if (!P) P = farbHull(X, Z, psi, boat);
     const d = o.t === 0 ? Math.max(0, farbPtPoly(P, o.x, o.z) - o.r) : farbRingD(P, o.Q || (o.Q = farbBoxPts(o)));
     if (d <= m){
@@ -515,16 +546,19 @@ function farbBoatTouch(X, Z, psi, boat, m, out, P){
 }
 // (a touch of the land, a quay or a thing carries d: how far from her outline it is, 0 where it is under her. The planner's rule
 // for her own berth asks it, 17c-plan.js planSkip: by her quay she may be nearer than the margin, but not in it)
+// Whether there is need m of water (at the chart's zero) at all four corners of the metre x, z lies in, the corners' depths kept in M: a search that lays her down a thousand times in the same basin asks the
+// map once for each metre of it. false: ask at the point itself
+function farbWet(M, x, z, off, need){ const i = Math.floor(x), j = Math.floor(z); for (let q = 0; q < 4; q++){ const u = i + (q & 1), v = j + (q >> 1), k = u * 4194304 + v; let d = M.get(k); if (d === undefined) M.set(k, d = farbDepth(u, v, off)); if (!(d >= need)) return false; } return true; }
 function farbPose(X, Z, psi, boat, H, opt){ FARB.n.pose++; const m = opt && opt.m || 0, sk = opt && opt.skip, out = h => (sk && sk(h, X, Z) ? null : h);
   if (opt && opt.trafficOnly) return FARB.w ? null : farbBoatTouch(X, Z, psi, boat, m, out);
-  const P = farbHull(X, Z, psi, boat), R = Math.hypot(boat.L, boat.B) / 2 + m + 4;
+  const P = farbHull(X, Z, psi, boat), R = Math.hypot(boat.L, boat.B) / 2 + m + 4, s = Math.sin(psi), c = Math.cos(psi), hl = boat.L / 2 + m + 1e-6, hb = boat.B / 2 + m + 1e-6;
   if (!farbKnown(X, Z, R)) return {what:'ukjent', id:'', x:X, z:Z};
   let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
   for (const [x, z] of P){ const l = farbLand(x, z); if (l !== l) return {what:'ukjent', id:'', x, z}; if (l) { const h_ = out({what:l === 2 ? 'kai' : 'land', id:Math.round(x / 50) + ',' + Math.round(z / 50), x, z, d:0}); if (h_) return h_; } if (x < x0) x0 = x; if (x > x1) x1 = x; if (z < z0) z0 = z; if (z > z1) z1 = z; }
   x0 -= m; z0 -= m; x1 += m; z1 += m;
   // the coast's line between her corners and within the margin (a crossing in a harbour unit's basin does not count: the basin is water)
   const cs = FARB.cs, nc = farbCoastSegs(x0, z0, x1, z1); if (nc < 0) return {what:'ukjent', id:'', x:X, z:Z}; let pkN;   // (pkN: whether a harbour's pocket is by her, asked once and only where a line is near)
-  for (let k = 0; k < nc; k += 5){ const ax = cs[k], az = cs[k + 1], bx = cs[k + 2], bz = cs[k + 3]; if (Math.max(ax, bx) < x0 || Math.min(ax, bx) > x1 || Math.max(az, bz) < z0 || Math.min(az, bz) > z1) continue;
+  for (let k = 0; k < nc; k += 5){ const ax = cs[k], az = cs[k + 1], bx = cs[k + 2], bz = cs[k + 3]; if (Math.max(ax, bx) < x0 || Math.min(ax, bx) > x1 || Math.max(az, bz) < z0 || Math.min(az, bz) > z1 || farbApartL(ax, az, bx, bz, X, Z, s, c, hl, hb)) continue;
     const dC = farbSegPoly(P, ax, az, bx, bz); if (dC > m) continue;
     // where: each place it crosses her outline, or (within the margin, or wholly under her) its point nearest her middle
     let hx = 0, hz = 0, hit = false, crossed = false;
@@ -546,19 +580,120 @@ function farbPose(X, Z, psi, boat, H, opt){ FARB.n.pose++; const m = opt && opt.
   if (FARB.w && !FARB.w.segs) for (const [x, z] of P){ const c = farbCoast(x, z, m + 1); if (c !== c) return {what:'ukjent', id:'', x, z}; if (m > 0 && c <= m) { const h_ = out({what:'land', id:Math.round(x / 50) + ',' + Math.round(z / 50), x, z, d:Math.max(0, c)}); if (h_) return h_; } }
   // the things
   const air = boat.air + FARB.airOver, n = farbGather(X, Z, R), buf = FARB.buf;
-  for (let i = 0; i < n; i++){ const o = buf[i]; if (o.k === 's' && !(farbUnder(o) < air)) continue; const b = o.bb || farbBB(o); if (b[0] > x1 || b[2] < x0 || b[1] > z1 || b[3] < z0) continue;
+  for (let i = 0; i < n; i++){ const o = buf[i]; if (o.k === 's' && !(farbUnder(o) < air)) continue; const b = o.bb || farbBB(o); if (b[0] > x1 || b[2] < x0 || b[1] > z1 || b[3] < z0 || farbApartO(o, X, Z, s, c, hl, hb)) continue;
     const dT = o.molo ? farbCoreD(P, o) - farbMoloR(o, boat.T + (opt && opt.squat || 0) + (opt && opt.keel || 0) + FARB.eps - farbTide(H, X, Z) + farbZC(X, Z)) : farbPolyD(P, o);
     if (dT <= m && !farbGone(o, n)) { const h_ = out({what:o.what, id:o.id, x:o.x != null ? o.x : (b[0] + b[2]) / 2, z:o.z != null ? o.z : (b[1] + b[3]) / 2, d:Math.max(0, dT)}); if (h_) return h_; } }
   if (opt && opt.boats && !FARB.w) try { const hit = farbBoatTouch(X, Z, psi, boat, m, out, P); if (hit) return hit; } catch (e){}
   // the water under her: with the foreshore where the coast is near enough for it to reach in under her, and then her outline closely
-  const s = Math.sin(psi), c = Math.cos(psi), sq = opt && opt.squat || 0, kl = opt && opt.keel || 0, reach = Math.hypot(boat.L, boat.B) / 2 + FARB.shore.reach + 2, cd = farbCoast(X, Z, reach, true);
+  const sq = opt && opt.squat || 0, kl = opt && opt.keel || 0, reach = Math.hypot(boat.L, boat.B) / 2 + FARB.shore.reach + 2, cd = farbCoast(X, Z, reach, true);
   if (cd !== cd) return {what:'ukjent', id:'', x:X, z:Z}; const off = cd >= reach;
   // (the tide at her middle: it is the same along a hull, and the tide's place is looked up by the km. The game's own answer within
   // a km is that of the point it was last asked there, so two askers can be some mm apart: FARB.eps, 3 cm of water, covers that.
   // The check against the bench's observer found it: 2 poses of 27 360, each 2 cm past the edge of the foreshore)
   const lvl = farbTide(H, X, Z) - boat.T - sq;
-  for (const [f, g] of farbKeelPts(boat, !off)){ const x = X + f * s + g * c, z = Z - f * c + g * s, k = farbDepth(x, z, off) + lvl; if (k !== k) return {what:'ukjent', id:'', x, z}; if (k < kl + FARB.eps) { const h_ = out({what:'grunn', id:Math.round(x / 50) + ',' + Math.round(z / 50), x, z, keel:k}); if (h_) return h_; } }
+  for (const [f, g] of farbKeelPts(boat, !off)){ const x = X + f * s + g * c, z = Z - f * c + g * s; if (opt && opt.wet && farbWet(opt.wet, x, z, off, kl + FARB.eps - lvl)) continue; const k = farbDepth(x, z, off) + lvl; if (k !== k) return {what:'ukjent', id:'', x, z}; if (k < kl + FARB.eps) { const h_ = out({what:'grunn', id:Math.round(x / 50) + ',' + Math.round(z / 50), x, z, keel:k}); if (h_) return h_; } }
   return null; }
+// ---- the strip her hull goes over, looked at once ----
+// Along a quay or down a sound her hull was laid down every 0.3 m, and the same water, coast and things asked about each time: most of the wait for a short trip once its way was found (steg 142,
+// 29.12.2026). Where nothing touches the whole strip between two poses, with the margin, nothing touches her on any of them: one question for up to twenty metres. true only then. Whatever the
+// strip comes near, a quay's own pocket, a part of the map that is not in, is false, and farbSweep goes on as before there, pose by pose, with the caller's rule for what does not count.
+// The strip is the smallest convex outline round her at both ends; turning no more than FARB.strip.turn between them, she is nowhere more than an
+// eighth of her length from corner to corner times half its square outside it. The margin is the one farbSweep lays her down with, half a step more than asked for, so the two say the same
+function farbStrip(a, b, boat, H, opt){ const W = FARB.w; if (W && !W.segs) return false; const T = b.psi - a.psi; if (!(Math.abs(T) <= FARB.strip.turn)) return false;
+  const m = (opt && opt.m || 0) + FARB.step / 2 + Math.hypot(boat.L, boat.B) * T * T / 16, P = farbAround(farbHull(a.X, a.Z, a.psi, boat).concat(farbHull(b.X, b.Z, b.psi, boat))), X = (a.X + b.X) / 2, Z = (a.Z + b.Z) / 2; let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+  for (const [x, z] of P){ if (x < x0) x0 = x; if (x > x1) x1 = x; if (z < z0) z0 = z; if (z > z1) z1 = z; } x0 -= m; z0 -= m; x1 += m; z1 += m; const half = Math.hypot(x1 - x0, z1 - z0) / 2, R = half + 4; if (!farbKnown(X, Z, R)) return false;
+  if (!W){ const K = MAPD.man.tile * 1000; for (let ty = Math.floor(z0 / K); ty <= Math.floor(z1 / K); ty++) for (let tx = Math.floor(x0 / K); tx <= Math.floor(x1 / K); tx++) if (!MAPD.byTile.get('chart:' + tx + ':' + ty)) return false; }   // (no fine coast there: the land is known by its squares alone)
+  for (const [x, z] of P) if (farbLand(x, z) !== 0) return false;
+  const cs = FARB.cs, nc = farbCoastSegs(x0, z0, x1, z1); if (nc < 0) return false;
+  for (let k = 0; k < nc; k += 5) if (!(Math.max(cs[k], cs[k + 2]) < x0 || Math.min(cs[k], cs[k + 2]) > x1 || Math.max(cs[k + 1], cs[k + 3]) < z0 || Math.min(cs[k + 1], cs[k + 3]) > z1) && farbSegPoly(P, cs[k], cs[k + 1], cs[k + 2], cs[k + 3]) <= m) return false;
+  if (!W) try { for (const q of [a, b]){ const PK = farbPockets(q.X, q.Z); if (PK) for (const p of PK) if (farbWallTouch(P, X, Z, farbWalls(p), m, [x0, z0, x1, z1])) return false; } } catch (e){ return false; }
+  const air = boat.air + FARB.airOver, sq = opt && opt.squat || 0, kl = opt && opt.keel || 0, tide = Math.min(farbTide(H, a.X, a.Z), farbTide(H, b.X, b.Z)), n = farbGather(X, Z, R), buf = FARB.buf;
+  for (let i = 0; i < n; i++){ const o = buf[i]; if (o.k === 's' && !(farbUnder(o) < air)) continue; const q = o.bb || farbBB(o); if (q[0] > x1 || q[2] < x0 || q[1] > z1 || q[3] < z0) continue;
+    if ((o.molo ? farbCoreD(P, o) - farbMoloR(o, boat.T + sq + kl + FARB.eps - tide + farbZC(X, Z)) : farbPolyD(P, o)) <= m && !farbGone(o, n)) return false; }
+  if (opt && opt.boats && !W) try { if (farbBoatTouch(X, Z, a.psi, {L:2 * half, B:2 * half}, m, h => h, P)) return false; } catch (e){ return false; }
+  return farbStripWater(a, b, boat, tide - boat.T - sq, kl + FARB.eps, farbCoast(X, Z, half + FARB.shore.reach + 2, true) >= half + FARB.shore.reach + 2); }
+// and whether there is water enough on all of it: asked every FARB.strip.d m along the ways the places of her outline and her keel go over the ground (arcs, where she turns: farbSweep's own poses lay them down on those same ways), and half as far again and again wherever a bottom as steep as it is
+// there (farbSteep) would reach up to her between two of the places. Still in doubt FARB.strip.fine m apart, it is not said to be free. (Till 30.12.2026 every 25 cm by a place with under 1.5 m to spare: a
+// ridge 16 cm wide across her way lay between; the independent control.) lvl: what is added to the chart's depth, lim: what is to be left. off: farbDepth's.
+// seek: not whether, but where: seek(u, f, g, x, z) is told of a place f, g of hers too shallow at x, z, u (0-1) of the way along, and says whether that counts; the first that does is its answer, or null. It asks
+// four times as close (as close, where the foreshore is the doubt), or till what is left of the doubt is under FARB.eps. Between two poses 0.3 m apart a top is seen or not by where the poses happen to fall, and with the strips between them they fall
+// elsewhere than without (the independent control, 30.12.2026)
+function farbStripWater(a, b, boat, lvl, lim, off, seek){ const D = FARB.strip, dx = b.X - a.X, dz = b.Z - a.Z, T = b.psi - a.psi, tr = Math.hypot(dx, dz), sa = Math.sin(a.psi), ca = Math.cos(a.psi);
+  // (one place f, g of hers from u0 to u1 of the way: at(u) where it is then, and h how far it can have gone between two of them, so what lies between is under her on no other way than that)
+  let f = 0, g = 0, X = 0, Z = 0, low = null; const at = T ? u => { const s = Math.sin(a.psi + T * u), c = Math.cos(a.psi + T * u); X = a.X + dx * u + f * s + g * c; Z = a.Z + dz * u - f * c + g * s; } : u => { X = a.X + dx * u + f * sa + g * ca; Z = a.Z + dz * u - f * ca + g * sa; }, ask = () => farbDepth(X, Z, off) + lvl - lim, base = lvl - lim - FARB.shore.top - (off ? 0 : Math.max(farbZC(a.X, a.Z), farbZC(b.X, b.Z)));
+  const on = (k, u) => k >= 0 || !!seek && !(seek(u, f, g, X, Z) && (low = u, true));   // (enough here, or a place too shallow that does not count)
+  // (e: how far the way, an arc where she turns, goes to the side of the straight line between the two at the most. s, t: FARB.fs at the two. The bound holds for a bottom that goes evenly; where the foreshore can begin or end between them, farbShoreOk says whether that matters)
+  const clear = (u, x, z, k, s, v, p, q, m, t, h, G, e) => { if (k < 0 && m < 0) return true; const J = !(s === Infinity && t === Infinity) && k >= 0 && m >= 0 && !farbShoreOk(x, z, s, p, q, t, h, base, e); if (!J && k >= 0 && m >= 0 && G >= 0 && k + m >= G * h) return true; if (seek ? h <= D.fine / 4 || !J && G >= 0 && G * h <= 2 * FARB.eps : h <= D.fine || G < 0 || G === Infinity) return !!seek;
+    const w = (u + v) / 2; at(w); const y = X, o = Z, n = ask(), r = FARB.fs; return on(n, w) && clear(u, x, z, k, s, w, y, o, n, r, h / 2, G, e) && clear(w, y, o, n, r, v, p, q, m, t, h / 2, G, e); };
+  // (seeking: a dry square's corner on her way, however little of it: halved as long as the way between the two can go over one, to a tenth of a millimetre)
+  const nick = (u, x, z, v, p, q, h, e) => { if (h < 1e-4 || farbSteep(x, z, p, q, e) !== Infinity) return true; const w = (u + v) / 2; at(w); const y = X, o = Z, k = ask(); return on(k, w) && nick(u, x, z, w, y, o, h / 2, e / 4) && nick(w, y, o, v, p, q, h / 2, e / 4); };
+  const line = (u0, u1) => { const r = Math.hypot(f, g), L = (tr + r * Math.abs(T)) * (u1 - u0), n = Math.max(1, Math.ceil(L / D.d)), w = T * (u1 - u0) / n, e = r * w * w / 8; at(u0); let x = X, z = Z, k = ask(), s = FARB.fs, u = u0; if (!on(k, u0)) return false;
+    for (let i = 1; i <= n; i++){ const v = u0 + (u1 - u0) * i / n; at(v); const p = X, q = Z, m = ask(), t = FARB.fs; if (!on(m, v)) return false; let G = farbSteep(x, z, p, q, e); if (seek && G === Infinity){ if (!nick(u, x, z, v, p, q, L / n, e)) return false; G = -D.steep; } if (!clear(u, x, z, k, s, v, p, q, m, t, L / n, G, e)) return false; u = v; x = p; z = q; k = m; s = t; } return true; };
+  // (straight ahead or astern her whole length draws the same few lines, one for each distance to the side she is asked at in one position, farbKeelSide: from its aftermost place at the after end to its
+  // foremost at the other; else each place of her outline and keel its own. Straight: the places go no more than a thousandth of a millimetre beside one another's way in her whole length. A thousandth of the
+  // way to the side was taken for straight till 31.12.2026, and by the bow of a boat of 75 m the line lay 7 cm off: the independent control)
+  if (seek){ let to = 1; for (const [e, o] of farbKeelPts(boat, !off)){ f = e; g = o; if (!line(0, to)){ to = low; if (!(to > 0)) break; } } return low; }
+  if (tr > 0 && (Math.abs(dx * ca + dz * sa) + Math.abs(T) * (tr + boat.L)) * boat.L <= 1e-6 * tr){ const on = dx * sa - dz * ca > 0 ? 1 : -1; for (const [e, f0, f1] of farbKeelSide(boat)){ g = e; f = on > 0 ? f0 : f1; if (!line(0, 1 + (f1 - f0) / tr)) return false; } return true; }
+  for (const [e, o] of farbKeelPts(boat, true)){ f = e; g = o; if (!line(0, 1)) return false; } return true; }
+// Whether the foreshore leaves her water enough all the way between two places h m apart. The depth goes in steps there: it ends in one 13.5 m from the coast, it is not in a pocket nor in a pit, and by a
+// breakwater it is steeper; so two places with deep water can have a wedge of it between them, where she goes out of the pit in front of a boathouse (31.12.2026). Never shallower than the coast's own
+// where she is nearest the coast, though, and she is nowhere nearer than half of what is left of the two distances. s, t: FARB.fs at the two; base: the water to spare on the coast's line, under 0. In one
+// and the same pocket or pit there is none. A breakwater's ground c m out is the coast's own twice as far out, and it ends in a step as far down, 6.75 m out: FARB.fs has that distance there (the coast's
+// own, where that is less), and it goes at most twice as fast as she does. (Before, it was taken for even ground there, and a way 12 cm in over the end of one between two places was free: found by the
+// long search along every edge, 31.12.2026)
+function farbShoreOk(x, z, s, p, q, t, h, base, e){ if (s < 0 || t < 0){ if (farbSameBox(x, z, p, q, e)) return true; if (s < 0 && t < 0) s = farbCoast(x, z, FARB.shore.reach + 2, true); }
+  const no = v => v < 0 || v === Infinity, c = s % 100, d = t % 100, w = s >= 100 && s < Infinity || t >= 100 && t < Infinity ? h * FARB.shore.gMole / FARB.shore.g : h, low = no(s) ? d - w : no(t) ? c - w : (c + d - w) / 2; return low >= FARB.shore.reach || base + low * FARB.shore.g >= 0; }
+// How steep the bottom can be (m down for each m along) between two places a metre or less apart: read off the chart's own points, the cells of 5 m its measured depths come in (01b-mapdata.js sjoRead), kept
+// cell by cell. Between four points the depth goes evenly from one to the next, so it is nowhere steeper than from corner to corner; half as much again for where a window goes over into the coarser depths
+// (cells of 50 m), and never under 1, the steepest the foreshore is drawn being 1 in 1.5. By a cell the chart has as land or dry, and where nothing says what the bottom is made of (a test's), FARB.strip.steep:
+// near four times the steepest cell with under 9 m of water in all 370 windows (11; of 8 million, 99.96 % are under 2). Where it can go in a step (farbCellCut) the same, under 0: then the two say
+// nothing of what is between them, and the strip is not free. Infinity: the way between them can go over a dry square neither of them is in. e: how far to the side of the straight line between them it can go
+function farbSteep(x, z, u, v, e = 0){ const D = FARB.strip; if (FARB.w) return FARB.w.steep ? FARB.w.steep(x, z, u, v, e) : D.steep; if (!PCELL) inHarbour({x:x / 1000, y:z / 1000}); const C = D.cells, V = SJO.ver + '|' + VEC.ver + '|' + UNITA.length + '|' + FARB.nTil + '|' + (RORBU.ver || 0) + '|' + (S && S.naust && S.naust.o ? S.naust.o[0] : ''); let old = C.v !== V || C.pc !== PCELL || C.g.size > 2e5; for (const R of C.wait) if (R.site !== undefined) old = true; if (old){ C.v = V; C.pc = PCELL; C.g.clear(); C.at.clear(); C.wait.clear(); }
+  const node = (i, j) => { const k = i * 4194304 + j; let o = C.at.get(k); if (!o) C.at.set(k, o = farbNode(i * 5 + 2.5, j * 5 + 2.5)); return o; }, bed = (i, j) => { const o = node(i, j); return [o[2], false]; };
+  return farbSteepOn(node, x, z, u, v, (i, j) => { const k = i * 4194304 + j; let g = C.g.get(k); if (g === undefined) { const w = farbCoarse(node, i, j); C.g.set(k, g = w > D.steep || farbCellCut(node, i, j) ? -D.steep : Math.min(D.steep, w + Math.max(farbCellSteep(node, i, j), farbCellSteep(bed, i, j)))); } return g; }, e); }
+// what the bottom is made of at one of the chart's points: [the depth (never over 0 where the chart has land, whatever is dug there and however little of it is the chart's: a square with a step round it), false, the depth before anything is dug, how much of it is not the chart's
+// own (depthFine's b), 0 land on the chart, 1 water, 2 not charted]
+function farbNode(x, z){ let d = NaN, r = NaN, b = 1, c = 2; try { const p = {x:x / 1000, y:z / 1000}, o = depthBed(p), f = depthFineM(x, z); r = o; if (f){ b = f.b; c = f.k ? 1 : 0; if (o > 0) r = sjoMix(f, o); } d = c === 0 ? Math.min(r, 0) : farbDepthRaw(x, z); } catch (e){} return [d, false, r, b, c]; }
+// the most of g(i, j), a cell's own, over the cells the way between the two can be in, on points node(i, j): [the depth there, whether it is in a harbour]. A square the chart has as land is land out to its
+// edges, with deep water right by it: by the shop in Tromsø up to 6 m of water 30 cm outside the corner of one, and there the sweep pose by pose had not seen it either (30.12.2026); and in a turn a place of hers
+// goes in over the edge of one and out again with both ends outside (31.12.2026, the independent control: 0.04 mm in)
+function farbSteepOn(node, x, z, u, v, g, e = 0){ const r = e + 1e-7, x0 = Math.min(x, u) - r, x1 = Math.max(x, u) + r, z0 = Math.min(z, v) - r, z1 = Math.max(z, v) + r; let s = 1, cut = false;
+  for (let j = Math.floor(z0 / 5); j <= Math.floor(z1 / 5); j++) for (let i = Math.floor(x0 / 5); i <= Math.floor(x1 / 5); i++) if (node(i, j)[0] <= 0){ if (Math.floor(x / 5) === i && Math.floor(z / 5) === j || Math.floor(u / 5) === i && Math.floor(v / 5) === j) cut = true; else if (farbClip(x, z, u, v, 5 * i - r, 5 * j - r, 5 * i + 5 + r, 5 * j + 5 + r)) return Infinity; }
+  for (let j = Math.floor(z0 / 5 - 0.5); j <= Math.floor(z1 / 5 - 0.5); j++) for (let i = Math.floor(x0 / 5 - 0.5); i <= Math.floor(x1 / 5 - 0.5); i++){ const q = g(i, j); if (q < 0) cut = true; s = Math.max(s, Math.abs(q)); }
+  return cut ? -Math.max(s, FARB.strip.steep) : s; }
+// whether the straight line between the two goes through the box
+function farbClip(x, z, u, v, x0, z0, x1, z1){ let a = 0, b = 1; for (const [p, d, lo, hi] of [[x, u - x, x0, x1], [z, v - z, z0, z1]]){ if (Math.abs(d) < 1e-12){ if (p < lo || p > hi) return false; continue; } const s = (lo - p) / d, t = (hi - p) / d; a = Math.max(a, Math.min(s, t)); b = Math.min(b, Math.max(s, t)); } return a <= b; }
+// one cell's
+function farbCellSteep(node, i, j){ const [a, p] = node(i, j), [b, q] = node(i + 1, j), [c, r] = node(i, j + 1), [d, t] = node(i + 1, j + 1); if (!(a > 0 && b > 0 && c > 0 && d > 0) || p !== q || p !== r || p !== t) return FARB.strip.steep;
+  return Math.min(FARB.strip.steep, Math.max(1, 0.3 * Math.hypot(Math.max(Math.abs(b - a), Math.abs(d - c)), Math.max(Math.abs(c - a), Math.abs(d - b))))); }
+// How much steeper it can be there for the coarser depths (cells of 50 m, 03-simulation.js depthWater), as much of them as there is in the cell: 0 where the four nearest of them all are water, and it goes evenly.
+// Only those of the four that are water count, though. So round one that is land the depth goes from the one neighbour's to the other's however near it one is, m between them a m apart as 1 to the distance (the
+// most it can be, by the four's own sums: the difference over the distance to the land one, or 1.42 of it a cell), and a ridge can go straight out from it that no corner of the cell sees; and between two that
+// are land it goes in a step. Infinity: a step, or one that is land, in the cell; the same where the depth out at sea is taken from something else (depthF). Found by ways laid by every cabin on the coast
+// (31.12.2026: 1 of 193 strips said free there had 42 cm too little)
+function farbCoarse(node, i, j){ const f = Math.max(node(i, j)[3], node(i + 1, j)[3], node(i, j + 1)[3], node(i + 1, j + 1)[3]); if (!(f > 0)) return 0; const L = MAPD.L.depth, c = L && L.c * 1000, x0 = i * 5 + 2.5, z0 = j * 5 + 2.5, x1 = x0 + 5, z1 = z0 + 5; let s = 0;
+  try { const from = (x, z) => { const p = {x:x / 1000, y:z / 1000}; return DEPTH && mapSimAt(p) && depthHas(p) ? 2 : deepAt(p) > 5 ? 1 : 0; }, t = from(x0, z0); if (from(x1, z0) !== t || from(x0, z1) !== t || from(x1, z1) !== t) return Infinity; if (t < 2) return 0;
+    const cell = v => Math.floor(v / c - 0.5), a0 = cell(x0), a1 = cell(x1), b0 = cell(z0), b1 = cell(z1), wet = (a, b) => Math.max(0, depthCell(L, a, b)) * L.k, off = (a, b) => Math.hypot(Math.max(0, x0 - (a + 0.5) * c, (a + 0.5) * c - x1), Math.max(0, z0 - (b + 0.5) * c, (b + 0.5) * c - z1));
+    if (a1 > a0) for (let b = b0; b <= b1; b++) if (!wet(a1, b) && !wet(a1, b + 1)) return Infinity; if (b1 > b0) for (let a = a0; a <= a1; a++) if (!wet(a, b1) && !wet(a + 1, b1)) return Infinity;
+    for (let b = b0; b <= b1; b++) for (let a = a0; a <= a1; a++){ let lo = Infinity, hi = 0, r = Infinity; for (const [u, v] of [[a, b], [a + 1, b], [a, b + 1], [a + 1, b + 1]]){ const d = wet(u, v); if (d){ lo = Math.min(lo, d); hi = Math.max(hi, d); } else r = Math.min(r, off(u, v)); } if (r < Infinity && hi > lo){ if (!(r > 0)) return Infinity; s = Math.max(s, (hi - lo) * Math.max(1 / r, Math.SQRT2 / c)); } }
+  } catch (e){ return Infinity; } return s * f; }
+// and whether the depth can go in a step inside it, but for the chart's dry squares: where a harbour's dredged water ends (inHarbour: circles), by the front of a unit's basin, along the shore in it and where the
+// chart's own depths take over in it (unitDredge), the same by a rorbu's or the naust's pit (siteDredge), between what is not charted and land on the chart, and where a
+// window goes over into the coarser depths by the shore: the foreshore is mixed with the chart's own there, and can be shallower than farbShoreOk takes it for. A step in a gap narrower than her own places are
+// asked apart was passed over (found by a search along every such edge, 31.12.2026: 48 of 8 000 strips said free there). The strip is never free over such a cell; farbSweep goes on pose by pose, and looks for the first shallow place 5 mm at a time
+function farbCellCut(node, i, j){ const Q = [node(i, j), node(i + 1, j), node(i, j + 1), node(i + 1, j + 1)]; let lo = Infinity, b0 = 1, b1 = 0, land = false, none = false; for (const [d, , r, b, c] of Q){ if (d !== d || r !== r) return true; lo = Math.min(lo, r); b0 = Math.min(b0, b); b1 = Math.max(b1, b); if (c === 0) land = true; if (c === 2) none = true; }
+  if (land && none) return true; if (!(b1 > 0)) return false; const x = i * 5 + 5, z = j * 5 + 5, over = b0 < 0.5 && b1 >= 0.5; if (b0 < 1 && !(farbCoast(x, z, FARB.shore.reach + 3.6, true) >= FARB.shore.reach + 3.6)) return true;
+  if (lo < HARB_DRAFT){ let part = false, full = false; for (const pt of PCELL.get(Math.floor(x / 1000) * 65536 + Math.floor(z / 1000)) || FARB_NONE) for (const [c, r] of [[pt.p, 600], [pt.app, 350]]){ if (!c) continue; const a = Math.abs(c.x * 1000 - x), b = Math.abs(c.y * 1000 - z); if (Math.hypot(a + 2.5, b + 2.5) < r) full = true; else if (Math.hypot(Math.max(0, a - 2.5), Math.max(0, b - 2.5)) <= r + 0.01) part = true; } if (part && !full) return true; }
+  if (b1 >= 0.5) try { for (const U of unitsAt(x, z)){ const [lx, lz] = unitL(U, x, z), g = ugeo(U); if (lz > -4 && Math.hypot(Math.max(0, Math.abs(lx) - g.basinX), Math.max(0, lz - g.basinZ)) < 2 * g.dredge + 4 && (lz < 4 || over || !(farbCoast(x, z, 5, true) > 4))) return true; }
+    const want = SITE_DRAFT + 0.5; if (lo < want){ const one = s => { if (!s || !s.o || !s.u) return false; const dx = x - s.o[0], dz = z - s.o[1], n = -dx * s.u[1] + dz * s.u[0], far = want / SITE_POCK.slope + 4; if (Math.abs(n) < 4) return Math.abs(dx * s.u[0] + dz * s.u[1]) < SITE_POCK.a + far; return over && n > 0 && sitePockE(s, x, z) < far; }; if (S && one(S.naust)) return true; for (const Rb of siteCandidates(x, z)){ if (Rb.site === undefined) FARB.strip.cells.wait.add(Rb); if (one(Rb.site)) return true; } } } catch (e){ return true; }   // (wait: the ones not put yet: asked anew once they are)
+  return false; }
+// The lines her keel draws straight ahead, [to the side, from, to] (m along her, from her middle): her whole length at least every 2 m across, and each place of farbKeelPts that is not on one of them, from
+// the aftermost to the foremost that far to the side. There were only the first till 30.12.2026, and a ridge under 0.42 of her beam lay between two of them (the independent control)
+function farbKeelSide(boat){ const Y = farbKeelPts(boat, true); if (!Y.side){ const n = Math.max(2, Math.ceil(boat.B / 2)), O = Array.from({length:n + 1}, (_, j) => [-boat.B / 2 + boat.B * j / n, -boat.L / 2, boat.L / 2]), G = new Map();
+  for (const [f, g] of Y){ if (O.some(o => Math.abs(o[0] - g) < 1e-6)) continue; const k = Math.round(g * 1e6), o = G.get(k); if (!o) G.set(k, [g, f, f]); else { o[1] = Math.min(o[1], f); o[2] = Math.max(o[2], f); } }
+  Y.side = O.concat([...G.values()]); } return Y.side; }
+// the convex outline round some points
+function farbAround(Q){ Q.sort((p, q) => p[0] - q[0] || p[1] - q[1]); const H = []; for (const s of [1, -1]){ const k0 = H.length; for (let i = s > 0 ? 0 : Q.length - 1; i >= 0 && i < Q.length; i += s){ while (H.length >= k0 + 2 && farbTurn(H[H.length - 2][0], H[H.length - 2][1], H[H.length - 1][0], H[H.length - 1][1], Q[i][0], Q[i][1]) <= 0) H.pop(); H.push(Q[i]); } H.pop(); } return H; }
 // Her hull swept from one pose to another ({X, Z, psi}): the first thing it touches, or null; 'ukjent' where the map is not in. A pose
 // every FARB.step m of the farthest any point of her moves, each with half a step's margin so nothing slips between two of them.
 // Where nothing is within her reach she goes on over the open water at once, with the water under her asked at each stop. Two
@@ -569,7 +704,7 @@ function farbPose(X, Z, psi, boat, H, opt){ FARB.n.pose++; const m = opt && opt.
 //    lesser of them in a turn), so the water is asked under every metre she passes (a 7.9 m boat stepped 12.5 m over a bar).
 function farbSweep(p0, p1, boat, H, opt){ const dx = p1.X - p0.X, dz = p1.Z - p0.Z; let dpsi = p1.psi - p0.psi; while (dpsi > Math.PI) dpsi -= 2 * Math.PI; while (dpsi < -Math.PI) dpsi += 2 * Math.PI;
   const m = opt && opt.m || 0, tr = Math.hypot(dx, dz), move = tr + Math.abs(dpsi) * boat.L / 2, R = Math.hypot(boat.L, boat.B) / 2 + m + FARB.step + FARB.shore.reach + 2, o2 = Object.assign({}, opt, {m:m + FARB.step / 2}), sq = opt && opt.squat || 0, kl = opt && opt.keel || 0, sk = opt && opt.skip; let u = 0;
-  let prev = 0, thin = false, wasThin = false;
+  let prev = 0, thin = false, wasThin = false, h = 1, hold = 0, low = null; const at = v => ({X:p0.X + dx * v, Z:p0.Z + dz * v, psi:p0.psi + dpsi * v}), least = move > 0 ? FARB.strip.least / move : 1;
   const water = (X, Z, psi) => {
     const s = Math.sin(psi), cs = Math.cos(psi), lvl = farbTide(H, X, Z) - boat.T - sq;
     thin = false;
@@ -582,7 +717,12 @@ function farbSweep(p0, p1, boat, H, opt){ const dx = p1.X - p0.X, dz = p1.Z - p0
     }
     return null;
   };
-  for (let guard = 0; guard < 4e5; guard++){ const X = p0.X + dx * u, Z = p0.Z + dz * u, psi = p0.psi + dpsi * u; let adv = FARB.step;
+  // (between v and w, where the strip is not free: the first place there is too little under her, by the pose's own rule for which of her places are asked and what does not count: [how far, the touch], or null)
+  const ground = (v, w, off) => { if (!(w > v)) return null; const a = at(v), b = at(w), lvl = Math.min(farbTide(H, a.X, a.Z), farbTide(H, b.X, b.Z)) - boat.T - sq, reach = Math.hypot(boat.L, boat.B) / 2 + FARB.shore.reach + 2, few = farbKeelPts(boat); let low = null;
+    if (!farbStripWater(a, b, boat, lvl, kl + FARB.eps, off)) farbStripWater(a, b, boat, lvl, kl + FARB.eps, off, (s, f, g, x, z) => { const t = v + (w - v) * s, q = at(t), far = off || !(farbCoast(q.X, q.Z, reach, true) < reach); if (far && !few.some(p => p[0] === f && p[1] === g)) return false;
+      const k = farbDepth(x, z, far) + farbTide(H, q.X, q.Z) - boat.T - sq; if (k >= kl + FARB.eps) return false; const h = {what:k !== k ? 'ukjent' : 'grunn', id:Math.round(x / 50) + ',' + Math.round(z / 50), x, z, keel:k, px:q.X, pz:q.Z}; if (k === k && sk && sk(h, q.X, q.Z)) return false; low = [t, h]; return true; });
+    return low; };
+  for (let guard = 0; guard < 4e5; guard++){ if (low && low[0] <= u) return low[1]; const X = p0.X + dx * u, Z = p0.Z + dz * u, psi = p0.psi + dpsi * u; let adv = FARB.step;
     let c = farbClear(X, Z, boat, R + FARB.skip, opt); if (c !== c) return {what:'ukjent', id:'', x:X, z:Z};
     if (c > R){ const cr = farbCoast(X, Z, R + FARB.skip, true); if (cr !== cr) return {what:'ukjent', id:'', x:X, z:Z}; if (cr < c) c = cr; }
     if (c > R){ const s = Math.sin(psi), cs = Math.cos(psi), al = tr > 1e-6 ? Math.min(1, Math.abs((dx * s - dz * cs) / tr)) : 0;
@@ -592,6 +732,9 @@ function farbSweep(p0, p1, boat, H, opt){ const dx = p1.X - p0.X, dz = p1.Z - p0
       if (hit) return hit;
     } else {
       thin = true;
+      // (the strip on from here at once, half as far where something is in it, and pose by pose past that)
+      if (u < 1 && u >= hold && (u - prev) * move <= FARB.step + 1e-6){ const u0 = u; let on = true; while (on && u < 1){ on = false; for (h = Math.min(h, 1 - u); h >= Math.min(least, 1 - u); h /= 2) if (farbStrip(at(u), at(u + h), boat, H, opt)){ u = u + h > 1 - 1e-9 ? 1 : u + h; h *= 2; on = true; break; } }
+        if (u >= 1) return null; h = 2 * least; hold = u + h; low = ground(u, Math.min(1, hold + FARB.step / move), false); if (u > u0){ prev = u; wasThin = true; u = Math.min(1, u + FARB.step / move); continue; } }
       const t = farbPose(X, Z, psi, boat, H, o2); if (t){ t.px = X; t.pz = Z; return t; }
     }
     // A long step cleared the coast, not necessarily the bottom. At Urangsvåg the
@@ -599,11 +742,13 @@ function farbSweep(p0, p1, boat, H, opt){ const dx = p1.X - p0.X, dz = p1.Z - p0
     // the original samples and fill the gap if either end is within a metre of
     // the limit. Only long steps over open water need this extra depth check.
     const n = Math.ceil((u - prev) * move / FARB.step - 1e-8), endThin = thin;
-    if (wasThin || endThin) for (let i = 1; i < n; i++){
-      const t = prev + (u - prev) * i / n;
-      const hit = water(p0.X + dx * t, p0.Z + dz * t, p0.psi + dpsi * t);
-      if (hit) return hit;
-    }
+    const long = n > 2 && Math.abs(dpsi) <= FARB.strip.turn;
+    if ((wasThin || endThin) && !(long && farbStripWater(at(prev), at(u), boat, Math.min(farbTide(H, p0.X, p0.Z), farbTide(H, p1.X, p1.Z)) - boat.T - sq, kl + FARB.eps, true))){ for (let i = 1; i < n; i++){
+        const t = prev + (u - prev) * i / n;
+        const hit = water(p0.X + dx * t, p0.Z + dz * t, p0.psi + dpsi * t);
+        if (hit) return hit;
+      }
+      const g = long && ground(prev, u, true); if (g) return g[1]; }
     prev = u; wasThin = endThin;
     if (u >= 1) return null; u = move > 0 ? Math.min(1, u + Math.max(adv, FARB.step) / move) : 1; }
   return {what:'ukjent', id:'', x:p1.X, z:p1.Z}; }   // (a way too long to be swept in one go is not known to be free)
@@ -625,7 +770,7 @@ function farbSweep(p0, p1, boat, H, opt){ const dx = p1.X - p0.X, dz = p1.Z - p0
 // farbFieldJob gathers what a tile needs as plain numbers on the main thread, in slices; farbFieldBuild works the tile out from them
 // in a worker (it is self-contained, and runs in Node for the unit tests); farbFieldNeed asks for the tiles over a box, and
 // farbFieldAt reads a cell. The vessels lying still are not in it (they come and go): the geometry has them.
-FARB.F = {N:250, cap:60, q:0.25, zs:20, deck:8, lat:40, pad:3.5, max:96, fld:new Map(), use:0, worker:null, id:0, wait:new Map(), at:'', steps:false, n:{built:0, ms:0, job:0, slice:0, step:0, bytes:0, long:[], h:[0, 0, 0, 0, 0, 0, 0, 0, 0]}};   // (h: the slices by their length, whole ms, 8 and over last)
+FARB.F = {N:250, cap:60, q:0.25, zs:20, deck:8, lat:40, pad:3.5, max:96, fld:new Map(), use:0, worker:null, pool:[], pend:new Map(), id:0, wait:new Map(), at:'', steps:false, n:{built:0, ms:0, job:0, slice:0, step:0, bytes:0, long:[], h:[0, 0, 0, 0, 0, 0, 0, 0, 0]}};   // (h: the slices by their length, whole ms, 8 and over last)
 function farbFieldBuild(J){
   const N = J.N, cell = J.cell, cap = J.cap, NN = N * N, S = J.shore, reach = S.reach + 2, t0 = Date.now();
   const D = new Float32Array(NN).fill(cap), SH = new Float32Array(NN).fill(reach), MO = new Uint8Array(NN), U = new Uint8Array(NN).fill(255), Z = new Float32Array(NN);
@@ -824,29 +969,36 @@ function* farbFieldJob(cell, fx, fz){ const F = FARB.F, N = F.N, Tf = N * cell, 
   const sit = []; try { const ss = []; if (S && S.naust) ss.push(S.naust); for (const Rb of siteCandidates(x0, z0, Tf)) ss.push(Rb.site); for (const q of ss){ if (!q || !q.o || !q.u) continue; yield 1; const o = siteOut(q); sit.push(q.o[0] - x0, q.o[1] - z0, q.u[0], q.u[1], o === o ? o : 0); } } catch (e){}
   return {N, cell, cap, q:F.q, zs:F.zs, deck:F.deck, shore:FARB.shore, molo:FARB.molo, zc:farbZC(cx, cz), fw, co, eo:eoA, ec:ecA, pk:Float32Array.from(pkA), th:thA, dep, dr, sit:Float32Array.from(sit), sitP:{a:SITE_POCK.a, w:SITE_POCK.w}}; }
 // the worker (false where one cannot start: then no field is built, and what asks goes to the geometry)
+// (as many of them as the machine has room for beside the page and the search, three at most: a trip's tiles were built one by one, and were half of the wait. Each is given the next
+// tile when it has the fewest waiting: farbFieldAsk)
 function farbFieldWorker(){ const F = FARB.F; if (F.worker !== null) return F.worker;
   try { const src = sjoRead.toString() + '\n' + sjoMix.toString() + '\n' + farbFieldBuild.toString() + '\nonmessage = e => { try { const r = farbFieldBuild(e.data.J); postMessage({id:e.data.id, r}, [r.d, r.z, r.u, r.du, r.m].filter(Boolean).map(a => a.buffer)); } catch (err){ postMessage({id:e.data.id, err:String(err)}); } };';
-    const w = new Worker(URL.createObjectURL(new Blob([src], {type:'text/javascript'})));
-    w.onmessage = e => { const q = F.wait.get(e.data.id); if (!q) return; F.wait.delete(e.data.id); if (e.data.err) q.rej(new Error(e.data.err)); else q.res(e.data.r); };
-    w.onerror = () => { F.worker = false; for (const q of F.wait.values()) q.rej(new Error('the field worker failed')); F.wait.clear(); };
-    F.worker = w; } catch (e){ F.worker = false; }
+    const url = URL.createObjectURL(new Blob([src], {type:'text/javascript'})), n = Math.max(1, Math.min(3, ((typeof navigator !== 'undefined' && navigator.hardwareConcurrency) || 2) - 1));
+    for (let k = 0; k < n; k++){ const w = new Worker(url), P = {w, n:0}; F.pool.push(P);
+      w.onmessage = e => { const q = F.wait.get(e.data.id); if (!q) return; F.wait.delete(e.data.id); P.n--; if (e.data.err) q.rej(new Error(e.data.err)); else q.res(e.data.r); };
+      w.onerror = () => { F.worker = false; for (const q of F.wait.values()) q.rej(new Error('the field worker failed')); F.wait.clear(); }; }
+    F.worker = F.pool[0].w; } catch (e){ F.worker = false; }
   return F.worker; }
+function farbFieldAsk(J){ const F = FARB.F, P = F.pool.reduce((a, b) => b.n < a.n ? b : a); P.n++; return new Promise((res, rej) => { const id = ++F.id; F.wait.set(id, {res, rej}); P.w.postMessage({id, J}, [J.eo.buffer, J.th.buffer, (J.dr || J.dep).v.buffer]); }); }
 // the tile of `cell` m at fx, fz where it is built and still holds; null where not
 function farbFieldTile(cell, fx, fz){ const F = FARB.F, Y = F.fld.get(cell + '|' + fx + '|' + fz); if (!Y || Y.v !== farbFieldVer(cell, fx, fz)) return null; Y.use = ++F.use; return Y; }
-// The tiles of `cell` m over the box (m) built: each gathered in slices on this thread and worked out in the worker. True when every
+// The tiles of `cell` m over the box (m) built: each gathered in slices on this thread and worked out in a worker, several at a time. True when every
 // one is in; a tile the map has no answer for (farbFieldJob null) is kept as {none:true}. opt.here: worked out on this thread (tests)
 async function farbFieldNeed(x0, z0, x1, z1, cell = 2, opt){ const F = FARB.F, Tf = F.N * cell; if (!MAPD.man) return false;
   if (!await farbNeed([{x:x0 / 1000, y:z0 / 1000}, {x:x1 / 1000, y:z1 / 1000}], F.pad)) return false;
-  const here = !!(opt && opt.here), w = here ? null : farbFieldWorker(); if (!here && !w) return false; let all = true;
+  const here = !!(opt && opt.here); if (!here && !farbFieldWorker()) return false; const L = [];
   for (let fz = Math.floor(z0 / Tf); fz <= Math.floor(z1 / Tf); fz++) for (let fx = Math.floor(x0 / Tf); fx <= Math.floor(x1 / Tf); fx++){ const key = cell + '|' + fx + '|' + fz, ver = farbFieldVer(cell, fx, fz), Y = F.fld.get(key); if (Y && Y.v === ver){ Y.use = ++F.use; continue; }
-    F.at = 'vent:blokker'; await farbBlocks(fx * Tf - 100, fz * Tf - 100, (fx + 1) * Tf + 100, (fz + 1) * Tf + 100);
+    // (one that is being built is waited for, not built twice)
+    let q = F.pend.get(key + ver); if (!q || here){ q = farbFieldOne(cell, fx, fz, key, ver, here); if (!here){ F.pend.set(key + ver, q); q.then(() => F.pend.delete(key + ver)); } } if (here) await q; L.push(q); }
+  return (await Promise.all(L)).every(Boolean); }
+async function farbFieldOne(cell, fx, fz, key, ver, here){ const F = FARB.F, Tf = F.N * cell;
+  try { F.at = 'vent:blokker'; await farbBlocks(fx * Tf - 100, fz * Tf - 100, (fx + 1) * Tf + 100, (fz + 1) * Tf + 100);
     const t0 = performance.now(), J = await farbRunA(farbFieldJob(cell, fx, fz)); F.n.job += performance.now() - t0;
-    if (farbFieldVer(cell, fx, fz) !== ver){ all = false; continue; }   // (the map changed under it: asked for again)
-    if (!J){ F.fld.set(key, {none:true, v:ver, use:++F.use, cell, fx, fz}); continue; }
-    F.at = 'vent:worker'; let r; try { r = here ? farbFieldBuild(J) : await new Promise((res, rej) => { const id = ++F.id; F.wait.set(id, {res, rej}); w.postMessage({id, J}, [J.eo.buffer, J.th.buffer, (J.dr || J.dep).v.buffer]); }); } catch (e){ all = false; continue; }
+    if (farbFieldVer(cell, fx, fz) !== ver) return false;   // (the map changed under it: asked for again)
+    if (!J){ F.fld.set(key, {none:true, v:ver, use:++F.use, cell, fx, fz}); return true; }
+    F.at = 'vent:worker'; const r = here ? farbFieldBuild(J) : await farbFieldAsk(J);
     F.fld.set(key, {d:r.d, z:r.z, u:r.u, du:r.du, m:r.m || null, v:ver, use:++F.use, cell, fx, fz, x0:fx * Tf, z0:fz * Tf}); F.n.built++; F.n.ms += r.ms; F.n.bytes = r.d.byteLength + r.z.byteLength + r.u.byteLength + (r.du ? r.du.byteLength : 0);
-    if (F.fld.size > F.max){ let old = null, ou = Infinity; for (const [k2, y] of F.fld) if (y.use < ou){ ou = y.use; old = k2; } F.fld.delete(old); } }
-  return all; }
+    if (F.fld.size > F.max){ let old = null, ou = Infinity; for (const [k2, y] of F.fld) if (y.use < ou){ ou = y.use; old = k2; } F.fld.delete(old); } return true; } catch (e){ return false; } }
 // one cell read: {d (m to the nearest thing nobody can pass, from the cell's middle), z (m of water at chart datum, the least round
 // the cell; NaN not known), u (m, the lowest deck's underside near; Infinity none)}; null where the tile is not built or has no answer
 function farbFieldAt(x, z, cell = 2){ const F = FARB.F, Tf = F.N * cell, Y = farbFieldTile(cell, Math.floor(x / Tf), Math.floor(z / Tf)); if (!Y || Y.none) return null;

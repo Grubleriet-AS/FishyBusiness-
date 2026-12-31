@@ -10,7 +10,7 @@ const k = JSON.parse(readFileSync(join(O, 'kart.json'))), A = readFileSync(join(
 const len = (a, b) => Math.hypot(P[a][0] - P[b][0], P[a][1] - P[b][1]), put = (a, b) => { const d = len(a, b); adj[a].push([b, d]); adj[b].push([a, d]); };
 for (const [a, b] of N.legs) put(a, b);
 const at = (x, y) => { const i = Math.floor((x - k.x0) / k.c), j = Math.floor((y - k.y0) / k.c); return i < 0 || j < 0 || i >= k.w || j >= k.h ? 0 : A[j * k.w + i]; };
-const sees = (a, b) => { const dx = P[b][0] - P[a][0], dy = P[b][1] - P[a][1], L = Math.hypot(dx, dy), m = Math.ceil(L / 50), nx = -dy / L * 100, ny = dx / L * 100; for (let i = 0; i <= m; i++){ const x = P[a][0] + dx * i / m, y = P[a][1] + dy * i / m; if (at(x, y) !== 3 || at(x + nx, y + ny) !== 3 || at(x - nx, y - ny) !== 3) return false; } return true; };
+const sees = (a, b) => { const dx = P[b][0] - P[a][0], dy = P[b][1] - P[a][1], L = Math.hypot(dx, dy), m = Math.ceil(L / 50), nx = -dy / L * 100, ny = dx / L * 100; for (let i = 0; i <= m; i++){ const x = P[a][0] + dx * i / m, y = P[a][1] + dy * i / m; if (at(x, y) < 3 || at(x + nx, y + ny) < 3 || at(x - nx, y - ny) < 3) return false; } return true; };
 const I = [...P.keys()].filter(i => adj[i].length).sort((a, b) => P[a][0] - P[b][0]), V = [];
 for (let p = 0; p < I.length; p++) for (let q = p + 1; q < I.length && P[I[q]][0] - P[I[p]][0] < R; q++){ const d = len(I[p], I[q]); if (d < R && d > 300 && sees(I[p], I[q])) V.push([d, I[p], I[q]]); }
 V.sort((a, b) => a[0] - b[0]);

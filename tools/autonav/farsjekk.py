@@ -79,7 +79,7 @@ def rapport(rows, out=sys.stdout):
     T = collections.Counter(); kart = collections.Counter(); obs = collections.Counter(); av = collections.Counter(); ting = collections.Counter(); per = collections.defaultdict(collections.Counter); bad = []; skip = 0
     for r in rows:
         if r.get('skip') or r.get('feil'): skip += 1; continue
-        for k in ('n', 'fri', 'begge', 'bareKart', 'bareObs', 'ukjent', 'klaring', 'sveip', 'sveipObs', 'sveipKart', 'sveipBegge'): T[k] += r.get(k, 0); per[r['type']][k] += r.get(k, 0)
+        for k in ('n', 'fri', 'begge', 'bareKart', 'bareObs', 'ukjent', 'klaring', 'skjGrunn', 'sveip', 'sveipObs', 'sveipKart', 'sveipBegge'): T[k] += r.get(k, 0); per[r['type']][k] += r.get(k, 0)
         T['msKart'] += r.get('msKart', 0); T['msObs'] += r.get('msObs', 0); T['rader'] += 1
         kart.update(r.get('kart', {})); obs.update(r.get('obs', {})); av.update(r.get('av', {})); ting.update(r.get('ting', {}))
         for b in r.get('bad', []): bad.append((r['strek'], r['type'], b))
@@ -91,6 +91,7 @@ def rapport(rows, out=sys.stdout):
     p('  observatøren så: ' + ', '.join('%s %d' % kv for kv in obs.most_common()))
     p('  kartet alene (forsiktig): ' + (', '.join('%s %d' % kv for kv in kart.most_common()) or 'ingenting'))
     p('  per båt: ' + '; '.join('%s %d stillinger, %d berøringer hos begge, %d bare kartet' % (k, v['n'], v['begge'], v['bareKart']) for k, v in sorted(per.items(), key=lambda kv: -kv[1]['n'])))
+    p('  på et skjær som er grunn i sjøkartets egne dybder (kartet stopper henne på dybden, ikke på avstanden): %d' % T['skjGrunn'])
     if T['n']: p('  tid per stilling: kartet %.3f ms, observatøren %.3f ms' % (T['msKart'] / T['n'], T['msObs'] / T['n']))
     wrong = T['bareObs'] + T['klaring'] + T['sveipObs']
     p('%s farsjekken: observatøren ser en berøring og kartet sier fritt: %d stillinger, %d sveip; klaringen for stor: %d' % ('OK' if not wrong else 'FEIL', T['bareObs'], T['sveipObs'], T['klaring']))

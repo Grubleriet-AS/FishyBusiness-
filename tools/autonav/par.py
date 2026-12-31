@@ -6,11 +6,11 @@ sailed (that is benk.py's). A place a boat has a limit at (placeWhy: the quay, s
 
 Needs the whole coast and the vec packs in dist-vec/, as benk.py. One line per pair and boat goes to FILE; those it has are not taken again.
     python3 tools/autonav/par.py FILE.jsonl [--del i/n] [--bat skiff,sjark,kyst21,størst] [--lange] [--bare a>b,c>d] [--hver n]
-                                 [--uten-dybde] [--strupet] [--secs 240]
+                                 [--uten-dybde] [--strupet] [--vist] [--secs 240]
     python3 tools/autonav/par.py --rapport FILE.jsonl [FILE ...]
     python3 tools/autonav/par.py --til-nettet FILE.jsonl [FILE ...] > tools/leia/kaipar.json   (the pairs the net lacks a way for)
 --lange: the long ways alone (BYER). --strupet: the CPU slowed four times, as benk.py --bare-cpu (run alone, or the times are not the
-machine's own). --uten-dybde: without the chart's own depths (#dybde2), which are on here: Autonav 2.0 opens with them.
+machine's own). --vist: the same times, as the player has them (benk.js plott), at full speed. --uten-dybde: without the chart's own depths (#dybde2), which are on here: Autonav 2.0 opens with them.
 """
 import argparse, asyncio, collections, json, os, statistics, sys, time
 
@@ -22,11 +22,12 @@ BOATS = ['skiff', 'sjark', 'kyst21', 'størst']
 BYER = [('sv511200_1400891', 'mF69'), ('mVA94', 'sb1069407_186603'), ('sv217683_1316727', 'mN717'), ('mN905', 'sb1067558_264585'),
         ('sv511200_1400891', 'mTF57'), ('sv341098_1582097', 'sv1057144_175807'), ('sv217683_1316727', 'sv730915_481079'), ('sv723702_585543', 'mTF4')]
 
-ONE = r"""async ([a, b, type]) => { BK.strek = a + '>' + b; // (the room to turn is read off the map round the place, and «fits» where that is not in: asked for each as it comes in, before the other's map takes its place)
+ONE = r"""async ([a, b, type, plott]) => { BK.strek = a + '>' + b; // (the room to turn is read off the map round the place, and «fits» where that is not in: asked for each as it comes in, before the other's map takes its place)
   const at = async id => { const E = await BK.end({port:id}); if (!E.skip) await mapNeed(E.p, 1); if (!E.skip) for (const t of Object.keys(VESSELS)) BK.takes(E, t); return E; }, A = await at(a), Z = await at(b); if (A.skip || Z.skip) return {skip:A.skip || Z.skip};
   if (type === 'størst'){ type = Object.keys(VESSELS).filter(t => !BK.takes(A, t) && !BK.takes(Z, t)).sort((p, q) => VESSELS[q].len - VESSELS[p].len)[0]; if (!type) return {skip:'ingen båt passer begge'}; if (['skiff', 'sjark', 'kyst21'].includes(type)) return {skip:'samme båt som en annen i lista', type}; }
   const wa = BK.takes(A, type), wz = BK.takes(Z, type); if (wa || wz) return {skip:'grense: ' + (wa || wz), type};
   BK.cond([type, 3, 225, 0]); BK.A = A; BK.Z = Z; BK.from = BK.put(A); BK.R = null; await BK.vecReady([BK.from]); await BK.vecReady([Z.p]);
+  if (plott){ const P = await BK.plott(Z, null); return {type, air:+(dist(A.p, Z.p) / NM).toFixed(2), ...P, st:'vist'}; }   // (--strupet and --vist: as the player has it, the way shown (ms) and the last one found behind it (alt))
   const air = dist(A.p, Z.p) / NM, q = await BK.route(A, Z, BK.from), base = {type, air:+air.toFixed(2)};
   if (!q.r) return {...base, why:q.why, cause:q.cause, at:q.at ? (p => [+p.lat.toFixed(4), +p.lon.toFixed(4)])(natLL({x:q.at[0] / 1000, y:q.at[1] / 1000})) : null, ms:q.ms, gap:q.gap, tries:q.tries, tiles:q.tiles};
   return {...base, nm:+q.r.nm.toFixed(2), ms:q.ms, gap:q.gap, st:q.st, led:q.r.bane.led || null}; }"""
@@ -41,19 +42,20 @@ async def run(a):
     ap = open(os.path.join(ROOT, 'tests', 'allpairs.py'), encoding='utf-8').read(); PAIRS = ap.split('PAIRS = """', 1)[1].split('"""', 1)[0]
     from _env import GAME, boot
     from playwright.async_api import async_playwright
+    from strup import Strup
     G = GAME + ('' if 'no3d' in GAME else ',no3d') + ('' if a.uten_dybde or 'dybde2' in GAME else ',dybde2'); path = os.path.abspath(a.fil)
     had = set()
     if os.path.exists(path): had = {(r['a'], r['b'], r['bat']) for r in map(json.loads, open(path, encoding='utf-8'))}
     boats = a.bat.split(',') if a.bat else BOATS; errs = []
     async with async_playwright() as p:
-        br = await p.chromium.launch()
+        br = await p.chromium.launch(); strup = Strup(await br.new_browser_cdp_session())
 
         async def page():
             pg = await (await br.new_context(viewport={'width': 1280, 'height': 800})).new_page(); pg.on('pageerror', lambda e: errs.append(str(e)[:200])); await boot(pg, G)
             await pg.evaluate(ns['SETUP'], ['kyst21', 0, True])
             for f in ('benkobs.js', 'benk.js'): await pg.evaluate(open(os.path.join(HERE, f), encoding='utf-8').read())
             await pg.evaluate("() => { BK.ny = true; }")
-            if a.strupet: await (await pg.context.new_cdp_session(pg)).send('Emulation.setCPUThrottlingRate', {'rate': 4})
+            if a.strupet: await strup.on(4)   # (the workers too, strup.py)
             return pg
         pg = await page(); P = await pg.evaluate(PAIRS, 3)
         if a.lange: P = P[-4:] + BYER
@@ -66,7 +68,7 @@ async def run(a):
                 if (x, y, bt) in had: continue
                 if k and k % 32 == 0: await pg.context.close(); pg = await page()   # (the page would hold the whole coast)
                 t = time.time(); k += 1
-                try: r = await asyncio.wait_for(pg.evaluate(ONE, [x, y, bt]), a.secs)
+                try: r = await asyncio.wait_for(pg.evaluate(ONE, [x, y, bt, a.strupet or a.vist]), a.secs)
                 except Exception as e:
                     r = {'why': 'feil: ' + (str(e)[:200] or type(e).__name__), 'cause': 'tid' if isinstance(e, asyncio.TimeoutError) else 'feil'}
                     try: await pg.context.close()
@@ -116,7 +118,7 @@ def til_nettet(files, secs=150):
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('fil', nargs='?'); ap.add_argument('--del', dest='dele', default=''); ap.add_argument('--bat', default=''); ap.add_argument('--lange', action='store_true'); ap.add_argument('--bare', default='')
-    ap.add_argument('--hver', type=int, default=1); ap.add_argument('--uten-dybde', action='store_true'); ap.add_argument('--strupet', action='store_true'); ap.add_argument('--secs', type=int, default=240); ap.add_argument('--rapport', nargs='+'); ap.add_argument('--til-nettet', nargs='+')
+    ap.add_argument('--hver', type=int, default=1); ap.add_argument('--uten-dybde', action='store_true'); ap.add_argument('--strupet', action='store_true'); ap.add_argument('--vist', action='store_true'); ap.add_argument('--secs', type=int, default=240); ap.add_argument('--rapport', nargs='+'); ap.add_argument('--til-nettet', nargs='+')
     a = ap.parse_args()
     if a.rapport: return rapport(a.rapport)
     if a.til_nettet: return print('[' + ',\n'.join(json.dumps(j, ensure_ascii=False) for j in til_nettet(a.til_nettet)) + ']')
