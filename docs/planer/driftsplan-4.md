@@ -147,7 +147,17 @@ Hver fase er én økt om ikke annet står, og hver er nyttig alene. **Alle fasen
   | Forbudt på stedet hele året | «Kveitefiske er forbudt i dette området. Jeg trenger et nytt fiskefelt.» | stopper og ber om deg |
   | Rederiet mangler adgang | «Vi har ikke adgang til dette fiskeriet.» Og hva som skal til | stopper og ber om deg |
   **Ventingen skal synes** (Codex): meldingen sier når fisket åpner, også i virkelig tid, og hva ventingen koster i fast hyre, med «Endre driftsplan» og «Vis mannskap». Fem måneder i spillet er rundt 25 virkelige døgn, og styrmannen koster da rundt 62 000 kr med dagens kode.
-- **Styrmannens hyre:** teksten i spillet sier at den gjelder døgndrift, koden betaler alltid. Anbefalt: følg teksten, så han får hyre bare når båten går døgndrift. Det er en balanseendring, så Jonas ser tallene først.
+- **Styrmannens hyre, egen retting med før- og ettertall.** Teksten i spillet og økonomiplanen fra 27.10.2026 (`okonomi/02-design.md`) sier døgndrift; koden betaler hver midnatt så lenge han har rollen. **Regelen** (Codex' tabell, samlet til én setning): hyra løper når båten går døgndrift, fra hun går fra kai til lossing og bunkring etter turen er ferdig.
+
+  | Situasjon | Hyre |
+  |---|---|
+  | Døgndrift på sjøen, også når hun ligger bi i uvær | ja |
+  | Lossing og bunkring mellom turene | ja |
+  | Dagturer | nei |
+  | Venter ved kai, på sesong, vær eller reparasjon | nei |
+  | Planen er på pause ved kai, eller styrmannen har fri | nei |
+
+  Den tjenes opp fortløpende og betales ved midnatt, så ingen sparer dagen ved å stoppe planen rett før. Det krever et lite lagret tall per styrmann, så PR-en får Jonas' ja. `plan2WatchTick` duger ikke som svar på «er hun på døgndrift»: den sier ja også ved kai. Teksten i håndboka («for hver dag», `mannskapet.json` og `lott.json`) rettes i samme PR. Utslaget: 12 240 kr på 30 spilldøgn og 148 920 kr i året for hver båt på dagturer.
 - **Kveite sør for 62° N** (Codex, sjekket mot Lovdata 31.12.2026): forbudt hele året etter høstingsforskriften § 39. `kveiteClosed` må se på stedet og ikke bare datoen, i fangsten, utstyret og planen. Egen PR med patchnotat, for den tar bort et fiske noen i sør kan drive i dag; hvor mange det gjelder, sjekkes først.
 - Filer: `core/06d`, `06g`, `06h`, `06k`. Ferdig når alle kombinasjonene leverer eller sier hvorfor de ikke kan, og åpent og lukket gir samme landinger.
 
