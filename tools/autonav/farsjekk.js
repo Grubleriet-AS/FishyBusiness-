@@ -94,7 +94,7 @@
       const tot = LN.reduce((a, l) => a + l.len, 0);
       const at = s => { let l = LN[0]; for (const q of LN){ if (s <= q.len){ l = q; break; } s -= q.len; l = q; } s = Math.max(0, Math.min(l.len, s)); let i = 1; while (i < l.P.length - 1 && l.cum[i] < s) i++;
         const a = l.P[i - 1], b = l.P[i], d = l.cum[i] - l.cum[i - 1] || 1, u = (s - l.cum[i - 1]) / d, hx = (b[0] - a[0]) / d, hz = (b[1] - a[1]) / d; return {X:a[0] + (b[0] - a[0]) * u, Z:a[1] + (b[1] - a[1]) * u, psi:Math.atan2(hx, -hz), nx:-hz, nz:hx}; };
-      const C = {n:0, fri:0, begge:0, bareKart:0, bareObs:0, ukjent:0, klaring:0, sveip:0, sveipObs:0, sveipKart:0, sveipBegge:0, kart:{}, obs:{}, av:{rute:0, stripe:0, kant:0, ting:0}, msKart:0, msObs:0}, bad = [], seen = [];
+      const C = {n:0, fri:0, begge:0, bareKart:0, bareObs:0, ukjent:0, klaring:0, skjGrunn:0, sveip:0, sveipObs:0, sveipKart:0, sveipBegge:0, kart:{}, obs:{}, av:{rute:0, stripe:0, kant:0, ting:0}, msKart:0, msObs:0}, bad = [], seen = [];
       const ll = (X, Z) => { const q = natLL({x:X / 1000, y:Z / 1000}); return [+q.lat.toFixed(5), +q.lon.toFixed(5)]; };
       const test = (kind, X, Z, psi) => { let t0 = performance.now(); const hs = FARSJ.obs(X, Z, psi, ob, world); let t1 = performance.now(); const m = farbPose(X, Z, psi, fb, H, opt); C.msObs += t1 - t0; C.msKart += performance.now() - t1;
         C.n++; C.av[kind]++; const touch = hs.length > 0;
@@ -104,7 +104,9 @@
         else if (touch) C.begge++; else C.fri++;
         for (const h of hs) C.obs[h.what] = (C.obs[h.what] || 0) + 1;
         // the distance at her middle: where the observer's hull is on a thing, the map's distance there is not beyond her reach
-        const hard = hs.filter(h => h.what !== 'grunn' && h.what !== 'fjære' && h.what !== 'strand')   // ('strand', the foreshore over the water, 01.12.2026: as the foreshore here);
+        // (a rock the chart's own depths have as shallow ground is ground to the map, not a thing with a distance (17-farbar.js farbRocksG): counted for itself, by the depth at the rock's middle, 31.12.2026)
+        const lies = h => { const q = h.what === 'skjær' && /^r(-?\d+),(-?\d+)$/.exec(h.id); if (!q) return false; const f = depthFineM(+q[1], +q[2]); return !!f && f.b < 1 && farbDepth(+q[1], +q[2]) + farbTide(H, +q[1], +q[2]) < fb.T; };
+        const hard0 = hs.filter(h => h.what !== 'grunn' && h.what !== 'fjære' && h.what !== 'strand'), hard = hard0.filter(h => !lies(h)); if (hard0.length && !hard.length) C.skjGrunn++;   // ('strand', the foreshore over the water, 01.12.2026: as the foreshore here)
         if (hard.length){ const c = farbClear(X, Z, fb, 100, opt); if (c > RH + 0.01){ C.klaring++; if (bad.length < 12) bad.push({hva:'klaring', ll:ll(X, Z), c:+c.toFixed(2), R:+RH.toFixed(2), obs:hard.slice(0, 3).map(h => h.what + ':' + h.id)}); } }
         seen.push([X, Z, psi, touch]); return touch; };
       const n = o.n || 90, strip = o.strip || 150, n1 = Math.round(n * 0.3), n2 = Math.round(n * 0.4);
