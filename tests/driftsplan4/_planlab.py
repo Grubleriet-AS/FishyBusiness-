@@ -69,7 +69,7 @@ LAB = r"""window.LAB = (() => {
   }
   // ---- the count
   let C = null; const ORIG = {};
-  const vC = id => C.v[id] || (C.v[id] = {book:{}, st:{}, fuelKr:0, liters:0, fish:0, sail:0, inn:0, land:0, conf:0, gone:0, codIn:0, trips:0, late:[], stops:[], notes:{}, sea:{}, rel:{}, relN:0, lost:{}, days:[], still:0, stillMin:0, empty:0, adrift:0, fuelMin:1e9, full:null});
+  const vC = id => C.v[id] || (C.v[id] = {book:{}, st:{}, fuelKr:0, liters:0, fish:0, sail:0, inn:0, land:0, conf:0, gone:0, codIn:0, trips:0, late:[], stops:[], notes:{}, hyre:0, sea:{}, rel:{}, relN:0, lost:{}, days:[], still:0, stillMin:0, empty:0, adrift:0, fuelMin:1e9, full:null});
   // a game day's line of the boat: [net kr, landed kg, let go alive kg, confiscated kg, minutes fishing, cod phase]; the phase:
   // 0 the year's ordinary quota is not taken, 1 it is taken (landed and aboard: the line the order V5 goes by) and she fishes on the 10 % of the next
   // year's, 2 that is taken too, 3 she has no right to the cod (bycatch only)
@@ -84,7 +84,7 @@ LAB = r"""window.LAB = (() => {
     for (const v of S.fleet){ const h = vget(v, 'hold') || []; C.last[v.id] = {hold:h.reduce((a, x) => a + x.kg, 0), fuel:vget(v, 'boat').fuel, hold0:h.reduce((a, x) => a + x.kg, 0)}; vC(v.id); }
     if (ORIG.on) return; ORIG.on = true;
     const w = (k, f) => { ORIG[k] = window[k]; window[k] = f(ORIG[k]); };
-    w('bookAll', f => function(parts, no, en, vid){ const c0 = S.cash, r = f.apply(this, arguments); if (C && !C.off){ C.booked += S.cash - c0; const X = vC(vid != null ? vid : S.cur).book; for (const k in parts){ const kr = Math.round(parts[k] || 0); if (kr){ X[k] = (X[k] || 0) + kr; if (isNet(k) && !COMMON.includes(k)) dayOf(vC(vid != null ? vid : S.cur))[0] += kr; } }
+    w('bookAll', f => function(parts, no, en, vid){ const c0 = S.cash, r = f.apply(this, arguments); if (C && !C.off){ C.booked += S.cash - c0; const V0 = vC(vid != null ? vid : S.cur), X = V0.book; if (parts.mannskap && /^Bestmannshyre/.test(no)) V0.hyre += Math.round(parts.mannskap); for (const k in parts){ const kr = Math.round(parts[k] || 0); if (kr){ X[k] = (X[k] || 0) + kr; if (isNet(k) && !COMMON.includes(k)) dayOf(vC(vid != null ? vid : S.cur))[0] += kr; } }
       if (Math.abs(S.cash - c0 - (r || 0)) > 0.01) C.cashErr.push(['bookAll', S.t - C.t0, S.cash - c0, r]);
       const key = S.t + '|' + (vid != null ? vid : S.cur) + '|' + no + '|' + r; C.seen = C.seenT === S.t ? C.seen : {}; C.seenT = S.t; if (r < 0 && C.seen[key]) C.dbl.push([S.t - C.t0, vid != null ? vid : S.cur, no, r]); C.seen[key] = 1; }
       return r; });
@@ -134,7 +134,7 @@ LAB = r"""window.LAB = (() => {
     const st = {}; for (const k in X.st) st[k] = Math.round(X.st[k] / 6) / 10; const late = X.late.filter(x => x > 3);
     return {net:Math.round(net), perDay:Math.round(net / days), book:b, landed:Math.round(X.land), conf:Math.round(X.conf), trips:X.trips, fishH:Math.round(X.fish / 6) / 10, sailH:Math.round(X.sail / 6) / 10, liters:Math.round(X.liters),
       hauls:X.late.length, late:late.length, lateMax:late.length ? Math.max(...late) : 0, state:st, stops:X.stops, notes:X.notes, fishErr:Math.round((L.hold0 + X.inn - X.land - X.gone - h) * 100) / 100, gone:Math.round(X.gone * 10) / 10, lost:X.lost, odd:Math.round((X.gone - Object.values(X.lost).reduce((a, x) => a + x, 0)) * 10) / 10, q:X.q || null,
-      inn:Math.round(X.inn), sea:X.sea, rel:X.rel, relKg:Math.round(Object.values(X.rel).reduce((a, x) => a + x, 0)), relN:X.relN, hold0:Math.round(L.hold0), hold1:Math.round(h), stillH:Math.round(X.still / 6) / 10, stillSum:Math.round(X.stillMin / 6) / 10, empty:X.empty, adrift:X.adrift, fuelMin:Math.round(X.fuelMin), full:X.full, dag:X.days.map(d => d.map(Math.round)),
+      inn:Math.round(X.inn), sea:X.sea, hyre:X.hyre, rel:X.rel, relKg:Math.round(Object.values(X.rel).reduce((a, x) => a + x, 0)), relN:X.relN, hold0:Math.round(L.hold0), hold1:Math.round(h), stillH:Math.round(X.still / 6) / 10, stillSum:Math.round(X.stillMin / 6) / 10, empty:X.empty, adrift:X.adrift, fuelMin:Math.round(X.fuelMin), full:X.full, dag:X.days.map(d => d.map(Math.round)),
       gear:(vget(v, 'sets') || (S.sets || []).filter(s => s.vid === id)).length, on:!!(vget(v, 'ops') || {}).on};
   }
   const books = () => ({cash:Math.round((S.cash - C.cash0 - C.booked) * 100) / 100, cashErr:C.cashErr.slice(0, 5), qErr:C.qErr.slice(0, 8), dbl:C.dbl.slice(0, 8)});

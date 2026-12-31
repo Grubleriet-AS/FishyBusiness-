@@ -81,7 +81,9 @@ def show(res):
             per = '/'.join(f"{st.mean(own(x['v'][i]) for x in X) * f / 1000:.0f}" for i in range(len(X[0]['v'])))
             print(f"{s:5}{r:6} {k} {w[0]:50} {m:9.0f} ({min(net):.0f}–{max(net):.0f})  {per:12} {av('mannskap'):10.0f} {av('renter'):8.0f} {'' if base is None or k[1] == '0' else f'{m - base:+10.0f}':>10}   {'' if not b else f'{b["own"]:.0f}, {X[0]["gearKr"]}, {b["loan"]} (avdrag og renter {b["pay"]}/mnd)'}")
             for i in range(len(X[0]['v'])):
-                V = [x['v'][i] for x in X]; first = lambda v, p: next((n + 1 for n, z in enumerate(v['dag']) if z[5] in p), None)
+                V = [x['v'][i] for x in X]
+                if any(v.get('hyre') for v in V): print(f"        {V[0]['t']}: av mannskapets del er {st.mean(v['hyre'] for v in V) * f:.0f} fast bestmannshyre")
+                first = lambda v, p: next((n + 1 for n, z in enumerate(v['dag']) if z[5] in p), None)
                 print(f"        {V[0]['t']}: ordinær torskekvote tatt dag {[first(v, (1, 2)) for v in V]}, også fleksen dag {[first(v, (2,)) for v in V]}")
                 for p, nm in enumerate(('før ordinær kvote', 'på fleksen', 'kvote og fleks tatt', 'uten kvoterett')):
                     L = [z for v in V for z in v['dag'] if z[5] == p]; day = lambda j: sum(z[j] for z in L) / len(L)
