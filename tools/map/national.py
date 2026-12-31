@@ -10,9 +10,13 @@
 import os, sys, json, time, numpy as np
 from scipy import ndimage
 import frame
+import ov
 from region import polys_of, fill
 from ov import features
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'out', 'national'); os.makedirs(OUT, exist_ok=True)
+# another coast than Norway's (KYST_KYST names it in kyster.json; VK5, step 346) keeps its results in a folder of its own, and its tiles
+# are built as the islands off the old frame are (XAREAS below): the tiles are the ones kyster.json lists, and all their land counts
+KYST = None if ov.COAST == 'norge' else ov.COAST
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'out', 'national' + (f'-{KYST}' if KYST else '')); os.makedirs(OUT, exist_ok=True)
 C200 = 0.2; NX, NY = round(frame.OLD[2] / C200), round(frame.OLD[3] / C200)   # the old frame at 200 m: 1450 x 1720 km (frame.OLD)
 NYP = round(frame.OLD_Y1 / C200)   # its layers run to 1 750 km (whole tiles)
 
@@ -222,9 +226,10 @@ def farx():
 #                                          the tiles (out/national/xtiles.json: Norwegian land within 3 km of the sea, or sea within
 #                                          20 km of it, as tiles() picks the coast's), and the openness at 500 m on them (xexpo.npz)
 # XAREAS: the lon/lat boxes whose land counts as the islands' (Victoria Island, Russian, lies off Svalbard's box at 36.7 E)
-XAREAS = {'svalbard': (9.0, 74.0, 35.0, 81.0), 'janmayen': (-9.5, 70.5, -7.5, 71.5)}
+XAREAS = {KYST: tuple(ov.COASTS[KYST]['boks'])} if KYST else {'svalbard': (9.0, 74.0, 35.0, 81.0), 'janmayen': (-9.5, 70.5, -7.5, 71.5)}
 XPAD = 170   # km
 def xbox(name):
+    if name == KYST: T = xtiles(); return min(t[0] for t in T), min(t[1] for t in T), max(t[0] for t in T) + 1, max(t[1] for t in T) + 1
     a = XAREAS[name]; lo = np.linspace(a[0], a[2], 41); la = np.linspace(a[1], a[3], 41); LO, LA = np.meshgrid(lo, la)
     x, y = frame.to_nat(LO.ravel(), LA.ravel()); T = frame.TILE
     return int(np.floor(x.min() / T)), int(np.floor(y.min() / T)), int(np.floor(x.max() / T)) + 1, int(np.floor(y.max() / T)) + 1   # tiles
@@ -241,7 +246,11 @@ def xland():
         for cy in range(y0, y1, S):
             for cx in range(x0, x1, S):
                 R = frame.Region('x', cx // 10, cy // 10, min(cx + S, x1) // 10, min(cy + S, y1) // 10)
-                tab = features('base/land', R.lonlat_box(1), ['geometry', 'subtype'], wide='polar')
+                box = R.lonlat_box(1); a = XAREAS[name]
+                if KYST:   # the coast's archive has the land inside its box (150 km and more from the tiles), and no more
+                    box = (max(box[0], a[0]), max(box[1], a[1]), min(box[2], a[2]), min(box[3], a[3]))
+                    if box[0] >= box[2] or box[1] >= box[3]: continue
+                tab = features('base/land', box, ['geometry', 'subtype'], wide='polar')
                 if tab is None or tab.num_rows == 0: continue
                 gx0, gy0, nx, ny = R.grid(C200)
                 M[gy0 - iy0:gy0 - iy0 + ny, gx0 - ix0:gx0 - ix0 + nx] |= fill(polys_of(tab, lambda s: s == 'land'), C200, gx0, gy0, nx, ny)
@@ -251,6 +260,9 @@ def xland():
     return out
 # which group of islands a tile belongs to (None: a coast tile, or none)
 def xarea(tx, ty):
+    if KYST:
+        if [tx, ty] in xtiles(): return KYST
+        raise ValueError(f'{tx},{ty} is not a tile of {KYST} (tools/map/kyster.json)')
     for name in XAREAS:
         tx0, ty0, tx1, ty1 = xbox(name)
         if tx0 <= tx < tx1 and ty0 <= ty < ty1 and not frame.in_old(tx, ty): return name
@@ -264,10 +276,11 @@ def xland_box(name, ix0, iy0, nx, ny, fillv=0):
 # the islands' own land in a window (the cells whose centre lies in the group's lon/lat box)
 def xown(name, ix0, iy0, nx, ny):
     M = xland_box(name, ix0, iy0, nx, ny) > 0; a = XAREAS[name]
-    if not M.any(): return M
+    if KYST or not M.any(): return M   # (a coast of its own: every shore one sees from its sea, England's and Ireland's too)
     X, Y = np.meshgrid((ix0 + np.arange(nx) + 0.5) * C200, (iy0 + np.arange(ny) + 0.5) * C200); lon, lat = frame.to_ll(X, Y)
     return M & (lon >= a[0]) & (lon <= a[2]) & (lat >= a[1]) & (lat <= a[3])
 def xtiles():
+    if KYST: return ov.COASTS[KYST]['fliser']
     f = os.path.join(OUT, 'xtiles.json')
     if os.path.exists(f): return json.load(open(f))
     out = []
@@ -283,7 +296,7 @@ def xtiles():
                 if not frame.in_old(tx, ty) and want[j:j + 250, i:i + 250].any(): out.append([tx, ty])
     json.dump(out, open(f, 'w')); return out
 # the coast's tiles and the islands' (coast.py's parts and packs)
-def all_tiles(): return [tuple(t) for t in tiles()] + [tuple(t) for t in xtiles()]
+def all_tiles(): return ([] if KYST else [tuple(t) for t in tiles()]) + [tuple(t) for t in xtiles()]
 # the openness at 500 m on the islands' tiles, as expo() works it out on the coast's (the rays on the window's 200 m land)
 def xexpo():
     f = os.path.join(OUT, 'xexpo.npz')
