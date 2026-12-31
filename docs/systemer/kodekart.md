@@ -2608,7 +2608,7 @@ The pub's poker, the engine (Puben 2 P3, steg 194; docs/planer/puben-2.md, Jonas
   - 220 `lagKvFull(sp, H)`
   - 224 `lagKvState()`
 
-## `src/js/core/11-route.js` (816 linjer)
+## `src/js/core/11-route.js` (840 linjer)
 
 ---------- Autonav (once «Følg leia»): a route along the fairway ----------
 
@@ -2621,42 +2621,41 @@ The pub's poker, the engine (Puben 2 P3, steg 194; docs/planer/puben-2.md, Jonas
   - 101 `legRunsWalk(W, ms)`
   - 112 `legRunsW(p, q, z)`
   - 114 `legRuns(p, q, z)`
-  - 120 `legRunsAsync(p, q, z)`
-  - 126 `legIdx(runs, L, n, last)`
-  - 136 `leiaGrid(x0, y0, x1, y1, c, mask)`
-  - 143 `leiaRocks(G)`
-  - 152 `leiaShore(G, p)`
-  - 162 `leiaCost(G, v, sd)`
-  - 183 `leiaNearCell(G, p, sd, km = 1, free)`
-  - 190 `leiaHeap()`
-  - 201 `leiaSwap(run)`
-  - 206 `leiaYield(ms)`
-  - 207 `leiaAway(pr)`
-  - 214 `leiaSlice(st, t0, at)`
-  - 217 `leiaSearch(G, s, t, sd, st)`
-  - 249 `leiaFind(from, to, sd, st, near)`
-  - 268 `leiaFind1(from, to, sd, st, pad, c0)`
-  - 321 `leiaCorridor(pp, R, c, sd, st)`
-  - 337 `leiaCorridor1(pp, bb, R, c, sd, st, first, last)`
-  - 356 `leiaHarbourClr(pt, ports)`
-  - 362 `leiaPortsBy(p, q)`
-  - 366 `leiaLegOk(p, q, sd, margin)`
-  - 393 `leiaLegOkL(p, q, sd, margin, tick)`
-  - 404 `legSliver(p, q, L, hp, hq, runs)`
-  - 410 `leiaLegFail(p, q, tick, endP, endQ, strict)`
-  - 435 `rockOnLeg(a, b, r)`
-  - 444 `leiaMend(P, sd, st, strict)`
-  - 485 `leiaStraighten(P, sd, margin, st)`
-  - 513 `leiaPull(P, sd, st)`
-  - 547 `leiaRoute(a, b, aPort, bPort, opt)`
-  - 598 `leiaLaneMend(a, wps, aPort, bPort)`
-  - 620 `leiaSplit(a, b, aPort, bPort, opt, r0)`
-  - 653 `leiaLane(p, goal, km)`
-  - 684 `leiaPocket(p, sd)`
-  - 701 `leiaPocketOut(e, sd, st)`
-  - 722 `leiaRoute0(a, b, aPort, bPort, pocket, opt0)`
+  - 125 `legRunsAsync(p, q, z)`
+  - 127 `legIdx(runs, L, n, last)`
+  - 137 `leiaGrid(x0, y0, x1, y1, c, mask)`
+  - 144 `leiaRocks(G)`
+  - 153 `leiaShore(G, p)`
+  - 163 `leiaCost(G, v, sd)`
+  - 184 `leiaNearCell(G, p, sd, km = 1, free)`
+  - 191 `leiaHeap()`
+  - 206 `leiaPut(q)`
+  - 210 `leiaDrive(it, run)`
+  - 223 `leiaSlice(st, t0, at)`
+  - 252 `leiaSearch(G, s, t, sd, st)`
+  - 277 `leiaFind(from, to, sd, st, near)`
+  - 328 `leiaFind1(from, to, sd, st, pad, c0)`
+  - 349 `leiaCorridor(pp, R, c, sd, st)`
+  - 366 `leiaCorridor1(pp, bb, R, c, sd, st, first, last)`
+  - 370 `leiaHarbourClr(pt, ports)`
+  - 376 `leiaPortsBy(p, q)`
+  - 380 `leiaLegOk(p, q, sd, margin)`
+  - 411 `leiaLegOkL(p, q, sd, margin, tick)`
+  - 419 `legSliver(p, q, L, hp, hq, runs)`
+  - 446 `leiaLegFail(p, q, tick, endP, endQ, strict)`
+  - 451 `rockOnLeg(a, b, r)`
+  - 500 `leiaMend(P, sd, st, strict)`
+  - 522 `leiaStraighten(P, sd, margin, st)`
+  - 559 `leiaPull(P, sd, st)`
+  - 566 `leiaRoute(a, b, aPort, bPort, opt)`
+  - 620 `leiaLaneMend(a, wps, aPort, bPort)`
+  - 670 `leiaSplit(a, b, aPort, bPort, opt, r0)`
+  - 676 `leiaLane(p, goal, km)`
+  - 707 `leiaPocket(p, sd)`
+  - 724 `leiaPocketOut(e, sd, st)`
+  - 839 `leiaRoute0(a, b, aPort, bPort, pocket, opt0)`
 
-## `src/js/core/11b-obstacles.js` (556 linjer)
+## `src/js/core/11b-obstacles.js` (557 linjer)
 
 WHAT A ROUTE MUST NOT SAIL THROUGH (Jonas 05.10.2026: «autoruter aldri skal gå gjennom 3d elementer eller landmasse», along
 
@@ -2693,10 +2692,10 @@ WHAT A ROUTE MUST NOT SAIL THROUGH (Jonas 05.10.2026: «autoruter aldri skal gå
   - 487 `obsDetour(a, b, depth = 3, ref)`
   - 506 `obsRoute(a, wps, auto)`
   - 510 `obsRoute0(a, wps)`
-  - 530 `obsLoad(pts, ms = 4000)`
-  - 545 `obsSail(pl, b)`
+  - 543 `obsLoad(pts, ms)`
+  - 546 `obsSail(pl, b)`
 
-## `src/js/core/11c-leinett.js` (156 linjer)
+## `src/js/core/11c-leinett.js` (160 linjer)
 
 ---------- The fairway network (step 2 of the coast-wide Autonav, 08.10.2026) ----------
 
@@ -2704,11 +2703,11 @@ WHAT A ROUTE MUST NOT SAIL THROUGH (Jonas 05.10.2026: «autoruter aldri skal gå
   - 26 `lnetNear(p, km, max)`
   - 32 `lnetAhead(p, q, km, max, skip)`
   - 38 `lnetPath(srcs, dsts)`
-  - 53 `lnetLoad(P)`
-  - 65 `lnetAccess(p, i, sd, st, straight)`
-  - 85 `lnetDists(srcs)`
-  - 91 `lnetExit(A, end, sd, st)`
-  - 118 `lnetRoute(from, to, sd, st)`
+  - 64 `lnetLoad(P)`
+  - 79 `lnetAccess(p, i, sd, st, straight)`
+  - 87 `lnetDists(srcs)`
+  - 120 `lnetExit(A, end, sd, st)`
+  - 159 `lnetRoute(from, to, sd, st)`
 
 ## `src/js/core/12-heat.js` (139 linjer)
 
