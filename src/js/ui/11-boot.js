@@ -133,7 +133,7 @@ function bootgSafe(){
 }
 // (the log's line when the player is back, after the time away: bootGame)
 function bootgSay(){ const s = BOOTG.say; if (!s) return; BOOTG.say = null; try { log(s[0], s[1], 'nav'); } catch (e){ console.error(e); } }
-async function bootMap(){ await Promise.all([(async () => { await mapStart(); await bootMapLoad(); })(), bootData()]); }
+async function bootMap(){ await Promise.all([(async () => { await Promise.all([mapStart(), coastGet()]); await bootMapLoad(); })(), bootData()]); }
 // The data elements (the boat models, the pictures, Senja's buildings: src/data/*.b64) are out of the page from 29.10.2026 (build.mjs,
 // Jonas: the page need not be one file when that is better for the players): each empty <script type="application/octet-stream"
 // data-src="data/<id>-<hash>.bin"> gets its bytes fetched here beside the map and kept (DATAB below, bytes from 04.11.2026; the pictures as base64 in textContent), so the readers
@@ -190,7 +190,7 @@ function modelsReady(){ boot3dAsk(); bootDataLate(); const t = performance.now()
 // a type wanted round the start counted into the loading bar once, when it is still in the later queue (the near queue's are counted)
 function modelsCount(k){ if (MODELS.counted.has(k)) return; const el = [...MODELS.later, ...MODELS.ask].find(e => e.id === 'glb-' + k); if (!el) return; MODELS.counted.add(k); MODELS.total += +el.dataset.b || 1; }
 // (data-ask: fetched when its reader asks for it, never at the start: the net of fairways, core/17e-hovedled.js)
-function dataEls(){ return [...document.querySelectorAll('script[type="application/octet-stream"][data-src]:not([data-ask])')]; }
+function dataEls(){ return [...document.querySelectorAll('script[type="application/octet-stream"][data-src]:not([data-ask]):not([data-coast])')]; }
 function dataEarly(){
   const ty = new Set(['trebat']);
   try { const s = load(); for (const v of s && s.fleet && s.fleet.length ? s.fleet : s ? [s] : []) if (v.boat && v.boat.type) ty.add(v.boat.type); } catch (e){}
@@ -209,7 +209,7 @@ async function dataGet(el, opt){
   // threw «Load failed» once, without the retries, so the model was left out. And the blob's bytes too (26.11.2026, klynge:64227db9):
   // Safari keeps a large body as a file on disk, and reading it can fail with «The I/O read operation failed.», which stopped the start
   for (let t = 0; ; t++){
-    try { const r = await fetch(src, Object.assign(t ? {cache:'reload'} : {}, opt)); if (!r.ok) throw new Error('HTTP ' + r.status); b = await r.blob();
+    try { const r = await fetch(src, Object.assign(t ? {cache:'reload'} : {}, opt)); if (!r.ok) throw new Error('HTTP ' + r.status); b = await r.blob(); if (el.dataset.coast !== undefined && b.size !== +el.dataset.b){ await coastDrop(src); throw new Error(b.size + ' bytes, not ' + el.dataset.b); }
       v = pic ? await new Promise((res, rej) => { const f = new FileReader(); f.onload = () => res(String(f.result)); f.onerror = () => rej(f.error); f.readAsDataURL(b); }) : new Uint8Array(await b.arrayBuffer()); break; }
     catch (e){ if (t >= 3) throw new Error('data ' + src + ': ' + (e && e.message || e)); await new Promise(res => setTimeout(res, 700 * (t + 1))); }
   }
@@ -218,9 +218,24 @@ async function dataGet(el, opt){
   el.removeAttribute('data-src'); LDBAR.dg += +el.dataset.b || 0;
   return b.size;
 }
+// The coast's data (VK2, steg 341, core/01-world.js): two packs out of the page, the coast's own and what every coast shares, asked for in
+// the page's head (preload) and put in here before anything reads a harbour. Whole or not at all: an answer of another size than the
+// build's is fetched again like one that failed (dataGet), coastStart takes no pack with a name missing, and when it does not come the
+// start stops with «Prøv igjen» (bootFail). Nothing is saved before the game is built, so the save lies as it was.
+// A one-file build has no such elements, and its coast is in already.
+// (a wrong answer with a right status, a hotel's sign-in page: the service worker keeps every answer to a data file for good and gives it
+// first, src/pwa/sw.js, so it goes out of there before the next try, or no start on this device would get past it)
+async function coastDrop(src){ try { await (await caches.open('kyst-data')).delete(src); } catch (e){} }
+const coastEls = () => [...document.querySelectorAll('script[data-coast][data-src]')];
+async function coastGet(){
+  const els = coastEls(); if (!els.length) return;
+  await Promise.all(els.map(el => dataGet(el)));
+  const read = id => { const t = new TextDecoder().decode(DATAB.get(id)); DATAB.delete(id); return JSON.parse(t); };
+  coastStart(read('kyst-' + COAST_PACK.id), read('kyst-ramme'));
+}
 async function bootData(){
   const early = dataEarly(), els = dataEls().filter(early);
-  LDBAR.dw = els.reduce((n, el) => n + (+el.dataset.b || 0), 0);
+  LDBAR.dw = [...els, ...coastEls()].reduce((n, el) => n + (+el.dataset.b || 0), 0);   // (the coast's packs are fetched beside these: coastGet)
   if (!dataEls().length){ MODELS.done = MODELS.near = true; return; }   // (a one-file build: everything is in the page)
   // (the fishing grounds' shapes are not needed to play: a file that does not come is left out, and the grounds are circles, 03j-felt.js)
   await Promise.all(els.map(el => el.id === 'felt-s' || el.id === 'fart-r' ? dataGet(el).catch(e => { MODELS.failed.push(el.id); try { if (typeof cloudErr === 'function') cloudErr('data: ' + (e && e.message || e), 'boot', '', 'slow'); } catch (e2){} }) : dataGet(el)));
