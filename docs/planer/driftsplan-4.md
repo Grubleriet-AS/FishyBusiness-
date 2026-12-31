@@ -114,7 +114,7 @@ Hver fase er én økt om ikke annet står, og hver er nyttig alene. **Alle fasen
 **D4-1b, rettingene,** med de samme tallene etterpå. Ingen bevisste endringer i balansen; nettoen vises i prosent og kroner. Endres den med mer enn 10 % for en båt og et redskap, eller går hun fra underskudd til overskudd eller omvendt, vises det Jonas for seg.
 
 - **Én retting om gangen,** hver med sin egen PR og før- og ettertall for båtene den gjelder, så det synes hvilken som endret fangst eller økonomi (Codex 31.12.2026).
-- **Bemanningen vurderes på nytt når den endres** (Codex 31.12.2026): båtbytte, ansatt eller sluttet, syk eller fri, og flyttet mellom båtene. Holder ikke folkene til døgndrift lenger, trekker og leverer skipperen det hun har, går over til dagdrift og sier fra. Målt 31.12.2026: havsjarken tjener 10 000–157 000 kr mindre på 30 spilldøgn med dagturer enn når hun beholder døgndriften på tre mann, så rettingen koster spilleren inntekt, og Jonas ser tallene før den går ut. **Advarselen ved båtbytte kommer i samme PR** (Codex; flyttet hit fra D4-2): se punktet «Båtbyttet sier hva det koster» der. Får hun folk nok, går hun ikke over til døgndrift av seg selv før ved neste havn.
+- **Bemanningen vurderes på nytt når den endres** (Codex 31.12.2026): båtbytte, ansatt eller sluttet, syk eller fri, og flyttet mellom båtene. Holder ikke folkene til døgndrift lenger, trekker og leverer skipperen det hun har, går over til dagdrift og sier fra. Målt 31.12.2026: havsjarken tjener 10 000–157 000 kr mindre på 30 spilldøgn med dagturer enn når hun beholder døgndriften på tre mann, så rettingen koster spilleren inntekt, og Jonas ser tallene før den går ut. **Planen og vaktene teller de samme folkene** (Codex, bekreftet i koden): `plan3Rhythm` teller dem som er om bord (`crewAboard`), mens `plan2WatchTick` teller hele mannskapslista, også den som har fri, er i land eller bare er med noen dager, og setter ham på vakt. Én felles funksjon, brukt begge steder. **Advarselen ved båtbytte kommer i samme PR** (Codex; flyttet hit fra D4-2): se punktet «Båtbyttet sier hva det koster» der. Får hun folk nok, går hun ikke over til døgndrift av seg selv før ved neste havn.
 - **Juksa, teiner og de andre balanseres ikke her.** Når feilene er rettet, måles et lite utvalg båter på nytt i mars, juni, september og desember, også sjøkreps og juksa mellom trekkingene.
 
 - **Først steg 267** (klart i køen, valgene tatt 16.12.2026): lik fangst åpent og lukket. I et konstruert forsøk der hvert veisøk svarte 25 sekunder for sent, mistet båten en hel tur (429 mot 1 535 kg, `docs/planer/fangst-lik.md`, `lukketvt`). Punkt 1 av 5 er ferdig.
@@ -130,6 +130,7 @@ Hver fase er én økt om ikke annet står, og hver er nyttig alene. **Alle fasen
 - **To rettinger som alt er laget, tas inn:** #1149 (planen langt til havs stoppet på «Velg hvor båten skal ligge hjemme», et valg siden ikke har; 141 ganger hos 8 spillere på en uke) og #1054 (båten går ut og snur for sjøen flere ganger på rad).
 - **Meldingene om redskap som ikke trekkes og båter som ikke går ut** gjenskapes og rettes: #2021, #1998, #1957, #1728, #1726, #1674, #1473, #1370, #1333, #1237, #1146, og sak #1112.
 - **«Ingen garn om bord» dag etter dag:** planen sier det én gang, med knappen til det som ordner det.
+- **Fiskeriet stenger mens planen går** (funnet i målingen 31.12.2026): breiflabbgarn nord for 62° N fra 20. desember. Skipperen trekker det som står, leverer, venter til det åpner og sier fra. I dag går hun ut hver dag, får nei og går hjem, og taper rundt 2 600 kr hver gang.
 - Filer: `core/06d`, `06g`, `06h`, `06k`. Ferdig når alle kombinasjonene leverer eller sier hvorfor de ikke kan, og åpent og lukket gir samme landinger.
 
 - **De åpne PR-ene i de samme filene først:** #1054 har konflikt bare i kodekartet, som lages på nytt av et skript; de 21 linjene i `06h-plan2-engine.js` og enhetstesten tas inn før steg 267 bygger der. #1176 (Start fordeler redskap kjøpt etter at planen ble laget) tas med.
@@ -263,9 +264,18 @@ A er et nytt unntak fra «ingen kjøp fra planen» (i dag bare agn, is og diesel
 
 - 106 rederier var innom siste uka. De har 98 av 261 båter i rad to, og 19 av dem har minst to slike, så minst én går uten eieren. Hvor mange av dem som har døgndrift, er ikke målt.
 - A: Begrensningen står. Større båter får en fordel, men mannskapslista «3/3» må si «dagturer uten deg».
-- **B (anbefalt, etter D4-1b): en avløser i plassen din.** Han er om bord bare når du ikke er det, og går i land når du tar roret. Det løser også breisjarken. Han har lott som de andre.
-- Verdien er ulik, så det blir et valg og ikke en selvfølge: havsjarken tjente 10 000 kr (nord, juksa), 35 000 (sør, juksa), 106 000 (sør, line) og 157 000 (nord, line) mer på 30 spilldøgn med døgndrift, før lotten til en fjerde mann. Med juksa i nord er det kvoten som stopper henne.
-- Det er en balanseendring og måles for seg.
+- **B (anbefalt, etter D4-1b): en avløser i plassen din.** Han er om bord bare når du ikke er det, og går i land når du tar roret. Det løser også breisjarken. Han er et vanlig menneske i mannskapet, med navn, ferdigheter, erfaring, trivsel og lott (Codex), og står for seg: «Fast mannskap 3/3 · Avløser: …». Det krever et lagret felt, så PR-en får Jonas' ja.
+- **Avløseren koster nesten ingenting i lott** (Codex for juksa, regnet etter for line og garn med spillets `OPPG` og `lottSplit`). Potten er den samme med tre og fire leide på en båt på 10,6 m, og skippertillegget blir mindre. Av 100 000 kr i delingsfangst sitter rederiet igjen med:
+
+  | | Tre leide | Fire leide | Lott per mann, tre og fire |
+  |---|---:|---:|---:|
+  | Juksa, fem maskiner (pott 63,5 %) | 32 972 kr | 33 854 kr | 21 167 → 15 875 kr |
+  | Line (61 %) | 35 611 kr | 36 458 kr | 20 333 → 15 250 kr |
+  | Garn (56 %) | 40 889 kr | 41 667 kr | 18 667 → 14 000 kr |
+
+  Trivselen merker ikke den lavere lotten: det mannen venter å tjene (`lotWeek`), deles på like mange. Med dagens regler er avløseren altså nesten gratis, og da er han ikke et valg, men noe alle bør ha. Skal han være et valg, må han koste noe som finnes på ekte. Det avgjøres sammen med målingen.
+- **Hva han er verdt, er ikke målt.** Havsjarken tjente 10 000 kr (nord, juksa), 35 000 (sør, juksa), 106 000 (sør, line) og 157 000 (nord, line) mer på 30 spilldøgn med døgndrift, men det var med tre mann og uten hvilevakter som virket (feilen i D4-1b). Med fire går vaktene på ordentlig, så arbeid, hvile og oppgjør blir andre (Codex).
+- Det er en balanseendring og måles for seg, etter D4-1b.
 
 ## 6. Hva spilleren får å gjøre
 

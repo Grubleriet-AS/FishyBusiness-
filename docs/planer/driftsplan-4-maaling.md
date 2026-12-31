@@ -42,6 +42,31 @@ Avdrag kommer i tillegg. Avdrag og renter til sammen er 44 700 kr i måneden for
 - **Kvoten setter taket.** Med juksa i nord er hele torskekvoten med fleksen tatt etter 6–12 spilldøgn, også for båt nummer to. Havsjarken går da fra 66 000 til 5 000 kr i døgnet. En måned sier derfor lite om et år; årsmålingen svarer på det.
 - Plastsjarken med leid mannskap i «sør, line» fisker 14–17 timer i døgnet og leverer bare 300–350 kg. Det ligner feilen med fullt bløggekar, så den kolonnen har trolig en feil i seg.
 
+## Hva en båt uten kvoterett kan tjene
+
+`plandekning.py --uten`: 192 kjøringer på 14 spilldøgn, leid mannskap, to frø, fire årstider. Netto regnet om til 30 spilldøgn, etter lott og drift, før renter, avdrag og skatt. Plastsjark / havsjark, i kroner. **Hun er alene om ringen.**
+
+| Fiske | Mars | Juni | September | November |
+|---|---:|---:|---:|---:|
+| Juksa etter det hun får lov til, nord | −16 000 / −17 000 | 6 000 / 12 000 | 13 000 / 30 000 | 33 000 / 70 000 |
+| Juksa etter det hun får lov til, midt | 18 000 / 34 000 | 101 000 / 166 000 | 65 000 / 115 000 | 85 000 / 120 000 |
+| Juksa etter det hun får lov til, sør | 89 000 / 123 000 | 101 000 / 143 000 | 82 000 / 130 000 | 63 000 / 93 000 |
+| Kveite med juksa, nord | stengt | 8 000 / 21 000 | 11 000 / 49 000 | 50 000 / 104 000 |
+| Kveite med juksa, midt | stengt | 67 000 / 139 000 | 51 000 / 95 000 | 64 000 / 131 000 |
+| Kveite med juksa, sør | stengt | 17 000 / 32 000 | 29 000 / 55 000 | 8 000 / 27 000 |
+| Breiflabbgarn, nord | stengt | 15 000 / 28 000 | 53 000 / 77 000 | 40 000 / 64 000 |
+| Breiflabbgarn, midt | stengt | 19 000 / 40 000 | 31 000 / 39 000 | 48 000 / 59 000 |
+| Breiflabbgarn, sør | 5 000 / 15 000 | 17 000 / 34 000 | 12 000 / 27 000 | 16 000 / 23 000 |
+| Vanlige garn, nord | 15 000 / 32 000 | 7 000 / 10 000 | 2 000 / 4 000 | 11 000 / 13 000 |
+| Vanlige garn, midt | 18 000 / 28 000 | 4 000 / 7 000 | −6 000 / −6 000 | 2 000 / 3 000 |
+| Vanlige garn, sør | 12 000 / 41 000 | 13 000 / 21 000 | −6 000 / −4 000 | 6 000 / 12 000 |
+
+- **Det finnes nesten alltid noe som lønner seg,** men ikke det samme overalt: juksa i sør hele året og i midt fra juni, kveite og breiflabb i nord om høsten. Avdrag og renter på en plastsjark uten rett er 7 900 kr i måneden.
+- **I nord om våren er det ingenting for juksa,** og kveite og breiflabb er stengt.
+- **To båter i samme ring deler fisken.** Med juksa i sør i mars tjener plastsjarken rundt 89 000 kr alene, og 28 000 kr når havsjarken fisker i samme ring (`planreder.py`, S1). Tapene i tabellen over for båt nummer to uten rett gjelder altså en som gjør det samme på samme sted som den første. Spredt drift måles etter D4-1b.
+- Krabbe og sjøkreps med teiner måles for seg (teinekatamaranen).
+- **Kontrollene:** regnskapet, fisken, drivstoffet og framgangen holder i alle 192. Kontrollen «samme lagring ved starten» slo ut i 48 av 96 par, men bare på telleren for antall lagringer og på merkenes eget frø, som kan avgjøre om noen faller over bord. Begge er tatt ut av forskjellen i skriptet fra neste kjøring.
+
 ## Feilene målingen har funnet
 
 Alle hører til D4-1b. Ingen er rettet.
@@ -53,6 +78,7 @@ Alle hører til D4-1b. Ingen er rettet.
 | En feil på én båt stopper båtene etter henne | De får ikke minuttet sitt, og det som er betalt før feilen, betales på nytt hvert minutt | `03-simulation.js` (`eachVessel`) | Sjelden: 8 av 64 363 innsendte feil siste 30 dager kom inne i en båts minutt, hos minst 2 spillere. Om noen betalte to ganger, er ikke kjent. Prøvd med en feil lagt inn med vilje |
 | Planen lages med feil båts redskap | Bytter du båt mens planen lages, brukes den andre båtens redskap, og hun kan bli rigget om | `06h-plan2-engine.js` (`plan2Make`), `06k-plan3.js` (`plan3Make`) | Ukjent |
 | «Finner veien …» i dagevis | Båten ligger der kartet har dybde 0 ved land, og veien ut finnes ikke. Den prøves på nytt hvert tiende minutt, og du får ikke vite det | `06d-plan-felles.js` (`drFetch`) | 16 døgn med over ti timer siste uke |
+| Fiskeriet stenger mens planen går | Breiflabb med garn er forbudt nord for 62° N fra 20. desember til 20. mai. Planen vet det ikke: båten går ut hver dag, prøver å sette, får nei og går hjem. Laget 12. desember og spilt 14 døgn: 21 forsøk, og rundt 2 600 kr tapt hver dag hun er ute. Regelen er merket som et varsel og ikke som stengt, så `plan2RulesWhy` slipper henne ut. Steder og arter som er merket stengt, stopper planen som de skal | `03e-rules.js` (`bf39`), `06h-plan2-engine.js` (`plan2RulesWhy`) | Ukjent |
 | Båt uten rett fisker for ingenting | Prøven på 14 døgn: 137 timer fiske, 23 tonn sluppet ut, 19 kg beholdt. Advarselen kommer når planen lages, ikke under drift | `06g-plan2.js` (`plan2Check`) | Ukjent |
 
 **Dette holdt:** årsskiftet, spillet lukket midt i setting, trekking og lossing, motorstopp på én av ti, og to like båter med ulikt redskap. Tilfellene kjøres på nytt med de rettede skriptene.

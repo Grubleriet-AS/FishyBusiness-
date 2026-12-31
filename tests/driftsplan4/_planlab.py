@@ -151,16 +151,16 @@ LAB = r"""window.LAB = (() => {
     D2.reset(seed); Math.random = NAT;
     if (!SNAP){ storeVessel(curVessel()); SNAP = JSON.stringify(S); }
     else { const S0 = JSON.parse(SNAP); for (const k of Object.keys(S)) if (!(k in S0)) delete S[k]; Object.assign(S, S0); bindVessel(curVessel()); applyVessel(); }
-    DRBUSY.clear(); DRBUSY_T.clear(); SAIL_RP.wait = 0; S.lang = S.settings.lang = 'no'; S.stock = initStock(); S.me = 'ashore';
+    DRBUSY.clear(); DRBUSY_T.clear(); SAIL_RP.wait = 0; S.lang = S.settings.lang = 'no'; S.stock = initStock(); S.me = 'ashore'; achState().seed = 7;   // (the badges' own seed draws who falls overboard: the same in every run)
     if (t != null) S.t = t; S.cash = 3e6;
   }
   const plantAt = (la, lo, t) => { const c = P(la, lo); return PORTS.filter(q => (q.mottak || q.havOnly) && !portWhy(q, t)).sort((a, b) => dist(a.p, c) - dist(b.p, c))[0]; };
   const seedRnd = sd => { let s = sd >>> 0; Math.random = () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
   // one boat with one gear at one place for `days` game days, from the plan made in port to the answer
   // the save at the start, a number for each field (the hired hands, the gear and the plan are in it): the same for two seeds, or luck is not all that differs
-  // (not the log, what was last said aboard, the clock of the machine or the places' names, which plan2Sid makes of it; the plan field by field)
+  // (not the log, what was last said aboard, the count of saves, the clock of the machine or the places' names, which plan2Sid makes of it; the plan field by field)
   const mark = () => { const O = {}, put = (k, v) => { let h = 0; for (const c of (JSON.stringify(v) || '').replace(/p[0-9a-z]{5,8}(?=["|:])/g, 'p')) h = Math.imul(h, 31) + c.charCodeAt(0) | 0; O[k] = h; };
-    for (const k in S) if (k === 'ops') for (const q in S.ops) put('ops.' + q, S.ops[q]); else if (!['log', 'lastReal', 'psayLast'].includes(k)) put(k, S[k]); return O; };
+    for (const k in S) if (k === 'ops') for (const q in S.ops) put('ops.' + q, S.ops[q]); else if (!['log', 'lastReal', 'psayLast', 'seq'].includes(k)) put(k, S[k]); return O; };
   // (the seed is the luck of the run alone. The hands are the same ones in every run, J.mann: drawn with the seed, two runs differed in the
   // hands' skill, endurance and share too; found by Codex 31.12.2026)
   async function job(J){
