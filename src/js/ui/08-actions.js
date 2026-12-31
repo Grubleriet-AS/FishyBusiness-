@@ -594,7 +594,7 @@ function setBodyView(v3d){ if (v3d && typeof KK !== 'undefined' && KK.on) kkChar
 const PLOT_KM = 6;
 function openPlotter(){
   const p = S.boat.pos; view.cx = p.x; view.cy = p.y; view.z = MAP_H / PLOT_KM;
-  if (G3.isActive()) G3.show(false); else { setBodyView(false); tab = 'route'; renderPanel(); applyView(); renderStatic(); renderDyn(); }
+  if (G3.isActive() || G3.pending()) G3.show(false); else { setBodyView(false); tab = 'route'; renderPanel(); applyView(); renderStatic(); renderDyn(); }
 }
 // «Innstillinger» in the top bar: the chart's and the echo sounder's settings, which were at the top of the side panel
 function plotSetRender(){

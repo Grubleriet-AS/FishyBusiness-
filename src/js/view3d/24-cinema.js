@@ -377,7 +377,7 @@
   const PIC1 = {k:0, ms:250, end:99, wait:false, r:null, f:null};   // (r, f: the roads and the fine coast as they were when the wait began)
   function picStop(k){ if (k <= PIC1.k || PROF.on || STUDIO || SHOW) return false; PIC1.k = k; if (performance.now() - j0F < PIC1.ms) return false; shRec(false); cancelAnimationFrame(raf); raf = setTimeout(() => { raf = requestAnimationFrame(frame); }, 40); return true; }
   function picShow(on){ canvas.style.opacity = on ? '' : '0'; document.getElementById('map').style.visibility = on ? 'hidden' : 'visible'; if (on) picView(); }
-  function picView(){ if (!PIC1.wait) return; PIC1.wait = false; if (ROADS !== PIC1.r) G3.roadsReady(); if (FINE !== PIC1.f) G3.fineReady(); if (hooks.onView) hooks.onView(true); }
+  function picView(left){ if (!PIC1.wait) return; PIC1.wait = false; if (ROADS !== PIC1.r) G3.roadsReady(); if (FINE !== PIC1.f) G3.fineReady(); if (left) catchHold(loaderGone); else if (hooks.onView) hooks.onView(true); }
   function frame0(){ FRAMEN++;
     if (!active){ raf = 0; return; }
     raf = requestAnimationFrame(frame);

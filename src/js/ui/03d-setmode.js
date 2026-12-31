@@ -52,7 +52,7 @@ function setModeStart(c){
 // the chart with the line in it (the nets, lines and pots above, and the trawl's tow)
 function setModeOpen(){
   if (typeof DOCK !== 'undefined') DOCK.close();
-  if (!document.body.classList.contains('vplot')) openPlotter();
+  if (!document.body.classList.contains('vplot') || G3.pending()) openPlotter();
   document.body.classList.add('setmode');
   setModeFrame(); renderSetBar();
   requestAnimationFrame(() => { if (SETM){ setModeFrame(); renderSetBar(); } });

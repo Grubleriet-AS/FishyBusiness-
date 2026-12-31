@@ -12,11 +12,14 @@ Checks, a saved game in the harbour opened again, the whole scene:
   3. what is on the screen: the loading screen over everything until the picture is finished, then the 3D view, one change
  B. the view left for the chart in the middle of its first picture, and asked for again from there: the whole chart (its depth canvas
     too) stands until the picture is finished, and the loading screen does not hang over it
+ D. the same, left the way a player does it: openPlotter() (the little chart, the dock's Auto-nav, a place to go to), and E the gear's
+    placing on the chart (setModeStart). G3.isActive() says no while the picture is on its way, so both took the chart for open already
+    and let the view come: it came over the chart by itself and ended the placing. The chart stands, and 3D comes when it is asked for
  C. CPU 6x and a stand-in for the cloud: the watchdog (ui/11b-watchdog.js), its limit at 5 s for 15 s, tells of no hang from the game is
     built until the 3D view is seen. In a small window: SwiftShader draws the pixels on the CPU, and in a big one the wait for them
     alone took 5 s and more, before and after. Before the fix: «Spillet hang i N s · kart · port», the very message of the error list
  and no page errors in any of them.
-python3 tests/hengbilde.py (HENG=A, B or C: that part alone). Prints OK or FEIL."""
+python3 tests/hengbilde.py (HENG=A, B, C, D or E: that part alone). Prints OK or FEIL."""
 import asyncio, json, os
 from _env import GAME, boot
 from playwright.async_api import async_playwright
@@ -30,7 +33,7 @@ SEEN = """window.__seen = () => { const g = document.getElementById('gl'), B = d
 HOOK = SEEN + """(() => { const R = window.__fr = [], Q = window.__sett = [], raf = window.requestAnimationFrame.bind(window); window.__leave = 0;
   window.requestAnimationFrame = cb => raf(ts => { const on = cb.name === 'frame' && !document.getElementById('gl').hidden, t = performance.now();
     try { cb(ts); } finally { if (on){ R.push(Math.round(performance.now() - t)); Q.push(__seen()); if (Q[Q.length - 1] === '3d' && !window.__t3) window.__t3 = performance.now();
-      if (window.__leave && R.length === window.__leave) G3.show(false); } } }); })();"""
+      if (window.__leave && R.length === window.__leave) (window.__ut || (() => G3.show(false)))(); } } }); })();"""
 CFG = {'hosts': ['127.0.0.1', 'localhost'], 'supabaseUrl': 'https://sb.test', 'supabaseAnon': 'anon_test', 'workosClientId': 'client_test'}
 CLOUD = """window.DSB_CLOUD = %s; window.DSB_AUTHKIT = {createClient: async () => ({getUser: () => ({id:'user_test', email:'jonas@test.no'}), getAccessToken: async () => 'tok_test', signIn: () => {}, signUp: () => {}, signOut: () => {}})};""" % json.dumps(CFG)
 
@@ -77,6 +80,21 @@ async def b(br):
     check(not errs, 'ingen sidefeil', errs[:3]); await ctx.close()
 
 
+async def left(br, what, ut):
+    errs = []; ctx, pg, cdp = await saved(br, errs, HOOK + 'window.__leave = 3; window.__ut = () => { window.__left = performance.now(); %s; };' % ut, 6); await pg.goto(GAME)
+    await pg.wait_for_function("window.__left"); await cdp.send('Emulation.setCPUThrottlingRate', {'rate': 1})
+    await pg.wait_for_function("window.__t3 || performance.now() - __left > 20000"); v = await pg.evaluate("({ser:__seen(), aktiv:G3.isActive(), bilder:__fr.length, setter:!!SETM})")
+    check(v['ser'] == 'kart' and not v['aktiv'] and v['bilder'] == 3, what + ' midt i det første bildet: kartet står, og 3D kommer ikke av seg selv', v)
+    if 'setMode' in ut: check(v['setter'], 'plasseringen av redskapet står', v['setter'])
+    await pg.evaluate("__sett.length = 0; SETM ? setModeEnd(false) : G3.show(true)"); await pg.wait_for_function("__sett.length > 3 && __sett[__sett.length - 1] === '3d' || __sett.length > 60")
+    q = await pg.evaluate("__sett"); check(runs(q) == ['kart', '3d'], 'tilbake til 3D etterpå: kartet står til bildet er ferdig, og så 3D-bildet', runs(q))
+    check(not errs, 'ingen sidefeil', errs[:3]); await ctx.close()
+
+
+async def d(br): await left(br, 'kartplotteren åpnet', 'openPlotter()')
+async def e(br): await left(br, 'redskapet plasseres', "S.boat.status = 'idle'; setModeStart({kind:'line', n:1, spec:{lk:'hyse', n:1}})")
+
+
 async def c(br):
     errs, said = [], []; ctx, pg, cdp = await saved(br, errs, CLOUD + HOOK, 6, (320, 480))
 
@@ -100,7 +118,7 @@ async def c(br):
 async def main():
     async with async_playwright() as p:
         br = await p.chromium.launch(args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
-        for k, f in (('A', a), ('B', b), ('C', c)):
+        for k, f in (('A', a), ('B', b), ('C', c), ('D', d), ('E', e)):
             if os.environ.get('HENG', k) == k: await f(br)
         await br.close()
 

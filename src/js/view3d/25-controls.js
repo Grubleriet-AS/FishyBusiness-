@@ -82,9 +82,9 @@
     // klynge:730786ec, tests/kartminne.py. resize() gives it its size again as the view comes back, before the first frame)
     if (active){ resize(); bv.init = false; lastF = 0; if (!raf) raf = requestAnimationFrame(frame); } else { qmAlive(false); canvas.width = canvas.height = 1; }
     // (till the first picture has come to its end, 24-cinema.js picStop, the page stays as it was: behind the loading screen, or on the
-    // chart, and G3.isActive says no. Left before that, what waits for the view, the loading screen among it, is let go first)
+    // chart; G3.isActive says no and G3.pending yes. Left before that, the loading screen is let go, and the page is told of the chart alone)
     if (active && PIC1.k !== PIC1.end && !NO3D && !STUDIO && !(typeof glbWaits === 'function' && glbWaits(S.boat.type))){ if (!PIC1.wait){ PIC1.r = ROADS; PIC1.f = FINE; } PIC1.wait = true; picShow(false); return true; }
-    if (!active) picView();
+    if (!active) picView(true);
     if (hooks.onView) hooks.onView(active);
     return true;
   }
@@ -231,7 +231,7 @@
     quality(v){ if (v){ if (v !== AQ.set){ AQ.set = v; AQ.tr = null; AQ.bad = AQ.good = AQ.sf = 0; } S.settings.q3d = v; qualSet(); } return {lvl:QUAL.lvl, set:S.settings.q3d || 'auto', fps:FPS.v, ultra:UINT}; },
     show, toggle(){ return show(!active); },
     // (steg 139, ui/10f-cloud.js hangWatch: f1 the longest frame was the first drawn since the view was shown; the longest is reset)
-    hangInfo(){ const o = {on:active, up_s:active && HFR.t0 ? Math.round((performance.now() - HFR.t0) / 1000) : null, n:HFR.n, max_ms:Math.round(HFR.max), f1:HFR.max > 0 && HFR.i <= 1, part:HFR.part}; HFR.max = 0; HFR.i = 0; HFR.part = null; return o; }, hold(on){ HOLD = !!on; if (!on) lastF = 0; else qmAlive(false); }, isActive:() => active && !PIC1.wait, say:say3d, crewFx:crewFx3d, sayWorker, sayBoat, anchorAlarm:anchorAlarm3d, haltNeed:() => dynLive() ? dynHaltNeed() : active ? trkHaltNeed() : 0, get failWhy(){ return failWhy; },
+    hangInfo(){ const o = {on:active, up_s:active && HFR.t0 ? Math.round((performance.now() - HFR.t0) / 1000) : null, n:HFR.n, max_ms:Math.round(HFR.max), f1:HFR.max > 0 && HFR.i <= 1, part:HFR.part}; HFR.max = 0; HFR.i = 0; HFR.part = null; return o; }, hold(on){ HOLD = !!on; if (!on) lastF = 0; else qmAlive(false); }, isActive:() => active && !PIC1.wait, pending:() => active && PIC1.wait, say:say3d, crewFx:crewFx3d, sayWorker, sayBoat, anchorAlarm:anchorAlarm3d, haltNeed:() => dynLive() ? dynHaltNeed() : active ? trkHaltNeed() : 0, get failWhy(){ return failWhy; },
     // the next frame as a JPEG data URL (or null when no frame comes within 2 s)
     // whether a point (km, and metres above the ground) is in the picture the camera shows now: in front within the picture's width,
     // and no ground between (Kystposten's lighthouse pictures, ui/05f-turer.js)
