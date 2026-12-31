@@ -1301,7 +1301,7 @@ function txClose(H){
   for (const v of S.fleet || []) S.saldo[v.id] = Math.round(saldoOf(v) * (1 - TAX.dep));
   for (const yy of Object.keys(S.txY)) if (+yy < T.y - 3) delete S.txY[yy];
   const y0 = T.y; txInit(H, S.form === 'AS' ? 0 : (Y.enk ? Y.enk.R.sum : 0));
-  msg('Skatteetaten', 'Regnskapsåret ' + y0 + ' er avsluttet: overskudd ' + kr((Y.enk ? Y.enk.P : 0) + (Y.as ? Y.as.P : 0)) + ', beregnet skatt ' + kr(tax) + '. ' + (Y.enk ? 'Skatteoppgjøret for enkeltpersonforetaket kommer i juni. ' : '') + (Y.as ? 'Selskapet betaler forskudd 15. februar og 15. april, og oppgjøret kommer i oktober.' : ''),
+  msg(ORD.skatt[0], 'Regnskapsåret ' + y0 + ' er avsluttet: overskudd ' + kr((Y.enk ? Y.enk.P : 0) + (Y.as ? Y.as.P : 0)) + ', beregnet skatt ' + kr(tax) + '. ' + (Y.enk ? 'Skatteoppgjøret for enkeltpersonforetaket kommer i juni. ' : '') + (Y.as ? 'Selskapet betaler forskudd 15. februar og 15. april, og oppgjøret kommer i oktober.' : ''),
     'The financial year ' + y0 + ' is closed: profit NOK ' + ((Y.enk ? Y.enk.P : 0) + (Y.as ? Y.as.P : 0)) + ', tax reckoned NOK ' + tax + '. ' + (Y.enk ? 'The sole proprietorship\'s settlement comes in June. ' : '') + (Y.as ? 'The company pays its advance 15 February and 15 April, and the settlement comes in October.' : ''));
 }
 // a day with you aboard at sea counts as a day fishing (skatteloven § 6-60), whenever in the day; marked every hour (hourly). Before 28.10.2026
@@ -1318,12 +1318,12 @@ function taxFix(H){
   { const have = new Set(T.days); for (const s of S.sales || []){ const d = Math.floor(s.t / 1440); if (gDate(s.t / 60).getUTCFullYear() === T.y && !have.has(d)){ have.add(d); } } T.days = [...have].sort((a, b) => a - b); }
   const cut = 189996;   // the game minute the terms came (27.10.2026 14:46 UTC)
   if (S.form === 'AS' && T.paid > 0 && (S.formT || 0) < cut){
-    const due = Date.UTC(T.y + 1, 2, 15), ms = t => EPOCH + t * 6e4, paidMsgs = (S.msgs || []).filter(m => m.from === 'Skatteetaten' && m.t < cut)
+    const due = Date.UTC(T.y + 1, 2, 15), ms = t => EPOCH + t * 6e4, paidMsgs = (S.msgs || []).filter(m => m.from === ORD.skatt[0] && m.t < cut)
       .map(m => [m.t, +(((m.en || '').match(/^Advance tax for \d{4}: NOK (\d+) taken/) || [])[1] || 0)]).filter(x => x[1] > 0);
     let left = T.paid, rg = 0; for (const [t, x] of paidMsgs){ const k = Math.min(x, left); left -= k; rg += k * BANK.spRate * Math.max(0, due - ms(t)) / 864e5 / 365; }
     if (left > 0) rg += left * BANK.spRate * Math.max(0, due - Date.UTC(T.y, 6, 1)) / 864e5 / 365;   // the rest as paid 1 July
-    rg = Math.round(rg); if (rg >= 1){ book('skatt', rg, 'Rentegodtgjørelse fra Skatteetaten', 'Interest on tax paid early');
-      msg('Skatteetaten', 'Forskuddsskatten for ' + T.y + ' (' + kr(Math.round(T.paid)) + ') ble trukket i inntektsåret etter de gamle reglene i spillet, men et aksjeselskap betaler forskuddet 15. februar og 15. april året etter. Du får ' + kr(rg) + ' i rentegodtgjørelse for pengene som ble trukket for tidlig. Forskuddet regnes med, så skatten for ' + T.y + ' betales bare én gang.',
+    rg = Math.round(rg); if (rg >= 1){ book('skatt', rg, 'Rentegodtgjørelse fra ' + ORD.skatt[0], 'Interest on tax paid early');
+      msg(ORD.skatt[0], 'Forskuddsskatten for ' + T.y + ' (' + kr(Math.round(T.paid)) + ') ble trukket i inntektsåret etter de gamle reglene i spillet, men et aksjeselskap betaler forskuddet 15. februar og 15. april året etter. Du får ' + kr(rg) + ' i rentegodtgjørelse for pengene som ble trukket for tidlig. Forskuddet regnes med, så skatten for ' + T.y + ' betales bare én gang.',
         'The advance tax for ' + T.y + ' (NOK ' + Math.round(T.paid) + ') was taken in the income year under the game\'s old rules, but a company pays its advance on 15 February and 15 April the year after. You get NOK ' + rg + ' in interest for the money taken too early. The advance counts, so the tax for ' + T.y + ' is paid only once.'); }
   }
 }
@@ -1341,29 +1341,29 @@ function taxTick(H){
   const ti = TAX.enkT.findIndex(md => atDay(d, md));
   if (ti >= 0 && S.form !== 'AS'){
     const adv = enkAdv(H), left = TAX.enkT.length - ti, small = adv < TAX.min; if (adv !== T.adv && Math.abs(adv - T.adv) >= 1){ T.adv = adv;
-      msg('Skatteetaten', 'Forskuddsskatten for ' + y + ' er endret til ' + kr(adv) + ' etter det året ser ut til å gi.', 'The advance tax for ' + y + ' is changed to NOK ' + adv + ' by what the year looks like giving.'); } else T.adv = adv;
+      msg(ORD.skatt[0], 'Forskuddsskatten for ' + y + ' er endret til ' + kr(adv) + ' etter det året ser ut til å gi.', 'The advance tax for ' + y + ' is changed to NOK ' + adv + ' by what the year looks like giving.'); } else T.adv = adv;
     const due = Math.round(small ? (TAX.enkT[ti][0] === 5 ? Math.max(0, adv - T.paid) : 0) : Math.max(0, (adv - T.paid) / left));
     if (due >= 1){ taxPay(due, 'Forskuddsskatt ' + y + ', ' + (ti + 1) + '. termin', 'Advance tax ' + y + ', term ' + (ti + 1)); T.paid += due;
-      msg('Skatteetaten', (ti + 1) + '. termin av forskuddsskatten for ' + y + ': ' + kr(due) + ' er betalt. Betalt i år: ' + kr(T.paid) + ' av ' + kr(adv) + '.', 'Term ' + (ti + 1) + ' of the advance tax for ' + y + ': NOK ' + due + ' paid. Paid this year: NOK ' + T.paid + ' of ' + adv + '.'); }
+      msg(ORD.skatt[0], (ti + 1) + '. termin av forskuddsskatten for ' + y + ': ' + kr(due) + ' er betalt. Betalt i år: ' + kr(T.paid) + ' av ' + kr(adv) + '.', 'Term ' + (ti + 1) + ' of the advance tax for ' + y + ': NOK ' + due + ' paid. Paid this year: NOK ' + T.paid + ' of ' + adv + '.'); }
   }
   // the settlements and the company's terms for the year before
   const Y = (S.txY || {})[y - 1];
   if (Y && Y.enk && !Y.enk.settled && atDay(d, TAX.enkSettle)){ const E = Y.enk, rest = E.R.sum - E.paid; taxPay(rest, 'Skatteoppgjøret ' + (y - 1), 'Tax settlement ' + (y - 1)); E.settled = true;
     S.taxLast = {y:y - 1, form:'ENK', days:E.days, R:E.R, paid:E.paid, rest};
-    msg('Skatteetaten', 'Skatteoppgjøret for ' + (y - 1) + ' (enkeltpersonforetak): overskudd ' + kr(E.P) + ', skatt ' + kr(E.R.sum) + (E.R.fd ? ', fiskerfradrag ' + kr(E.R.fd) : '') + (E.R.carry ? ', fremført underskudd ' + kr(E.R.carry) : '') + '. Forskudd betalt ' + kr(E.paid) + '. ' + (rest >= 0 ? 'Restskatt ' + kr(rest) + ' er betalt.' : 'Du får ' + kr(-rest) + ' tilbake.'),
+    msg(ORD.skatt[0], 'Skatteoppgjøret for ' + (y - 1) + ' (enkeltpersonforetak): overskudd ' + kr(E.P) + ', skatt ' + kr(E.R.sum) + (E.R.fd ? ', fiskerfradrag ' + kr(E.R.fd) : '') + (E.R.carry ? ', fremført underskudd ' + kr(E.R.carry) : '') + '. Forskudd betalt ' + kr(E.paid) + '. ' + (rest >= 0 ? 'Restskatt ' + kr(rest) + ' er betalt.' : 'Du får ' + kr(-rest) + ' tilbake.'),
       'The tax settlement for ' + (y - 1) + ' (sole proprietorship): profit NOK ' + E.P + ', tax NOK ' + E.R.sum + '. Paid in advance NOK ' + E.paid + '. ' + (rest >= 0 ? 'NOK ' + rest + ' still owed has been paid.' : 'NOK ' + (-rest) + ' comes back to you.'));
     bankRelease(); }
   if (Y && Y.as && !Y.as.settled){ const A = Y.as, k = TAX.asT.findIndex(md => atDay(d, md));
     if (k >= 0 && (A.terms || 0) <= k){ const due = Math.min(Math.round(asBase(y - 1) / 2), Math.max(0, A.R.sum - A.paid)); A.terms = k + 1; if (due >= 1 && asBase(y - 1) >= TAX.min){ taxPay(due, 'Forskuddsskatt for selskapet ' + (y - 1), 'The company\'s advance tax ' + (y - 1)); A.paid += due;
-      msg('Skatteetaten', (k + 1) + '. termin av selskapets forskuddsskatt for ' + (y - 1) + ': ' + kr(due) + ' er betalt.', 'Term ' + (k + 1) + ' of the company\'s advance tax for ' + (y - 1) + ': NOK ' + due + ' paid.'); } }
+      msg(ORD.skatt[0], (k + 1) + '. termin av selskapets forskuddsskatt for ' + (y - 1) + ': ' + kr(due) + ' er betalt.', 'Term ' + (k + 1) + ' of the company\'s advance tax for ' + (y - 1) + ': NOK ' + due + ' paid.'); } }
     if (atDay(d, TAX.asSettle)){ const rest = A.R.sum - A.paid; taxPay(rest, 'Skatteoppgjøret for selskapet ' + (y - 1), 'The company\'s tax settlement ' + (y - 1)); A.settled = true;
       S.taxLast = {y:y - 1, form:'AS', days:0, R:A.R, paid:A.paid, rest};
-      msg('Skatteetaten', 'Skatteoppgjøret for ' + (y - 1) + ' (' + (S.company || 'aksjeselskapet') + '): overskudd ' + kr(A.P) + ', skatt 22 % ' + kr(A.R.sum) + (A.R.carry ? ', fremført underskudd ' + kr(A.R.carry) : '') + '. Forskudd betalt ' + kr(A.paid) + '. ' + (rest >= 0 ? 'Restskatt ' + kr(rest) + ' er betalt.' : 'Selskapet får ' + kr(-rest) + ' tilbake.'),
+      msg(ORD.skatt[0], 'Skatteoppgjøret for ' + (y - 1) + ' (' + (S.company || 'aksjeselskapet') + '): overskudd ' + kr(A.P) + ', skatt 22 % ' + kr(A.R.sum) + (A.R.carry ? ', fremført underskudd ' + kr(A.R.carry) : '') + '. Forskudd betalt ' + kr(A.paid) + '. ' + (rest >= 0 ? 'Restskatt ' + kr(rest) + ' er betalt.' : 'Selskapet får ' + kr(-rest) + ' tilbake.'),
         'The tax settlement for ' + (y - 1) + ' (the company): profit NOK ' + A.P + ', tax 22 % NOK ' + A.R.sum + '. Paid in advance NOK ' + A.paid + '. ' + (rest >= 0 ? 'NOK ' + rest + ' still owed has been paid.' : 'The company gets NOK ' + (-rest) + ' back.'));
       bankRelease(); } }
   // a week before each payment, its amount and what the tax account holds
   for (const p of taxPlan(H)){ const dd = Math.round((p.t - d.getTime()) / 864e5); if (dd !== TAX.warnD || Math.abs(p.kr) < 1) continue; const K = TAXK[p.kind];
-    msg('Skatteetaten', K[0] + ' for ' + p.y + ' forfaller ' + dayStr(H + dd * 24).replace(/^\S+ /, '') + ': ' + (p.kr >= 0 ? kr(p.kr) : kr(-p.kr) + ' tilbake') + '. Skattekontoen har ' + kr(Math.round(B.skatt)) + '.',
+    msg(ORD.skatt[0], K[0] + ' for ' + p.y + ' forfaller ' + dayStr(H + dd * 24).replace(/^\S+ /, '') + ': ' + (p.kr >= 0 ? kr(p.kr) : kr(-p.kr) + ' tilbake') + '. Skattekontoen har ' + kr(Math.round(B.skatt)) + '.',
       K[1] + ' for ' + p.y + ' falls due in a week: ' + (p.kr >= 0 ? 'NOK ' + p.kr : 'NOK ' + (-p.kr) + ' back') + '. The tax account holds NOK ' + Math.round(B.skatt) + '.'); }
 }
 // founding the company: the share capital stays the company's money, the registration fee goes
@@ -1375,7 +1375,8 @@ function foundAS(){
   // 28.10.2026 the year was split at the founding.
   book('regnskap', -TAX.as.fee, 'Registrering i Foretaksregisteret', 'Registration of the company');
   S.form = 'AS'; S.formT = S.t; if (!S.company) S.company = (S.boatName || 'Havbris') + ' Fiskeri'; if (!/ AS$/.test(S.company)) S.company += ' AS'; pressPut('as', {type:S.boat.type});
-  msg('Brønnøysundregistrene', S.company + ' er registrert i Foretaksregisteret med ' + kr(TAX.as.capital) + ' i aksjekapital. Omdanningen har skattemessig virkning fra 1. januar: hele årets overskudd skattlegges med 22 % i selskapet, uten fiskerfradrag, og alt blir i selskapet. Forskuddsskatten du har betalt i år, regnes med. Selskapet fører regnskap, betaler forskudd 15. februar og 15. april året etter, og får skatteoppgjøret i oktober.', S.company + ' is registered with NOK ' + TAX.as.capital + ' in share capital. The conversion has tax effect from 1 January: the whole year\'s profit is taxed at 22 % in the company, without the fisherman\'s deduction, and all of it stays in the company. The advance tax you have paid this year counts. The company keeps books, pays its advance 15 February and 15 April the year after, and gets its settlement in October.');
+  if (!kvNorsk()) msg(ORD.foretak[0], S.company + ' er registrert med ' + kr(TAX.as.capital) + ' i aksjekapital. Fra i år skattlegges overskuddet i selskapet.', S.company + ' is registered with NOK ' + TAX.as.capital + ' in share capital. From this year the profit is taxed in the company.');
+  else msg(ORD.foretak[0], S.company + ' er registrert i Foretaksregisteret med ' + kr(TAX.as.capital) + ' i aksjekapital. Omdanningen har skattemessig virkning fra 1. januar: hele årets overskudd skattlegges med 22 % i selskapet, uten fiskerfradrag, og alt blir i selskapet. Forskuddsskatten du har betalt i år, regnes med. Selskapet fører regnskap, betaler forskudd 15. februar og 15. april året etter, og får skatteoppgjøret i oktober.', S.company + ' is registered with NOK ' + TAX.as.capital + ' in share capital. The conversion has tax effect from 1 January: the whole year\'s profit is taxed at 22 % in the company, without the fisherman\'s deduction, and all of it stays in the company. The advance tax you have paid this year counts. The company keeps books, pays its advance 15 February and 15 April the year after, and gets its settlement in October.');
   return true;
 }
 const mvaOf = (total, tk) => Math.round((total - tk.pens - tk.prod - tk.forsk - tk.ress - tk.ktrl) * MVA.rate);
@@ -1385,7 +1386,8 @@ function mvaCheck(total){
   const yr = (S.sales || []).filter(s => s.t > S.t - 365 * 1440).reduce((a, s) => a + (s.total || 0), 0) + total;
   if (yr < MVA.limit) return false;
   S.mva = {t:S.t, org:900000000 + Math.floor(h2(S.t % 100000, 77) * 99999999)};
-  msg('Brønnøysundregistrene', 'Salget ditt har passert 50 000 kr på tolv måneder. Fisket ditt er registrert som enkeltpersonforetak i Enhetsregisteret, og foretaket er ført i Merverdiavgiftsregisteret. Fra nå legger Fiskesalgslaget 11,11 % MVA på oppgjøret, og du betaler den videre til staten. Se Papirer i Kvote-appen.',
+  if (!kvNorsk()) msg(ORD.foretak[0], 'Salget ditt har passert ' + kr(MVA.limit) + ' på tolv måneder, og foretaket er registrert for MVA. Fra nå legger ' + ORD.salgslag[0] + ' MVA på oppgjøret, og du betaler den videre til staten.', 'Your sales have passed NOK ' + MVA.limit + ' in twelve months, and the business is registered for VAT. From now ' + ORD.salgslag[1] + ' adds VAT to the settlement, which you pass on to the state.');
+  else msg(ORD.foretak[0], 'Salget ditt har passert 50 000 kr på tolv måneder. Fisket ditt er registrert som enkeltpersonforetak i Enhetsregisteret, og foretaket er ført i Merverdiavgiftsregisteret. Fra nå legger Fiskesalgslaget 11,11 % MVA på oppgjøret, og du betaler den videre til staten. Se Papirer i Kvote-appen.',
     'Your sales have passed NOK 50,000 in twelve months. Your fishing is registered as a sole proprietorship in the Central Coordinating Register and in the VAT register. From now the sales organisation adds 11.11 % VAT to the settlement, which you pass on to the state. See Papers in the Quota app.');
   return true;
 }
