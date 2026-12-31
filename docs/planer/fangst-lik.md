@@ -74,7 +74,7 @@ Det som gir ulik fangst ved samme forutsetninger, er:
 
 ## Fase 2 (FM2): valgene for rettingen
 
-V1 er bygd 31.12.2026 (D4-1b, `docs/planer/start/D4-1b.md`). V2 og V3 er bygd og testet, men venter på filene `06d-plan-felles.js` (#1188) og `11-boot.js` (#1209); V5 følger i samme fase. Jonas valgte 16.12.2026 i økta for steg 266, med spørsmålsverktøyet: **V1 A** (planen husker retningen på lina), **V2 A** (planen går når veien er funnet), **V3 A** (innhentingen venter til veien er funnet, med et tak og en melding etterpå), **V4 A og V5 A** (S9 rettes og kilden til F4 finnes først).
+V1 er bygd 31.12.2026 (D4-1b, `docs/planer/start/D4-1b.md`). V2 og V3 er bygd og testet, men venter på fila `06d-plan-felles.js` (#1188); V5 følger i samme fase. Jonas valgte 16.12.2026 i økta for steg 266, med spørsmålsverktøyet: **V1 A** (planen husker retningen på lina), **V2 A** (planen går når veien er funnet), **V3 A** (innhentingen venter til veien er funnet, med et tak og en melding etterpå), **V4 A og V5 A** (S9 rettes og kilden til F4 finnes først).
 
 **V1. Retningen på lina når planen ikke har en (F1).**
 - **A (anbefalt):** planen lagrer retningen for hver plass når den lages eller endres: retningen på den siste etappen inn til plassen, eller langs dybdekotene der. Åpent og lukket spill setter da likt, og spilleren kan fortsatt velge retning på kortet. Endrer ikke fisket, bare hvor lina står.
