@@ -32,7 +32,7 @@ async def tid(p, A, errs):
 def books(R):
     B = R['books']; return ok(abs(B['cash']) < 0.01 and not B['cashErr'] and not B['qErr'] and all(abs(v['fishErr']) < 0.5 and abs(v['odd']) <= 1 for v in R['v']))
 def lines(R):
-    for v in R['v']: print(f"     {v['id']} {v['t']} {v['rig']:6} turer {v['trips']} levert {v['landed']} kg netto {v['net']} kr, inndratt {v['conf']} kg, borte utenom levering {v['gone']} kg, redskap i sjøen {v['gear']}, nå {v['status']}{' ' + v['wait'] if v['wait'] else ''}{'' if v['on'] else ' AV'} {[s[1] for s in v['stops']]} {[k + '×' + str(n['n']) for k, n in v['notes'].items()][:6]}")
+    for v in R['v']: print(f"     {v['id']} {v['t']} {v['rig']:6} turer {v['trips']} levert {v['landed']} kg netto {v['net']} kr, inndratt {v['conf']} kg, borte utenom levering {v['gone']} kg, redskap i sjøen {v['gear']}, nå {v['status']}{' ' + v['wait'] if v['wait'] else ''}{'' if v['on'] else ' AV'}{f' STÅR FAST {v['stillH']} t' if v['stillH'] > 3 else ''} {[s[1] for s in v['stops']]} {[k + '×' + str(n['n']) for k, n in v['notes'].items()][:6]}")
 
 # ---- the hard cases. Each: (what the player sees, the function)
 async def diesel(pg):

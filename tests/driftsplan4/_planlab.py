@@ -65,7 +65,7 @@ LAB = r"""window.LAB = (() => {
       let S3 = []; try { S3 = plan3Spots(o); } catch (e){} if (S3.length < 4){ why = plan3RingWhy(o, S3) || why; continue; }
       const e = await new Promise(res => plan3Make(o, x => res(x || null))); tries++;
       if (!e) return {q, tries, home:o.home, M:o.M, rhythm:o.rhythm, n:o.places.map(p => p.n || 0)}; why = e; S.ops = null; if (tries >= 8) break; }
-    return {why:Array.isArray(why) ? why[0] : why, tries};
+    return {why:(Array.isArray(why) ? why[0] : why) || 'ingen sjø å fiske i nær mottaket', tries};
   }
   // ---- the count
   let C = null; const ORIG = {};
