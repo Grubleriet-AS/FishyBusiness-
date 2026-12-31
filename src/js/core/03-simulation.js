@@ -716,7 +716,8 @@ function sampleFish(sp, p, H){
 function clsOf(sp, kg){ const c = SPECIES[sp].cls; for (let i = 0; i < c.length; i++) if (kg >= c[i][0]) return i; return c.length - 1; }
 // directed fishing for redfish is only allowed with jigs in June–August for boats under 15 m; otherwise only as bycatch
 // halibut is closed north of 62° N from 20 December to 20 April (høstingsforskriften § 39); live halibut must be released
-function kveiteClosed(H){ const g = gDate(H), m = g.getUTCMonth(), d = g.getUTCDate(); return (m === 11 && d >= 20) || m < 3 || (m === 3 && d <= 20); }
+function kveiteClosed(H, p){ return !RB.sesong('kveite', p, H); }   // (the coast's own, 01f-land.js; Norway's below)
+function kveiteClosedNo(H){ const g = gDate(H), m = g.getUTCMonth(), d = g.getUTCDate(); return (m === 11 && d >= 20) || m < 3 || (m === 3 && d <= 20); }
 // fishing for halibut: big pilk and heavy line; halibut takes it far more often, other fish rarely, and it bites best around slack tide.
 // pilk: whether the halibut pilk is on; by default when halibut is chosen with the halibut gear aboard (jigTake in 10-gear.js asks for either)
 function targetF(sp, H, pilk){
@@ -724,7 +725,8 @@ function targetF(sp, H, pilk){
   if (sp !== 'kveite') return 0.2;
   const cur = Math.abs(tideH(H + 0.5) - tideH(H - 0.5)); return 9 * (1.4 - 0.8 * clamp(cur / 0.35, 0, 1));
 }
-function uerOpen(H){ const m = gDate(H).getUTCMonth(); return m >= 5 && m <= 7; }
+function uerOpen(H, p){ return RB.sesong('uer', p, H); }   // (the coast's own, 01f-land.js; Norway's below)
+function uerOpenNo(H){ const m = gDate(H).getUTCMonth(); return m >= 5 && m <= 7; }
 // How much fish of a species there is at a point and hour: 30 × density × effort is kg an hour (one person with a hand jig is effort 2).
 // It is split in three so the echo-sounder heat map can share the work between species: what the place gives (denPlace, once
 // per point), what the hour gives (denTime, once per hour), and the species' own sum (denSp). density() gives the same numbers.

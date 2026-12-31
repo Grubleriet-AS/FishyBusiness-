@@ -161,14 +161,15 @@ function plan2Note(o, kind, k, no, en){
   return e;
 }
 // the plan's state this minute (plan2Minute) into the day's minutes and the silent-state watch
+const P2_BLKL = new WeakMap();   // (o.blk: the last minute of the wait; not in the save)
 function plan2Tick(o, H, s){
   const d = gDate(H).toISOString().slice(0, 10);
   if (o.dag && o.dag.d !== d){ plan2DayEv(o, o.dag); o.dag = null; }
   const D = o.dag || (o.dag = {d, m:{}}); D.m[s] = (D.m[s] || 0) + 1;
   // (the minute it tries again, 'act', does not begin a wait anew: «Finner veien …» every ten minutes for days never got to the three hours
   // the word is said after, D4-1b no. 5)
-  if (s === 'act' && o.blk && /^w:/.test(o.blk.s) && P2LOG.stall.includes(o.blk.s) && S.t - (o.blk.l || o.blk.t) <= 1) return;
-  const B = o.blk && o.blk.s === s ? o.blk : (o.blk = {s, t:S.t, said:false}); if (/^w:/.test(s)) B.l = S.t;
+  if (s === 'act' && o.blk && /^w:/.test(o.blk.s) && P2LOG.stall.includes(o.blk.s) && S.t - (P2_BLKL.get(o.blk) || o.blk.t) <= 1) return;
+  const B = o.blk && o.blk.s === s ? o.blk : (o.blk = {s, t:S.t, said:false}); if (/^w:/.test(s)) P2_BLKL.set(B, S.t);
   if (B.said || !(s.startsWith('g:') || P2LOG.stall.includes(s)) || S.t - B.t < P2LOG.stallH * 60) return;
   if (s === 'g:landing' && S.boat.land && S.t <= S.boat.land.until) return;   // (an ocean trip's fish takes longer than that to land: no word while it goes as reckoned)
   B.said = true; const st = s.startsWith('g:st:') ? s.slice(5) : null, sw = P2STATUS[st] || [st, st], why = st ? ['båten ' + sw[0], 'she is ' + sw[1]] : P2STALL[s.startsWith('g:') ? s.slice(2) : s] || [s, s];
@@ -435,15 +436,18 @@ function plan2MeIn(o, b, H){
   return plan2WxHome(o, H, null);
 }
 // the day is cut short (you are out of energy, the crew are tired): no more jigging, the hauls that are due are still done, the rest stands
+// ('worn': tired already, and near the end of their strength when a string is in: the strings that are left stand till they have rested. A
+// string of nets full of fish takes three hands five or six hours, and before 31.12.2026 they hauled all that was due, up to ten hours more)
 function plan2Cut(o, why){
-  const b = S.boat, pl = S.plan, H = S.t / 60; if (!pl || pl.cut) return; pl.cut = why;
+  const b = S.boat, pl = S.plan, H = S.t / 60, worn = why === 'worn'; if (!pl || (pl.cut && !(worn && pl.cut === 'tired'))) return; pl.cut = why;
   // (a haul due within three hours is still done: she waits by the gear for it, without the jig; the rest stands until tomorrow)
-  const rest = pl.wps.slice(pl.idx), keep = rest.filter(w => w.leia || w.anchor || (w.port && (w.port !== o.M || holdTotal() >= 0.5 || w.port === o.home)) || (w.act && w.act.only === 'haul' && (!w.act.due || w.act.due <= H + DRP2.cutH)));
+  const rest = pl.wps.slice(pl.idx), keep = rest.filter(w => w.leia || w.anchor || (w.port && (w.port !== o.M || holdTotal() >= 0.5 || w.port === o.home)) || (w.act && !worn && w.act.only === 'haul' && (!w.act.due || w.act.due <= H + DRP2.cutH)));
   for (let i = 0; i < keep.length; i++){ const w = keep[i]; if (w.act || w.port || w.anchor) continue; const nx = keep[i + 1]; w.fish = nx && nx.act && nx.act.due && nx.act.due > H ? Math.round((nx.act.due - H) * 10) / 10 : 0; }
   if (keep.some(w => w.fish > 0)) pl.noJig = true;
   pl.wps = pl.wps.slice(0, pl.idx).concat(keep); if (pl.unsafe) pl.unsafe = pl.unsafe.slice(0, pl.idx).concat(keep.map(() => false));
   if (b.status === 'fishing' && !b.gop && b.fishUntil != null) b.fishUntil = S.t;
   const last = pl.wps[pl.wps.length - 1]; if (!last || (!last.port && !last.anchor)){ const Hp = plan2P(o, 'H'), hp = plan2Port(o, 'H'); const from = last ? {x:last.x, y:last.y} : {x:b.pos.x, y:b.pos.y}; const L = drLeg(o, from, null, Hp, hp); if (L) for (const z of L.w) pl.wps.push({x:z[0], y:z[1], port:null, fish:0, leia:true}); pl.wps.push(hp ? {x:Hp.x, y:Hp.y, port:hp, fish:0} : {x:Hp.x, y:Hp.y, port:null, fish:0, anchor:true}); }
+  if (worn){ log('Mannskapet er utslitt. Resten av redskapet står til de har hvilt, og båten går inn.', 'The crew are worn out. The rest of the gear stands until they have rested, and the boat goes in.'); return; }
   log(why === 'energy' ? 'Du er tom for energi. Avslutter fisket, trekker det som skal trekkes og går inn.' : 'Mannskapet er slitne. Avslutter juksinga, trekker det som skal trekkes og går inn.', why === 'energy' ? 'You are out of energy. Stopping the fishing, hauling what is due and going in.' : 'The crew are tired. Stopping the jigging, hauling what is due and going in.');
 }
 // the rules at an hour: a closed place, or the cod quota used up (as drRulesWhy in 06d-plan-felles.js, with the quota), and the first day within a month a closed place opens
@@ -737,7 +741,7 @@ function plan2Trip(o, D, i0){
 // 02.12.2026: a save with the loading and landing still in the queue at sea, alone at anchor; they are done at the next quay)
 function plan2JobsHold(){ return jobsLive().length > 0 && (S.boat.status === 'port' || (typeof seaWork === 'function' && seaWork())); }
 // she is free and the step is a trip: the crew, the yard, the rules, the rig, the way and the weather, then off
-// A way that was looked for and is not there (drLegPut's why). Before 31.12.2026 the plan asked for it again every ten minutes for good and
+// A way that was looked for and is not there (DR_NOWAY, drLegPut). Before 31.12.2026 the plan asked for it again every ten minutes for good and
 // said nothing: players' boats stood so for up to seven days (D4-1b no. 5). Now, in this order:
 // 1. she lies on the land or in water too shallow for her: pulled out to the nearest water where she floats, as a tap on the chart does it
 //    (refloatSpot), or out to safe water, as «Sitter båten fast?» (unstuckSpot), and the plan goes on from there
@@ -748,7 +752,7 @@ function plan2JobsHold(){ return jobsLive().length > 0 && (S.boat.status === 'po
 // 5. a harbour: said, and tried again every hour (the ice goes, the tide comes)
 // Moved twice in a day at most (P2_OFF, this session only). True when it is dealt with: the caller is done for this minute
 const P2_OFF = new WeakMap(), P2_RELAY = new WeakMap(), P2_NOWAY = {h:1, off:2};   // (P2_RELAY: the minute and the number of places left out when the day was last laid without them)
-const plan2Dead = (o, q) => { const L = o.legs[drLK(q.a, q.ap, q.b, q.bp)]; return !!(L && L.none && L.why && S.t - (L.t || 0) < 60); };
+const plan2Dead = (o, q) => { const L = o.legs[drLK(q.a, q.ap, q.b, q.bp)]; return !!(L && L.none && DR_NOWAY.has(L) && S.t - (L.t || 0) < 60); };
 function plan2Afloat(o, H, far){
   const m = P2_OFF.get(o) || [], n = m.filter(t => S.t - t >= 0 && S.t - t < 1440); if (n.length >= P2_NOWAY.off) return false;
   const near = far ? null : refloatSpot(), p0 = {x:S.boat.pos.x, y:S.boat.pos.y}, at0 = S.unstuckAt;
@@ -850,6 +854,7 @@ function plan2Sea(o, H){
   const b = S.boat, pl = S.plan; if (!pl || !pl.p2) return; if (b.fueling) plan2BedKeep(pl);
   if (o.v === DRV3 && !p2Auto(o) && !p2Sno(o) && plan3HaulWatch(o, H)) return;   // (Driftsplan 3, DP3-2: a haul that fell, searched again before the set)
   if (pl.opsK === 'fish' && !pl.cut && !pl.returning && !p2Watch(o)){ if (meAboard() && S.energy != null && S.energy <= DRP2.enMin) plan2Cut(o, 'energy'); else if (drTired()) plan2Cut(o, 'tired'); }   // (round the clock: the watches rest, you in the bunk, plan2WatchTick)
+  if (pl.opsK === 'fish' && pl.cut === 'tired' && !pl.returning && !b.gop && b.status === 'sailing' && !p2Watch(o) && !skipOn() && drFat() >= DRP2.worn && pl.wps.slice(pl.idx).some(w => w.act)) plan2Cut(o, 'worn');
   const nx = pl.wps[pl.idx];
   // (the jig before a haul ends when the soak is up, whether she came to the grounds early or late: the haul starts at its hour)
   // (Driftsplan 3, the jig besides the gear, 09.12.2026: the haul may lie beyond the route's points from a jig place in the ring, so the
@@ -978,7 +983,7 @@ function plan2Egn(o, s){
 }
 // round the clock: who sleeps this hour (04-crew.js crewTick): the watch off sleeps in the bunks
 function plan2WatchTick(H){
-  const o = plan2Ops(), me = meAboard(), on = !!o && o.on && p2Watch(o) && (S.crew.length + (me ? 1 : 0) >= 4 || p2Lag());   // (an ocean vessel's teams, H2c)
+  const o = plan2Ops(), me = meAboard(), ab = crewAboard(null, true), on = !!o && o.on && p2Watch(o) && (S.crew.length + (me ? 1 : 0) >= 4 || p2Lag());   // (an ocean vessel's teams, H2c)
   if (!on){ for (const c of S.crew) if (c.sleepW) delete c.sleepW; return; }
   // you keep the day watch (06-18) and sleep in the bunk the night watch (Jonas 26.10.2026); the bunk is the game's own (15-energy.js restStart)
   if (me && S.boat.status !== 'port' && S.plan && S.plan.ops){ const mine = plan2Watch(H).w === 'A', r = o.run || (o.run = {});
@@ -986,7 +991,7 @@ function plan2WatchTick(H){
     if (mine && S.energy != null && S.energy <= DRP2.enMin && !resting() && restWhere(S.boat) === 'koye' && !S.sleep){ r.nap = H + 6; restStart(); plan2Say(o, 'Du er tom for energi midt i vakta og går i køya seks timer. Styrmannen har dekket.', 'You are out of energy in your watch and take six hours in the bunk. The mate has the deck.'); }
     else if (!mine && !resting() && restWhere(S.boat) === 'koye' && !S.sleep) restStart();
     else if (mine && resting() && S.rest && S.rest.w === 'koye' && !(r.nap && H < r.nap)){ r.nap = null; restEnd(); } }
-  const sk = meAboard() ? null : crewSkipper(), m0 = crewMate(), mate = m0 && m0 !== sk ? m0 : S.crew.find(c => c !== sk) || null, deck = S.crew.filter(c => c !== sk && c !== mate);
+  const sk = meAboard() ? null : crewSkipper(), m0 = crewMate(), mate = m0 && m0 !== sk && ab.includes(m0) ? m0 : ab.find(c => c !== sk) || null, deck = ab.filter(c => c !== sk && c !== mate);   // (those aboard: with one ashore the others are shared between the watches)
   const A = [sk].filter(Boolean).concat(deck.filter((c, i) => i % 2 === 0)), B = [mate].filter(Boolean).concat(deck.filter((c, i) => i % 2 === 1)), off = plan2Watch(H).w === 'A' ? B : A;
   for (const c of S.crew){ if (off.includes(c)) c.sleepW = true; else delete c.sleepW; }
 }
