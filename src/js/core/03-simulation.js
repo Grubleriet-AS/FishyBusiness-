@@ -706,7 +706,10 @@ function denPlace(p){
   const d = depthF(p), E = exposure(p);
   // c: the 2 km cell's location (03f-fiske.js); fl: the fishing grounds whose shape reaches the point (03j-felt.js, Ø14 F2);
   // h: the harbour basin (inBasin, below) holds a tenth of the fish (Ø8b S3)
-  return {p, d, E, edge:sstep(1.5, 12, slopeAt(p)), skr:-1, c:lokOfCell(p), fl:feltAt(p), h:inBasin(p) ? HARBF : 1};
+  // m: at the border between two locations, the four nearest cells and their weights (tilbakemelding #2144: read one cell at a time, the
+  // fish went in steps along the 2 km cells there, and the sounder showed straight edges and squares); null where all four are the same
+  const gx = Math.floor(p.x / STK.c - 0.5), gy = Math.floor(p.y / STK.c - 0.5), m = stockW(p).map(([, w], i) => [lokOfCell({x:(gx + i % 2 + 0.5) * STK.c, y:(gy + (i >> 1) + 0.5) * STK.c}), w]);
+  return {p, d, E, edge:sstep(1.5, 12, slopeAt(p)), skr:-1, c:lokOfCell(p), m:m.some(([c]) => c.l !== m[0][0].l) ? m : null, fl:feltAt(p), h:inBasin(p) ? HARBF : 1};
 }
 // Little fish stands inside a harbour (Ø8b S3, docs/planer/spillbarhet-fangst.md V5 B, 09.11.2026): measured in ten basins along the
 // coast (tests/havnmaal.py), the basin gave 15-160 % of the nearest fishing ground's fish (median 51 %) and over 20 % in 17 of 19
@@ -752,9 +755,12 @@ function denSp(sp, q, H, T){
   const s = SPECIES[sp], p = q.p;
   // the fishing grounds in their season lift the good spots (03j-felt.js, Ø14 F2), and the location's mean lift is divided out, so the
   // location has the fish it had and only where in it they stand moves (Senja's six grounds had a circle of their own here until then)
-  let v = s.base * (s.prod + (1 - s.prod) * q.E) * (0.6 + 0.4 * q.edge) * hotspot(sp, p, H, feltLiftP(sp, q, H, T)) / feltWl(q.c, sp, T) * 0.95;
+  let v = s.base * (s.prod + (1 - s.prod) * q.E) * (0.6 + 0.4 * q.edge) * hotspot(sp, p, H, feltLiftP(sp, q, H, T)) * 0.95;
   const day = 0.75 + 0.5 * vn(H / 24 + p.x * 0.05, 300 + ALLSP.indexOf(sp));
-  const av = denAv(sp, q, H, T);
+  // what the location gives: the season and the fish there over its mean lift, and at a border between the locations of the four cells (q.m)
+  // with the fleet's baseline too, which stockAt below has from the point's own cell
+  let av = 0; if (!q.m) av = denAv(sp, q, H, T) / feltWl(q.c, sp, T);
+  else { const own = q.c, base = c => s.stk || s.shell ? 1 : baseAt({x:c.cx, y:c.cy}, sp, H); for (const [c, w] of q.m){ q.c = c; av += w * denAv(sp, q, H, T) / feltWl(c, sp, T) * base(c); } q.c = own; av /= base(own); }
   if (sp === 'krabbe') v *= kingArea(p); else if (!s.shell) v *= school(sp, p, H);   // (the brown crab's place is the notes', taskeAv, MK2)
   if (s.area) v *= AREAS[s.area](p, q.d, H, q.E);
   return 1.6 * s.k * v * day * av * depthFactor(sp, q.d, tempDepthK(sp, q.c, H)) * stockAt(p, sp, H) * (q.h || 1) + tutBonus(sp, p);   // k: calibration to 2025 catches per boat in Lofoten–Tromsø
