@@ -403,7 +403,7 @@ Bitene har samme form som Kartverkets (`dybde.py`), så `coast.py` leser dem uen
 2. **`kilder`** henter landet, høydene, EMODnets modell og hva den er bygget på i hver rute: en måling, GEBCO, bare landhøyder eller ingenting.
 3. **`prover`** holder en firedel av målingene utenfor om gangen og skriver ned det som er kjent rundt dem: avstanden til land og til nærmeste måling, bunnprofilen langs samme strand, bredden på vågen, høyden på landet, EMODnets tall, og dybden når man følger vannet rundt landtungene til nærmeste kjente bunn (`sjovei`).
 4. **`flis`** lærer av det hva sjøen pleier å være på et slikt sted (`laer`, beslutningstrær), og fyller hullene innen 3 km fra land. Lenger ut brukes EMODnet. Målingene står urørt. Et skjær som er for lite til å bli land på rutene, blir en grunne på en halv meter der det ligger (`skjaer`).
-5. **`port`** måler det spillerne får: hvor feil bitene er der ingen har målt. Tallet for hele sjøen er med, men det sier lite, fordi de målte rutene dominerer: med en grov feil lagt inn (`--feil`) gikk det nesten ikke opp, mens feilen i hullene ble nesten fem ganger så stor.
+5. **`port`** måler det spillerne får: hvor feil bitene er der ingen har målt. Tallet for hele sjøen er med, men det sier lite, fordi de målte rutene dominerer: med en grov feil lagt inn (`--feil`) gikk det nesten ikke opp, mens feilen i hullene ble nesten fem ganger så stor. Derfor avslutter `port` med kode 0 bare når både hullene og hele sjøen holder kravet; Shetland (3,07 m i hullene) gir kode 1.
 
 **Shetland, målt 31.12.2026** (sjøen innen 1 km fra land, 422 266 ruter; kravet i porten er 3 m og 5 %):
 
