@@ -13,6 +13,10 @@ const FRIENDS = (() => {
   const nm = f => f.user ? peerName(f.user) : L('Ukjent spiller', 'Unknown player');
   const list = () => F.d && Array.isArray(F.d.friends) ? F.d.friends : [];
   const is = hid => list().some(f => f.id === hid);
+  const names = () => list().map(f => f.user).filter(Boolean);
+  // a friend's gear within reach of your boat (PEERGEAR, steg 349): the nearest of her sets, or null
+  function gearOf(f){ let best = null, bd = 1e9; for (const s of PEERGEAR) if (nbFriend(s, [f.user])){ const d = Math.min(dist(S.boat.pos, s.a), dist(S.boat.pos, s.b)); if (d < bd){ bd = d; best = s; } } return best && {s:best, nm:bd / NM, n:PEERGEAR.filter(s => nbFriend(s, [f.user])).length}; }
+  const gearTxt = g => { const G = GEAR[g.s.k], w = G ? L(G.no, G.en).toLowerCase() : g.s.k; return L('Bruk i sjøen nær deg: ', 'Gear in the sea near you: ') + (g.n > 1 ? g.n + ' ' + L('sett', 'sets') + ', ' + L('nærmeste ', 'the nearest ') : '') + w + ' ' + fmt(g.nm, 1) + ' nm ' + L('unna', 'away'); };
   const asked = hid => !!(F.d && (F.d.out || []).some(r => r.id === hid)) || (F.sent[hid] && Date.now() - F.sent[hid] < 600000);
   const askedMe = hid => !!(F.d && (F.d.in || []).some(r => r.id === hid));
   function rerender(){
@@ -92,10 +96,10 @@ const FRIENDS = (() => {
     if (!d.friends.length) h.push('<p class="ph-note">' + (F.d ? L('Ingen venner ennå. Del koden din, eller trykk på en spillerbåt i kartet.', 'No friends yet. Share your code, or tap a player’s boat on the chart.') : L('Henter …', 'Loading …')) + '</p>');
     if (typeof LAG2 !== 'undefined' && LAG2.rank() >= 1) LAG2.need(d.friends.map(f => f.id));   // (the formann and the board invite a friend: ui/10x-lag.js)
     for (const f of d.friends){
-      const on = f.age != null && f.age < ONLINE, rm = F.rm === f.id;
+      const on = f.age != null && f.age < ONLINE, rm = F.rm === f.id, gr = gearOf(f);
       h.push('<div class="ph-card fr' + (on ? ' on' : '') + '"><div class="fr-row"><b><i class="fr-dot"></i>' + esc(nm(f)) + '</b><small>' + (f.boat ? '«' + esc(peerName(f.boat)) + '»' : '') + '</small></div>' +
-        '<p class="ph-note">' + stTxt(f) + (f.x != null ? ' · ' + esc(where(f)) : '') + '</p><div class="ph-btncol">' +
-        (f.x != null ? btn('frShow', L('Vis i kartet', 'Show on the chart'), '', ' data-id="' + esc(f.id) + '"') : '') + (typeof LAG2 !== 'undefined' ? LAG2.frBtn(f.id) : '') +
+        '<p class="ph-note">' + stTxt(f) + (f.x != null ? ' · ' + esc(where(f)) : '') + '</p>' + (gr ? '<p class="ph-note fr-gear">' + esc(gearTxt(gr)) + '</p>' : '') + '<div class="ph-btncol">' +
+        (f.x != null ? btn('frShow', L('Vis i kartet', 'Show on the chart'), '', ' data-id="' + esc(f.id) + '"') : '') + (gr ? btn('frGear', L('Vis bruket', 'Show the gear'), '', ' data-id="' + esc(f.id) + '"') : '') + (typeof LAG2 !== 'undefined' ? LAG2.frBtn(f.id) : '') +
         btn('frRm', rm ? L('Trykk igjen for å fjerne', 'Tap again to remove') : L('Fjern venn', 'Remove friend'), rm ? 'red' : 'alt', ' data-id="' + esc(f.id) + '"') + '</div></div>');
     }
     if ((d.out || []).length){
@@ -113,6 +117,9 @@ const FRIENDS = (() => {
     if (a === 'frYes' || a === 'frNo'){ const yes = a === 'frYes'; rpc('friend_answer', {target:d.id, yes}, r => toast(r === 'ok' ? (yes ? L('Dere er venner nå.', 'You are friends now.') : L('Forespørselen er avslått.', 'Request declined.')) : L('Forespørselen finnes ikke lenger.', 'The request is gone.'))); return false; }
     if (a === 'frRm'){ if (F.rm !== d.id){ F.rm = d.id; return true; } F.rm = null; rpc('friend_remove', {target:d.id}, () => toast(L('Vennen er fjernet.', 'Friend removed.'))); return false; }
     if (a === 'frUndo'){ delete F.sent[d.id]; rpc('friend_remove', {target:d.id}, () => toast(L('Forespørselen er trukket tilbake.', 'Request withdrawn.'))); return false; }
+    if (a === 'frGear'){ const f = list().find(x => x.id === d.id), g = f && gearOf(f); if (!g) return true;
+      PHONE.show(false); if (typeof DOCK !== 'undefined' && DOCK.close) DOCK.close(); openPlotter(); view.cx = (g.s.a.x + g.s.b.x) / 2; view.cy = (g.s.a.y + g.s.b.y) / 2; view.z = clamp(MAP_H / Math.max(4, dist(g.s.a, g.s.b) * 2.2), ZMIN, ZMAX);
+      applyView(); scheduleStatic(); otherGearCard(g.s); return false; }
     if (a === 'frShow'){ const f = list().find(x => x.id === d.id); if (!f || f.x == null) return false;
       PHONE.show(false); if (typeof DOCK !== 'undefined' && DOCK.close) DOCK.close(); openPlotter(); view.cx = f.x; view.cy = f.y; view.z = clamp(MAP_H / 12, ZMIN, ZMAX);
       const live = AISNOW.find(n => n.player && n.id === 'p' + f.id); if (live) AISSEL = live.id; applyView(); scheduleStatic(); if (live) renderAisCard(); return false; }
@@ -130,5 +137,5 @@ const FRIENDS = (() => {
     e.preventDefault(); e.stopPropagation(); ask(b.dataset.fr); b.outerHTML = '<span class="fr-chip">' + L('Forespørsel sendt', 'Request sent') + '</span>';
   }, true);
   setInterval(() => fetch(false), 20000);
-  return {page, act, svg, chip, is, fetch, ask, count:() => list().length, _F:F};
+  return {page, act, svg, chip, is, names, fetch, ask, count:() => list().length, _F:F};
 })();

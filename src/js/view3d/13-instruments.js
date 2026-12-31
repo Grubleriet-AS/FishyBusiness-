@@ -33,7 +33,7 @@
     // the sets in the sea, as on the chart: ours in their colours, the other players' and the coast boats' (NPCGEAR) in grey
     const setLn = (s, a, c, col, w, k) => { g.strokeStyle = col; g.lineWidth = w; g.setLineDash(k === 'line' ? [7, 4] : k === 'teine' ? [2, 4] : []); g.beginPath(); g.moveTo(X(a.x) + cw / 2, Y(a.y)); g.lineTo(X(c.x) + cw / 2, Y(c.y)); g.stroke(); g.setLineDash([]);
       for (const e of [a, c]){ g.fillStyle = s; g.beginPath(); g.arc(X(e.x) + cw / 2, Y(e.y), 4, 0, Math.PI * 2); g.fill(); } };
-    for (const q of PEERGEAR) setLn('#a9b4bb', q.a, q.b, '#8d9aa3', 2, q.k);
+    for (const q of PEERGEAR){ const fr = friendGear(q); setLn(fr ? FRIEND_COL : '#a9b4bb', q.a, q.b, fr ? FRIEND_COL : '#8d9aa3', 2, q.k); }
     for (const q of NPCGEAR) setLn('#e0884a', q.a, q.b, '#7f8f99', 2, q.k);
     for (const q of S.sets || []) if (!q.lost) setLn(SETCOL[q.kind] || '#e0884a', q.a, q.b, SETCOL[q.kind] || '#e0884a', 3, q.kind);
     // route and trail
