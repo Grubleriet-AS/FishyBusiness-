@@ -2,7 +2,8 @@
 function estimate(){
   const b = S.boat, H = S.t / 60, W = windAt(H);
   let km = 0, fishH = 0, bad = -1, a = quayPos(b);   // from where she lies (at Father's naust its berth, not the plant's harbour point)
-  S.draft.forEach((w, i) => { km += kmTrue(a, w); if (bad < 0 && !legClearMemo(a, w)) bad = i; fishH += w.fish || 0; a = w; });
+  const own = planOn() && draftPlotCurrent();   // (checked with all of her hull by Autonav 2.0: the straight lines between its points are not asked about land again, 03b-route.js)
+  S.draft.forEach((w, i) => { km += kmTrue(a, w); if (!own && bad < 0 && !legClearMemo(a, w)) bad = i; fishH += w.fish || 0; a = w; });
   const v = Math.min(S.draftSpeed, speedCap(hsAt(b.pos, H)));
   // (the hours with the stream along the way at the time she is there, Ø9 F8b: curLegH, 16b-dyn.js; nm / v where none runs)
   let hours = 0; { let q = quayPos(b); const H0 = (S.draftDep && S.draftDep > S.t ? S.draftDep : S.t) / 60; for (const w of S.draft){ hours += curLegH(q, w, Math.max(1, v), H0 + hours) + (w.fish || 0); q = w; } hours -= fishH; }
@@ -20,6 +21,7 @@ $('tabs').addEventListener('click', e => { const bt = e.target.closest('[data-ta
 
 function statusText(){
   const b = S.boat;
+  if (S.plan && planOn() && (S.plan.b2w || styrHeld(S.plan))) return GL('Autonav finner veien', 'Autonav is finding the way');   // (she lies still till it is found, 17d-styr.js)
   if (S.plan && S.plan.depAt) return t('st_waiting', hm(S.plan.depAt / 60));
   if (b.status === 'aground') return t('st_aground');
   if (b.status === 'port') return t(b.land ? 'st_landing' : b.shift ? 'st_shift' : b.fueling ? 'st_fueling' : 'st_port', portById(b.port).name);
@@ -38,7 +40,7 @@ function statusText(){
 function nextEvent(){
   const b = S.boat, T = S.t, ev = [], L = (no, en) => S.lang === 'no' ? no : en;
   const add = (t, txt) => { if (t != null && Number.isFinite(t) && t >= T) ev.push({t, txt}); };
-  if (S.plan && S.plan.depAt && (b.status === 'port' || b.status === 'idle')) add(S.plan.depAt, L('Avgang', 'Departure'));
+  if (S.plan && S.plan.depAt && !styrHeld(S.plan) && (b.status === 'port' || b.status === 'idle')) add(S.plan.depAt, L('Avgang', 'Departure'));
   if (b.land) add(b.land.until, L('Sluttseddelen', 'The landing note'));
   if (b.fueling) add(b.fueling.until, L('Bunkringen er ferdig', 'Fuelling done'));
   if (b.shift) add(b.shift.until, L('Forhalingen er ferdig', 'Shifting done'));

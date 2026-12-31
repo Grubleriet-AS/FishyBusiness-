@@ -291,7 +291,7 @@ const DOCK = (() => {
   }
   function items0(){
     const b = S.boat;
-    if (S.plan && S.plan.depAt) return [I('depnow', 'loss', 'Kast loss', 'Cast off', {act:'depnow', pri:true}), I('depcancel', 'avbryt', 'Avbryt', 'Cancel', {act:'depcancel'}), behItem()];
+    if (S.plan && S.plan.depAt) return [styrHeld(S.plan) ? null : I('depnow', 'loss', 'Kast loss', 'Cast off', {act:'depnow', pri:true}), I('depcancel', 'avbryt', 'Avbryt', 'Cancel', {act:'depcancel'}), behItem()].filter(Boolean);   // (styrHeld: she casts off by herself when Autonav has the way)
     if (b.status === 'port') return portItems();
     return seaItems();
   }
@@ -383,6 +383,7 @@ const DOCK = (() => {
     if (b.status !== 'idle' || (S.plan && S.plan.depAt)){ toast(L('Båten er opptatt. Stopp det den holder på med først.', 'The boat is busy. Stop what it is doing first.')); return; }
     if (!meAboard() && !crewAboard().length){ toast(L(...noCrewText())); return; }
     const to = buoyStandoff(s, dist(b.pos, s.a) <= dist(b.pos, s.b) ? s.a : s.b);
+    if (planOn()){ styrGo({...to, port:null, fish:0}, L('Kjører opp til blåsa.', 'Running up to the buoy.')); return; }
     // within half a mile on open water the way is straight, when it crosses no land and no shoal; else as Autonav finds it
     let res = null; try { if (!isLand(to) && !groundCheck(b.pos, to)) res = {wps:[to]}; } catch (e){}
     if (!res) try { res = await leiaRoute({x:b.pos.x, y:b.pos.y}, to, null, null); } catch (e){ console.error(e); res = {why:['Fant ingen vei til blåsa.', 'Found no way to the buoy.']}; }
@@ -392,11 +393,18 @@ const DOCK = (() => {
     S.plan = {wps:res.wps.map((q, i) => ({x:q.x, y:q.y, port:null, fish:0, leia:i < res.wps.length - 1})), idx:0, speed:S.draftSpeed || BOAT.vcruise || 6, full:!!S.draftFull, returning:false}; b.status = 'sailing';
     toast(L('Kjører opp til blåsa.', 'Running up to the buoy.')); save(); refreshAll();
   }
+  // the same two with Autonav 2.0 (#autonav2): she lies still while the way is searched, and goes on a checked bane or not at all (17d-styr.js styrTur)
+  async function styrGo(goal, said){
+    const b = S.boat; toast(L('Finner veien …', 'Finding the way …')); if (S.draft.length) draftEdit(() => { S.draft = []; });
+    const pl = S.plan = {wps:[goal], idx:0, speed:S.draftSpeed || BOAT.vcruise || 6, full:!!S.draftFull, returning:false}; b.status = 'sailing'; refreshAll();
+    const why = await styrTur(pl); if (why){ if (why.length) toast(L(why[0], why[1])); } else toast(said); save(); refreshAll();
+  }
   // «Fortøy»: the way in to the quay found as Autonav finds it, and off she goes, without the chart
   async function moorGo(mo){
     const b = S.boat; menu = null;
     if (b.status !== 'idle' || (S.plan && S.plan.depAt)){ toast(L('Båten er opptatt. Stopp det den holder på med først.', 'The boat is busy. Stop what it is doing first.')); return; }
     if (!meAboard() && !crewAboard().length){ toast(L(...noCrewText())); return; }
+    if (planOn()){ styrGo({x:mo.x, y:mo.y, port:mo.id, berth:mo.berth, fish:0}, L('Legger til ved ' + mo.name + '.', 'Coming in to ' + mo.name + '.')); return; }
     let res; try { res = await leiaRoute({x:b.pos.x, y:b.pos.y}, {x:mo.x, y:mo.y}, null, mo.id); } catch (e){ console.error(e); res = {why:['Fant ingen vei inn.', 'Found no way in.']}; }
     if (res.why){ toast(L(res.why[0], res.why[1])); return; }
     if (b.status !== 'idle') return;   // something else started while the way was found

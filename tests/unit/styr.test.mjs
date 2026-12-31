@@ -166,9 +166,9 @@ export default async function (t){
     { const pl = plan(); S.plan = pl; boatAt(); const pr = K.styrPlan(pl, find()); pl.wps.push(Object.assign(km(1500, 300), {port:null, fish:0})); t.eq(await pr, false, 'en plan som ble endret mens søket gikk, røres ikke'); t.ok(!pl.b2 && !pl.b2w && pl.wps.length === 5, 'den er som spilleren gjorde den'); }
     { const pl = plan(); S.plan = pl; boatAt(); const pr = K.styrPlan(pl, find()); S.plan = null; t.eq(await pr, false, 'og en plan som ble forkastet, heller ikke'); t.ok(!pl.b2, 'ingen bane lagt i den'); }
     // ---- the wait ends by itself ----
-    { const pl = plan(); S.plan = pl; pl.b2w = {id:STYR.job, t:S.t}; t.ok(K.styrWait(pl), 'hun venter på søket denne siden startet');
+    { const pl = plan(), PEND = K.get('STYR_PENDING'); S.plan = pl; pl.b2w = {id:STYR.job, t:S.t}; PEND.set(pl.b2w, {pl, ms:Date.now()}); t.ok(K.styrWait(pl), 'hun venter på søket denne siden startet');
       S.t += STYR.hold + 1; t.ok(!K.styrWait(pl) && !pl.b2w, 'men ikke lenger enn ' + STYR.hold + ' spillminutter: da seiler hun som før');
-      pl.b2w = {id:STYR.job + 7, t:S.t}; t.ok(!K.styrWait(pl) && !pl.b2w, 'og en plan lagret mens den ventet (ingen søker for den etter lasting), venter ikke'); }
+      pl.b2w = {id:STYR.job, t:S.t}; t.ok(!K.styrWait(pl) && !pl.b2w, 'og en plan lagret mens den ventet (ingen søker for den etter lasting), venter ikke'); }
     // ---- one way found again from where she is ----
     { const pl = plan(); S.plan = pl; boatAt(); await K.styrPlan(pl, find()); const g = K.baneLeg(pl), n1 = pl.b2.legs.find(q => q !== g).n; S.boat.pos = km(40, 80);
       t.eq(await K.styrLeg(pl, g, find()), true, 'veien hun er på, søkes igjen fra der hun er'); const g2 = K.baneLeg(pl);
@@ -242,6 +242,15 @@ export default async function (t){
         t.ok(buoy.b2.s === 0 && S.boat.v === 0, 'venter også ved svingområdet til en bøyefortøyd båt');
         traffic = [{...ship(80), z:far.z+30}]; next(buoy);
         t.ok(buoy.b2.s > 90 && S.boat.v > 0, 'går forbi et fartøy godt utenfor banen', buoy.b2.s);
+        // A ferry of 64 m that has come to her quay beside the player's berth, over the way in: her middle is 40 m from the berth, more than the 1.3 lengths
+        // the planner lets a vessel at the berth be by (planSkip), so the watch must not let her by for how far she reaches either (Dønna utstyrsbutikk
+        // with the 21 m boat, 31.12.2026: sailed through the ferry). One whose middle is within it is the berth's own, for both of them.
+        { S.boat.type = 'kyst21'; const boat = K.farbBoat('kyst21'), q = [[far.x, far.z], [far.x + 300, far.z]], leg = {i0:0, n:1, sea:true, q}, B = {len:300}, at0 = K.get('baneAt'), p2 = {b2:{plot:{}}, wps:[{port:'donna'}]}, own = K.get('BANE').own * boat.L;
+          const ferry = (x, z) => ({t:1, x:far.x + x, z:far.z + z, l:32, w:6, ux:1, uz:0}), look = () => K.styrTraffic(p2, leg, B, boat, 100, 300), skip = o => K.planSkip({what:'båt', id:'f', x:o.x, z:o.z, R:Math.hypot(o.l, o.w), box:[1, 0, o.l, o.w]}, o.x, o.z, q[0], q[1], own, boat.L, null);
+          K.set('baneAt', (b, u) => ({X:far.x + u, Z:far.z, psi:Math.PI / 2}));
+          try { traffic = [ferry(260, 0)]; t.ok(!skip(traffic[0]) && !!look(), 'en ferje som ligger over veien inn til kaia, 40 m fra plassen hennes, stopper henne', [own, look()]);
+            traffic = [ferry(290, 3)]; t.ok(skip(traffic[0]) && !look(), 'og en som ligger i selve plassen, regnes likt av planleggeren og vakta'); }
+          finally { K.set('baneAt', at0); S.boat.type = 'sjark'; } }
         // A persistent obstruction mid-leg calls for a checked alternative. A failed search
         // must not hold the catch-up clock indefinitely or issue a search every minute.
         const orig = K.get('planBane'), blocked = await start(600), leg = K.baneLeg(blocked);
@@ -314,6 +323,68 @@ export default async function (t){
       const d2 = {u:0, v:0, r:0, psi:0, X:far.x, Y:far.z}; K.baneTick(pl, S.boat, d2, 10, {hold:true}); t.ok(Math.hypot(d2.X - far.x, d2.Y - far.z) < 0.01 && pl.b2.s === 0, 'holdt ligger hun der hun var');
       for (let k = 0; k < 60; k++) K.baneTick(pl, S.boat, d2, 1, {hold:false, v:1}); t.ok(pl.b2.s > 30 && pl.b2.s <= 60.01, 'med 1 m/s som tak har hun gått høyst 60 m på ett minutt', pl.b2.s);
       SJV.own = own0; }
+    // ---- met head on by ships that follow the same line as she does (the fairway at Tromsdalen, the bench 31.12.2026): slowing down opens
+    // nothing, so she goes beside the bane to starboard while they pass, only where her hull is swept free there, and back on it. East
+    // 1500 m, then 28 degrees to port; the ships come the other way along the very same line and turn at the same bend ----
+    { const w0 = FARB.w, np0 = K.npcStates, ih0 = K.inHarbour, gs0 = K.gridScale, gc0 = K.groundCheck, lv0 = K.sjvLive, nw0 = K.styrNow, T0 = S.t, BM = K.get('BOAT'), SJV = K.get('SJV'), own0 = SJV.own, A = 28 * Math.PI / 180, L1 = 1500, kn = 0.514444;
+      const way = [[far.x, far.z, 0], [far.x + L1, far.z, 0], [far.x + L1 + 6000 * Math.cos(A), far.z - 6000 * Math.sin(A), 0]], E = way[2];
+      const seek = async (a, z, ty, o) => { const B = K.baneBuild(way.map(q => q.slice()), Object.assign({}, bb, {end:o.end !== false})); return {bane:B, pts:K.banePts(B), nm:B.len / 1852}; };
+      const line = m => m > L1 ? {x:far.x + L1 + (m - L1) * Math.cos(A), z:far.z - (m - L1) * Math.sin(A), hd:Math.PI * 1.5 - A} : {x:far.x + m, z:far.z, hd:Math.PI * 1.5};
+      const ship = (id, m0, v, L) => H => { const q = line(m0 - v * kn * (H * 60 - T0) * 60); return {id, name:'Prøve ' + id, p:{x:q.x / 1000, y:q.z / 1000}, hd:q.hd, cog:q.hd, v, cls:'pow', L, B:L / 4}; };
+      K.set('sjvFresh', () => {}); K.set('sjvCapV', () => 1e9); K.set('sjvFogCapV', () => 1e9); K.set('inHarbour', () => false); K.set('gridScale', () => 1); K.set('groundCheck', () => null); K.set('sjvLive', () => true); SJV.own = null;
+      const go = async (eng, ships, w, most = 9) => { FARB.w = w || sea(); S.t = T0; const pl = {wps:[{x:E[0] / 1000, y:E[1] / 1000, port:null, fish:1}], idx:0, speed:8}; S.plan = pl; boatAt(); K.set('npcStates', (H, only) => ships.map(f => f(H)).filter(n => !only || n.id === only)); await K.styrPlan(pl, seek);
+        const g = K.baneLeg(pl), B = K.baneOf(g).B, on = B.P.map(p => p), d = {u:0, v:0, r:0, psi:0, X:far.x, Y:far.z}, R = {near:ships.map(() => 1e9), gap:1e9, off:0, side:0, turn:0, jump:0, at:[], log:S.log.length}; let was = null;
+        const see = H => { ships.forEach((f, i) => { const n = f(H); R.near[i] = Math.min(R.near[i], Math.hypot(n.p.x - S.boat.pos.x, n.p.y - S.boat.pos.y) * 1000); R.gap = Math.min(R.gap, K.styrGap({x:S.boat.pos.x * 1000, z:S.boat.pos.y * 1000, hd:S.boat.heading, L:BM.len, B:BM.beam || 3}, {x:n.p.x * 1000, z:n.p.y * 1000, hd:n.hd, L:n.L, B:n.B})); });
+          const W = B.vik, q = K.baneAt(B, pl.b2.s); B.vik = null; const q0 = K.baneAt(B, pl.b2.s); B.vik = W; const o = Math.hypot(q.X - q0.X, q.Z - q0.Z); if (o > R.off){ R.off = o; R.side = (q.X - q0.X) * Math.cos(q0.psi) + (q.Z - q0.Z) * Math.sin(q0.psi); } R.last = o; };
+        for (let m = 0; m < most && pl.idx < pl.wps.length; m++){
+          if (eng === 'tick') for (let k = 0; k < 240; k++){ K.set('styrNow', () => (S.t + (k + 1) / 240) / 60); const o = K.styrWatch(pl, S.boat, d); K.baneTick(pl, S.boat, d, 0.25, o); see((S.t + (k + 1) / 240) / 60); if (was){ R.jump = Math.max(R.jump, Math.hypot(d.X - was[0], d.Y - was[1])); R.turn = Math.max(R.turn, Math.abs(K.sjvWrap(d.psi - was[2]))); } was = [d.X, d.Y, d.psi]; if (k === 239) S.t++; }
+          else { S.t++; K.baneSail(pl, S.boat, Infinity); see(S.t / 60); } R.at.push(Math.round(pl.b2.s)); }
+        R.said = S.log.slice(R.log).filter(e => /gir til styrbord/.test(e.no)).length; return R; };
+      const hull = L => (S.boat.L || BM.len || 10) / 2 + L / 2, one = [ship('a', 2600, 11, 45)], two = [ship('a', 2600, 11, 45), ship('b', 3100, 11.5, 60)], R1 = await go('tick', one);
+      t.ok(R1.near[0] >= hull(45) + 5 && R1.side > 0.95 * R1.off && R1.off > 40, 'to som går mot hverandre på samme linje: hun går til styrbord for banen, og de går klar av hverandre (regel 14)', R1);
+      t.ok(R1.last < 0.01 && R1.said === 1, 'og er tilbake på banen når de har passert; dagboka sier det én gang', [R1.last, R1.said]);
+      t.ok(R1.jump < 0.25 * 8 * kn * 1.3 && R1.turn < 0.25 * 8 * kn / bb.R * 1.6, 'jevnt hele veien: ingen hopp, og ingen svingere krappere enn hun klarer', [R1.jump, R1.turn]);
+      // the picture never stands still for it: the way beside is worked out a step a frame (the hull swept 20 m at a time), and not the whole of it in the frame the minute turns
+      { const V = K.get('VIK'), ms0 = V.ms, l0 = V.lead, sw0 = K.farbSweep, gv0 = K.styrGive; let c = 0, most = 0, sum = 0; V.ms = 0; V.lead = 20; K.set('farbSweep', (...q) => { sum++; most = Math.max(most, ++c); return sw0(...q); }); K.set('styrGive', (...q) => { c = 0; return gv0(...q); });   // (styrGive: the first thing in every frame)
+        const Rl = await go('tick', one); V.ms = ms0; V.lead = l0; K.set('farbSweep', sw0); K.set('styrGive', gv0);
+        t.ok(most > 0 && most <= 2 && sum > 20 && Rl.near[0] >= hull(45) + 5 && Rl.off > 40 && Rl.last < 0.01, 'sidesteget regnes ut i små biter over bildene, og hun går klar som før', [most, sum, Rl.near[0], Rl.off]); }
+      const R0 = await go('tick', []); t.ok(R1.at.every((v, i) => Math.abs(v - R0.at[i]) <= 3), 'det koster ingen tid: hun er like langt langs banen minutt for minutt', [R1.at, R0.at]);
+      const R2 = await go('tick', two); t.ok(R2.near[0] >= hull(45) + 5 && R2.near[1] >= hull(60) + 5 && R2.last < 0.01, 'kommer det én til bak den første, blir hun ved siden av banen til begge er forbi', R2);
+      const Rm = await go('minutt', two); t.ok(Rm.at.every((v, i) => Math.abs(v - R2.at[i]) <= 10) && Rm.off > 40, 'og minuttsteget gjør det samme', [Rm.at, R2.at, Rm.off]);
+      { const near = []; for (let m = 1700; m <= 2900; m += 200) near.push((await go('tick', [ship('a', 2600, 11, 45), ship('b', m, 4, 60)])).near[1]);
+        t.ok(near.every(v => v >= hull(60) + 5), 'går den bak så sakte at den er langt unna i tid, regnes den med mens hun er ute for den første', near.map(Math.round)); }
+      // one that slackens off to a third once she has gone over for it (its own giving way, which nobody can know before it does) meets her
+      // later than was reckoned: she stays beside the bane till it is past
+      { const f = ship('s', 2300, 11, 45), at = H => { const h0 = (T0 + 1) / 60; return S.t < T0 + 1 ? f(H) : {...f(Math.min(H, h0) + Math.max(0, H - h0) * 0.3), v:3.3}; }, Rs = await go('tick', [at]);
+        t.ok(Rs.near[0] >= hull(45) + 5 && Rs.off > 40 && Rs.last < 0.01, 'slakker den andre av etter at hun er gått til siden, blir hun der til den er forbi', Rs); }
+      // (land: how far off the line it lies, to starboard and to port of her)
+      const land = (st, bb) => sea({land:(x, z) => { const u = x - far.x, v = z - far.z, d = u <= L1 ? v : (u - L1) * Math.sin(A) + v * Math.cos(A); return d > st || d < -bb ? 1 : 0; }}), rm0 = K.sjvRoom;
+      K.set('sjvRoom', () => true); const R3 = await go('tick', one, land(15, 1e9)); t.ok(R3.off < 0.01 && R3.at.join() === R0.at.join(), 'er det land 15 m til styrbord og den andre har plass til å svinge, blir hun på banen som er kontrollert fri', [R3.off, R3.at]);
+      K.set('sjvRoom', () => false); const R4 = await go('tick', one, land(15, 1e9)); t.ok(R4.side < -0.95 * R4.off && R4.off > 20 && R4.near[0] > 25 && R4.last < 0.01, 'har den andre ikke plass til å svinge, går hun til babord', R4);
+      const R5 = await go('tick', one, land(32, 15)); t.ok(R5.side > 20 && R5.near[0] >= 22, 'er det smalt, legger hun seg nærmere: skrogene går klar langs hverandre', R5);
+      const R6 = await go('tick', one, land(15, 15)); t.ok(R6.off < 0.01, 'og er det ikke plass på noen av sidene, blir hun på banen', R6.off); K.set('sjvRoom', rm0);
+      // come up with from astern in a harbour, where the other does not turn: beside, and not a stop right ahead of it
+      { const up = H => { const m = -900 + 15 * kn * (H * 60 - T0) * 60, q = line(m); return {id:'f', name:'MF Prøve', type:'ferry', p:{x:q.x / 1000, y:q.z / 1000}, hd:q.hd - Math.PI, cog:q.hd - Math.PI, v:15, cls:'pow', L:60, B:12}; };
+        K.set('inHarbour', () => true); const R7 = await go('tick', [up]); K.set('inHarbour', () => false); t.ok(R7.near[0] >= 22 && R7.off > 20 && R7.at.every((v, i) => !i || v > R7.at[i - 1] + 60), 'kommer ei ferje opp bakfra i samme lei, går hun til siden for den og stopper ikke foran den', R7); }
+      // one she comes up with herself, a little slower on the very same line (Skjervøy: 12.9 knots behind 11.8): past it to port, with no stop. And where
+      // there is no room beside, she keeps behind it however long that takes: a quarter of an hour's giving way, and she sailed through
+      { const slow = v => H => { const q = line(200 + v * kn * (H * 60 - T0) * 60); return {id:'s', name:'Treg', p:{x:q.x / 1000, y:q.z / 1000}, hd:q.hd - Math.PI, cog:q.hd - Math.PI, v, cls:'pow', L:30, B:8}; };
+        const P = await go('tick', [slow(5)], null, 12); t.ok(P.gap >= 14 && P.side < -20 && P.last < 0.01 && P.at.every((v, i) => !i || i > 9 || v > P.at[i - 1] + 200), 'tar hun igjen en tregere på samme linje, går hun forbi på babord side uten å stoppe, og tilbake', P);
+        const F = await go('tick', [slow(6.5)], land(15, 15), 30); t.ok(F.gap >= 5 && F.off < 0.01 && F.at[F.at.length - 1] > 5800, 'er det ikke plass til å gå forbi, holder hun seg bak, også etter et kvarter', F); }
+      // a long ferry up from astern, faster, that turns across her line between two whole minutes (Bodø): where it will be is asked for every
+      // twenty seconds, and the two are kept apart hull from hull, not middle from middle
+      { const Lf = 112, e = Math.PI / 2, a1 = e - 5 * Math.PI / 180, a2 = e + 33 * Math.PI / 180, gaps = [];
+        const bend = (x0, z0, mb) => H => { const m = 15.5 * kn * (H * 60 - T0) * 60, b = 15.5 * kn * mb * 60, m1 = Math.min(m, b), m2 = Math.max(0, m - b), hd = m > b ? a2 : a1; return {id:'j', name:'MF Prøve', type:'ferry', p:{x:(far.x + x0 + Math.sin(a1) * m1 + Math.sin(a2) * m2) / 1000, y:(far.z + z0 - Math.cos(a1) * m1 - Math.cos(a2) * m2) / 1000}, hd, cog:hd, v:15.5, cls:'pow', L:Lf, B:17}; };
+        for (const mb of [1.25, 1.5, 2.25]) for (const dz of [-100, -70, -40, -10, 20, 50, 80]){ const f = bend((8 - 15.5) * kn * mb * 60 - 60, dz - 60 + Math.cos(a1) * 15.5 * kn * mb * 60, mb); gaps.push(Math.round((await go('tick', [f])).gap)); }
+        t.ok(gaps.every(v => v > 5), 'ei lang ferje som svinger over linja hennes midt i et minutt, går klar av skroget hennes', gaps); }
+      // two at once, out of 1 400 meetings drawn at random (31.12.2026), neither of them giving way. [against her, knots, length, minutes to where they meet, to the side there (m), course off the line,
+      // minutes to a bend, how much]. The first two: she slackened off for one and lay in the way of the other, up from astern. The rest: out beside the bane she was reckoned to lie there, went
+      // back as soon as the first was past, and had not looked at the other since the minute began
+      { const by = (id, [opp, v, Lx, tm, lat, dh, tb, da]) => { const h1 = (opp ? -1 : 1) * Math.PI / 2 + dh, h2 = h1 + da, mb = v * kn * tb * 60, fwd = m => { const a = Math.min(m, mb), b = Math.max(0, m - mb); return [Math.sin(h1) * a + Math.sin(h2) * b, -Math.cos(h1) * a - Math.cos(h2) * b]; }, e = fwd(v * kn * tm * 60), x0 = 8 * kn * tm * 60 - e[0], z0 = lat - e[1];
+          return H => { const m = Math.max(0, v * kn * (H * 60 - T0) * 60), q = fwd(m), hd = m > mb ? h2 : h1; return {id, name:'MF Prøve', type:opp ? 'kyst' : 'ferry', p:{x:(far.x + x0 + q[0]) / 1000, y:(far.z + z0 + q[1]) / 1000}, hd, cog:hd, v, cls:'pow', L:Lx, B:Lx / 6}; }; }, gaps = [];
+        for (const [a, b] of [[[1, 14.6784, 44.8784, 3.0633, -54.6607, 0.1627, 99, 0], [0, 13.381, 90.6121, 4.0486, 50.7001, 0.1426, 3.7776, -0.668]], [[0, 12.5695, 99.8322, 3.3443, 10.8424, 0.0872, 99, 0], [0, 16.5102, 81.7825, 4.2623, 74.4563, 0.0351, 4.5992, -0.4854]], [[0, 4.1325, 80.8562, 4.5524, 52.1399, 0.1677, 99, 0], [1, 13.6582, 110.8233, 4.7609, 16.4506, -0.0957, 99, 0]]]) gaps.push(Math.round((await go('tick', [by('a', a), by('b', b)])).gap));
+        t.ok(gaps.every(v => v > 10), 'to på en gang: hun slakker ikke av inn i den som kommer bakfra, og går ikke tilbake på banen foran den andre', gaps); }
+      K.set('npcStates', np0); K.set('inHarbour', ih0); K.set('gridScale', gs0); K.set('groundCheck', gc0); K.set('sjvLive', lv0); K.set('styrNow', nw0); SJV.own = own0; FARB.w = w0; S.t = T0; S.plan = null; }
     // ---- the watch: a vessel lying still in the bane ahead (it came after the plan was laid; steg 143 punkt 3, 10.12.2026): she waits,
     // and after two game minutes the way is searched again round it; one lying at the end she started from (her own berth) is not counted
     { const pl = plan(); S.plan = pl; boatAt(); await K.styrPlan(pl, find()); const SJV = K.get('SJV'), own0 = SJV.own, fp0 = K.farbPose, gc0 = K.groundCheck, sl0 = K.styrLeg, log0 = S.log.length;
@@ -328,6 +399,13 @@ export default async function (t){
       S.t += 1; K.styrWatch(pl, S.boat, d); t.eq(legs.length, 1, 'og ikke på nytt hvert minutt (høyst hvert femte)');
       at = null; S.t += 1; o = K.styrWatch(pl, S.boat, d); t.ok(!o.hold, 'fartøyet er borte: hun går videre', o);
       STW.pl = null; at = {x:far.x + 2, z:far.z}; S.t += 1; o = K.styrWatch(pl, S.boat, d); t.ok(!o.hold, 'et fartøy ved enden hun startet fra (egen kaiplass), regnes ikke', o);
+      // Under way at full speed: she slows down for it, lies still short of it once and has the way searched again after the two minutes. (She looked as far as she
+      // needed to stop at the speed she had, so once stopped she no longer saw it, went on, saw it and stopped: 20 minutes and 23 notes in the log at Ålesund, 31.12.2026)
+      { const g = K.baneLeg(pl), B = K.baneOf(g).B, d0 = {...d}, at0 = at, n0 = legs.length, l1 = S.log.length, sb = pl.b2.s, X = 0.6 * B.len, q1 = K.baneAt(B, X); STW.pl = null; at = {x:q1.X, z:q1.Z}; S.t += 6; pl.b2.s = 0;
+        let min = 0, stops = 0, held = false, jump = 0, v0 = null; for (; min < 12 && legs.length === n0; min++){ for (let k = 0; k < 240; k++){ const w = K.styrWatch(pl, S.boat, d); if (w.hold && !held) stops++; held = w.hold; K.baneTick(pl, S.boat, d, 0.25, w); const v = Math.hypot(d.u, d.v); if (v0 != null) jump = Math.max(jump, v0 - v); v0 = v; } S.t++; }
+        const seen = {lengde:Math.round(B.len), min, stops, igjen:Math.round(X - pl.b2.s), rykk:+jump.toFixed(2), linjer:S.log.slice(l1).filter(e => /fartøy ligger i veien/.test(e.no)).length};
+        t.ok(X > 200 && legs.length === n0 + 1 && stops === 1 && seen.linjer === 1 && seen.igjen >= 12 && jump < 2, 'i full fart mot et fartøy som ligger i banen: hun slakker, stopper én gang foran det, og veien søkes igjen', seen);
+        pl.b2.s = sb; at = at0; boatAt(); Object.assign(d, d0); STW.pl = null; }
       // (beside the bane: she waits for one nearer than the planner lets her begin a way from, so there is one round it to be found, and never for one the planner itself went by at its own margin)
       { const fp1 = K.get('farbPose'), by = gap => { STW.pl = null; S.t += 1; K.set('farbPose', (X, Z, psi, boat, H, o) => { const h = {what:'båt', x:far.x + 35, z:far.z + 12, R:4, d:gap}; return Math.abs(X - h.x) < 12 && gap < o.m && !(o.skip && o.skip(h)) ? h : null; }); return K.styrWatch(pl, S.boat, d).hold; }, side = K.get('FARB').side;
         t.eq([by(0.8), by(1.6), by(side - 0.1), by(side - 0.01), by(side)].join(), 'true,true,true,false,false', 'et fartøy ved siden av banen: hun venter mens hun ennå er langt nok unna til å legge en ny vei'); K.set('farbPose', fp1); STW.pl = null; }
@@ -360,9 +438,13 @@ export default async function (t){
     // a plan whose rest is changed for as many points as it had is not followed along the old bane
     { const pl = plan(); S.plan = pl; boatAt(); await K.styrPlan(pl, find()); const n = pl.wps.length; t.ok(K.baneLeg(pl), 'banen er planens'); const e = pl.wps[K.baneLeg(pl).i0 + K.baneLeg(pl).n - 1]; e.x += 0.4;
       t.ok(pl.wps.length === n && K.baneLeg(pl) === null && !K.styrOn(pl), 'flyttes punktet banen ender i (like mange punkter som før), er banen ikke planens lenger'); }
-    // she has drifted from where a way at sea starts, with nobody looking: its points are sailed as before, she is not set back on its start
+    // she has drifted from where a way at sea starts, with nobody looking: the way is searched from where she lies and she waits for it, neither set back on its start nor sent
+    // over the points of a bane that starts elsewhere (steg 145; till then she sailed those)
     { const pl = plan(); S.plan = pl; boatAt(); await K.styrPlan(pl, find()); const g1 = pl.b2.legs.find(q => q.i0 > 0); g1.sea = true; pl.idx = g1.i0; S.boat.pos = km(600, 400);
-      const r = K.baneSail(pl, S.boat, Infinity); t.ok(r === false && Math.abs(S.boat.pos.y - km(600, 400).y) < 1e-9 && !pl.b2.legs.includes(g1), 'drevet 400 m fra der veien starter, i minuttsteget: hun settes ikke tilbake på starten, veien seiles som før', [r, pl.b2.legs.length]); }
+      const end = pl.wps[g1.i0 + g1.n - 1], pb = K.get('planBane'), asked = []; K.set('planBane', (a, z, ty, o) => { asked.push([a.x, a.y, z.x, z.y]); return find()(a, z, ty, o); });
+      const r = K.baneSail(pl, S.boat, Infinity); t.ok(r === true && K.styrWait(pl) && Math.hypot(S.boat.pos.x - km(600, 400).x, S.boat.pos.y - km(600, 400).y) < 1e-9, 'drevet 400 m fra der veien starter, i minuttsteget: hun settes ikke tilbake på starten, hun venter på en ny vei', [r, !!pl.b2w]);
+      for (let i = 0; i < 50 && pl.b2w; i++) await new Promise(q => setTimeout(q, 1)); K.set('planBane', pb);
+      t.ok(asked.length === 1 && Math.hypot(asked[0][0] - km(600, 400).x, asked[0][1] - km(600, 400).y) < 1e-9 && Math.hypot(asked[0][2] - end.x, asked[0][3] - end.y) < 1e-9 && !pl.b2.legs.includes(g1) && K.styrOn(pl), 'søkt fra der hun ligger til samme mål, og hun er på den', asked); }
     // looked at, the way is searched again, twice at most
     { const pl = plan(); S.plan = pl; boatAt(); await K.styrPlan(pl, find()); const g1 = pl.b2.legs.find(q => q.i0 > 0); g1.sea = true; pl.idx = g1.i0; S.boat.pos = km(600, 400); const d = {u:0, v:0, r:0, psi:0, X:far.x + 600, Y:far.z + 400}; let never = () => new Promise(() => {});
       K.set('planBane', never); t.eq(K.styrTick(S.boat, d, 0.1), true, 'sett på: veien søkes igjen fra der hun er, og hun ligger stille'); t.ok(pl.b2w && g1.tries === 1, 'ett forsøk');
