@@ -17,13 +17,16 @@ JS = """(async ([la, lo, kind, n0, n1, vt, play]) => { D2.reset(1); const near =
   let C = null; for (let r = 0; r < 12 && !C; r += 1) for (let a = 0; a < 12 && !C; a++){ const q = {x:near.x + r * Math.sin(a * 0.52), y:near.y - r * Math.cos(a * 0.52)}; const t = plan3New(q, rig, pick); let k = 0; try { k = plan3Spots(t).length; } catch (e){} if (k >= 25) C = q; }
   if (!C) return Object.assign(R, {err:'no ring'});
   const o = S.ops = plan3New(C, rig, pick), F = () => o.places.filter(q => q.k === 'felt').map(q => q.n);
+  // two days as the game plays the time away (playMinutes, ui/08-actions.js): it waits for a way being looked for, the plan's, Autonav's round
+  // shallow water and the skipper's. Without that a busy machine left her lying from 08:21 to the end of the second day (31.12.2026)
+  const away = async n => { const busy = () => sailWaiting() || drWaiting() || styrWaiting(), R = Math.random; for (let i = 0; i < n; i++){ DYN.on = false; step(); if (busy()){ Math.random = () => crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296; while (busy()) await new Promise(q => setTimeout(q, 5)); Math.random = R; } } };
   const start = async () => { o.err = null; PLAN2UI.act('p2-start', {}); for (let i = 0; i < 900 && !o.on && !o.err; i++) await new Promise(q => setTimeout(q, 100)); return o.err; };
   const said = () => /Planen ble laget for/.test(PLAN2UI.page());
   R.err = await start(); if (R.err) return R; R.A = F(); R.A1 = said();
   own(n1); const j0 = JSON.stringify(o); R.B = said(); R.B1 = JSON.stringify(o) === j0;
   plan2Pause(o); S.sets = [{id:'zz', vid:S.cur, kind, lk:'hyse', n:1, tSet:S.t, a:{...C}, b:{x:C.x + 0.5, y:C.y}, acc:{}}]; if (kind === 'line') S.pgear.lines.hyse.n--; await start(); R.C = F(); plan2Pause(o); S.sets = []; own(n1);
   R.D0 = said(); R.err = await start(); R.D = F(); R.D1 = said();
-  if (play){ const k0 = S.log.length, w0 = [windAt, hsAt, hsWork]; windAt = () => 4; hsAt = () => 0.6; hsWork = () => 0.6; try { await D2.run(2880, 'closed', 'D'); } finally { [windAt, hsAt, hsWork] = w0; }   // (calm: the sea of that day was 2.6 m, over the plan's limit, and she went home)
+  if (play){ const k0 = S.log.length, w0 = [windAt, hsAt, hsWork]; windAt = () => 4; hsAt = () => 0.6; hsWork = () => 0.6; try { await away(2880); } finally { [windAt, hsAt, hsWork] = w0; }   // (calm: the sea of that day was 2.6 m, over the plan's limit, and she went home)
     R.set = S.log.slice(k0).map(e => /^Satte (\\d+) stamp/.exec(e.no || '')).filter(Boolean).reduce((a, m) => a + +m[1], 0); R.lim = !!fjordLimits(C); }
   if (o.on) plan2Pause(o); S.sets = []; own(n1); const ids = JSON.stringify(o.places.map(q => q.id)); await start(); R.E = JSON.stringify(o.places.map(q => q.id)) === ids;
   plan2Pause(o); own(n0); await start(); R.E1 = JSON.stringify(o.places.map(q => q.id)) === ids; plan2Pause(o);

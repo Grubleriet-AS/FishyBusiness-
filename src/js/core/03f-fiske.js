@@ -151,7 +151,9 @@ function migHeading(sp, lat, lon, mf){
 // so the pattern bends smoothly and has no seams. migDir gives the direction as a vector [east, north] (length 1 or less).
 const MIGN = {c:20, ll:new Map(), a:new Map()};
 function migNode(si, sp, ix, iy, k, T, mw, kind){
-  const key = ((gridKey(ix, iy) * 256 + (k & 255)) * 16 + si) * 2 + kind; let v = MIGN.a.get(key); if (v) return v;
+  // the node (a million of them), the period (65 536), the species (32) and the kind each have their own place in the key (31.12.2026: with 16
+  // species and 256 periods the anglerfish, the seventeenth, had the cod's place a period later, and who was asked about first decided for both)
+  const key = (((iy + 512) * 1024 + ix + 512) * 65536 + (k & 65535)) * 64 + si * 2 + kind; let v = MIGN.a.get(key); if (v) return v;
   const nk = gridKey(ix, iy); let ll = MIGN.ll.get(nk); if (!ll){ ll = natLL({x:(ix + 0.5) * MIGN.c, y:(iy + 0.5) * MIGN.c}); MIGN.ll.set(nk, ll); }
   const seed = kind ? 700 : 740, wa = 2 * Math.PI * (h2(k, seed + si) + 0.35 * (noise2(ll.lon * 0.6, ll.lat * 1.2, seed + 13 * si + (k & 127)) - 0.5));
   const m = migHeading(sp, ll.lat, ll.lon, mfOfH(k * T + T / 2)), w = m.w * mw;
