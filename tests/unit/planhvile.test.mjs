@@ -49,6 +49,21 @@ export default function (t){
       t.ok(!S.plan && o.run.wait.k === 'route' && asked === 1, 'kartet ved rorbua ikke lastet: det hentes først', no(o)); K.set('mapReadyAt', () => true); K.set('mapNeed', keep.mapNeed); K.get('DRBUSY').clear(); }
     { b.type = 'sjark'; K.applyVessel(); const o = sea(q.F, q.far.id, 10, 5000); K.plan2Boundary(o, H()); t.ok(!end() || end().port === q.far.id, 'båt med køyer: du hviler om bord ved kaia hjemme, som før', no(o)); b.type = 'trebat'; K.applyVessel(); }
 
+    // on an islet, or shut in, and no way from there to any bed: not one rorbu after the other for good (ten minutes each, and the first is
+    // tried again after an hour), but the plan's own way out of it, as when she is on her way home (plan2NoWay, D4-1b no. 5): pulled out to
+    // deep water, and then to the nearest bed
+    { const km = (x, y) => Math.hypot(x.x - y.x, x.y - y.y), more = {}, t0 = S.t; for (const n of ['depthF', 'coastDist', 'inHarbour', 'tideH', 'groundCheck']) more[n] = K.get(n);
+      try { let isl = null; const off = p => !isl || km(p, isl) >= isl.r; K.set('drLeg', keep.drLeg); K.set('isLand', p => !off(p)); K.set('depthF', p => off(p) ? 80 : 0); K.set('coastDist', p => isl ? Math.max(0, km(p, isl) - isl.r) : 9); K.set('inHarbour', () => false); K.set('tideH', () => 0); K.set('groundCheck', () => null);
+        for (const z of pick) for (const [what, r, shut] of [['på en holme', 0.03, 0.03], ['innestengt i en kile', 0, 0.29]]){ const o = sea(z.F, z.far.id, 10, 5000), n = nearR(z.F).length; o.places[0].x += 3; o.made = {key:K.plan2Key(o)}; o.legs = {};   // (her place 3 km off: within 300 m of it she counts as lying on it)
+          isl = r ? {...z.F, r} : null; let i = 0; const asked = [];
+          K.set('drFetch', (oo, need) => { for (const g of need){ const k = K.drLK(g.a, g.ap, g.b, g.bp), L = oo.legs[k]; if (L && (!L.none || S.t - (L.t || 0) < 60)) continue; asked.push(g.bp || 'plass'); const no = !g.ap && km(g.a, z.F) < shut; K.drLegPut(oo, k, no ? {why:['Fant ingen rute dit.', 'Found no route there.']} : {wps:[{x:(g.a.x + g.b.x) / 2, y:(g.a.y + g.b.y) / 2}, {x:g.b.x, y:g.b.y}]}, g.a, g.b); } });
+          for (; i < 240 && !S.plan; i++){ K.plan2Step(S.t / 60); S.t++; }
+          t.ok(S.plan && i <= 60 && km(b.pos, z.F) >= shut - 0.02 && end().port === z.R.id, z.R.name + ' (' + n + ' rorbuer i nærheten): ' + what + ' og sliten: ut på dypt vann og til nærmeste rorbu innen timen', {min:i, km:km(b.pos, z.F), end:end() && end().port, asked, no:no(o)}); }
+      } finally { S.t = t0; for (const n in more) K.set(n, more[n]); K.set('isLand', () => false); K.set('drFetch', (o, pairs) => { fetched = fetched.concat(pairs); }); K.set('drLeg', (o, a, ap, p) => legs ? {w:[[(a.x + p.x) / 2, (a.y + p.y) / 2]], h:2, d:K.kmTrue(a, p)} : null); } }
+    // no money, fish aboard, and no way to the plant found: the bed on credit, not the plant asked for hour after hour
+    { const o = sea(q.F, q.far.id, 10, 0); o.M = K.PORTS.find(p => !p.rorbu && p.mottak && p.id !== q.far.id && K.kmTrue(p.p, q.F) < 60).id; S.hold = [{sp:'torsk', kg:80, t:S.t}]; o.legs = {}; const M = K.portById(o.M); K.drLegPut(o, K.drLK(q.F, null, M.p, M.id), {why:['Fant ingen rute dit.', 'Found no route there.']}, q.F, M.p); K.plan2Boundary(o, H());
+      t.ok(end() && end().port === q.R.id && /kreditt/.test(no(o)), 'uten penger, med fisk, og ingen vei til mottaket: rorbua på kreditt', no(o)); S.hold = []; }
+
     // ---- 2. the night on credit
     const at = (pid, en, money) => { S.rest = null; S.restBack = null; S.sleep = null; S.energy = en; S.cash = money; S.plan = null; S.ops = null; const p = K.portById(pid); b.status = 'port'; b.port = pid; b.pos = {x:p.p.x, y:p.p.y}; b.anch = null; };
     at(q.R.id, 20, 0); let why = K.restStart(); t.ok(why === null && S.rest && S.rest.w === 'rorbu' && S.cash === -NB.kr, 'uten en krone på rorbua: du får natta, og kontoen går 150 kr i minus', [why, S.cash]);

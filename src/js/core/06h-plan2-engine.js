@@ -60,7 +60,7 @@ async function plan2Make(o, cb){
       const near = p2Plants().map(q => ({q, d:dist(q.p, mid)})).sort((x, y) => x.d - y.d).slice(0, 3).map(x => x.q);   // (an ocean vessel: the plants whose quay takes her, H2c)
       if (!near.length) throw gL('Fant ikke noe fiskemottak.', 'Found no fish plant.');
       let M = null, mh = 1e9;
-      for (const q of near){ const k = drLK(first, null, q.p, q.id); if (!o.legs[k] || o.legs[k].none){ let r = null; try { r = await leiaRoute(first, q.p, null, q.id); } catch (e){} drLegPut(o, k, r, first, q.p); }
+      for (const q of near){ const k = drLK(first, null, q.p, q.id); if (!o.legs[k] || o.legs[k].none){ let r = null; try { r = await drRoute(vid, first, q.p, null, q.id); } catch (e){} drLegPut(o, k, r, first, q.p); }
         const L = o.legs[k]; if (L && !L.none && L.d < mh){ mh = L.d; M = q; } }
       if (!own()) return;
       if (!M) throw gL('Fant ingen vei fra plassene til et fiskemottak.', 'Found no way from the places to a fish plant.');
@@ -155,11 +155,15 @@ function plan2Note(o, kind, k, no, en){
   return e;
 }
 // the plan's state this minute (plan2Minute) into the day's minutes and the silent-state watch
+const P2_BLKL = new WeakMap();   // (o.blk: the last minute of the wait; not in the save)
 function plan2Tick(o, H, s){
   const d = gDate(H).toISOString().slice(0, 10);
   if (o.dag && o.dag.d !== d){ plan2DayEv(o, o.dag); o.dag = null; }
   const D = o.dag || (o.dag = {d, m:{}}); D.m[s] = (D.m[s] || 0) + 1;
-  const B = o.blk && o.blk.s === s ? o.blk : (o.blk = {s, t:S.t, said:false});
+  // (the minute it tries again, 'act', does not begin a wait anew: «Finner veien …» every ten minutes for days never got to the three hours
+  // the word is said after, D4-1b no. 5)
+  if (s === 'act' && o.blk && /^w:/.test(o.blk.s) && P2LOG.stall.includes(o.blk.s) && S.t - (P2_BLKL.get(o.blk) || o.blk.t) <= 1) return;
+  const B = o.blk && o.blk.s === s ? o.blk : (o.blk = {s, t:S.t, said:false}); if (/^w:/.test(s)) P2_BLKL.set(B, S.t);
   if (B.said || !(s.startsWith('g:') || P2LOG.stall.includes(s)) || S.t - B.t < P2LOG.stallH * 60) return;
   B.said = true; const st = s.startsWith('g:st:') ? s.slice(5) : null, sw = P2STATUS[st] || [st, st], why = st ? ['båten ' + sw[0], 'she is ' + sw[1]] : P2STALL[s.startsWith('g:') ? s.slice(2) : s] || [s, s];
   plan2Note(o, 'stall', s, 'Planen har stått i ro i ' + P2LOG.stallH + ' timer: ' + why[0] + '.', 'The plan has stood still for ' + P2LOG.stallH + ' hours: ' + why[1] + '.');
@@ -173,7 +177,7 @@ function plan2DayEv(o, D){
 // plan2Make answers after its awaits, when the fleet loop has let go and S is the boat you follow: what it says is said on the plan's own
 // boat (before, a make that failed for another boat in the fleet stopped her plan with your boat's name in the message, and the log took
 // your boat's place and status; found by the independent check of #539)
-function p2On(vid, fn){ const v = typeof vesselById === 'function' ? vesselById(vid) : null; if (v && v.id !== S.cur) return onVessel(v, fn); return fn(); }
+function p2On(vid, fn){ const v = vid != null && vid !== S.cur && typeof vesselById === 'function' ? vesselById(vid) : null; if (v) return onVessel(v, fn); return fn(); }
 const plan2MakeFail = (o, vid) => err => { if (err && o.on) p2On(vid, () => plan2Stop(o, 'make', err, err)); };
 // a plan the page could not make (Start, «Hent redskapet»): the toast says it, and the log keeps it
 function plan2MakeErr(o, vid, err){ if (o && err) p2On(vid, () => plan2Note(o, 'err', 'make', 'Planen kunne ikke lages: ' + err, 'The plan could not be made: ' + err)); }
@@ -319,10 +323,12 @@ function plan2WxHome(o, H, wx){
   const b = S.boat, here = plan2Here(o), home = portById(o.home); if (here.port || !home || BOAT.cls === 'hav' || (o.homeA && dist(b.pos, o.homeA) < 0.4)) return false;
   // (from the point the way was asked from while she is within 300 m of it: she drifts while it is fetched, tilbakemelding #166, plan2Trip)
   const f = o.seaFrom, from = f && dist(here.p, f) < 0.3 ? {x:f.x, y:f.y} : (o.seaFrom = {x:here.p.x, y:here.p.y});
-  const B = !wx && meAboard() && !bunks(b) ? plan2Bed(o, {p:from, port:null}) : null; if (B && B.pend) return plan2BedMap(o, B.pend, H);
+  // (no way from here to two beds: it is where she lies, on land or shut in, and not the beds; the way home is asked for, and plan2NoWay takes
+  // it from there. Before, with six rorbuer or more near by, one after the other was asked for and the first again after the hour, for good)
+  const B0 = !wx && meAboard() && !bunks(b) ? plan2Bed(o, {p:from, port:null}) : null, B = B0 && B0.miss < 2 ? B0 : null; if (B && B.pend) return plan2BedMap(o, B.pend, H);
   const sell = B && plan2BedSell(o, B, {p:from, port:null}), to = sell || (B && B.to) || {id:home.id, p:home.p, name:home.name}, isHome = !sell && to.id === home.id;
   const L = drLeg(o, from, null, to.p, to.id);
-  if (!L){ plan2Wait(o, 'route', isHome ? 'Finner veien hjem …' : 'Finner veien til ' + to.name + ' …', isHome ? 'Finding the way home …' : 'Finding the way to ' + to.name + ' …', H + 10 / 60); drFetch(o, [{a:from, ap:null, b:to.p, bp:to.id}]); return true; }
+  if (!L){ const q = [{a:from, ap:null, b:to.p, bp:to.id}]; if (plan2NoWay(o, H, q)) return true; plan2Wait(o, 'route', isHome ? 'Finner veien hjem …' : 'Finner veien til ' + to.name + ' …', isHome ? 'Finding the way home …' : 'Finding the way to ' + to.name + ' …', H + 10 / 60); drFetch(o, q); return true; }
   const wps = (L.w || []).map(z => ({x:z[0], y:z[1], port:null, fish:0, leia:true})).concat([{x:to.p.x, y:to.p.y, port:to.id, fish:0}]);
   const r = o.run || (o.run = {day:null, i:0, trip:null, wait:null}); if (r.trip) plan2Caught(o, r.trip); if (r.day && !r.replan && r.closed !== r.t0){ r.closed = r.t0; plan2CostDay(o, r); } r.i = r.day ? r.day.steps.length : 0; r.day = null; r.trip = null;
   if (b.gop) gopAbort('return'); if (b.status === 'fishing') endFishing('move');
@@ -345,25 +351,25 @@ function plan2WxHome(o, H, wx){
 // she lay there for good: the hours of rest were 0 where there was no rest to be had, so the departure was put off half an hour at a
 // time and your energy never rose (Driftsplan 4 D4-1b no. 2, 31.12.2026). A rorbu's night counts DRP3.homeKm.rorbu km against it, as when the plan chooses
 // its home, and without the money for it the night is on credit (rorbuTab, 15-energy.js: Jonas 26.12.2026); when no rorbu takes the boat your
-// naust may then lie further off, as far as the tank takes her. {to, pend, dry}: the place (to.credit: the night there is on credit), a
+// naust may then lie further off, as far as the tank takes her. miss: how many beds no way was found to within the hour. {to, pend, dry, miss}: the place (to.credit: the night there is on credit), a
 // rorbu whose map is still being fetched, or that the tank does not last to one
 const P2_BEDMAP = new Map();   // (rorbu id: when its map was last asked for; not saved)
 // how far she gets on the way to a bed (km): what is in the tank and what the pump here can add for the money left when the bed is paid
 // (keep), at the full speed she goes home in
 const plan2BedKm = keep => { const b = S.boat, pt = b.status === 'port' ? portById(b.port) : null, v = Math.max(1, BOAT.vmax || 7), buy = pt && pt.fuel ? Math.max(0, spendable() - keep) / Math.max(0.1, fuelPrice()) : 0; return Math.min(BOAT.fuelCap || 0, (b.fuel || 0) + buy) / Math.max(0.2, fuelLph(v, 6)) * v * NM; };
 function plan2Bed(o, here = plan2Here(o)){
-  const b = S.boat, R0 = DRP2.bedKm, got = [], credit = rorbuPoor(), R1 = credit ? Math.max(R0, DRP2.bedKmPoor) : R0, km = p => kmTrue(here.p, p), far0 = plan2BedKm(0), far1 = plan2BedKm(credit ? 0 : RORBU.kr); let dry = false;
+  const b = S.boat, R0 = DRP2.bedKm, got = [], credit = rorbuPoor(), R1 = credit ? Math.max(R0, DRP2.bedKmPoor) : R0, km = p => kmTrue(here.p, p), far0 = plan2BedKm(0), far1 = plan2BedKm(credit ? 0 : RORBU.kr); let dry = false, miss = 0;
   // (the tank: the way there when it is known, else the straight line and four tenths; never sent out on what does not take her there)
   const lasts = (id, p, far) => { const L = o.legs && o.legs[drLK(here.p, here.port, p, id)], ok = (L && !L.none && L.d != null ? L.d * 1.15 : km(p) * 1.4) <= far; if (!ok) dry = true; return ok; };
-  const noWay = (id, p) => { const L = o.legs && o.legs[drLK(here.p, here.port, p, id)]; return !!(L && L.none && S.t - (L.t || 0) < 60); };   // (no way there was found: the next nearest, tried again after an hour)
+  const noWay = (id, p) => { const L = o.legs && o.legs[drLK(here.p, here.port, p, id)]; if (!(L && L.none && S.t - (L.t || 0) < 60)) return false; miss++; return true; };   // (no way there was found: the next nearest, tried again after an hour)
   for (const id of new Set([S.home || HOME0, o.home])){ const p = portById(id); if (p && id !== here.port && !isRorbu(id) && p2MeRate(id, false) > 0 && km(p.p) <= R1 && !noWay(id, p.p) && lasts(id, p.p, far0)) got.push({id, p:p.p, name:p.name, d:km(p.p)}); }
   got.sort((a, q) => a.d - q.d); const near = got[0] || null, less = d => !near || d + DRP3.homeKm.rorbu < near.d;
   let n = 0;
   if (siteFits(b.type) && MAPD.man) for (const {R} of rorbuNear(here.p, R0)){   // (MAPD.man: before the map's index is in, no rorbu's shore can be judged)
     if (R.id === here.port) continue; if (!less(km(R.cand))) break; if (!lasts(R.id, R.cand, far1)) continue;
-    if (!mapReadyAt(R.cand, 0.8 + NAUST_WAY.km)){ const t0 = P2_BEDMAP.get(R.id); if (t0 != null && S.t - t0 >= 0 && S.t - t0 < 60 && !DRBUSY.has(S.cur)) continue; return {to:null, pend:R, dry}; }
-    if (rorbuUsable(R) && siteFits(b.type, R.id) && !noWay(R.id, R.p)) return {to:{id:R.id, p:R.p, name:R.name, d:km(R.p), rorbu:true, credit}, pend:null, dry}; if (++n >= 12) break; }
-  return {to:near, pend:null, dry};
+    if (!mapReadyAt(R.cand, 0.8 + NAUST_WAY.km)){ const t0 = P2_BEDMAP.get(R.id); if (t0 != null && S.t - t0 >= 0 && S.t - t0 < 60 && !DRBUSY.has(S.cur)) continue; return {to:null, pend:R, dry, miss}; }
+    if (rorbuUsable(R) && siteFits(b.type, R.id) && !noWay(R.id, R.p)) return {to:{id:R.id, p:R.p, name:R.name, d:km(R.p), rorbu:true, credit}, pend:null, dry, miss}; if (++n >= 12) break; }
+  return {to:near, pend:null, dry, miss};
 }
 const plan2BedName = to => ['rorbua i ' + to.name + ' (' + kr(RORBU.kr) + ' natta' + (to.credit ? ', på kreditt)' : ')'), 'the rorbu in ' + to.name + ' (' + kr(RORBU.kr) + ' a night' + (to.credit ? ', on credit)' : ')')];
 // the map at a rorbu fetched before its shore can be judged
@@ -372,9 +378,9 @@ function plan2BedMap(o, R, H){
   if (!DRBUSY.has(vid)){ P2_BEDMAP.set(R.id, S.t); DRBUSY_T.set(vid, Date.now()); DRBUSY.set(vid, mapNeed(R.cand, 0.8 + NAUST_WAY.km).catch(() => {}).finally(() => { DRBUSY.delete(vid); DRBUSY_T.delete(vid); })); } return true;
 }
 // fish aboard and no money for the bed (or not for the fuel there): the plan's plant, landed first, so the night is paid and not owed; null
-// when there is nothing to land, when she lies at a plant (landed there, plan2BedGo) or the tank does not last to it
+// when there is nothing to land, when she lies at a plant (landed there, plan2BedGo), the tank does not last to it or no way there was found
 const plan2BedShort = B => (B.to ? !!B.to.credit : B.dry) && holdTotal() >= 0.5;
-function plan2BedSell(o, B, here){ const M = plan2BedShort(B) && portById(o.M) || null; return M && o.M !== here.port && !(here.port && plantFor(portById(here.port), S.boat.type)) && kmTrue(here.p, M.p) * 1.4 <= plan2BedKm(0) ? {id:o.M, p:M.p, name:M.name, sell:true} : null; }
+function plan2BedSell(o, B, here){ const M = plan2BedShort(B) && portById(o.M) || null; return M && o.M !== here.port && !(here.port && plantFor(portById(here.port), S.boat.type)) && kmTrue(here.p, M.p) * 1.4 <= plan2BedKm(0) && !plan2Dead(o, {a:here.p, ap:here.port, b:M.p, bp:o.M}) ? {id:o.M, p:M.p, name:M.name, sell:true} : null; }
 const plan2NoBed = port => !!port && BOAT.cls !== 'hav' && meAboard() && S.energy != null && !energyOff() && !skipOn() && !(p2MeRate(port) > 0);   // (you aboard, and this quay gives you no rest)
 const plan2StockKr = pt => { const b = S.boat; return (pt.fuel ? Math.max(0, BOAT.fuelCap - b.fuel) * fuelPrice() : 0) + (pt.ice ? Math.max(0, BOAT.iceCap - b.ice) * PRICE.ice : 0) + (b.gear ? 0 : PRICE.gear); };   // (what autoRestock buys here when the money lasts)
 // off to that bed. True when she is on her way, or waits for the way, the weather or the money and says so; false when the quay she lies
@@ -418,7 +424,7 @@ function plan2MeIn(o, b, H){
   if (!plan2MeCan(b) || (!asleep() && (b.gop || plan2HandJig()))) return false;   // (awake, a set or a haul in hand and your own jigging are finished first; asleep alone they stand still anyway)
   const pl = S.plan, work = w => !w.port && !w.anchor && !w.leia && (w.act || w.fish > 0), rest = pl && pl.ops ? pl.wps.slice(pl.idx) : null, end = rest && rest[rest.length - 1];
   if (shelterBusy() || (pl && pl.returning) || (rest && !rest.some(work))) return false;   // (on her way in already)
-  if (o.run && o.run.wait && ['route', 'cant'].includes(o.run.wait.k) && H < o.hold) return false;   // (the way home is being found, or she could not leave)
+  if (o.run && o.run.wait && ['route', 'cant', 'noway'].includes(o.run.wait.k) && H < o.hold) return false;   // (the way home is being found, or she could not leave)
   const low = h => asleep() || S.energy <= DRP2.enH * h + DRP2.enMin / 3;
   if (rest){
     if (!end || !(end.port || end.anchor)) return false;   // (a trip that ends at sea: plan2Cut's way, as before)
@@ -715,6 +721,43 @@ function plan2Trip(o, D, i0){
 // 02.12.2026: a save with the loading and landing still in the queue at sea, alone at anchor; they are done at the next quay)
 function plan2JobsHold(){ return jobsLive().length > 0 && (S.boat.status === 'port' || (typeof seaWork === 'function' && seaWork())); }
 // she is free and the step is a trip: the crew, the yard, the rules, the rig, the way and the weather, then off
+// A way that was looked for and is not there (DR_NOWAY, drLegPut). Before 31.12.2026 the plan asked for it again every ten minutes for good and
+// said nothing: players' boats stood so for up to seven days (D4-1b no. 5). Now, in this order:
+// 1. she lies on the land or in water too shallow for her: pulled out to the nearest water where she floats, as a tap on the chart does it
+//    (refloatSpot), or out to safe water, as «Sitter båten fast?» (unstuckSpot), and the plan goes on from there
+// 2. round by another of the plan's places, when there is a way there and on from there (plan2Trip's first stop in a ring is its first
+//    place, where the search begins; the others are a straight hop from it, but the way to them was never asked for)
+// 3. she lies at sea and finds no way home either: she is shut in where she lies, and out to safe water as in 1
+// 4. a place of the plan: left out of the day, which says so, and tried again the next day (plan2NoWayTo, planDay)
+// 5. a harbour: said, and tried again every hour (the ice goes, the tide comes)
+// Moved twice in a day at most (P2_OFF, this session only). True when it is dealt with: the caller is done for this minute
+const P2_OFF = new WeakMap(), P2_RELAY = new WeakMap(), P2_NOWAY = {h:1, off:2};   // (P2_RELAY: the minute and the number of places left out when the day was last laid without them)
+const plan2Dead = (o, q) => { const L = o.legs[drLK(q.a, q.ap, q.b, q.bp)]; return !!(L && L.none && DR_NOWAY.has(L) && S.t - (L.t || 0) < 60); };
+function plan2Afloat(o, H, far){
+  const m = P2_OFF.get(o) || [], n = m.filter(t => S.t - t >= 0 && S.t - t < 1440); if (n.length >= P2_NOWAY.off) return false;
+  const near = far ? null : refloatSpot(), p0 = {x:S.boat.pos.x, y:S.boat.pos.y}, at0 = S.unstuckAt;
+  if (near){ if (unstuck(near)) return false; } else { S.unstuckAt = 0; const why = unstuck(); S.unstuckAt = at0; if (why) return false; }   // (and «Sitter båten fast?» is not held back by it)
+  P2_OFF.set(o, n.concat(S.t)); o.seaFrom = null; for (const k in o.legs) if (o.legs[k].none && k.split('>').some(c => { const z = c.split(','); return z.length === 2 && Math.hypot(z[0] - p0.x, z[1] - p0.y) < 0.35; })) delete o.legs[k];
+  plan2Note(o, 'err', far ? 'shut' : 'land', 'Båten lå der hun ikke kom fra, og planen dro henne ut på dypt vann.', 'She lay where she could not get away, and the plan pulled her out into deep water.');
+  o.hold = 0; return true;
+}
+function plan2NoWay(o, H, need){
+  const q = need.find(x => plan2Dead(o, x)); if (!q) return false; let shut = false;
+  const b = S.boat, here = plan2Here(o), mine = !here.port && b.status === 'idle' && !b.anch && !q.ap && dist(q.a, here.p) < 0.31;
+  if (mine){ let dry = false; try { dry = isLand(b.pos) || (!inHarbour(b.pos) && depthF(b.pos) + tideCD(H, b.pos) < BOAT.draft); } catch (e){} if (dry && plan2Afloat(o, H, false)) return true; }
+  const key = drLK(q.a, q.ap, q.b, q.bp), ask = [], vias = []; for (const c of o.places){ if (dist(c, q.a) < 0.05 || dist(c, q.b) < 0.05) continue; const A = drLeg(o, q.a, q.ap, c, null), B = drLeg(o, c, null, q.b, q.bp), d = (A && A.d != null ? A.d : dist(q.a, c)) + (B && B.d != null ? B.d : dist(c, q.b)); if (d > 3 * dist(q.a, q.b) + 10) continue;
+    if (A && B) vias.push({w:A.w.concat([[+c.x.toFixed(4), +c.y.toFixed(4)]], B.w), d:Math.round(d * 1000) / 1000}); else { const l = A ? {a:{x:c.x, y:c.y}, ap:null, b:q.b, bp:q.bp} : {a:q.a, ap:q.ap, b:{x:c.x, y:c.y}, bp:null}, K = drLK(l.a, l.ap, l.b, l.bp); if ((A || B) && !o.legs[K]) ask.push({d, l}); } }
+  if (vias.length){ o.legs[key] = Object.assign(vias.sort((x, y) => x.d - y.d)[0], {t:S.t}); return false; }
+  if (mine){ const Hp = plan2P(o, 'H'), hp = plan2Port(o, 'H'), hq = {a:q.a, ap:null, b:Hp, bp:hp || null}, to = drLK(q.a, null, Hp, hp);
+    if (key !== to && !plan2Dead(o, hq) && (!o.legs[to] || o.legs[to].none)){ plan2Wait(o, 'route', 'Finner veien …', 'Finding the way …', H + 10 / 60); drFetch(o, [hq]); return true; }
+    shut = key === to || plan2Dead(o, hq); if (shut && plan2Afloat(o, H, true)) return true; }
+  // (half of a way round is there: the other half is asked for, the three nearest)
+  if (!shut && ask.length){ plan2Wait(o, 'route', 'Finner veien …', 'Finding the way …', H + 10 / 60); drFetch(o, ask.sort((x, y) => x.d - y.d).slice(0, 3).map(x => x.l)); return true; }
+  if (!shut && (o.places.some(p => plan2NoWayTo(o, p)) || (o.run && o.run.day && o.run.day.steps.some(s => { const z = s.k === 'trekk' && plan2OldAt(s.old); return z && plan2OldNoWay(o, z); })))){
+    const k = S.t + '|' + o.places.filter(p => plan2NoWayTo(o, p)).length; if (o.run && o.run.day && P2_RELAY.get(o) !== k){ P2_RELAY.set(o, k); plan2NewDay(o, H); return true; } }
+  const nm = (p, id) => id ? (portById(id) || {name:'?'}).name : null, to = nm(q.b, q.bp), no = 'Planen finner ingen vei ' + (to ? 'til ' + to : 'videre') + ' for denne båten nå. Den prøver igjen hver time.', en = 'The plan finds no way ' + (to ? 'to ' + to : 'on') + ' for this boat now. It tries again every hour.';
+  plan2Wait(o, 'noway', no, en, H + P2_NOWAY.h); return true;
+}
 function plan2Go(o, H, i0){
   const r = o.run, D = r.day, b = S.boat;
   const cw = plan2CrewWhy(o, D.steps.slice(i0).some(s => s.k === 'sett' || s.k === 'trekk')); if (cw){ if (cw.wait) plan2Wait(o, cw.k, cw.no, cw.en, H + 1); else plan2Stop(o, cw.k, cw.no, cw.en, cw.fix); return; }
@@ -742,7 +785,7 @@ function plan2Go(o, H, i0){
   if (!T){ r.i = D.steps.length; return plan2Boundary(o, H); }
   // (no way to or from a string that is on no place of the plan: the day is laid again without it, plan2Old)
   if (T.need && D.steps.some(s => { const q = s.k === 'trekk' && plan2OldAt(s.old); return q && plan2OldNoWay(o, q); })) return plan2NewDay(o, H);
-  if (T.need){ plan2Wait(o, 'route', 'Finner veien …', 'Finding the way …', H + 10 / 60); drFetch(o, T.need); return; }
+  if (T.need){ if (plan2NoWay(o, H, T.need)) return; plan2Wait(o, 'route', 'Finner veien …', 'Finding the way …', H + 10 / 60); drFetch(o, T.need); return; }
   // the ocean vessel (H2c): out of port in anything under her lying-to limits (the grounds are many hours off); at sea the gear is worked
   // only under the plan's working limits at the places of the coming hours, else she waits by the gear, hour by hour
   if (D.auto){ const h0 = plan2Here(o), atSea = !h0.port, wx = atSea ? plan2WxAhead(o, H, Math.min(Math.max(1, T.h), 3), T.pts) : plan2WxAhead(o, H, 2, [h0.p], {wind:windLim(), hs:seaLim()});
