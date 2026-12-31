@@ -1433,7 +1433,7 @@ The plan's shared parts (Ø12 C, 08.11.2026). The old operations plan (23.10.202
 - **87** a closed place at the hour H (Jonas 23.10.2026); o: {fields, jigs, rig, jig}. (plan2Check asks it; the quota is not the plan's
   - 89 `drRulesWhy(o, H)`
 
-## `src/js/core/06g-plan2.js` (721 linjer)
+## `src/js/core/06g-plan2.js` (724 linjer)
 
 Driftsplan 2: the day is the plan (26.10.2026, docs/planer/driftsplan-2/02-design.md). Part 1: the model, the day and the check.
 
@@ -1469,17 +1469,17 @@ Driftsplan 2: the day is the plan (26.10.2026, docs/planer/driftsplan-2/02-desig
   - 335 `planFjord(kind, standing, H)`
 - **373** gear of hers in the sea that is on no place of the plan (D4-1b no. 3): set by a plan before this one (the place or the gear changed,
   - 379 `plan2Old(o, st, H)`
-  - 393 `plan2OldNoWay(o, q)`
-  - 396 `plan2NoWayTo(o, q)`
-  - 409 `plan2OldAt(id)`
-  - 411 `plan2NoGear(o, st, kind)`
-  - 420 `planDay(o, H0, st, timing)`
-- **605** the day as text: [[clock, no, en], …], one line a step, the skipped places and the reason last
-  - 606 `planDayText(o, day)`
-- **643** the check: errors keep the plan from being switched on, warnings only inform (as driftCheck; the rhythm's rules from Jonas 26.10.2026)
-  - 647 `plan2WatchWhy(st, aboard, short)`
-  - 664 `p2Kits()`
-  - 665 `plan2Check(o, st)`
+  - 396 `plan2OldNoWay(o, q)`
+  - 399 `plan2NoWayTo(o, q)`
+  - 412 `plan2OldAt(id)`
+  - 414 `plan2NoGear(o, st, kind)`
+  - 423 `planDay(o, H0, st, timing)`
+- **608** the day as text: [[clock, no, en], …], one line a step, the skipped places and the reason last
+  - 609 `planDayText(o, day)`
+- **646** the check: errors keep the plan from being switched on, warnings only inform (as driftCheck; the rhythm's rules from Jonas 26.10.2026)
+  - 650 `plan2WatchWhy(st, aboard, short)`
+  - 667 `p2Kits()`
+  - 668 `plan2Check(o, st)`
 
 ## `src/js/core/06h-plan2-engine.js` (952 linjer)
 
