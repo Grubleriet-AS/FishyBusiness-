@@ -23,7 +23,8 @@ JS = """(async ([la, lo, kind, n0, n1, vt, play]) => { D2.reset(1); const near =
   own(n1); const j0 = JSON.stringify(o); R.B = said(); R.B1 = JSON.stringify(o) === j0;
   plan2Pause(o); S.sets = [{id:'zz', vid:S.cur, kind, lk:'hyse', n:1, tSet:S.t, a:{...C}, b:{x:C.x + 0.5, y:C.y}, acc:{}}]; if (kind === 'line') S.pgear.lines.hyse.n--; await start(); R.C = F(); plan2Pause(o); S.sets = []; own(n1);
   R.D0 = said(); R.err = await start(); R.D = F(); R.D1 = said();
-  if (play){ const k0 = S.log.length; await D2.run(2880, 'closed', 'D'); R.set = S.log.slice(k0).map(e => /^Satte (\\d+) stamp/.exec(e.no || '')).filter(Boolean).reduce((a, m) => a + +m[1], 0); R.lim = !!fjordLimits(C); }
+  if (play){ const k0 = S.log.length, w0 = [windAt, hsAt, hsWork]; windAt = () => 4; hsAt = () => 0.6; hsWork = () => 0.6; try { await D2.run(2880, 'closed', 'D'); } finally { [windAt, hsAt, hsWork] = w0; }   // (calm: the sea of that day was 2.6 m, over the plan's limit, and she went home)
+    R.set = S.log.slice(k0).map(e => /^Satte (\\d+) stamp/.exec(e.no || '')).filter(Boolean).reduce((a, m) => a + +m[1], 0); R.lim = !!fjordLimits(C); }
   if (o.on) plan2Pause(o); S.sets = []; own(n1); const ids = JSON.stringify(o.places.map(q => q.id)); await start(); R.E = JSON.stringify(o.places.map(q => q.id)) === ids;
   plan2Pause(o); own(n0); await start(); R.E1 = JSON.stringify(o.places.map(q => q.id)) === ids; plan2Pause(o);
   // one spot in the ring: one field, and the kept candidates say there is no room for more
