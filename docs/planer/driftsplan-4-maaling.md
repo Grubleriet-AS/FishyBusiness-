@@ -70,6 +70,22 @@ Linebåten og snøkrabbebåten har turer på flere uker og måles for seg over 4
 - **Hvert eneste linetrekk er for sent,** 22 timer i snitt. Ventingen på været står for 5 % av timene. Det er samme mønster som 21-metringen med garn: planen setter mer enn mannskapet rekker å hente i tide.
 - **«Planen har stått i ro i 3 timer: lossingen blir ikke ferdig»** kom på snøkrabbebåten mens hun losset 47 tonn. Lossingen ble ferdig; varselet tar ikke hensyn til hvor mye som skal i land.
 
+## Hvor lenge du må vente når du kommer tilbake
+
+`planflaate.py tid`: havsjarker rundt Hammerfest, annenhver med line og garn, prosessoren strupet fire ganger. Det er et anslag for en middels telefon, ikke en måling på en ekte telefon.
+
+| Båter | 8 timer borte | 24 timer | 56 timer (taket) |
+|---:|---:|---:|---:|
+| 1 | 14 s | 19 s | 26 s |
+| 2 | 15 s | 26 s | 52 s |
+| 5 | 31 s | 1 min 13 s | 3 min 3 s |
+| 10 | 1 min 3 s | 2 min 41 s | **6 min 41 s** |
+
+- **Regnetiden følger antall båter nesten rett opp:** 2,0–2,2 sekunder per båt og spilldøgn med fem og ti båter. Rundt 80 % av ventingen er ren regning.
+- **Etter en natt borte er det greit til og med to båter.** Med fem er det et halvt minutt, med ti over ett. Etter en helg er det minutter fra fem båter og oppover.
+- **V6 (anbefaling):** taket på 56 timer heves ikke før avspillingen er raskere. Regningen per båt må ned først. Å heve taket nå gjør ventingen lengre for dem med flest båter. Hvor mange som rammes, er ikke slått opp her.
+- Den første raden kan ha fått noen sekunder for mye (andre prøver gikk samtidig i starten) og kjøres om igjen (`tid2`).
+
 ## Lønner båt nummer to seg?
 
 `planreder.py --navn reder2`: 80 kjøringer, 30 spilldøgn i mars, to frø, samme mannskap i begge. Netto etter lott, drift og renter, før skatt, avdrag og premier (Skreifestivalen i mars ga 3 000–15 000 kr i noen av kjøringene i nord; den er flaks og er tatt ut 31.12.2026). Alle båtene går med samme redskap. (Breiflabbraden er fra første runde, `--navn reder`.)
