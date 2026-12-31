@@ -7,7 +7,7 @@
 # The boats sail as an idle player has them: a boat with room for a crew of two or more on her own with a skipper and a mate and a right of
 # her length, you ashore; a boat with room for one with you aboard, in the open group. As much gear as she has room for. The crew's
 # sickness and days off are out (chance, not the plan's). Needs the whole coast in the build (tools/map/release.py, game.py).
-import argparse, asyncio, json, os, statistics as st, sys, time
+import argparse, asyncio, itertools, json, os, statistics as st, sys, time
 os.environ.setdefault('KYST_LITE', '1')
 
 from playwright.async_api import async_playwright
@@ -60,21 +60,39 @@ async def main():
     print('OK  ' if not bad else 'FEIL', 'regnskapet: kassa endres bare av posteringene, og all torsk er gjort rede for', [(r['t'], r['rig'], r['sted'], r['books']) for r in bad[:4]])
     left = [r for r in res if r.get('left') or str(r.get('why', '')).startswith('KRASJ')]
     print('OK  ' if not left else 'FEIL', 'alle kjøringene er spilt til slutten', [(r['t'], r['rig'], r['sted'], r['mode'], r.get('left'), r.get('why')) for r in left[:4]])
+    whole = [r for r in res if 'perDay' in r and not r.get('left')]
+    odd = [r for r in whole if abs(r.get('odd') or 0) > 1 or abs(r['fishErr']) > 0.5]
+    print('OK  ' if not odd else 'FEIL', 'fisken: alt som er tatt om bord, er landet, om bord ved slutten eller borte av en kjent grunn', [(r['t'], r['rig'], r['sted'], r['odd'], r['lost']) for r in odd[:4]])
+    dry = [r for r in whole if r.get('empty') or r.get('adrift')]; print('OK  ' if not dry else 'FEIL', 'ingen båt går tom for drivstoff', [(r['t'], r['rig'], r['sted'], r['empty'], r['adrift']) for r in dry[:4]])
+    stuck = [r for r in whole if (r.get('stillH') or 0) > 3]; print('OK  ' if not stuck else 'FEIL', 'redskapsarbeidet går framover (ingen står over 3 timer uten framgang)', len(stuck), [(r['t'], r['rig'], r['sted'], r.get('crew'), r['seed'], r['mode'], r['stillH']) for r in stuck[:12]])
+    pairs(whole)
     print('sidefeil', errs[:5])
     show(res)
 
+def pairs(R):
+    """Open against closed, the same start and seed, beside what luck alone does: the same boat closed with another seed."""
+    pct = lambda a, b: abs(a - b) / max((abs(a) + abs(b)) / 2, 1) * 100; G = {}
+    for r in R: G.setdefault((r['t'], r['rig'], r['sted'], r.get('crew')), {})[(r['mode'], r['seed'])] = r
+    P = [(g[('closed', s)], g[('open', s)]) for g in G.values() for s in {k[1] for k in g} if ('closed', s) in g and ('open', s) in g]
+    if not P: return
+    Q = [(a[1], b[1]) for g in G.values() for a, b in itertools.combinations([(k, x) for k, x in g.items() if k[0] == 'closed'], 2)]
+    for nm, X in (('åpent mot lukket, samme frø', P), ('lukket mot lukket, ulikt frø', Q)):
+        if not X: continue
+        d = sorted(pct(a['net'], b['net']) for a, b in X); far = max(X, key=lambda p: abs(p[0]['net'] - p[1]['net']))
+        print(f"MÅLT {nm}: {len(X)} par, median {st.median(d):.1f} %, over 5 %: {sum(x > 5 for x in d)}, over 10 %: {sum(x > 10 for x in d)}, bare den ene leverer: {sum((a['trips'] > 0) != (b['trips'] > 0) for a, b in X)}, størst: {far[0]['t']} {far[0]['rig']} {far[0]['sted']} {far[0]['net']} mot {far[1]['net']} kr")
+
 def show(res):
     """One line a boat, gear and place: closed (the mean of the seeds), and the difference open against closed."""
-    print('\nbåt         redskap  sted  tak   kr/døgn  åpent  tur  kg levert  fiske t/d  seil t/d  liter/d  trekk sene(maks)  stille t/d og hvorfor')
+    print('\nbåt         redskap  sted  tak   kr/døgn  åpent  tur  kg levert  fiske t/d  seil t/d  liter/d  trekk sene(maks)  sluppet kg  om bord  uten framgang t  stille t/d og hvorfor')
     order = lambda r: (list(PLACES).index(r['sted']), r['t'], r['rig'], r.get('crew') or 0)
     seen = []
     for r in sorted(res, key=order):
         k = (r['t'], r['rig'], r['sted']); f = r.get('crew')
         if (k, f) in seen: continue
         seen.append((k, f)); C = [x for x in res if (x['t'], x['rig'], x['sted'], x.get('crew')) == (*k, f) and x['mode'] == 'closed'] or [r]; O = [x for x in res if (x['t'], x['rig'], x['sted'], x.get('crew')) == (*k, f) and x['mode'] == 'open']
-        ok = [x for x in C if 'perDay' in x]
+        ok = [x for x in C if 'perDay' in x and not x.get('left')]   # (a run not played to its end is counted by itself above, never in a mean)
         if not ok: print(f"{k[0]:11} {k[1]:8} {k[2]:5} INGEN PLAN: {C[0].get('why')}"); continue
-        D = C[0]['days']; av = lambda f: st.mean(f(x) for x in ok); net = av(lambda x: x['perDay']); oo = [x['perDay'] for x in O if 'perDay' in x]
+        D = C[0]['days']; av = lambda f: st.mean(f(x) for x in ok); net = av(lambda x: x['perDay']); oo = [x['perDay'] for x in O if 'perDay' in x and not x.get('left')]
         wait = {}
         for x in ok:
             for s, h in x['state'].items():
@@ -82,6 +100,6 @@ def show(res):
         w = ', '.join(f'{s} {h:.1f}' for s, h in sorted(wait.items(), key=lambda z: -z[1])[:5] if h >= 0.05)
         stop = [z[1] for x in ok for z in x['stops']]
         diff = f'{100 * (st.mean(oo) - net) / net:+.0f} %' if oo and abs(net) > 1 else '-'
-        print(f"{k[0]:11} {k[1]:8} {k[2]:5} {ok[0]['n']:4} {net:9.0f} {diff:>6} {av(lambda x: x['trips']):4.1f} {av(lambda x: x['landed']):9.0f} {av(lambda x: x['fishH']) / D:9.1f} {av(lambda x: x['sailH']) / D:9.1f} {av(lambda x: x['liters']) / D:8.0f} {av(lambda x: x['hauls']):6.0f} {av(lambda x: x['late']):4.0f}({max(x['lateMax'] for x in ok):.0f})  {w}" + (f'  STOPP {stop}' if stop else '') + ('' if all(x['on'] for x in ok) else '  AV'))
+        print(f"{k[0]:11} {k[1]:8} {k[2]:5} {ok[0]['n']:4} {net:9.0f} {diff:>6} {av(lambda x: x['trips']):4.1f} {av(lambda x: x['landed']):9.0f} {av(lambda x: x['fishH']) / D:9.1f} {av(lambda x: x['sailH']) / D:9.1f} {av(lambda x: x['liters']) / D:8.0f} {av(lambda x: x['hauls']):6.0f} {av(lambda x: x['late']):4.0f}({max(x['lateMax'] for x in ok):.0f}) {av(lambda x: x.get('relKg', 0)):10.0f} {av(lambda x: x.get('hold1', 0)):8.0f} {max(x.get('stillH', 0) for x in ok):8.1f}  {w}" + (f'  STOPP {stop}' if stop else '') + ('' if all(x['on'] for x in ok) else '  AV'))
 
 if __name__ == '__main__': asyncio.run(main())

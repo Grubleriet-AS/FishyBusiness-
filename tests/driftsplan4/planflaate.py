@@ -30,7 +30,7 @@ async def tid(p, A, errs):
     json.dump(rows, open(os.path.join(OUT, 'planflaate-tid.json'), 'w'))
 
 def books(R):
-    B = R['books']; return ok(abs(B['cash']) < 0.01 and not B['cashErr'] and not B['qErr'] and all(abs(v['fishErr']) < 0.5 for v in R['v']))
+    B = R['books']; return ok(abs(B['cash']) < 0.01 and not B['cashErr'] and not B['qErr'] and all(abs(v['fishErr']) < 0.5 and abs(v['odd']) <= 1 for v in R['v']))
 def lines(R):
     for v in R['v']: print(f"     {v['id']} {v['t']} {v['rig']:6} turer {v['trips']} levert {v['landed']} kg netto {v['net']} kr, inndratt {v['conf']} kg, borte utenom levering {v['gone']} kg, redskap i sjøen {v['gear']}, nå {v['status']}{' ' + v['wait'] if v['wait'] else ''}{'' if v['on'] else ' AV'} {[s[1] for s in v['stops']]} {[k + '×' + str(n['n']) for k, n in v['notes'].items()][:6]}")
 
@@ -43,7 +43,8 @@ async def diesel(pg):
       const T = await LAB.play(4 * 1440, 'closed', 5); window.step = st; window.bookAll = bk; return Object.assign(LAB.all(4), {T, neg, need, c0, low:Math.round(low), kk:kkLimit(), made}); }""", boats(5))
     print(f"   trengte {R['need']} kr diesel, hadde {R['c0']} kr, kassakreditt {R['kk']} kr; laveste på konto {R['low']} kr; trukket med minus på konto: {R['neg']}"); lines(R)
     print(books(R), 'regnskapet stemmer', R['books']); print(ok(R['low'] >= -R['kk'] - 1), 'kassa går aldri under det rederiet har lov til å bruke')
-    print(ok(all(v['trips'] or v['status'] == 'port' for v in R['v'])), 'ingen båt ligger tom for drivstoff på sjøen')
+    print('   lavest på tanken (L), minutter tom, minutter i drift:', [(v['id'], v['fuelMin'], v['empty'], v['adrift']) for v in R['v']])
+    print(ok(not any(v['empty'] or v['adrift'] for v in R['v'])), 'ingen båt var tom for drivstoff ett eneste minutt, før eller etter en levering')
     print(ok(all(v['trips'] > 0 for v in R['v'])), 'alle fem kommer i gang når den første fangsten er solgt')
 
 async def ulikt(pg):

@@ -65,17 +65,27 @@ LAB = r"""window.LAB = (() => {
   }
   // ---- the count
   let C = null; const ORIG = {};
-  const vC = id => C.v[id] || (C.v[id] = {book:{}, st:{}, fuelKr:0, liters:0, fish:0, sail:0, inn:0, land:0, conf:0, gone:0, codIn:0, trips:0, late:[], stops:[], notes:{}});
+  const vC = id => C.v[id] || (C.v[id] = {book:{}, st:{}, fuelKr:0, liters:0, fish:0, sail:0, inn:0, land:0, conf:0, gone:0, codIn:0, trips:0, late:[], stops:[], notes:{}, rel:{}, relN:0, lost:{}, days:[], still:0, stillMin:0, empty:0, adrift:0, fuelMin:1e9, full:null});
+  // a game day's line of the boat: [net kr, landed kg, let go alive kg, confiscated kg, minutes fishing]
+  const dayOf = X => { const d = Math.max(0, Math.floor((S.t - C.t0) / 1440)); while (X.days.length <= d) X.days.push([0, 0, 0, 0, 0]); return X.days[d]; };
+  const isNet = k => (ACCT[k] || {}).s === 'in' || (ACCT[k] || {}).s === 'out';
   function count(){
     C = {t0:S.t, cash0:S.cash, booked:0, v:{}, err:[], qErr:[], cashErr:[], last:{}, dbl:[]};
     for (const v of S.fleet){ const h = vget(v, 'hold') || []; C.last[v.id] = {hold:h.reduce((a, x) => a + x.kg, 0), fuel:vget(v, 'boat').fuel, hold0:h.reduce((a, x) => a + x.kg, 0)}; vC(v.id); }
     if (ORIG.on) return; ORIG.on = true;
     const w = (k, f) => { ORIG[k] = window[k]; window[k] = f(ORIG[k]); };
-    w('bookAll', f => function(parts, no, en, vid){ const c0 = S.cash, r = f.apply(this, arguments); if (C && !C.off){ C.booked += S.cash - c0; const X = vC(vid != null ? vid : S.cur).book; for (const k in parts){ const kr = Math.round(parts[k] || 0); if (kr) X[k] = (X[k] || 0) + kr; }
+    w('bookAll', f => function(parts, no, en, vid){ const c0 = S.cash, r = f.apply(this, arguments); if (C && !C.off){ C.booked += S.cash - c0; const X = vC(vid != null ? vid : S.cur).book; for (const k in parts){ const kr = Math.round(parts[k] || 0); if (kr){ X[k] = (X[k] || 0) + kr; if (isNet(k)) dayOf(vC(vid != null ? vid : S.cur))[0] += kr; } }
       if (Math.abs(S.cash - c0 - (r || 0)) > 0.01) C.cashErr.push(['bookAll', S.t - C.t0, S.cash - c0, r]);
       const key = S.t + '|' + (vid != null ? vid : S.cur) + '|' + no + '|' + r; C.seen = C.seenT === S.t ? C.seen : {}; C.seenT = S.t; if (r < 0 && C.seen[key]) C.dbl.push([S.t - C.t0, vid != null ? vid : S.cur, no, r]); C.seen[key] = 1; }
       return r; });
     w('addCatch', f => function(){ const h0 = holdTotal(), r = f.apply(this, arguments); if (C && !C.off){ const d = holdTotal() - h0; vC(S.cur).inn += d; C.last[S.cur].hold += d; } return r; });
+    // a fish let go alive over the quota or the bycatch share (relLive, 02-species-gear.js): caught, but never aboard
+    w('relNote', f => function(sp, kg){ if (C && !C.off){ const X = vC(S.cur); X.rel[sp] = (X.rel[sp] || 0) + kg; X.relN++; dayOf(X)[2] += kg; } return f.apply(this, arguments); });
+    // the ways fish leaves the hold besides the landing: over the rail, with a sea shipped, as bait. What none of them explains is an error
+    const lost = (k, kg) => { if (C && !C.off && kg > 0){ const L = vC(S.cur).lost; L[k] = (L[k] || 0) + kg; } };
+    w('railLost', f => function(kg){ lost('ripa', kg); return f.apply(this, arguments); });
+    w('bycLost', f => function(fr, sp){ if (!sp && fr > 0 && fr < 1) lost('sjø', holdTotal() * fr / (1 - fr)); return f.apply(this, arguments); });
+    w('baitFromHold', f => function(){ const g = f.apply(this, arguments); lost('agn', g); return g; });
     w('plan2Tick', f => function(o, H, s){ if (C && !C.off){ const X = vC(S.cur).st; X[s] = (X[s] || 0) + 1; } return f.apply(this, arguments); });
     w('plan2Note', f => function(o, kind, k, no){ if (C && !C.off){ const N = vC(S.cur).notes, z = kind + ':' + (k || ''); (N[z] = N[z] || {n:0, no:String(no || '').slice(0, 220), t:S.t - C.t0}).n++; } return f.apply(this, arguments); });
     w('sell', f => function(){
@@ -83,7 +93,7 @@ LAB = r"""window.LAB = (() => {
       const h0 = holdTotal(), n0 = S.landN || 0, H = S.t / 60, q = quotaState(), wk = weekOfH(H); if (q.ffW !== wk){ q.ffW = wk; q.ffTot = 0; q.ffCod = 0; }
       const cod = S.hold.reduce((a, x) => a + (x.sp === 'torsk' ? x.kg : 0), 0), acc = access(), L = h0 > 0 ? landConf(H, q, acc) : null, a = {torsk:q.torsk, byCod:q.byCod || 0, ffCod:q.ffCod || 0, conf:q.conf || 0};
       const r = f.apply(this, arguments); if ((S.landN || 0) === n0) return r;
-      const X = vC(S.cur), z = quotaState(); X.land += h0 - holdTotal(); X.trips++; X.codIn += cod; X.conf += (z.conf || 0) - a.conf; C.last[S.cur].hold -= h0 - holdTotal();
+      const X = vC(S.cur), z = quotaState(); X.land += h0 - holdTotal(); X.trips++; X.codIn += cod; X.conf += (z.conf || 0) - a.conf; C.last[S.cur].hold -= h0 - holdTotal(); { const D = dayOf(X); D[1] += h0 - holdTotal(); D[3] += (z.conf || 0) - a.conf; if (X.full == null && z.torsk >= codLimitNow(H) - 1) X.full = Math.floor((S.t - C.t0) / 1440); }   // (the day the cod quota with its 10 % was full)
       if (L){ const south = cod - L.codKg, sum = L.codQ + L.byCod + L.codFF + L.codConf + south, got = (z.torsk - a.torsk) + ((z.byCod || 0) - a.byCod);
         if (Math.abs(sum - cod) > 0.5) C.qErr.push(['sum', S.cur, S.t - C.t0, Math.round(sum), Math.round(cod)]);
         if (Math.abs(got - L.codQ - L.byCod) > 0.5) C.qErr.push(['kvote', S.cur, S.t - C.t0, Math.round(got), Math.round(L.codQ + L.byCod)]);
@@ -95,7 +105,12 @@ LAB = r"""window.LAB = (() => {
   }
   function minute(){
     for (const v of S.fleet){ const b = vget(v, 'boat'), h = (vget(v, 'hold') || []).reduce((a, x) => a + x.kg, 0), X = vC(v.id), L = C.last[v.id] || (C.last[v.id] = {hold:h, fuel:b.fuel, hold0:h});
-      if (b.status === 'fishing') X.fish++; if (b.status === 'sailing') X.sail++;
+      if (b.status === 'fishing'){ X.fish++; dayOf(X)[4]++; }
+      // work with no progress: gear in hand and neither the gear, the hold nor the fish on deck changed (the longest spell, and the minutes past an hour)
+      const g = b.gop, sig = g ? g.sid + '|' + g.done + '|' + (g.prog || 0).toFixed(5) + '|' + h.toFixed(2) + '|' + (vget(v, 'hold') || []).reduce((a, x) => a + (x.gut ? x.kg : 0) + (x.iced ? x.kg : 0), 0).toFixed(2) : null;
+      if (sig && sig === L.sig){ L.still = (L.still || 0) + 1; if (L.still > X.still) X.still = L.still; if (L.still > 60) X.stillMin++; } else { L.still = 0; L.sig = sig; }
+      if (b.fuel < X.fuelMin) X.fuelMin = b.fuel; if (b.fuel <= 0.01) X.empty++; if (b.status === 'adrift') X.adrift++;
+       if (b.status === 'sailing') X.sail++;
       if (b.fuel < L.fuel) X.liters += L.fuel - b.fuel; L.fuel = b.fuel;
       const d = L.hold - h; if (Math.abs(d) > 1e-6){ X.gone += d; L.hold = h; }
       const o = vget(v, 'ops'); if (o && o.stop && L.stop !== o.stop.k){ L.stop = o.stop.k; X.stops.push([Math.round((S.t - C.t0) / 6) / 10, o.stop.k, String(o.stop.no || '').slice(0, 160)]); } if (o && !o.stop) L.stop = null; }
@@ -103,10 +118,11 @@ LAB = r"""window.LAB = (() => {
   const TAXK = ['skatt', 'skattekonto', 'spare', 'laan', 'avdrag', 'baat'];
   // the answer for one boat: per game day, kroner before tax and moves between the accounts
   function answer(id, days){
-    const X = vC(id), v = vesselById(id), h = (vget(v, 'hold') || []).reduce((a, x) => a + x.kg, 0), L = C.last[id], b = X.book, net = Object.keys(b).filter(k => (ACCT[k] || {}).s === 'in' || (ACCT[k] || {}).s === 'out').reduce((a, k) => a + b[k], 0);
+    const X = vC(id), v = vesselById(id), h = (vget(v, 'hold') || []).reduce((a, x) => a + x.kg, 0), L = C.last[id], b = X.book, net = Object.keys(b).filter(isNet).reduce((a, k) => a + b[k], 0);
     const st = {}; for (const k in X.st) st[k] = Math.round(X.st[k] / 6) / 10; const late = X.late.filter(x => x > 3);
     return {net:Math.round(net), perDay:Math.round(net / days), book:b, landed:Math.round(X.land), conf:Math.round(X.conf), trips:X.trips, fishH:Math.round(X.fish / 6) / 10, sailH:Math.round(X.sail / 6) / 10, liters:Math.round(X.liters),
-      hauls:X.late.length, late:late.length, lateMax:late.length ? Math.max(...late) : 0, state:st, stops:X.stops, notes:X.notes, fishErr:Math.round((L.hold0 + X.inn - X.land - X.gone - h) * 100) / 100, gone:Math.round(X.gone * 10) / 10, q:X.q || null,
+      hauls:X.late.length, late:late.length, lateMax:late.length ? Math.max(...late) : 0, state:st, stops:X.stops, notes:X.notes, fishErr:Math.round((L.hold0 + X.inn - X.land - X.gone - h) * 100) / 100, gone:Math.round(X.gone * 10) / 10, lost:X.lost, odd:Math.round((X.gone - Object.values(X.lost).reduce((a, x) => a + x, 0)) * 10) / 10, q:X.q || null,
+      inn:Math.round(X.inn), rel:X.rel, relKg:Math.round(Object.values(X.rel).reduce((a, x) => a + x, 0)), relN:X.relN, hold0:Math.round(L.hold0), hold1:Math.round(h), stillH:Math.round(X.still / 6) / 10, stillSum:Math.round(X.stillMin / 6) / 10, empty:X.empty, adrift:X.adrift, fuelMin:Math.round(X.fuelMin), full:X.full, days:X.days.map(d => d.map(Math.round)),
       gear:(vget(v, 'sets') || (S.sets || []).filter(s => s.vid === id)).length, on:!!(vget(v, 'ops') || {}).on};
   }
   const books = () => ({cash:Math.round((S.cash - C.cash0 - C.booked) * 100) / 100, cashErr:C.cashErr.slice(0, 5), qErr:C.qErr.slice(0, 8), dbl:C.dbl.slice(0, 8)});
