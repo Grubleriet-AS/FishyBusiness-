@@ -174,6 +174,10 @@ function plan3Home(o){
   try { if (siteFits(b.type)) for (const R of rorbuSites(c, DRP3.homeR).filter(R => siteFits(b.type, R.id)).slice(0, 6)) add(R.id); } catch (e){}
   try { for (const q of havnOptions(c, 25).slice(0, 4)) add(q.place.id); } catch (e){}
   for (const q of PORTS.filter(q => !q.rorbu && kmTrue(q.p, c) < 30)) add(q.id);
+  // (a ring on the edge of the shelf, with the boat at sea, lies further out than all of these: the four nearest harbours she can go to and
+  // your own stand in, by the same score. Before, there was no home, and Start asked for one the page has no choice of; tilbakemelding #2029.
+  // A plan that has a home keeps it, plan3Derive)
+  if (!ids.size && !portById(o.home)){ for (const q of PORTS.filter(q => !q.rorbu && !portServices(q).verft && !portGoWhy(q, b.type)).sort((a, q) => kmTrue(a.p, c) - kmTrue(q.p, c)).slice(0, 4)) add(q.id); add(S.home || HOME0); }
   const me = meAboard(), cands = [...ids].map(id => ({id, d:kmTrue(portById(id).p, c), rest:plan2RestOk(id), me:!me || p2MeRate(id, false) > 0, rorbu:isRorbu(id)}));
   cands.sort((a, q) => plan3HomeScore(a) - plan3HomeScore(q) || a.d - q.d);
   return cands.length ? cands[0].id : null;
