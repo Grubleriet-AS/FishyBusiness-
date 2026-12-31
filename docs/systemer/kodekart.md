@@ -1439,7 +1439,7 @@ The plan's shared parts (Ø12 C, 08.11.2026). The old operations plan (23.10.202
 - **87** a closed place at the hour H (Jonas 23.10.2026); o: {fields, jigs, rig, jig}. (plan2Check asks it; the quota is not the plan's
   - 89 `drRulesWhy(o, H)`
 
-## `src/js/core/06g-plan2.js` (785 linjer)
+## `src/js/core/06g-plan2.js` (787 linjer)
 
 Driftsplan 2: the day is the plan (26.10.2026, docs/planer/driftsplan-2/02-design.md). Part 1: the model, the day and the check.
 
@@ -1589,7 +1589,7 @@ Driftsplan 2 for the snow crab vessel (H3c of docs/planer/havsteget-h3-snokrabbe
   - 205 `p2SnoText(o, s, pl, kl, at)`
   - 217 `p2SnoCheck(o, st, ER, Wn)`
 
-## `src/js/core/06k-plan3.js` (554 linjer)
+## `src/js/core/06k-plan3.js` (568 linjer)
 
 Driftsplan 3: the plan is a ring and a gear (16.11.2026, docs/planer/driftsplan-3.md). Part 1 (DP3-1): the model and «find the plan».
 
@@ -1603,42 +1603,43 @@ Driftsplan 3: the plan is a ring and a gear (16.11.2026, docs/planer/driftsplan-
   - 106 `plan3Band(gk)`
   - 109 `plan3Spots(o, gk0, band0)`
   - 129 `plan3Split(o)`
-  - 142 `plan3Places(o, spots)`
-  - 157 `plan3JigPlaces(o, fields)`
-- **165** the home: the place by the ring the crew sleep well at, and you when you are aboard, the nearest of them; a rorbu's night counts a
-  - 167 `plan3HomeScore(c)`
-  - 168 `plan3Home(o)`
-  - 184 `plan3Rhythm(o)`
-  - 194 `plan3Wx()`
-  - 202 `plan3Roles()`
-  - 211 `plan3RingWhy(o, spots)`
-- **218** «find the plan»: the answers from the ring, the gear, the boat and the crew, into the v4 fields the engine reads. Pure but for the
-  - 220 `plan3Derive(o, spots)`
-  - 249 `plan3Tackle(o, free)`
-  - 259 `plan3Target(o)`
-  - 260 `plan3Apply(o)`
-  - 268 `plan3Make(o, cb)`
-- **278** the old plans when DRIFT3 is on (Jonas 16.11.2026: «Den slåes av og melding gies. Båten kjøres til nærmeste fiskemottak på
-  - 282 `plan3Retire(o)`
-- **307** DP3-2: the search with the echo sounder (16.11.2026, docs/planer/driftsplan-3.md chapter 3, «Søket med ekkoloddet»).
-  - 317 `plan3Tier()`
-  - 321 `plan3Reader()`
-  - 333 `plan3Take(o, H)`
-  - 347 `plan3Truth(p, H, take, den)`
-  - 351 `plan3See(p, H, tier, take, den, ahead, mak)`
-  - 357 `plan3Clean(a, b)`
-  - 368 `plan3SokPrep(o, spots)`
-  - 418 `plan3SokEnd0(o, tier)`
-  - 421 `plan3SnoFits(o, q, at)`
-  - 427 `plan3StrKm(o, q)`
-  - 435 `plan3Heads(o, q, at)`
-  - 447 `plan3Lay(o, q, at, segs, hs)`
-  - 454 `plan3SokEst(o)`
-  - 461 `plan3SokNeed(o, st)`
-  - 476 `plan3Search(o, ids, H, opt)`
-  - 505 `plan3SokEnd(o, tr, H)`
-  - 519 `plan3JigWatch(o)`
-  - 540 `plan3HaulWatch(o, H)`
+  - 144 `plan3Grown(o)`
+  - 152 `plan3Places(o, spots)`
+  - 167 `plan3JigPlaces(o, fields)`
+- **175** the home: the place by the ring the crew sleep well at, and you when you are aboard, the nearest of them; a rorbu's night counts a
+  - 177 `plan3HomeScore(c)`
+  - 178 `plan3Home(o)`
+  - 198 `plan3Rhythm(o)`
+  - 208 `plan3Wx()`
+  - 216 `plan3Roles()`
+  - 225 `plan3RingWhy(o, spots)`
+- **232** «find the plan»: the answers from the ring, the gear, the boat and the crew, into the v4 fields the engine reads. Pure but for the
+  - 234 `plan3Derive(o, spots)`
+  - 263 `plan3Tackle(o, free)`
+  - 273 `plan3Target(o)`
+  - 274 `plan3Apply(o)`
+  - 282 `plan3Make(o, cb)`
+- **292** the old plans when DRIFT3 is on (Jonas 16.11.2026: «Den slåes av og melding gies. Båten kjøres til nærmeste fiskemottak på
+  - 296 `plan3Retire(o)`
+- **321** DP3-2: the search with the echo sounder (16.11.2026, docs/planer/driftsplan-3.md chapter 3, «Søket med ekkoloddet»).
+  - 331 `plan3Tier()`
+  - 335 `plan3Reader()`
+  - 347 `plan3Take(o, H)`
+  - 361 `plan3Truth(p, H, take, den)`
+  - 365 `plan3See(p, H, tier, take, den, ahead, mak)`
+  - 371 `plan3Clean(a, b)`
+  - 382 `plan3SokPrep(o, spots)`
+  - 432 `plan3SokEnd0(o, tier)`
+  - 435 `plan3SnoFits(o, q, at)`
+  - 441 `plan3StrKm(o, q)`
+  - 449 `plan3Heads(o, q, at)`
+  - 461 `plan3Lay(o, q, at, segs, hs)`
+  - 468 `plan3SokEst(o)`
+  - 475 `plan3SokNeed(o, st)`
+  - 490 `plan3Search(o, ids, H, opt)`
+  - 519 `plan3SokEnd(o, tr, H)`
+  - 533 `plan3JigWatch(o)`
+  - 554 `plan3HaulWatch(o, H)`
 
 ## `src/js/core/06j-hopp.js` (159 linjer)
 
@@ -4135,7 +4136,7 @@ the Mannskap page in the drawer (once «Arbeid»): the samhold on top, «På dek
   - 243 `lagCardHtml()`
   - 257 `energyUi()`
 
-## `src/js/ui/05d-plan2.js` (355 linjer)
+## `src/js/ui/05d-plan2.js` (360 linjer)
 
 The operations plan's page (the Drift app; phone/06-render.js, 14-act.js). Driftsplan 3 since DP3-3 (16.11.2026,
 
@@ -4143,9 +4144,9 @@ The operations plan's page (the Drift app; phone/06-render.js, 14-act.js). Drift
 - **29** Nå: the step she is on and when it ends, what she waits for and until when, or why she stopped
 - **61** the day: today's as the engine follows it (with «← nå»), or the next as planDay reckons it from the answers
 - **90** Driftsplan 3 (DP3-3, 16.11.2026, docs/planer/driftsplan-3.md): two choices, Sted and Redskap (Jonas 16.11.2026: «Spilleren [får]
-- **195** the top: Start or Pause, Nå, and the button that fixes a stop
-- **214** the statistics (R9): today, the last seven days, and all
-- **241** the page
+- **199** the top: Start or Pause, Nå, and the button that fixes a stop
+- **218** the statistics (R9): today, the last seven days, and all
+- **245** the page
 
 ## `src/js/ui/05e-merker.js` (98 linjer)
 
