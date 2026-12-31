@@ -283,7 +283,7 @@ function farbMarks(k){ const t = MARKS.tiles.get(k); if (!t) return null; const 
 // The ground of the foreshore at x, z as the 3D view draws it (m over mean sea level): FARB.shore.top on the coast line and on land,
 // falling seaward to FARB.shore.deep; null off it (the chart's depth holds there), NaN where the coast is not known. From the coast's
 // line as it is (raw): the view draws the ramp from the line whether or not a pocket lies over it
-function farbShoreG(x, z){ const c = farbCoast(x, z, FARB.shore.reach + 2, true); if (c !== c) return NaN; FARB.fs = c + (FARB.mole ? 100 : 0); if (c === 0) return FARB.shore.top;
+function farbShoreG(x, z){ const c = farbCoast(x, z, FARB.shore.reach + 2, true); if (c !== c) return NaN; FARB.fs = FARB.mole ? 100 + Math.max(c, Math.min(FARB.moleC, c * FARB.shore.gMole / FARB.shore.g)) : c; if (c === 0) return FARB.shore.top;
   if (c >= FARB.shore.reach + 2) return null; const g = FARB.shore.top - c * (FARB.mole ? FARB.shore.gMole : FARB.shore.g); return g > FARB.shore.deep ? g : null; }
 // A rock as the 3D view shapes it (view3d/17i-rocks.js rockShape: the same seed and the same draws): an ellipse of its whole foot, which
 // lies 2.4 m under mean sea level, so no boat is sent over any of it. Not one well inside a harbour's water or under the foreshore's
@@ -352,22 +352,23 @@ function farbLand(x, z){ if (FARB.w) return FARB.w.land(x, z); const p = {x:x / 
 // nearest edge was a breakwater's. The fine coast's line, of every tile the reach touches (01d-coast.js coastDistQ asks the point's
 // own tile and the cells round its own: an edge just across a tile's border, or more than a cell away, was not seen); by a harbour
 // the line outside the pockets and the pockets' walls (farbPockets). A tile without a fine coast (the open sea) has the coarse
-// distance. raw: the coast's line as it is, the pockets not taken out: what the foreshore's ground is drawn from
-function farbCoast(x, z, cap, raw){ FARB.mole = 0;
-  if (FARB.w){ const r = FARB.w.coast(x, z, cap); if (!r) return NaN; if (FARB.w.land(x, z)) return 0; FARB.mole = r[1]; return Math.min(cap, r[0]); }
+// distance. raw: the coast's line as it is, the pockets not taken out: what the foreshore's ground is drawn from; then FARB.moleC is
+// the metres to the nearest edge that is no breakwater's (0: not known)
+function farbCoast(x, z, cap, raw){ FARB.mole = 0; FARB.moleC = 0;
+  if (FARB.w){ const r = FARB.w.coast(x, z, cap); if (!r) return NaN; if (FARB.w.land(x, z)) return 0; FARB.mole = r[1]; FARB.moleC = Math.min(cap, r[2] || 0); return Math.min(cap, r[0]); }
   const p = {x:x / 1000, y:z / 1000};
   try { if (isLand(p)) return 0; if (raw && inHarbourPocket(p) && coastAt(p) > 0) return 0;
-    const PK = raw ? null : farbPockets(x, z), T = MAPD.man.tile * 1000, CC = COAST.CC, tx0 = Math.floor(x / T), ty0 = Math.floor(z / T); let d2 = cap * cap, own = false, mole = 0;
+    const PK = raw ? null : farbPockets(x, z), T = MAPD.man.tile * 1000, CC = COAST.CC, tx0 = Math.floor(x / T), ty0 = Math.floor(z / T); let d2 = cap * cap, own = false, mole = 0, c2 = d2;
     for (let ty = Math.floor((z - cap) / T); ty <= Math.floor((z + cap) / T); ty++) for (let tx = Math.floor((x - cap) / T); tx <= Math.floor((x + cap) / T); tx++){
       const pk = MAPD.byTile.get('chart:' + tx + ':' + ty); if (!pk) continue; const I = pk.coast; if (!I) return NaN; if (tx === tx0 && ty === ty0) own = true; const N = I.N; if (!N) continue;
       const ox = tx * T, oz = ty * T, lx = x - ox, lz = z - oz, ed = I.ed, i0 = Math.max(0, Math.floor((lx - cap - COAST.COX) / CC) + 1), i1 = Math.min(N - 1, Math.floor((lx + cap - COAST.COX) / CC) + 1), j0 = Math.max(0, Math.floor((lz - cap - COAST.COY) / CC) + 1), j1 = Math.min(N - 1, Math.floor((lz + cap - COAST.COY) / CC) + 1);
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++){ const c = j * N + i;
         for (let q = I.cs[c]; q < I.cs[c + 1]; q++){ const e = I.ce[q], o = e * 4, ax = ed[o], az = ed[o + 1], dx = ed[o + 2] - ax, dz = ed[o + 3] - az, L2 = dx * dx + dz * dz, u = L2 ? Math.max(0, Math.min(1, ((lx - ax) * dx + (lz - az) * dz) / L2)) : 0, ex = ax + u * dx - lx, ez = az + u * dz - lz; let dd = ex * ex + ez * ez;
-          if (dd >= d2) continue; if (PK){ dd = farbSegOutD2(PK, x, z, ax + ox, az + oz, ed[o + 2] + ox, ed[o + 3] + oz); if (dd >= d2) continue; }
+          if (raw && dd < c2 && !I.K[e]) c2 = dd; if (dd >= d2) continue; if (PK){ dd = farbSegOutD2(PK, x, z, ax + ox, az + oz, ed[o + 2] + ox, ed[o + 3] + oz); if (dd >= d2) continue; }
           d2 = dd; mole = I.K[e]; } } }
     if (PK) for (const b of PK) for (const w of farbWalls(b)){ const d = farbSegD(x, z, w[0], w[1], w[2], w[3]); if (d * d < d2){ d2 = d * d; mole = 0; } }
-    if (!own){ const far = Math.min(cap, coastDist(p) * 1000), near = Math.sqrt(d2); if (near < far){ FARB.mole = mole; return near; } return far; }   // (the coarse distance, or a neighbour tile's fine line where that is nearer)
-    FARB.mole = mole; return Math.sqrt(d2); } catch (e){ return NaN; } }
+    if (!own){ const far = Math.min(cap, coastDist(p) * 1000), near = Math.sqrt(d2); if (near < far){ FARB.mole = mole; FARB.moleC = Math.min(far, Math.sqrt(c2)); return near; } return far; }   // (the coarse distance, or a neighbour tile's fine line where that is nearer)
+    FARB.mole = mole; FARB.moleC = Math.sqrt(c2); return Math.sqrt(d2); } catch (e){ return NaN; } }
 // the chart's depth for navigation at chart datum (07-harbours.js depthNav: the harbours dredged), before the foreshore
 function farbDepthRaw(x, z){ if (FARB.w) return FARB.w.rawDepth ? FARB.w.rawDepth(x, z) : 50; try { return depthNav({x:x / 1000, y:z / 1000}); } catch (e){ return NaN; } }
 // (the tide's place by the km, kept: 03-simulation.js tidePlace keeps only the last km asked for and sorts the stations for every other,
@@ -397,7 +398,7 @@ function farbSameBox(x, z, u, v, e = 0){ if (FARB.w) return FARB.w.box ? !!FARB.
 // The depth at chart datum for navigation at x, z (m; under 0: dry at chart datum): the chart's, and the foreshore's ramp where that
 // is shallower. NaN where it is not known
 // (off: the caller knows the foreshore is not there, the coast being farther off than it reaches)
-// FARB.fs: what was found of the foreshore there. Infinity: not asked for, there is none; -1 in a harbour's pocket, -2 in a pit, where it is not; else m to the coast, and 100 more by a breakwater
+// FARB.fs: what was found of the foreshore there. Infinity: not asked for, there is none; -1 in a harbour's pocket, -2 in a pit, where it is not; else m to the coast, and by a breakwater 100 and how far from the coast its ground is as deep (farbShoreOk)
 function farbDepth(x, z, off){ FARB.fs = Infinity; if (FARB.w && FARB.w.depth) return FARB.w.depth(x, z);
   let d = farbDepthRaw(x, z); if (d !== d) return NaN;
   // (the foreshore is a guess: where the chart's own depths hold, 01b-mapdata.js depthFine, there is none, steg 288, and at the edge of
@@ -622,7 +623,7 @@ function farbStripWater(a, b, boat, lvl, lim, off, seek){ const D = FARB.strip, 
   let f = 0, g = 0, X = 0, Z = 0, low = null; const at = T ? u => { const s = Math.sin(a.psi + T * u), c = Math.cos(a.psi + T * u); X = a.X + dx * u + f * s + g * c; Z = a.Z + dz * u - f * c + g * s; } : u => { X = a.X + dx * u + f * sa + g * ca; Z = a.Z + dz * u - f * ca + g * sa; }, ask = () => farbDepth(X, Z, off) + lvl - lim, base = lvl - lim - FARB.shore.top - (off ? 0 : Math.max(farbZC(a.X, a.Z), farbZC(b.X, b.Z)));
   const on = (k, u) => k >= 0 || !!seek && !(seek(u, f, g, X, Z) && (low = u, true));   // (enough here, or a place too shallow that does not count)
   // (e: how far the way, an arc where she turns, goes to the side of the straight line between the two at the most. s, t: FARB.fs at the two. The bound holds for a bottom that goes evenly; where the foreshore can begin or end between them, farbShoreOk says whether that matters)
-  const clear = (u, x, z, k, s, v, p, q, m, t, h, G, e) => { if (k < 0 && m < 0) return true; const J = !(s === Infinity && t === Infinity) && k >= 0 && m >= 0 && !farbShoreOk(x, z, s, p, q, t, k + m, h, base, e); if (!J && k >= 0 && m >= 0 && G >= 0 && k + m >= G * h) return true; if (seek ? h <= (J ? D.fine : D.fine / 4) || !J && G >= 0 && G * h <= 2 * FARB.eps : h <= D.fine || G < 0 || G === Infinity) return !!seek;
+  const clear = (u, x, z, k, s, v, p, q, m, t, h, G, e) => { if (k < 0 && m < 0) return true; const J = !(s === Infinity && t === Infinity) && k >= 0 && m >= 0 && !farbShoreOk(x, z, s, p, q, t, h, base, e); if (!J && k >= 0 && m >= 0 && G >= 0 && k + m >= G * h) return true; if (seek ? h <= D.fine / 4 || !J && G >= 0 && G * h <= 2 * FARB.eps : h <= D.fine || G < 0 || G === Infinity) return !!seek;
     const w = (u + v) / 2; at(w); const y = X, o = Z, n = ask(), r = FARB.fs; return on(n, w) && clear(u, x, z, k, s, w, y, o, n, r, h / 2, G, e) && clear(w, y, o, n, r, v, p, q, m, t, h / 2, G, e); };
   // (seeking: a dry square's corner on her way, however little of it: halved as long as the way between the two can go over one, to a tenth of a millimetre)
   const nick = (u, x, z, v, p, q, h, e) => { if (h < 1e-4 || farbSteep(x, z, p, q, e) !== Infinity) return true; const w = (u + v) / 2; at(w); const y = X, o = Z, k = ask(); return on(k, w) && nick(u, x, z, w, y, o, h / 2, e / 4) && nick(w, y, o, v, p, q, h / 2, e / 4); };
@@ -635,10 +636,12 @@ function farbStripWater(a, b, boat, lvl, lim, off, seek){ const D = FARB.strip, 
   for (const [e, o] of farbKeelPts(boat, true)){ f = e; g = o; if (!line(0, 1)) return false; } return true; }
 // Whether the foreshore leaves her water enough all the way between two places h m apart. The depth goes in steps there: it ends in one 13.5 m from the coast, it is not in a pocket nor in a pit, and by a
 // breakwater it is steeper; so two places with deep water can have a wedge of it between them, where she goes out of the pit in front of a boathouse (31.12.2026). Never shallower than the coast's own
-// where she is nearest the coast, though, and she is nowhere nearer than half of what is left of the two distances. s, t: FARB.fs at the two; km: the water to spare at both, added; base: that on the coast's
-// line, under 0. In one and the same pocket or pit there is none. With a breakwater nearest at both, its own steeper ground is there, and it is enough with what FARB.strip.steep would take to spare
-function farbShoreOk(x, z, s, p, q, t, km, h, base, e){ if (s < 0 || t < 0){ if (farbSameBox(x, z, p, q, e)) return true; if (s < 0 && t < 0) s = farbCoast(x, z, FARB.shore.reach + 2, true); }
-  const no = v => v < 0 || v === Infinity, c = s % 100, d = t % 100, low = no(s) ? d - h : no(t) ? c - h : (c + d - h) / 2; return low >= FARB.shore.reach || base + low * FARB.shore.g >= 0 || s >= 100 && t >= 100 && s < Infinity && t < Infinity && km >= FARB.strip.steep * h; }
+// where she is nearest the coast, though, and she is nowhere nearer than half of what is left of the two distances. s, t: FARB.fs at the two; base: the water to spare on the coast's line, under 0. In one
+// and the same pocket or pit there is none. A breakwater's ground c m out is the coast's own twice as far out, and it ends in a step as far down, 6.75 m out: FARB.fs has that distance there (the coast's
+// own, where that is less), and it goes at most twice as fast as she does. (Before, it was taken for even ground there, and a way 12 cm in over the end of one between two places was free: found by the
+// long search along every edge, 31.12.2026)
+function farbShoreOk(x, z, s, p, q, t, h, base, e){ if (s < 0 || t < 0){ if (farbSameBox(x, z, p, q, e)) return true; if (s < 0 && t < 0) s = farbCoast(x, z, FARB.shore.reach + 2, true); }
+  const no = v => v < 0 || v === Infinity, c = s % 100, d = t % 100, w = s >= 100 && s < Infinity || t >= 100 && t < Infinity ? h * FARB.shore.gMole / FARB.shore.g : h, low = no(s) ? d - w : no(t) ? c - w : (c + d - w) / 2; return low >= FARB.shore.reach || base + low * FARB.shore.g >= 0; }
 // How steep the bottom can be (m down for each m along) between two places a metre or less apart: read off the chart's own points, the cells of 5 m its measured depths come in (01b-mapdata.js sjoRead), kept
 // cell by cell. Between four points the depth goes evenly from one to the next, so it is nowhere steeper than from corner to corner; half as much again for where a window goes over into the coarser depths
 // (cells of 50 m), and never under 1, the steepest the foreshore is drawn being 1 in 1.5. By a cell the chart has as land or dry, and where nothing says what the bottom is made of (a test's), FARB.strip.steep:
@@ -646,7 +649,7 @@ function farbShoreOk(x, z, s, p, q, t, km, h, base, e){ if (s < 0 || t < 0){ if 
 // nothing of what is between them, and the strip is not free. Infinity: the way between them can go over a dry square neither of them is in. e: how far to the side of the straight line between them it can go
 function farbSteep(x, z, u, v, e = 0){ const D = FARB.strip; if (FARB.w) return FARB.w.steep ? FARB.w.steep(x, z, u, v, e) : D.steep; if (!PCELL) inHarbour({x:x / 1000, y:z / 1000}); const C = D.cells, V = SJO.ver + '|' + VEC.ver + '|' + UNITA.length + '|' + FARB.nTil + '|' + (RORBU.ver || 0) + '|' + (S && S.naust && S.naust.o ? S.naust.o[0] : ''); let old = C.v !== V || C.pc !== PCELL || C.g.size > 2e5; for (const R of C.wait) if (R.site !== undefined) old = true; if (old){ C.v = V; C.pc = PCELL; C.g.clear(); C.at.clear(); C.wait.clear(); }
   const node = (i, j) => { const k = i * 4194304 + j; let o = C.at.get(k); if (!o) C.at.set(k, o = farbNode(i * 5 + 2.5, j * 5 + 2.5)); return o; }, bed = (i, j) => { const o = node(i, j); return [o[2], false]; };
-  return farbSteepOn(node, x, z, u, v, (i, j) => { const k = i * 4194304 + j; let g = C.g.get(k); if (g === undefined) C.g.set(k, g = farbCellCut(node, i, j) ? -D.steep : Math.max(farbCellSteep(node, i, j), farbCellSteep(bed, i, j))); return g; }, e); }
+  return farbSteepOn(node, x, z, u, v, (i, j) => { const k = i * 4194304 + j; let g = C.g.get(k); if (g === undefined) { const w = farbCoarse(node, i, j); C.g.set(k, g = w > D.steep || farbCellCut(node, i, j) ? -D.steep : Math.min(D.steep, w + Math.max(farbCellSteep(node, i, j), farbCellSteep(bed, i, j)))); } return g; }, e); }
 // what the bottom is made of at one of the chart's points: [the depth (never over 0 where the chart has land, whatever is dug there and however little of it is the chart's: a square with a step round it), false, the depth before anything is dug, how much of it is not the chart's
 // own (depthFine's b), 0 land on the chart, 1 water, 2 not charted]
 function farbNode(x, z){ let d = NaN, r = NaN, b = 1, c = 2; try { const p = {x:x / 1000, y:z / 1000}, o = depthBed(p), f = depthFineM(x, z); r = o; if (f){ b = f.b; c = f.k ? 1 : 0; if (o > 0) r = sjoMix(f, o); } d = c === 0 ? Math.min(r, 0) : farbDepthRaw(x, z); } catch (e){} return [d, false, r, b, c]; }
@@ -662,11 +665,23 @@ function farbClip(x, z, u, v, x0, z0, x1, z1){ let a = 0, b = 1; for (const [p, 
 // one cell's
 function farbCellSteep(node, i, j){ const [a, p] = node(i, j), [b, q] = node(i + 1, j), [c, r] = node(i, j + 1), [d, t] = node(i + 1, j + 1); if (!(a > 0 && b > 0 && c > 0 && d > 0) || p !== q || p !== r || p !== t) return FARB.strip.steep;
   return Math.min(FARB.strip.steep, Math.max(1, 0.3 * Math.hypot(Math.max(Math.abs(b - a), Math.abs(d - c)), Math.max(Math.abs(c - a), Math.abs(d - b))))); }
+// How much steeper it can be there for the coarser depths (cells of 50 m, 03-simulation.js depthWater), as much of them as there is in the cell: 0 where the four nearest of them all are water, and it goes evenly.
+// Only those of the four that are water count, though. So round one that is land the depth goes from the one neighbour's to the other's however near it one is, m between them a m apart as 1 to the distance (the
+// most it can be, by the four's own sums: the difference over the distance to the land one, or 1.42 of it a cell), and a ridge can go straight out from it that no corner of the cell sees; and between two that
+// are land it goes in a step. Infinity: a step, or one that is land, in the cell; the same where the depth out at sea is taken from something else (depthF). Found by ways laid by every cabin on the coast
+// (31.12.2026: 1 of 193 strips said free there had 42 cm too little)
+function farbCoarse(node, i, j){ const f = Math.max(node(i, j)[3], node(i + 1, j)[3], node(i, j + 1)[3], node(i + 1, j + 1)[3]); if (!(f > 0)) return 0; const L = MAPD.L.depth, c = L && L.c * 1000, x0 = i * 5 + 2.5, z0 = j * 5 + 2.5, x1 = x0 + 5, z1 = z0 + 5; let s = 0;
+  try { const from = (x, z) => { const p = {x:x / 1000, y:z / 1000}; return DEPTH && mapSimAt(p) && depthHas(p) ? 2 : deepAt(p) > 5 ? 1 : 0; }, t = from(x0, z0); if (from(x1, z0) !== t || from(x0, z1) !== t || from(x1, z1) !== t) return Infinity; if (t < 2) return 0;
+    const cell = v => Math.floor(v / c - 0.5), a0 = cell(x0), a1 = cell(x1), b0 = cell(z0), b1 = cell(z1), wet = (a, b) => Math.max(0, depthCell(L, a, b)) * L.k, off = (a, b) => Math.hypot(Math.max(0, x0 - (a + 0.5) * c, (a + 0.5) * c - x1), Math.max(0, z0 - (b + 0.5) * c, (b + 0.5) * c - z1));
+    if (a1 > a0) for (let b = b0; b <= b1; b++) if (!wet(a1, b) && !wet(a1, b + 1)) return Infinity; if (b1 > b0) for (let a = a0; a <= a1; a++) if (!wet(a, b1) && !wet(a + 1, b1)) return Infinity;
+    for (let b = b0; b <= b1; b++) for (let a = a0; a <= a1; a++){ let lo = Infinity, hi = 0, r = Infinity; for (const [u, v] of [[a, b], [a + 1, b], [a, b + 1], [a + 1, b + 1]]){ const d = wet(u, v); if (d){ lo = Math.min(lo, d); hi = Math.max(hi, d); } else r = Math.min(r, off(u, v)); } if (r < Infinity && hi > lo){ if (!(r > 0)) return Infinity; s = Math.max(s, (hi - lo) * Math.max(1 / r, Math.SQRT2 / c)); } }
+  } catch (e){ return Infinity; } return s * f; }
 // and whether the depth can go in a step inside it, but for the chart's dry squares: where a harbour's dredged water ends (inHarbour: circles), by the front of a unit's basin, along the shore in it and where the
-// chart's own depths take over in it (unitDredge), the same by a rorbu's or the naust's pit (siteDredge), and between what is not charted and land on the chart. A step in a gap narrower than her own places are
+// chart's own depths take over in it (unitDredge), the same by a rorbu's or the naust's pit (siteDredge), between what is not charted and land on the chart, and where a
+// window goes over into the coarser depths by the shore: the foreshore is mixed with the chart's own there, and can be shallower than farbShoreOk takes it for. A step in a gap narrower than her own places are
 // asked apart was passed over (found by a search along every such edge, 31.12.2026: 48 of 8 000 strips said free there). The strip is never free over such a cell; farbSweep goes on pose by pose, and looks for the first shallow place 5 mm at a time
 function farbCellCut(node, i, j){ const Q = [node(i, j), node(i + 1, j), node(i, j + 1), node(i + 1, j + 1)]; let lo = Infinity, b0 = 1, b1 = 0, land = false, none = false; for (const [d, , r, b, c] of Q){ if (d !== d || r !== r) return true; lo = Math.min(lo, r); b0 = Math.min(b0, b); b1 = Math.max(b1, b); if (c === 0) land = true; if (c === 2) none = true; }
-  if (land && none) return true; if (!(b1 > 0)) return false; const x = i * 5 + 5, z = j * 5 + 5, over = b0 < 0.5 && b1 >= 0.5;
+  if (land && none) return true; if (!(b1 > 0)) return false; const x = i * 5 + 5, z = j * 5 + 5, over = b0 < 0.5 && b1 >= 0.5; if (b0 < 1 && !(farbCoast(x, z, FARB.shore.reach + 3.6, true) >= FARB.shore.reach + 3.6)) return true;
   if (lo < HARB_DRAFT){ let part = false, full = false; for (const pt of PCELL.get(Math.floor(x / 1000) * 65536 + Math.floor(z / 1000)) || FARB_NONE) for (const [c, r] of [[pt.p, 600], [pt.app, 350]]){ if (!c) continue; const a = Math.abs(c.x * 1000 - x), b = Math.abs(c.y * 1000 - z); if (Math.hypot(a + 2.5, b + 2.5) < r) full = true; else if (Math.hypot(Math.max(0, a - 2.5), Math.max(0, b - 2.5)) <= r + 0.01) part = true; } if (part && !full) return true; }
   if (b1 >= 0.5) try { for (const U of unitsAt(x, z)){ const [lx, lz] = unitL(U, x, z), g = ugeo(U); if (lz > -4 && Math.hypot(Math.max(0, Math.abs(lx) - g.basinX), Math.max(0, lz - g.basinZ)) < 2 * g.dredge + 4 && (lz < 4 || over || !(farbCoast(x, z, 5, true) > 4))) return true; }
     const want = SITE_DRAFT + 0.5; if (lo < want){ const one = s => { if (!s || !s.o || !s.u) return false; const dx = x - s.o[0], dz = z - s.o[1], n = -dx * s.u[1] + dz * s.u[0], far = want / SITE_POCK.slope + 4; if (Math.abs(n) < 4) return Math.abs(dx * s.u[0] + dz * s.u[1]) < SITE_POCK.a + far; return over && n > 0 && sitePockE(s, x, z) < far; }; if (S && one(S.naust)) return true; for (const Rb of siteCandidates(x, z)){ if (Rb.site === undefined) FARB.strip.cells.wait.add(Rb); if (one(Rb.site)) return true; } } } catch (e){ return true; }   // (wait: the ones not put yet: asked anew once they are)
