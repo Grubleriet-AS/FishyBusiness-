@@ -105,4 +105,5 @@ Rekkefølgen i fase 2, med anbefalingene: V4 og V5 først (de gjør målingene t
 ## Status
 
 - **FM1 (steg 266):** ferdig 16.12.2026 (`4afe940`, PR #768 mot arbeidsgrenen). Ingenting i spillet er endret.
+- **Utenom valgene, 31.12.2026:** stimenes retning kom an på hvilken art det ble spurt om først (`migNode`, «Stimenes retning» i `docs/planer/start/D4-1b.md`): åpent spill, som også tegner kartet og sonaren, fikk andre stimer enn lukket.
 - **FM2 (steg 267):** klar; valgene er tatt (A i alle fem, 16.12.2026); startmeldingen er `docs/planer/start/267.md`.
