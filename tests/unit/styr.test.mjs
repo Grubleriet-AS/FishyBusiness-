@@ -388,6 +388,13 @@ export default async function (t){
       S.t += 1; K.styrWatch(pl, S.boat, d); t.eq(legs.length, 1, 'og ikke på nytt hvert minutt (høyst hvert femte)');
       at = null; S.t += 1; o = K.styrWatch(pl, S.boat, d); t.ok(!o.hold, 'fartøyet er borte: hun går videre', o);
       STW.pl = null; at = {x:far.x + 2, z:far.z}; S.t += 1; o = K.styrWatch(pl, S.boat, d); t.ok(!o.hold, 'et fartøy ved enden hun startet fra (egen kaiplass), regnes ikke', o);
+      // Under way at full speed: she slows down for it, lies still short of it once and has the way searched again after the two minutes. (She looked as far as she
+      // needed to stop at the speed she had, so once stopped she no longer saw it, went on, saw it and stopped: 20 minutes and 23 notes in the log at Ålesund, 31.12.2026)
+      { const g = K.baneLeg(pl), B = K.baneOf(g).B, d0 = {...d}, at0 = at, n0 = legs.length, l1 = S.log.length, sb = pl.b2.s, X = 0.6 * B.len, q1 = K.baneAt(B, X); STW.pl = null; at = {x:q1.X, z:q1.Z}; S.t += 6; pl.b2.s = 0;
+        let min = 0, stops = 0, held = false, jump = 0, v0 = null; for (; min < 12 && legs.length === n0; min++){ for (let k = 0; k < 240; k++){ const w = K.styrWatch(pl, S.boat, d); if (w.hold && !held) stops++; held = w.hold; K.baneTick(pl, S.boat, d, 0.25, w); const v = Math.hypot(d.u, d.v); if (v0 != null) jump = Math.max(jump, v0 - v); v0 = v; } S.t++; }
+        const seen = {lengde:Math.round(B.len), min, stops, igjen:Math.round(X - pl.b2.s), rykk:+jump.toFixed(2), linjer:S.log.slice(l1).filter(e => /fartøy ligger i veien/.test(e.no)).length};
+        t.ok(X > 200 && legs.length === n0 + 1 && stops === 1 && seen.linjer === 1 && seen.igjen >= 12 && jump < 2, 'i full fart mot et fartøy som ligger i banen: hun slakker, stopper én gang foran det, og veien søkes igjen', seen);
+        pl.b2.s = sb; at = at0; boatAt(); Object.assign(d, d0); STW.pl = null; }
       // (beside the bane: she waits for one nearer than the planner lets her begin a way from, so there is one round it to be found, and never for one the planner itself went by at its own margin)
       { const fp1 = K.get('farbPose'), by = gap => { STW.pl = null; S.t += 1; K.set('farbPose', (X, Z, psi, boat, H, o) => { const h = {what:'båt', x:far.x + 35, z:far.z + 12, R:4, d:gap}; return Math.abs(X - h.x) < 12 && gap < o.m && !(o.skip && o.skip(h)) ? h : null; }); return K.styrWatch(pl, S.boat, d).hold; }, side = K.get('FARB').side;
         t.eq([by(0.8), by(1.6), by(side - 0.1), by(side - 0.01), by(side)].join(), 'true,true,true,false,false', 'et fartøy ved siden av banen: hun venter mens hun ennå er langt nok unna til å legge en ny vei'); K.set('farbPose', fp1); STW.pl = null; }

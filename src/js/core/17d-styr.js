@@ -549,12 +549,15 @@ function styrWatch(pl, b, d){ const o = {hold:false, v:1e9}, K = STYR.look;
   if (K.pl !== pl || K.leg !== g || K.t !== S.t || Math.abs(s - K.s) > 3){
     if (K.pl !== pl) K.again = -1e9;
     if (K.pl !== pl || K.leg !== g){ K.since = 0; K.told = false; }
-    K.pl = pl; K.leg = g; K.t = S.t; K.s = s; K.hit = null;
-    try { const boat = farbBoat(b.type), v = Math.abs(d.u) + Math.abs(d.v), look = Math.min(B.len - s, v * v / 0.4 + styrRoom(boat));
+    const was = K.pl === pl && K.leg === g && K.hit ? K.hit.s - s : 0; K.pl = pl; K.leg = g; K.t = S.t; K.s = s; K.hit = null;
+    // (one she has seen is looked for until it is gone, however slowly she goes by then: with the way she needs to stop alone, she lost sight of it as she stopped, went on, and stopped)
+    try { const boat = farbBoat(b.type), v = Math.abs(d.u) + Math.abs(d.v), look = Math.min(B.len - s, Math.max(v * v / 0.4, was) + styrRoom(boat));
       K.hit = styrTraffic(pl, g, B, boat, s, s + look);
       // (sea ice ahead stops her as it does in the minute step, baneSail: the planner's map knows the land and the water, not the ice)
       if (typeof groundCheck === 'function' && look > 1){ const q0 = baneAt(B, s), q1 = baneAt(B, s + Math.min(look, 60)); let gp = null; try { gp = groundCheck({x:q0.X / 1000, y:q0.Z / 1000}, {x:q1.X / 1000, y:q1.Z / 1000}, 0); } catch (e){} if (gp && gp.ice){ sailStop(pl, b, iceWhy(gp)); o.hold = true; return o; } } } catch (e){} }
-  if (K.hit){ o.hold = true; if (!K.since) K.since = S.t; if (!K.told){ K.told = true; log('Autonav venter: et fartøy ligger i veien.', 'Autonav is waiting: a vessel lies in the way.'); }
+  // (she slows down for it and lies still at the room styrMinute keeps, and from there the two minutes are counted)
+  if (K.hit){ const left = K.hit.s - s - styrRoom(farbBoat(b.type)); if (left > K.hit.step){ o.v = Math.min(o.v, Math.sqrt(0.4 * left)); return o; }
+    o.hold = true; if (!K.since) K.since = S.t; if (!K.told){ K.told = true; log('Autonav venter: et fartøy ligger i veien.', 'Autonav is waiting: a vessel lies in the way.'); }
     if (S.t - K.since >= 2 && S.t - K.again >= 5 && !pl.b2w){ K.again = S.t; styrLeg(pl, g); } }
   else { K.since = 0; K.told = false; }
   return o; }
