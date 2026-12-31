@@ -48,6 +48,12 @@ export default function (t){
     { const Q = K.PORTS.filter(z => !z.rorbu && !z.mottak && !z.havOnly && K.rorbuNear(z.p, 30).length).sort((a, c) => K.kmTrue(a.p, q.p) - K.kmTrue(c.p, q.p))[0], M = q; let o = lie(Q.id, far, 10, 0); o.M = M.id; S.hold = [{sp:'torsk', kg:80, t:S.t}]; let landed = 0; K.set('startLanding', () => { landed++; return true; });
       K.plan2Boundary(o, H()); t.ok(end() && end().port === M.id && /leverer fisken først/.test(o.run.wait.no), 'uten penger, med fisk om bord: hun går til mottaket og leverer først', o.run.wait && o.run.wait.no);
       o = lie(q.id, far, 10, 0); o.M = q.id; K.plan2Boundary(o, H()); t.ok(!S.plan && landed === 1 && /Leverer fisken her først/.test(o.run.wait.no) && o.run.replan, 'ligger hun ved et mottak, leverer hun der', o.run.wait && o.run.wait.no);
+      // (Codex on #1186: the money for the bed, but an empty tank and not the fuel there: the fish aboard is what pays for the way)
+      for (const pump of [true, false]){ const qq = K.portById(q.id), had = qq.fuel; qq.fuel = pump; o = lie(q.id, far, 10, 150); o.M = q.id; b.fuel = 0; landed = 0; S.hold = [{sp:'torsk', kg:80, t:S.t}]; K.plan2Boundary(o, H()); const no = o.run.wait && o.run.wait.no;
+        t.ok(!S.plan && landed === 1 && o.run.replan && /Leverer fisken her først/.test(no) && /tanken/.test(no) && !/har ikke 150/.test(no), 'penger til senga, men ikke til drivstoffet dit: fisken leveres først' + (pump ? '' : ' (uten pumpe ved kaia)'), no); qq.fuel = had; }
+      o = lie(Q.id, far, 10, 150); o.M = M.id; b.fuel = 5; { const pt = K.portById(Q.id), had = pt.fuel; pt.fuel = false; const lph = K.plan2BedKm(0) / b.fuel; b.fuel = K.kmTrue(Q.p, M.p) * 1.45 / lph; const B = K.plan2Bed(o); K.plan2Boundary(o, H());
+        t.ok(B.to || (B.dry && end() && end().port === M.id && /leverer fisken først/.test(o.run.wait.no) && /tanken/.test(o.run.wait.no)), 'tanken rekker til mottaket, men ikke til en seng: dit først', {to:B.to && B.to.id, dry:B.dry, no:o.run.wait && o.run.wait.no}); pt.fuel = had; }
+      b.fuel = K.get('BOAT').fuelCap;
       K.set('startLanding', keep.startLanding); S.hold = []; }
     // 5c. no money, no fish, and the naust 60 km off or more: there, when the tank takes her, else not
     { let o = lie(q.id, q.id, 10, 0); const N = K.PORTS.filter(z => !z.rorbu).map(z => ({z, d:K.kmTrue(z.p, q.p)})).filter(z => z.d > 90 && z.d < 130)[0]; S.home = N.z.id; o.home = far; b.fuel = K.get('BOAT').fuelCap; K.plan2Boundary(o, H()); const full = end() && end().port;
