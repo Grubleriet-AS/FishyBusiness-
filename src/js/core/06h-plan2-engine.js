@@ -43,8 +43,9 @@ function plan2Building(o){
 // The plan is made over many searches and map fetches, and S and BOAT are the followed boat's again after each: with another boat chosen on
 // the way, or a plan made by the engine for a boat of the company, the rest of it read the wrong boat's gear, crew and draught, and could
 // re-rig her (Driftsplan 4 D4-1b no. 6, 31.12.2026). So it is written as a generator, and every slice of it is run bound to the plan's own
-// boat (p2Bound); cb too
-function p2Bound(vid, it){ return new Promise((res, rej) => { const step = (k, v) => { let r; try { r = p2On(vid, () => it[k](v)); } catch (e){ rej(e); return; } if (r.done) res(r.value); else Promise.resolve(r.value).then(x => step('next', x), e => step('throw', e)); }; step('next'); }); }
+// boat (p2Bound); cb too. A boat that is gone meanwhile (sold, or the game begun anew) gets no more of it and no answer: the vessel herself
+// is asked for, not her id, which the next boat bought can take
+function p2Bound(vid, it){ const her = () => (S.fleet || []).find(v => v.id === vid) || null, v0 = her(); return new Promise((res, rej) => { const step = (k, v) => { if (her() !== v0){ res(); return; } let r; try { r = p2On(vid, () => it[k](v)); } catch (e){ rej(e); return; } if (r.done) res(r.value); else Promise.resolve(r.value).then(x => step('next', x), e => step('throw', e)); }; step('next'); }); }
 function plan2Make(o, cb){ return p2Bound(S.cur, plan2MakeG(o, cb)); }
 function* plan2MakeG(o, cb){
   const vid = S.cur, key = plan2Key(o), tok = {t:Date.now()}; o.building = true; o.err = null; P2MAKING.set(o, tok);

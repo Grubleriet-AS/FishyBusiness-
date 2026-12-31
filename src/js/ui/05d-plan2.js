@@ -152,12 +152,12 @@ const PLAN2UI = (() => {
     if (!o.places.length || !o.home) return '<div class="ph-card"><h4>' + L('Resten finner planen selv', 'The plan finds the rest itself') + '</h4><p class="ph-note">' + L('Når du trykker Start, velger planen hjem, mottak, vær og rytme etter båten og mannskapet, og søker etter fisken i ringen med ekkoloddet før redskapet settes. Den kan startes fra hvor som helst.', 'When you tap Start, the plan chooses the home, the plant, the weather and the rhythm by the boat and the crew, and searches the ring for the fish with the echo sounder before the gear goes out. It can be started from anywhere.') + '</p>' + gutRow() + snoRow() + '</div>';
     const R = plan3Reader(), T3 = P3TIER[plan3Tier()], sk = meAboard() ? L('du', 'you') : (crewSkipper() || {}).name || (p2Lag() ? L('skipperen', 'the skipper') : '–');
     const kv = (k, v) => '<div class="ph-kv"><span>' + k + '</span><span>' + v + '</span></div>';
-    const rh = o.rhythm === 'watch' ? L('Døgndrift', 'Round the clock') : o.rhythm === 'multi' ? L('Flerdøgnstur', 'Trips of days') : L('Dagdrift: ut om morgenen, fersk fisk levert samme dag', 'Day trips: out in the morning, the fish landed fresh the same day');
+    const rh = o.rhythm === 'watch' ? p2Watch(o) ? L('Døgndrift', 'Round the clock') : L('Døgndrift, men dagturer med hvile til dere er fire igjen', 'Round the clock, but day trips with rest until you are four again') : o.rhythm === 'multi' ? L('Flerdøgnstur', 'Trips of days') : L('Dagdrift: ut om morgenen, fersk fisk levert samme dag', 'Day trips: out in the morning, the fish landed fresh the same day');
     // (why not round the clock, in the plan's own words, plan2WatchWhy: Discord 08.12.2026, «må man ha 4 stk mannskap ombord uten seg selv for
     // døgndrift, og er det noen knapp …»; the plan chooses it by itself when the boat and the people allow it)
     const V = VESSELS[S.boat.type] || {}, ww = o.rhythm === 'watch' || (typeof p2Hav === 'function' && p2Hav()) ? null : plan2WatchWhy({house:!!V.watch, bunks:V.berths || 0, crewMax:V.crewMax || 0, signed:S.crew.length, me:{aboard:meAboard()}}, crewAboard(null, true).length + (meAboard() ? 1 : 0), true);
     const rhw = ww ? rh + '<br><span class="ph-note">' + L('Ikke døgndrift: ', 'Not round the clock: ') + String(ww).replace(/^./, c => c.toLowerCase()) + '.</span>' : rh;
-    const lv = (o.land || {}).when === 'trip' ? L('hver tur', 'every trip') : (o.land || {}).when === 'days' ? L('turens siste døgn', 'on the trip\'s last day') : L('når lasten er full', 'when the hold is full');
+    const lv = p2LandAs(o) === 'trip' ? L('hver tur', 'every trip') : (o.land || {}).when === 'days' ? L('turens siste døgn', 'on the trip\'s last day') : L('når lasten er full', 'when the hold is full');
     return '<div class="ph-card"><h4>' + L('Planen valgte', 'The plan chose') + '</h4>' + kv(L('Hjem', 'Home'), nm(o.home)) + kv(L('Levering', 'Landing'), (o.M ? nm(o.M) : L('nærmeste mottak', 'the nearest plant')) + ', ' + lv) + kv(L('Rytme', 'Rhythm'), rhw) +
       kv(L('Vær', 'Weather'), o.wx.wind >= P3_NOWIND ? L('sjø inntil ', 'sea up to ') + fmt(o.wx.hs, 1) + ' m' : L('inntil ', 'up to ') + o.wx.wind + ' m/s ' + L('og ', 'and ') + fmt(o.wx.hs, 1) + ' m') + kv(L('Fører båten', 'Sails her'), sk) + (crewOrders() ? kv(L('Mannskapet', 'The crew'), crewOrders()) : '') + kv(L('Søket', 'The search'), L(T3[0].charAt(0).toUpperCase() + T3[0].slice(1), T3[1].charAt(0).toUpperCase() + T3[1].slice(1)) + ', ' + (R.who ? L(R.who + ' leser bildet', R.who + ' reads the picture') : L('du leser bildet', 'you read the picture'))) + gutRow() + snoRow() + '</div>';
   }
@@ -265,8 +265,9 @@ const PLAN2UI = (() => {
     return h.join('');
   }
   // the plan made in the background, and the answer given when S is again the boat you follow: the making itself is bound to the plan's own
-  // boat all the way (p2Bound, core/06h-plan2-engine.js), and the page is the followed boat's. No answer for a make that was given up
-  function make3(o, done){ let e, got = false; plan3Make(o, err => { got = true; e = err; }).then(() => { if (got) done(e); }); }
+  // boat all the way (p2Bound, core/06h-plan2-engine.js), and the page is the followed boat's. No answer for a make that was given up, or whose
+  // boat was sold meanwhile: the page is free again
+  function make3(o, done){ let e, got = false; const mk = busy0; plan3Make(o, err => { got = true; e = err; }).then(() => { if (got) done(e); else if (busy0 === mk){ busy0 = 0; rerender(); } }); }
   function start(o){
     const C = check3(o); if (!C.ok){ HJQ.toastHvorfor(C.errors[0], 'drift'); return; }
     // (day trips when the four are no longer aboard; the places, the plant and the legs are the same in both, so a made plan stays made and keeps its gear)
