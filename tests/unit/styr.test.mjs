@@ -323,6 +323,33 @@ export default async function (t){
       const d2 = {u:0, v:0, r:0, psi:0, X:far.x, Y:far.z}; K.baneTick(pl, S.boat, d2, 10, {hold:true}); t.ok(Math.hypot(d2.X - far.x, d2.Y - far.z) < 0.01 && pl.b2.s === 0, 'holdt ligger hun der hun var');
       for (let k = 0; k < 60; k++) K.baneTick(pl, S.boat, d2, 1, {hold:false, v:1}); t.ok(pl.b2.s > 30 && pl.b2.s <= 60.01, 'med 1 m/s som tak har hun gått høyst 60 m på ett minutt', pl.b2.s);
       SJV.own = own0; }
+    // ---- met head on by ships that follow the same line as she does (the fairway at Tromsdalen, the bench 31.12.2026): slowing down opens
+    // nothing, so she goes beside the bane to starboard while they pass, only where her hull is swept free there, and back on it. East
+    // 1500 m, then 28 degrees to port; the ships come the other way along the very same line and turn at the same bend ----
+    { const w0 = FARB.w, np0 = K.npcStates, ih0 = K.inHarbour, gs0 = K.gridScale, gc0 = K.groundCheck, lv0 = K.sjvLive, T0 = S.t, BM = K.get('BOAT'), SJV = K.get('SJV'), own0 = SJV.own, A = 28 * Math.PI / 180, L1 = 1500, kn = 0.514444;
+      const way = [[far.x, far.z, 0], [far.x + L1, far.z, 0], [far.x + L1 + 3000 * Math.cos(A), far.z - 3000 * Math.sin(A), 0]], E = way[2];
+      const seek = async (a, z, ty, o) => { const B = K.baneBuild(way.map(q => q.slice()), Object.assign({}, bb, {end:o.end !== false})); return {bane:B, pts:K.banePts(B), nm:B.len / 1852}; };
+      const line = m => m > L1 ? {x:far.x + L1 + (m - L1) * Math.cos(A), z:far.z - (m - L1) * Math.sin(A), hd:Math.PI * 1.5 - A} : {x:far.x + m, z:far.z, hd:Math.PI * 1.5};
+      const ship = (id, m0, v, L) => H => { const q = line(m0 - v * kn * (H * 60 - T0) * 60); return {id, name:'Prøve ' + id, p:{x:q.x / 1000, y:q.z / 1000}, hd:q.hd, cog:q.hd, v, cls:'pow', L, B:L / 4}; };
+      K.set('sjvFresh', () => {}); K.set('sjvCapV', () => 1e9); K.set('sjvFogCapV', () => 1e9); K.set('inHarbour', () => false); K.set('gridScale', () => 1); K.set('groundCheck', () => null); K.set('sjvLive', () => true); SJV.own = null;
+      const go = async (eng, ships, w) => { FARB.w = w || sea(); S.t = T0; const pl = {wps:[{x:E[0] / 1000, y:E[1] / 1000, port:null, fish:1}], idx:0, speed:8}; S.plan = pl; boatAt(); K.set('npcStates', (H, only) => ships.map(f => f(H)).filter(n => !only || n.id === only)); await K.styrPlan(pl, seek);
+        const g = K.baneLeg(pl), B = K.baneOf(g).B, on = B.P.map(p => p), d = {u:0, v:0, r:0, psi:0, X:far.x, Y:far.z}, R = {near:ships.map(() => 1e9), off:0, side:0, turn:0, jump:0, at:[], log:S.log.length}; let was = null;
+        const see = H => { ships.forEach((f, i) => { const n = f(H); R.near[i] = Math.min(R.near[i], Math.hypot(n.p.x - S.boat.pos.x, n.p.y - S.boat.pos.y) * 1000); });
+          const W = B.vik, q = K.baneAt(B, pl.b2.s); B.vik = null; const q0 = K.baneAt(B, pl.b2.s); B.vik = W; const o = Math.hypot(q.X - q0.X, q.Z - q0.Z); if (o > R.off){ R.off = o; R.side = (q.X - q0.X) * Math.cos(q0.psi) + (q.Z - q0.Z) * Math.sin(q0.psi); } R.last = o; };
+        for (let m = 0; m < 9 && pl.idx < pl.wps.length; m++){
+          if (eng === 'tick') for (let k = 0; k < 240; k++){ const o = K.styrWatch(pl, S.boat, d); K.baneTick(pl, S.boat, d, 0.25, o); see((S.t + (k + 1) / 240) / 60); if (was){ R.jump = Math.max(R.jump, Math.hypot(d.X - was[0], d.Y - was[1])); R.turn = Math.max(R.turn, Math.abs(K.sjvWrap(d.psi - was[2]))); } was = [d.X, d.Y, d.psi]; if (k === 239) S.t++; }
+          else { S.t++; K.baneSail(pl, S.boat, Infinity); see(S.t / 60); } R.at.push(Math.round(pl.b2.s)); }
+        R.said = S.log.slice(R.log).filter(e => /gir til styrbord/.test(e.no)).length; return R; };
+      const hull = L => (S.boat.L || BM.len || 10) / 2 + L / 2, one = [ship('a', 2600, 11, 45)], two = [ship('a', 2600, 11, 45), ship('b', 3100, 11.5, 60)], R1 = await go('tick', one);
+      t.ok(R1.near[0] >= hull(45) + 5 && R1.side > 0.95 * R1.off && R1.off > 40, 'to som går mot hverandre på samme linje: hun går til styrbord for banen, og de går klar av hverandre (regel 14)', R1);
+      t.ok(R1.last < 0.01 && R1.said === 1, 'og er tilbake på banen når de har passert; dagboka sier det én gang', [R1.last, R1.said]);
+      t.ok(R1.jump < 0.25 * 8 * kn * 1.3 && R1.turn < 0.25 * 8 * kn / bb.R * 1.6, 'jevnt hele veien: ingen hopp, og ingen svingere krappere enn hun klarer', [R1.jump, R1.turn]);
+      const R0 = await go('tick', []); t.eq(R1.at.join(), R0.at.join(), 'det koster ingen tid: hun er like langt langs banen minutt for minutt');
+      const R2 = await go('tick', two); t.ok(R2.near[0] >= hull(45) + 5 && R2.near[1] >= hull(60) + 5 && R2.last < 0.01, 'kommer det én til bak den første, blir hun ved siden av banen til begge er forbi', R2);
+      const Rm = await go('minutt', two); t.ok(Rm.at.every((v, i) => Math.abs(v - R2.at[i]) <= 10) && Rm.off > 40, 'og minuttsteget gjør det samme', [Rm.at, R2.at, Rm.off]);
+      const tight = {land:(x, z) => { const u = x - far.x, v = z - far.z; return (u <= L1 ? v : (u - L1) * Math.sin(A) + v * Math.cos(A)) > 30 ? 1 : 0; }}, R3 = await go('tick', one, sea(tight));
+      t.ok(R3.off < 0.01 && R3.at.every((v, i) => !i || v > R3.at[i - 1]), 'er det land 30 m til styrbord, blir hun på banen som er kontrollert fri', [R3.off, R3.at]);
+      K.set('npcStates', np0); K.set('inHarbour', ih0); K.set('gridScale', gs0); K.set('groundCheck', gc0); K.set('sjvLive', lv0); SJV.own = own0; FARB.w = w0; S.t = T0; S.plan = null; }
     // ---- the watch: a vessel lying still in the bane ahead (it came after the plan was laid; steg 143 punkt 3, 10.12.2026): she waits,
     // and after two game minutes the way is searched again round it; one lying at the end she started from (her own berth) is not counted
     { const pl = plan(); S.plan = pl; boatAt(); await K.styrPlan(pl, find()); const SJV = K.get('SJV'), own0 = SJV.own, fp0 = K.farbPose, gc0 = K.groundCheck, sl0 = K.styrLeg, log0 = S.log.length;
