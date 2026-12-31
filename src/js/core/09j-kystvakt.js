@@ -249,7 +249,8 @@ function kvMostSp(sets){ const kg = {}; for (const s of sets) for (const sp in (
 // what she asks: the blocking rules of the place for every gear in the sea and the jig where the boat fishes, the nets and hooks inside
 // the fjord lines, the bycatch without access, the cod beyond the quota, and gear that has stood past its tending. Returns the remarks with
 // their sources, and what was looked at
-function kvCheck(b){
+function kvCheck(b){ return RB.kontroll(b); }   // (the coast's own, 01f-land.js; Norway's below)
+function kvCheckNo(b){
   const H = S.t / 60, len = (typeof BOAT !== 'undefined' && BOAT.len) || 7, out = [], seen = {}, add = (k, no, en, ref, url) => { if (seen[k]) return; seen[k] = 1; out.push({k, no, en, ref, url}); };
   const sets = (S.sets || []).filter(s => s.vid === S.cur && !s.lost && s.a && s.b), hand = !(S.equip && S.equip.jukse > 0), most = kvMostSp(sets);
   const probe = (p, gear, sp, mesh) => { let r = null; try { r = rulesAt({p, H, len, gear, sp, hand, mesh}); } catch (e){} if (r) for (const it of r.items) if (it.block && it.v === 'no' && it.k !== 'skag') add(it.k, it.no, it.en, it.ref, it.url); };
@@ -356,3 +357,8 @@ function kvFinish(){
   if (typeof toast === 'function') toast(ok ? gL('Kystvakta: alt i orden.', 'Coast guard: all in order.') : gL('Kystvakta har merknader. Se meldingen.', 'The coast guard has remarks. See the message.'));
   if (typeof hooks !== 'undefined' && hooks.onNpcChange) try { hooks.onNpcChange(); } catch (e){}
 }
+// Norway's rulebook (01f-land.js), here since this is the last of the files that write it out
+regelverk('no', {at:rulesAtNo, byc:ruBycNo, fjord:fjordLimitsNo, minMaal:ruMinSizeNo, minCm:minCmNo, minKg:minKgNo, minArter:Object.keys(MIN47), slipp:letGoNo,
+  sesong:(sp, p, H) => sp === 'hummer' ? hummerOpenNo(p, H) : sp === 'leppefisk' ? lepOpenNo(p, H) : sp === 'uer' ? uerOpenNo(H) : sp === 'kveite' ? !kveiteClosedNo(H) && !(p && natLL(p).lat < 62) : true,
+  sesongNar:(sp, p, H) => sp === 'leppefisk' ? lepWhenNo(p, H) : null,
+  tau:snvRopeMaxNo, begrens:p => LL(p).lat >= 62, kontroll:kvCheckNo, kort:RU_SHORT});
