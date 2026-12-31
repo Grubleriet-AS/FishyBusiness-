@@ -41,7 +41,7 @@
 
 **Lavtrykk som flytter seg (V4, 09.10.2026;** Jonas: «vi må bygge ferdig værsystemene og årstidene før vi starter med å tenke på hvor nye spillere skal starte»):
 - Før V4 var vinden den samme langs hele kysten i samme time. Nå har hvert lavtrykk et eget spor langs kysten: en linje utenfor kysten fra Lindesnes rundt Stad, forbi Helgeland, Lofoten og Troms til Nordkapp og Vardø (`WX_TRACK`).
-- `wxPlace(p)` måler et sted langs sporet (s, km fra Lindesnes) og på tvers av det (c, + ut mot havet), lagret per rute på 5 km.
+- `wxPlace(p)` måler et sted langs sporet (s, km fra Lindesnes) og på tvers av det (c, + ut mot havet), lagret per rute på 5 km. Ruta måles i midten (også `climW` og `obsAt`, og `tidePlace` per km), så svaret aldri går etter hvem som spurte først i den (31.12.2026; `tests/unit/vaerplass.test.mjs`).
 - Lavtrykk k går med 38–68 km/t og passerer et sted ved timen det passerte Senja før, flyttet med (s − s_Senja)/fart. En storm topper derfor rundt 40 t før i Færder, 32 t før i Bergen, 6,5 t før i Bodø, 6,5 t etter i Hammerfest og 13,5 t etter i Vardø.
 - Styrken avhenger av hvor nær sporet stedet er (sporet ligger fra 120 km inne i landet til 400 km ute) og hvor langs kysten lavtrykket er dypest (`wxLowShape`). Den er skalert så snittet ved Senja er som før: `seatest` måler vindsummen over to år til 0,2 % over den gamle.
 - Bakgrunnsværet (støyen i vinden og retningen) flytter seg også nordover, med 45 km/t (`WX_SYN`).

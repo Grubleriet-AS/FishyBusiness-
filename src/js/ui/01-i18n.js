@@ -133,4 +133,4 @@ const MSG_FROM_EN = {'Kaia':'The quay', 'Puben':'The pub', 'Slep':'Towing', 'Ver
   'Forsikringsselskapet':'The insurer', 'Fiskarlaget':'The fishing club', 'Skreifestivalen':'The skrei festival',
   'Kystvakta':'The coast guard', 'Kystvakten':'The coast guard', 'Havinstituttet':'Marine research'};
 // (a plant's manager writes as «Astrid på mottaket i Botnhamn», core/09d-folk.js and turManager in core/09g-turer.js)
-const msgFrom = f => S.lang !== 'en' || typeof f !== 'string' ? f : MSG_FROM_EN[f] || f.replace(/^Bestyreren\b/, 'The manager').replace(' på mottaket i ', ' at the fish plant in ');
+const msgFrom = f => S.lang !== 'en' || typeof f !== 'string' ? f : MSG_FROM_EN[f] || ordFra(f) || f.replace(/^Bestyreren\b/, 'The manager').replace(' på mottaket i ', ' at the fish plant in ');

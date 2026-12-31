@@ -21,15 +21,33 @@
 //   kvote.blakveite(p, had) whether a plant at p buys Greenland halibut (had: the landing notes show it did) · kvote.leppefisk(p) {q, n, min, max}: the
 //   wrasse a year, the pots in the sea, the kinds' sizes · kvote.vederlag(sp) the share of a confiscation's value paid back · kvote.norsk true: Norway's quota system (03d-quota.js, 03i, 03l) holds
 //   trekk, mva, skatt the numbers in force as TREKK, MVA and TAX (03-simulation.js); skatt.av(P, form, days, skj, carry) reckons the tax
+// (del c) The words and the year are the country's too:
+//   ord.<name> [Norwegian, English]: land the country · tilsyn who makes and keeps the fishery's rules · vakt who inspects at sea · vaktskip its
+//   ship, when it comes to help · tapt whom lost gear is reported to · salgslag who settles the catch, short · lagnavn its whole name (the
+//   sender) · trekk the levies' line in the books · skatt the tax office · foretak the register of companies · hav the marine research ·
+//   sjofart who a man overboard is reported to · kart whose chart it is · ord.lov {key: [Norwegian, English]} the statute named in brackets
+//   after a line that holds anywhere (lovR; a key the country has not is left out) ·
+//   ord.funn {a finding's code: its statute} what the paper names after an inspection (09h-press.js) · ord.landsdeler {id: [Norwegian, English]} and
+//   ord.landsdel(p) the parts of the coast (the village contest) · ord.deler [[id, Norwegian, English]] south to north and ord.del(p) the smaller
+//   parts (Kystfareren, the guest books) · ord.sjo {what happened: [more to the lesson no, en, its source no, en]} (the
+//   Safety card, mobLearn in 14b-sikkerhet.js; without one the lesson stands as good practice) · ord.kilde() where the rules in the game are from
+//   and when they were read · ord.nett the web address of whoever makes them
+//   aar.sesonger, aar.datoer, aar.felles the seasons told on the radio, the rules' dates and the shared events (09c-seasons.js), aar.fest the
+//   skrei festival, true or false
+//   laer() the cards of the Rules app's «Lær mer» [heading no, en, text no, en, source, url, true when it stands first], laer.mer the heading
+//   over the rest [no, en] · sted(p) the rows of «Hvor du er» [[heading no, en], [text no, en], [small text no, en] or nothing]
 // Norway's own schemes (the open and the closed group, the fishermen's register, the quota market, structure quotas, quota cooperation, the
 // fresh-fish scheme, the ocean permits) ask kvNorsk() and are off on every other coast.
 const KYST_LAND = {norge:'no'}, REGELVERK = {};
-const RB_SVAR = ['at', 'byc', 'fjord', 'minMaal', 'minCm', 'minKg', 'minArter', 'slipp', 'sesong', 'sesongNar', 'tau', 'begrens', 'kontroll', 'kort', 'setNei', 'rokting', 'paamelding', 'kvote', 'trekk', 'mva', 'skatt'];
+const RB_SVAR = ['at', 'byc', 'fjord', 'minMaal', 'minCm', 'minKg', 'minArter', 'slipp', 'sesong', 'sesongNar', 'tau', 'begrens', 'kontroll', 'kort', 'setNei', 'rokting', 'paamelding', 'kvote', 'trekk', 'mva', 'skatt', 'ord', 'aar', 'laer', 'sted'];
 const RB_DEL = {kvote:['adgang', 'inndras', 'maalere', 'plass', 'vederlag', 'blakveite', 'leppefisk'], trekk:['lag', 'pens', 'prod', 'forsk', 'ress', 'ktrl', 'ktrlLen'], mva:['rate', 'limit'],
-  skatt:['av', 'enkT', 'enkSettle', 'asT', 'asSettle', 'as', 'fisk', 'dep', 'depF', 'skjerm', 'min', 'change', 'warnD']};
+  skatt:['av', 'enkT', 'enkSettle', 'asT', 'asSettle', 'as', 'fisk', 'dep', 'depF', 'skjerm', 'min', 'change', 'warnD'],
+  ord:['land', 'tilsyn', 'vakt', 'vaktskip', 'tapt', 'salgslag', 'lagnavn', 'trekk', 'skatt', 'foretak', 'hav', 'sjofart', 'kart', 'lov', 'funn', 'sjo', 'kilde', 'nett', 'landsdeler', 'landsdel', 'deler', 'del'], aar:['sesonger', 'datoer', 'felles', 'fest']};
 let RB = null;   // the rulebook in force
+let ORD = null;  // its words
 function regelverk(land, bok){
-  const m = RB_SVAR.flatMap(k => bok[k] == null ? [k] : (RB_DEL[k] || []).filter(d => bok[k][d] == null).map(d => k + '.' + d)); if (m.length) throw new Error('regelverk: ' + land + ' mangler ' + m.join(', '));
+  const tom = v => v == null || Array.isArray(v) && !Array.isArray(v[0]) && v.length > 0 && !(v[0] && v[1]);   // (a word is in both languages)
+  const m = RB_SVAR.flatMap(k => bok[k] == null ? [k] : (RB_DEL[k] || []).filter(d => k === 'ord' ? tom(bok[k][d]) : bok[k][d] == null).map(d => k + '.' + d)); if (m.length) throw new Error('regelverk: ' + land + ' mangler ' + m.join(', '));
   if (REGELVERK[land]) throw new Error('regelverk: ' + land + ' er skrevet to ganger');
   REGELVERK[land] = bok; if (COAST_IN.d && KYST_LAND[COAST_IN.id] === land) rbVelg();   // (a coast that was in before the files were read)
 }
@@ -38,7 +56,17 @@ function rbVelg(){
   const land = KYST_LAND[COAST_IN.id], bok = land && REGELVERK[land];
   if (!bok) throw new Error('regelverk: kysten ' + COAST_IN.id + ' har ikke noe eget');
   RB = bok; for (const sp of RB.minArter) SPECIES[sp].minKg = RB.minKg(sp);
-  TREKK = RB.trekk; MVA = RB.mva; TAX = RB.skatt;
+  TREKK = RB.trekk; MVA = RB.mva; TAX = RB.skatt; ORD = RB.ord; LANDSDEL = ORD.landsdeler; SEASON_EV = RB.aar.sesonger; SEASON_FIXED = RB.aar.datoer; EVENTS = RB.aar.felles;
+  [ACCT.trekk.no, ACCT.trekk.en] = ORD.trekk;
 }
 const kvNorsk = () => RB.kvote.norsk === true;
+// a word at the start of a sentence, the statute in brackets after a line (i 0 Norwegian, 1 English), and a text written once with the
+// words left open: «{tilsyn}», «{Vakt}» at the start of a sentence
+const ordC = s => s[0].toUpperCase() + s.slice(1);
+const lovR = (k, i) => { const r = ORD.lov[k]; return r ? ' (' + r[i] + ')' : ''; };
+// the owner's form: «Fiskeridirektoratets», «the Directorate of Fisheries'»
+const ordG = (k, i) => ORD[k][i] + (i ? /s$/.test(ORD[k][1]) ? '\'' : '\'s' : /[sxz]$/.test(ORD[k][0]) ? '\'' : 's');
+// a message's sender in English, when it is one of the country's own bodies (msgFrom, ui/01-i18n.js, asks it after Norway's list)
+const ordFra = f => { if (!RB || kvNorsk()) return ''; const k = ['tilsyn', 'vakt', 'tapt', 'lagnavn', 'skatt', 'foretak', 'hav', 'sjofart'].find(n => ORD[n][0] === f); return k ? ordC(ORD[k][1]) : ''; };
+const ordT = (s, i) => s.replace(/\{([A-Za-zæøå]+)\}/g, (m, k) => { const w = ORD[k[0].toLowerCase() + k.slice(1)]; return !w ? m : k[0] === k[0].toUpperCase() ? ordC(w[i]) : w[i]; });
 onCoast(() => { if (Object.keys(REGELVERK).length) rbVelg(); });
