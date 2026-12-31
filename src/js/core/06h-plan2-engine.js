@@ -611,6 +611,8 @@ function plan2NewDay(o, H){
     // (the baiting the day holds at home is done now, where she lies: before, a line plan with the tubs unbaited and the bait aboard waited
     // for baited tubs and never baited them, «Ikke noe å gjøre i dag: lina er ikke egnet» every day, tilbakemelding #1419)
     const eg = day.steps.find(s => s.k === 'egning'); if (eg) plan2Egn(o, eg);
+    // (round the clock she comes here without the look ahead in plan2Boundary: nothing to sail because the season is closed waits for its date)
+    { const cl = p2Sno(o) ? null : plan2RulesWhy(o, H), at = cl && cl.k === 'closed' ? plan2RulesOpenAt(o, H) : null; if (at != null){ o.run.i = day.steps.length; plan2ClosedWait(o, cl, at, H); return; } }
     const egn = p2Kind(o) === 'line' && !!S.pgear && S.pgear.shore.some(j => j.kind === 'egnself' || (j.kind === 'egn' && j.ready > S.t)), one = a => [...new Set(a)].join('; ');   // (the tubs away being baited; a reason once, not once a field)
     const why = one(day.skipped.map(x => x.no)) || day.why[0], whyEn = one(day.skipped.map(x => x.en)) || day.why[1];
     // Snow crab days already carry their own deadline. At the coastal quay, wake for the haul or the baiting, whichever comes first.
