@@ -169,24 +169,31 @@ def bilde(V, hauger=False):
     A = [a.reshape(V.ny, V.nx) for a, _ in A]; return A if hauger else A[0]
 
 # ---- what is known round a cell
-# the smoothest surface through the known cells (Laplace), from coarse to fine; with 'sjo' it runs through the sea alone, round the
-# headlands and into the voes, and the land says nothing
-def flate(K, V, it=30, sjo=None):
-    n = K.shape[0]; kj = np.array([[0, .25, 0], [.25, 0, .25], [0, .25, 0]], np.float32)
+# the smoothest surface through the known cells (Laplace), from coarse to fine
+def flate(K, V, it=30):
+    n = K.shape[0]
     if n > 40:
         m = n // 2; k = K[:2 * m, :2 * m].reshape(m, 2, m, 2); v = np.where(K, V, 0)[:2 * m, :2 * m].reshape(m, 2, m, 2); c = k.sum((1, 3))
-        U = np.pad(np.kron(flate(c > 0, np.where(c > 0, v.sum((1, 3)) / np.maximum(c, 1), 0).astype(np.float32), it, None if sjo is None else sjo[:2 * m, :2 * m].reshape(m, 2, m, 2).any((1, 3))), np.ones((2, 2), np.float32)), ((0, n - 2 * m), (0, n - 2 * m)), mode='edge')
+        U = np.pad(np.kron(flate(c > 0, np.where(c > 0, v.sum((1, 3)) / np.maximum(c, 1), 0).astype(np.float32), it), np.ones((2, 2), np.float32)), ((0, n - 2 * m), (0, n - 2 * m)), mode='edge')
     else: U = np.full(K.shape, V[K].mean() if K.any() else 0, np.float32); it = 400
-    U = np.where(K, V, U).astype(np.float32)
-    if sjo is None:
-        for _ in range(it): U = np.where(K, V, ndimage.convolve(U, kj, mode='nearest'))
-        return U
-    s = sjo.astype(np.float32); w = ndimage.convolve(s, kj, mode='nearest'); m = sjo & ~K & (w > 0); w = np.maximum(w, .25)
-    for _ in range(it): U = np.where(m, ndimage.convolve(U * s, kj, mode='nearest') / w, U)
+    U = np.where(K, V, U).astype(np.float32); kj = np.array([[0, .25, 0], [.25, 0, .25], [0, .25, 0]], np.float32)
+    for _ in range(it): U = np.where(K, V, ndimage.convolve(U, kj, mode='nearest'))
     return U
+# the same through the sea alone, round the headlands and into the voes, on 100 m cells: the way to the nearest known cell (cells of 50 m)
+# and its value, and the smoothest surface. A voe no known water reaches is -1
+def sjovei(K, V, sjo):
+    from scipy.sparse import coo_matrix, diags; from scipy.sparse.csgraph import dijkstra; from scipy.sparse.linalg import cg
+    m = K.shape[0] // 2; q = lambda a: a.reshape(m, 2, m, 2); s = q(sjo).any((1, 3)); K = K & sjo; c = q(K).sum((1, 3)); v = (q(np.where(K, V, 0)).sum((1, 3)) / np.maximum(c, 1))[s]; k = c[s] > 0; N = int(s.sum()); f2 = np.ones((2, 2), np.float32)
+    ut = [np.full((m, m), x, np.float32) for x in (400, -1, -1)]
+    if k.any():
+        nr = np.full((m, m), -1); nr[s] = np.arange(N); E = [(a[z], b[z]) for a, b in ((nr[1:].ravel(), nr[:-1].ravel()), (nr[:, 1:].ravel(), nr[:, :-1].ravel())) for z in [(a >= 0) & (b >= 0)]]; i, j = [np.concatenate(x) for x in zip(*E)]
+        G = coo_matrix((np.ones(2 * len(i)), (np.r_[i, j], np.r_[j, i])), (N, N)).tocsr(); d, _, fra = dijkstra(G, indices=np.flatnonzero(k), min_only=True, return_predecessors=True); naadd = np.isfinite(d); x = np.where(naadd, v[np.maximum(fra, 0)], -1); u = naadd & ~k; ut[0][s] = np.minimum(d * 2, 400); ut[1][s] = x
+        if u.any(): A = G[u]; D = np.asarray(A.sum(1)).ravel(); x = x.astype(float); x[u] = cg(diags(D) - A[:, u], A[:, k] @ v[k], x0=x[u], rtol=1e-3, maxiter=400, M=diags(1 / D))[0]
+        ut[2][s] = x
+    return [np.kron(a, f2) for a in ut]
 RING = [(0, 1.5), (1.5, 3.1), (3.1, 5.1), (5.1, 8.1), (8.1, 12.1), (12.1, 17.1), (17.1, 24.1), (24.1, 40)]; MIDT = np.array([1, 2.2, 4, 6.5, 10, 14.5, 20.5, 32])   # cells from land
 TREKK = ('to land', 'to a known depth', 'smoothest', 'EMODnet', 'EMODnet 400 m', 'built on', 'to a survey', 'width 1 km', 'width 3 km', 'land 2 km', 'land 6 km', 'height 2 km', 'height 6 km', 'mean height', 'nearest depth',
-         'mean depth', 'share known', 'depth at 300 m', 'depth at 1 km', 'land 10 km', 'shore profile 1 km', 'its weight', 'shore profile 4 km', 'its weight 4', 'width 10 km', 'through the sea', 'through the sea, share')
+         'mean depth', 'share known', 'depth at 300 m', 'depth at 1 km', 'land 10 km', 'shore profile 1 km', 'its weight', 'shore profile 4 km', 'its weight 4', 'width 10 km', 'way through the sea', 'nearest that way', 'through the sea', 'through the sea, share')
 # land, g the surveyed depth (m, NaN where none), E EMODnet's, bygd what that is built on, h the land's height (200 m cells)
 def trekk(land, g, E, bygd, h):
     n = land.shape[0]; sea = ~land; k = np.isfinite(g) & sea; dl = ndimage.distance_transform_edt(sea).astype(np.float32) if land.any() else np.full((n, n), 999, np.float32); e3 = (bygd == 3) & sea & ~k & (E > 0); kj = k | e3; EE = np.maximum(E, 0)
@@ -206,7 +213,7 @@ def trekk(land, g, E, bygd, h):
         T = A[a, y, x] * (1 - fr) + A[b, y, x] * fr; w = B[a, y, x] * (1 - fr) + B[b, y, x] * fr; ut += [np.where(w > 1e-5, (T / np.maximum(w, 1e-5)) ** 2, -1), np.log10(w + 1e-6)]
     ut.append(np.kron(ndimage.maximum_filter(dl[::4, ::4], 51), f4))
     # the known bottom through the water: its depth, and as a share of what the known cells there are for their distance from land
-    kn = kj | langt; A = flate(kn, np.where(langt, EE, V), sjo=sea) if kn.any() else stor * 0; ref = np.interp(dl, MIDT, np.sqrt(MIDT)); ut += [A, flate(kj, V / np.maximum(ref, 1), sjo=sea) * ref if kj.any() else stor * 0]; return np.stack(ut, -1).astype(np.float32), dl
+    ref = np.interp(dl, MIDT, np.sqrt(MIDT)).astype(np.float32); ut += [*sjovei(kj, V, sea)[:2], sjovei(kj | langt, np.where(langt, EE, V), sea)[2]]; x = sjovei(kj, V / np.maximum(ref, 1), sea)[2]; ut.append(np.where(x < 0, -1, x * ref)); return np.stack(ut, -1).astype(np.float32), dl
 
 # ---- everything a tile is made from, and the model
 class Kyst(Vindu):
@@ -315,6 +322,12 @@ def prove():
     bad = 0
     def sjekk(ok, hva, v=''):
         nonlocal bad; bad += not ok; print('OK  ' if ok else 'FAIL', hva, v)
+    # an archipelago is not land, and its name stays (ovarkiv.uten_grupper): one island, and the group drawn over the sound beside it
+    import ovarkiv, pyarrow as pa
+    g = ovarkiv.uten_grupper(pa.table({'subtype': ['land', 'land', 'physical'], 'class': ['land', 'archipelago', 'peak'], 'names': ['', 'Shetland Islands', 'Ronas Hill']})); sjekk(g.column('subtype').to_pylist() == ['land', 'archipelago', 'physical'] and g.column('names').to_pylist()[1] == 'Shetland Islands', 'an archipelago is not land, and keeps its name', g.column('subtype').to_pylist())
+    # through the sea alone: a wall of land between 10 m and 40 m, and each side keeps its own depth; the way round it is measured in the water; a lake has none
+    K = np.zeros((80, 80), bool); K[:, 0] = K[:, -1] = True; V = np.where(np.arange(80) < 40, 10., 40.) * K; sj = np.ones((80, 80), bool); sj[:, 38:42] = False; sj[30:50, 10:30] = False; sj[38:42, 18:22] = True; d, x, A = sjovei(K, V, sj); B = flate(K, V.astype(np.float32), 200)
+    sjekk(abs(A[40, 36] - 10) < .1 and abs(A[40, 43] - 40) < .1 and B[40, 36] > 15 and A[40, 20] == -1 and d[40, 34] > 40 and x[40, 34] == 10, 'the depth runs through the water and not across the land', (round(float(A[40, 36]), 1), round(float(A[40, 43]), 1), 'across it', round(float(B[40, 36]), 1), 'way', float(d[40, 34])))
     # a 10 m grid off Lerwick, 12.3 m deep with one shoal cell: the cells it fills, their mean and the shoalest
     S = np.full((40, 40), -123, np.int64); M = S.copy(); M[3, 3] = -40; N = np.full((40, 40), 2, np.int64); q = {'crs': 'EPSG:32630', 'x0': 603000, 'dx': 10, 'y0': 6670000, 'dy': -10}
     k, s, m, n, c = celler(S, M, N, q); sjekk(c.sum() == 1600 and n.sum() == 3200 and np.allclose(s / c, -123) and (m == -40).sum() == 1, 'a grid keeps its soundings, its mean and its shoal', (len(k), int(c.sum())))
