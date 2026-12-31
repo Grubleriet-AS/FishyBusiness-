@@ -35,10 +35,17 @@ function confTi(conf, ti){
 function confPay(conf, ti){
   let tiKg = 0, tiKr = 0, pay = 0; const by = {};
   for (const sp in conf){ const c = conf[sp], m = confTi(c, ti && ti[sp]); tiKg += m.kg; tiKr += m.kr;
-    by[sp] = CONF_NOPAY.includes(sp) ? 0 : CONF_PAY * Math.max(0, (c.kr || 0) - m.kr); pay += by[sp]; }
+    by[sp] = RB.kvote.vederlag(sp) * Math.max(0, (c.kr || 0) - m.kr); pay += by[sp]; }
   return {ved:pay, tiKg, tiKr, by};
 }
-function landConf(H, q, acc){
+function landConf(H, q, acc){ const R = RB.kvote.inndras(H, q, acc); return R.tiKg ? R : confFill(R); }
+// another country's answer filled out to what the landing reads (ui/08-actions.js sell): the cod kept counts in the year's landed cod, and
+// nothing goes on Norway's allowances, caps and bycatch
+function confFill(R){
+  const by = R.confBy || {}, tiKg = {}; let cod = 0, all = 0; for (const x of S.hold){ all += x.kg; if (x.sp === 'torsk') cod += x.kg; if (x.ti) tiKg[x.sp] = (tiKg[x.sp] || 0) + x.kg; }
+  return Object.assign({saleKg:all, codKg:cod, so:{hyse:0, sei:0}, confBy:by, codFF:0, codQ:cod * (1 - (by.torsk || 0)), codConf:0, byCod:0, bkOk:0, zConf:0, zBy:{}, sConf:0, sBy:{}, sOk:{}, tiKg}, R);
+}
+function landConfNo(H, q, acc){
   const kgOf = sp => S.hold.filter(x => x.sp === sp).reduce((a, x) => a + x.kg, 0), wk = weekOfH(H), ffTot = q.ffW === wk ? q.ffTot : 0, ffCod = q.ffW === wk ? q.ffCod : 0;
   // the fresh-fish allowance counts fish only (assumed: shellfish do not count), and fresh fish only (J-187-2026 § 25: the fresh landings;
   // fish frozen aboard is not fresh)
@@ -113,7 +120,7 @@ function rmStage(){
   if (types.some(t => cls(t) === 'hav') || lics.some(l => l.hav)) return 5;
   if (types.some(t => cls(t) === 'kyst') || fleet.length > 1 || lics.some(l => (l.st && l.st.length) || l.two)) return 4;
   if (S.company || lics.length || (S.licFree && S.licFree.length)) return 3;
-  return bladB() ? 2 : 1;
+  return (kvNorsk() ? bladB() : fmInit().b) ? 2 : 1;   // (a country without the register: the same landings, counted from the landing notes)
 }
 
 // ---- the open group's cod limit now for a boat of this length (codLimitNow for a boat that is not the bound one)
@@ -134,7 +141,8 @@ function rmOpenLimit(len, H){
 //           shares are in it, so it is the truth where used + aboard against the limit is only the meter)
 //   state   ok, near (from RM.near), full (what is aboard does not fit, or nothing is left), none (not a quota of hers: bycatch only)
 // A vessel whose permit has no cod (the snow crab vessel) gets no cod row. The ocean permits' other species (herring) have no row yet
-function rmMeters(H){
+function rmMeters(H){ return RB.kvote.maalere(H == null ? S.t / 60 : H); }
+function rmMetersNo(H){
   H = H == null ? S.t / 60 : H;
   const q = quotaState(), acc = access(), y = yearH(H), kgOf = sp => (S.hold || []).reduce((a, x) => a + (x.sp === sp ? x.kg : 0), 0), out = [];
   let C = null; try { C = landConf(H, q, acc); } catch (e){ C = null; }
@@ -225,7 +233,7 @@ function rmWarn(H){
 // fished on the right (§ 29); lost says the traded-in boat's right goes with her. It follows what the purchases do (14-act.js buy and
 // buylic, kmApply, the broker's settlement in 09k-market.js), also where that is not what one would wish (see the last line of noLic)
 function rmBuy(offer, H){
-  H = H == null ? S.t / 60 : H; if (!offer) return null;
+  H = H == null ? S.t / 60 : H; if (!offer || !kvNorsk()) return null;
   const y = yearH(H), fleet = S.fleet || [], ov = openVesselId(), cur = curVessel();
   const lenOf = v => (VESSELS[vget(v, 'boat').type] || {}).len || 0, qOf = v => { const q = vget(v, 'quota'); return q && q.y === y ? q : {}; };
   const st = (acc, limit, used) => ({acc, limit, used, left:Math.max(0, limit - used)});
