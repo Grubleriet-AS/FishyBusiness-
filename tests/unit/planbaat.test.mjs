@@ -34,6 +34,11 @@ export default async function (t){
       t.eq(K.onVessel(v2, () => K.plan2Made(o)), true, M.name + ': planen er laget for båten sin');
       for (const n of ['drLeg', 'plan2Check', 'plan2LegOk', 'plan2Key']) K.set(n, keep[n]);
     }
+    { // she is sold while the plan is made, and the next boat bought takes her number: nothing more is made, and no answer comes
+      const M = pick[0], o = K.onVessel(v2, () => { boat(M, 'plastsjark', 'garn', 2); return plan(M, 'garn'); }), i = S.fleet.indexOf(v2); let open, asked = 0, ans = 0; stub('mapNeed', () => { asked++; return asked > 1 ? Promise.resolve() : new Promise(r => { open = r; }); });
+      for (const next of [null, Object.assign({}, v2)]){ asked = ans = 0; K.get('P2MAKING').delete(o); o.building = false; o.made = null; const job = K.onVessel(v2, () => K.get('plan2Make')(o, () => { ans++; })); t.eq(asked, 1, 'planen venter på kartet');
+        if (next) S.fleet[i] = next; else S.fleet.splice(i, 1); open(); await job; t.eq([asked, ans, !!o.made, S.cur], [1, 0, false, A], next ? 'solgt, og en ny båt har nummeret hennes: ingenting lages for den' : 'solgt mens planen lages: resten regnes ikke med båten du følger'); if (next) S.fleet[i] = v2; else S.fleet.splice(i, 0, v2); }
+      stub('mapNeed', () => Promise.resolve()); }
     { // Driftsplan 3's own part of it: the places are found, and put in, with the plan's boat
       const M = pick[1], o = K.onVessel(v2, () => { boat(M, 'plastsjark', 'garn', 2); const o = plan(M, 'garn'); o.ring = {x:M.p.x + 3, y:M.p.y, r:4}; return o; }), at = [];
       stub('plan3Split', () => ({k:'felt', n:[6]})); stub('plan3StrKm', () => 1); stub('plan3Derive', () => { at.push(S.cur); return null; }); stub('plan3Apply', () => { at.push(S.cur); return null; }); stub('plan2Check', () => ({ok:true, errors:[], warnings:[], go:[]}));
