@@ -71,7 +71,17 @@ Avdrag kommer i tillegg. Avdrag og renter til sammen er 44 700 kr i måneden for
   | Alene | 82 000 (75 000–89 000) |
   | Med havsjarken på samme sted | 28 000 (26 000–31 000) |
 
-  Første døgn er forskjellen en femtedel; fra andre døgn er den over halvparten, fordi feltet er fisket ned. Havsjarken taper også: 563 000 mot 633 000 kr. Rederiet gikk derfor 42 000 kr ned med båt nummer to. Fisket hun et annet sted, ville det grovt vært 80 000 kr opp før avdrag. Det er regnet, ikke målt; spredt drift måles etter D4-1b.
+  Første døgn er forskjellen en femtedel; fra andre døgn er den over halvparten, fordi feltet er fisket ned. Havsjarken taper også: 566 000 mot 633 000 kr (rentene på 3 900 kr for den nye båten er tatt ut; de føres uten båt og havnet på den du følger, funnet av Codex). Rederiet gikk derfor 42 000 kr ned med båt nummer to. Fisket hun et annet sted, ville det grovt vært 78 000 kr opp før avdrag. Det er regnet, ikke målt; spredt drift måles etter D4-1b.
+- **Det er feltet som gjør det, ikke mottaket.** Codex pekte på at båtene også deler pris: et mottak som har fått mye av en art, betaler inntil 10 % mindre for den, men aldri under minsteprisen (`clsPrice`; full virkning ved 4 tonn, og halvparten er borte etter et døgn). De samme kjøringene skiller de to:
+
+  | Juksa i sør, 30 spilldøgn | Levert i alt | Pris per kg |
+  |---|---:|---:|
+  | Havsjarken alene | 52 700 kg | 24,90 kr |
+  | Havsjarken og plastsjarken på samme sted | 53 600 kg | 24,60 kr |
+  | Plastsjarken alene | 14 000 kg | 24,50 kr |
+
+  To båter tok nesten ikke mer fisk enn én. Prisen falt med rundt 1 %. Mottaket kan bety mer med større båter og i det ekte spillet, der andre spilleres leveranser teller med; de er ikke med i målingen.
+- **Artene deler felt.** Torsk, hyse, sei, lyr, lange, brosme, uer, kveite og breiflabb trekkes fra den samme lokale bestanden (`S.stock`). Blåkveite, snøkrabbe og leppefisk har hver sin, og kongekrabbe, taskekrabbe, sjøkreps og hummer har en felles (`takeStock`). Makrell trekkes ikke ned. En båt med teiner tar altså ikke fisken fra de andre, men en breiflabbåt gjør det.
 - **Tapene i «Lønner båt nummer to seg?» gjelder altså to båter som gjør det samme på samme sted.**
 - Krabbe og sjøkreps med teiner måles for seg (teinekatamaranen).
 - **Kontrollene:** regnskapet, fisken, drivstoffet og framgangen holder i alle 192. Kontrollen «samme lagring ved starten» slo ut i 48 av 96 par, men bare på telleren for antall lagringer og på hvilke merker spilleren alt hadde fått (båten, mannskapet og utstyret). Ingen av dem rører fangst eller penger, og skriptet ser bort fra dem fra neste kjøring.

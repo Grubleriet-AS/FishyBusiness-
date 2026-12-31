@@ -139,7 +139,13 @@ Hver fase er én økt om ikke annet står, og hver er nyttig alene. **Alle fasen
   | er stengt | venter og sier hvorfor, og når det åpner |
   | åpner igjen | går videre av seg selv når ordren fortsatt gjelder |
 
-  Planen leter i dag etter åpningen bare 31 dager fram (`plan2RulesOpenAt`) og stopper helt når den er lenger unna; breiflabben er stengt i fem måneder.
+  Planen leter i dag etter åpningen bare 31 dager fram (`plan2RulesOpenAt`) og stopper helt når den er lenger unna; breiflabben er stengt i fem måneder. Den skal lete et helt år fram. **Finnes det ingen åpning på et år, er det ikke en sesong,** og skipperen venter ikke (Codex: tre ulike meldinger):
+
+  | Situasjonen | Skipperen sier | Planen |
+  |---|---|---|
+  | Fredet en tid | «Breiflabbfisket åpner 21. mai. Jeg starter igjen da.» | venter |
+  | Forbudt på stedet hele året | «Kveitefiske er forbudt i dette området. Jeg trenger et nytt fiskefelt.» | stopper og ber om deg |
+  | Rederiet mangler adgang | «Vi har ikke adgang til dette fiskeriet.» Og hva som skal til | stopper og ber om deg |
 - **Kveite sør for 62° N** (Codex, sjekket mot Lovdata 31.12.2026): forbudt hele året etter høstingsforskriften § 39. `kveiteClosed` må se på stedet og ikke bare datoen, i fangsten, utstyret og planen. Egen PR med patchnotat, for den tar bort et fiske noen i sør kan drive i dag; hvor mange det gjelder, sjekkes først.
 - Filer: `core/06d`, `06g`, `06h`, `06k`. Ferdig når alle kombinasjonene leverer eller sier hvorfor de ikke kan, og åpent og lukket gir samme landinger.
 
@@ -177,7 +183,7 @@ Hver fase er én økt om ikke annet står, og hver er nyttig alene. **Alle fasen
 - **Alle båtene i én liste:** hva hver gjør nå og neste gang noe skjer, i går (kilo, kroner, timer på sjøen) og om hun trenger deg. De som trenger deg, står øverst med knappen som ordner det.
 - **Resultat per båt:** inntekt, utgifter med lott og netto før skatt, siste 7 og 30 spilldøgn og per døgn, med postene bak. Lån, regnskap og naust står som «Felles» og deles ikke ut på båtene. Siden viser tallene, ikke hva du bør gjøre. Kontoutskriften har båten på hver linje, men holder bare de siste 250 (`LEDGER_N`), så det trengs en liten døgnsum per båt i lagringen (Jonas' ja på PR-en).
 - **Kvoten per båt, med skipperens ordre** (Codex' idé): ordinær kvote og fleks som to streker, hvor mange kilo som er tatt av neste år, redskapet i sjøen og når det trekkes, og hva skipperen kommer til å gjøre, med «Endre ordre».
-- **Kopier oppsettet:** ny båt kan få planen fra en annen, med redskapet hun selv har. Er feltet et rederiet alt fisker på, sier spillet det (Codex): «To andre båter i rederiet fisker allerede i dette området. Flere båter på samme felt kan redusere fangsten.» Det samme når ringen settes for hånd. Bare om egne båter, og aldri at et sted er nedfisket (`CLAUDE.md`). At båtene deler fisken, er en del av spillet og endres ikke.
+- **Kopier oppsettet:** ny båt kan få planen fra en annen, med redskapet hun selv har. Er feltet et rederiet alt fisker på, og båtene tar av samme bestand (ikke en båt med teiner mot en som fisker torsk), sier spillet det (Codex): «To andre båter i rederiet fisker allerede i dette området. Flere båter på samme felt kan redusere fangsten.» Det samme når ringen settes for hånd. Bare om egne båter, og aldri at et sted er nedfisket (`CLAUDE.md`). At båtene deler fisken, er en del av spillet og endres ikke.
 - **Start klare båter og pause alle.**
 - **Skipperen steller motoren,** og **rederiet har en reserve:** ett beløp på kontoen som ingen plan handler under. Regelen står ett sted og spørres av alle planens kjøp: diesel (hvert minutt pumpa går, `07-harbours.js`), is, agn, egning, rorbu og service. Båtene går etter tur på samme konto, så fem som bunkrer samtidig, holder samme grense. Lott, skatt, lån og forsikring stoppes ikke av den. Stopper reserven et kjøp, sier båten fra og står øverst i lista. Rekkefølgen når flere trenger penger: diesel og agn før service.
 - **For rederier som finnes:** reserven er 0, service er av, og kassakreditten brukes som i dag, til spilleren har svart.
@@ -218,6 +224,8 @@ I en prøve på 14 døgn fisket en plastsjark uten rett i 137 timer, slapp ut 23
 Spilleren kan fortsatt gjøre det. Første og andre rad kan tas i D4-1b om Jonas vil, den tredje hører til her.
 
 **Mål på sikt: en rolle til hver båt** (Codex 31.12.2026). Hver båtklasse skal ha minst én lønnsom rolle i et rederi med riktig utstyr, sted, sesong og rettigheter: én tar torsk, hyse og sei på kvoten, en annen breiflabb, kveite eller skalldyr. Målingen viser at det i dag lønner seg mer å bytte båt enn å legge til en. Det løses ikke med større kvoter eller lavere kostnader før det er målt hva båter uten kvoterett kan tjene på andre arter. Måles også etter 1b: fem like båter i samme ring, i ulike ringer i samme område og spredt langs kysten.
+
+**Hva samme felt og samme mottak betyr hver for seg** (Codex 31.12.2026), måles etter 1b med to like båter: samme felt og samme mottak, ulike felt og samme mottak, samme felt og ulike mottak, ulike felt og ulike mottak. Kiloene viser feltet, kroner per kilo viser mottaket, og seiletimene viser hva avstanden koster; et annet felt eller mottak er også en annen vei. I tillegg to båter på samme sted med ulikt fiske: én på torsk og én på breiflabb (deler bestand), og én på torsk og én med teiner (deler ikke). Bestands- og prismodellen endres ikke.
 
 **Senere, egne planer:** et fiskeriår per båt (torsk om vinteren, så hyse, sei og andre etter sesong, utstyr og adgang; Codex' idé, bygger på lista i D4-6), skipperens erfaring gjort viktigere, flere redskap på samme båt til samme tid (krever ny regel for omrigging), snurrevad (S5 i `snurrevad.md`), hvem som går hvilken vakt (`mannskapsstyring.md`), og planen knyttet til en bestilling.
 
