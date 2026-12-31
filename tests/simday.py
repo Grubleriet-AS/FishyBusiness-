@@ -11,7 +11,7 @@ async def main():
           const res = [];
           const day = (y, m, d, g, gear, jk) => {
             S.t = Math.round((Date.UTC(y, m, d, 7) - EPOCH) / 6e4); S.hold = []; S.facc = {}; S.fnext = {}; S.stats.released = 0;
-            S.boat.status = 'fishing'; S.boat.pos = {...GROUNDS[g].p}; S.boat.fishUntil = S.t + 480; S.boat.gear = gear; S.equip.jukse = jk; S.settings.bleed = true; S.boat.ice = 150;
+            S.boat.status = 'fishing'; S.boat.deckStop = false; S.boat.deckEnd = null; S.boat.pos = {...GROUNDS[g].p}; S.boat.fishUntil = S.t + 480; S.boat.gear = gear; S.equip.jukse = jk; S.settings.bleed = true; S.boat.ice = 150;
             for (let i = 0; i < 480 && S.boat.status === 'fishing'; i++){ S.t++; fish(S.t / 60, 5, 0.5); deckMinute(); }
             const by = {}; for (const x of S.hold){ by[x.sp] = by[x.sp] || {kg:0, n:0, cls:{}}; by[x.sp].kg += x.kg; by[x.sp].n += x.n; by[x.sp].cls[SPECIES[x.sp].cls[x.cls][2]] = (by[x.sp].cls[SPECIES[x.sp].cls[x.cls][2]] || 0) + x.n; }
             for (const k in by) by[k].kg = Math.round(by[k].kg);
