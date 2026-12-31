@@ -20,6 +20,7 @@ WAYS = {
  'S0': ('Sjarken med rett alene, du om bord', [('sjark', 1, 1)], None),
  'S1': ('Sjarken (du) + plastsjark uten rett', [('sjark', 1, 1), ('plastsjark', 0, 0)], ('plastsjark', 0, 0)),
  'S2': ('Sjarken (skipper) + plastsjark uten rett (du)', [('sjark', 1, 0), ('plastsjark', 0, 1)], ('plastsjark', 0, 0)),
+ 'S6': ('Som S2, men planen laget før du byttet båt', [('sjark', 1, 0), ('plastsjark', 0, 1)], ('plastsjark', 0, 0)),
  'S3': ('Sjarken byttet i garnsjark, retten med (du)', [('garnsjark', 1, 1)], ('garnsjark', 0, 1)),
  # (what a boat with no right may land all of: the anglerfish, on nets of 360 mm, south of 62° N; north of it closed until 20 May, § 39)
  'S5': ('Sjarken (du) + plastsjark uten rett, breiflabbgarn', [('sjark', 1, 1), ('plastsjark', 0, 0, 'breiflabb')], ('plastsjark', 0, 0)),
@@ -27,24 +28,25 @@ WAYS = {
 }
 JS = """async J => {
   const w0 = performance.now(), base = J.key[0] === 'T' ? 'trebat' : 'sjark'; LAB.fresh(J.seed, Math.round((Date.UTC(...J.date) - EPOCH) / 6e4));
-  const M = LAB.plantAt(J.la, J.lo, 'sjark'); S.home = M.id; LAB.seedRnd(J.seed); LAB.boat(base, M.id, true, base === 'sjark'); Math.random = LAB.NAT;
+  const M = LAB.plantAt(J.la, J.lo, 'sjark'); S.home = M.id; LAB.seedRnd(5); LAB.boat(base, M.id, true, base === 'sjark'); Math.random = LAB.NAT;
   // the purchase: the least own money the game's own reckoning takes, from the boat she has now, with no debt from before
   let buy = null; if (J.buy){ const [t, lic, ti] = J.buy, R = lic ? LIC_OFFERS.find(o => o.ves === t) : null, price = VESSELS[t].price + (R ? licValue(R) : 0), tv = ti ? vesselValue(curVessel()) - (S.lic ? licValue(S.lic) : 0) : 0, inn = !!R && base === 'trebat';
     const s0 = S.sales; S.sales = Array(Math.max(BANK.notes, s0.length)).fill({}); const x = deal(price, tv, inn, 0); S.sales = s0; if (!x.ok) return {why:'kjøpet: ' + x.why}; const c0 = S.cash; finance(x, lic ? 180 : 120); buy = {price, tradeIn:Math.round(tv), own:Math.round(c0 - S.cash), loan:Math.round(debt()), pay:(S.loan ? S.loan.pay : 0) + (S.loanIN ? S.loanIN.pay : 0)}; }
   const made = [], right = S.lic; let gearKr = 0;
   for (let i = 0; i < J.boats.length; i++){ const [t, lic, me, own] = J.boats[i], kai = own === 'kai', rig = kai ? 'juksa' : own ? 'garn' : J.rig; if (i){ const v = newVesselObj(t, M.id, null); LAB.follow(v.id); }
-    LAB.seedRnd(J.seed + 100 * i); const bought = J.buy && t === J.buy[0]; LAB.boat(t, M.id, !!me, !!lic); if (lic && !bought) S.lic = right; if (lic && bought){ if (J.buy[1]){ const O = LIC_OFFERS.find(o => o.ves === t); S.lic = {id:O.id, hl:O.hl, kpk:O.kpk, cod:O.cod, hyse:O.hyse, sei:O.sei}; licStart(S.lic); } else S.lic = right; }
-    if (me) S.me = S.cur; const n = LAB.gear(rig, 1, own && !kai ? {ty:own, mesh:360} : null); S.boatName = 'Båt ' + (i + 1); Math.random = LAB.NAT;
+    LAB.seedRnd(5 + 100 * i); const bought = J.buy && t === J.buy[0]; LAB.boat(t, M.id, !!me, !!lic); if (lic && !bought) S.lic = right; if (lic && bought){ if (J.buy[1]){ const O = LIC_OFFERS.find(o => o.ves === t); S.lic = {id:O.id, hl:O.hl, kpk:O.kpk, cod:O.cod, hyse:O.hyse, sei:O.sei}; licStart(S.lic); } else S.lic = right; }
+    S.me = me ? S.cur : J.last && !i ? S.cur : 'ashore'; const n = LAB.gear(rig, 1, own && !kai ? {ty:own, mesh:360} : null); S.boatName = 'Båt ' + (i + 1); Math.random = LAB.NAT;
     if (bought) gearKr += rig === 'juksa' ? n * EQUIP.jukse.price : rig === 'line' ? n * LINE_KINDS.hyse.price + EQUIP.linehaler.price : n * (own ? NETTY[own].price : GPRICE.net) + (S.equip.garnhaler ? EQUIP.garnhaler.price : 0);
+    // (each plan is made with you where you will be, but in S6: aboard the first boat while hers is made, and on the other from then on)
     if (kai){ S.crew = []; continue; }   // (she lies at the quay with nobody aboard and no plan: what keeping her costs)
     const pl = await LAB.plan(rig, M.id, null, false); made.push(pl.why || null); if (pl.why || !S.ops) return {why:(i ? 'båt 2: ' : '') + pl.why, buy}; plan2Start(S.ops); }
-  if (!J.boats.some(b => b[2])) S.me = 'ashore'; LAB.follow(S.fleet[0].id); S.energy = 100; LAB.count(); const T = await LAB.play(J.days * 1440, 'closed', J.seed, J.days > 60 ? 1440 : 2880);
+  { const mi = J.boats.findIndex(b => b[2]); S.me = mi < 0 ? 'ashore' : S.fleet[mi].id; } LAB.follow(S.fleet[0].id); S.energy = 100; LAB.count(); const T = await LAB.play(J.days * 1440, 'closed', J.seed, J.days > 60 ? 1440 : 2880);
   const A = LAB.all(J.days); LAB.off(true); const sum = {}; for (const v of A.v) for (const k in v.book) sum[k] = (sum[k] || 0) + v.book[k];
   return {buy, gearKr, sum, v:A.v, books:A.books, left:T.left, acc:S.fleet.map(v => withVessel(v, () => access())), wall:Math.round(performance.now() - w0)}; }"""
 
 async def main():
     a = argparse.ArgumentParser(); a.add_argument('--navn', default='reder'); a.add_argument('--dager', type=int, default=30); a.add_argument('--sted', default='nord,sor'); a.add_argument('--fro', default='5,6'); a.add_argument('--rigg', default='juksa,line'); a.add_argument('--vei'); a.add_argument('--arb', type=int, default=3); a.add_argument('--dato', default='2028-03-06'); A = a.parse_args(); y, m, d = map(int, A.dato.split('-'))
-    jobs = [dict(key=k, sted=s, la=PLACES[s][0], lo=PLACES[s][1], rig=r, seed=f, days=A.dager, date=[y, m - 1, d, 3], boats=w[1], buy=w[2]) for s in A.sted.split(',') for r in A.rigg.split(',') for f in map(int, A.fro.split(',')) for k, w in WAYS.items() if (not A.vei or k in A.vei.split(',')) and not (k == 'S5' and s != 'sor')]
+    jobs = [dict(key=k, sted=s, la=PLACES[s][0], lo=PLACES[s][1], rig=r, seed=f, days=A.dager, date=[y, m - 1, d, 3], boats=w[1], buy=w[2], last=k == 'S6') for s in A.sted.split(',') for r in A.rigg.split(',') for f in map(int, A.fro.split(',')) for k, w in WAYS.items() if (not A.vei or k in A.vei.split(',')) and not (k == 'S5' and s != 'sor')]
     res, errs, it, t0 = [], [], iter(jobs), time.time()
     async with async_playwright() as p:
         async def worker():

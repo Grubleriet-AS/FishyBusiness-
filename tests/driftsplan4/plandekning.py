@@ -19,7 +19,7 @@ HAV = {'autoliner': {'nord': (70.3, 19.0, 71.0, 17.0), 'midt': (62.47, 6.15, 62.
 
 def args():
     a = argparse.ArgumentParser(); a.add_argument('--navn', default='dagens'); a.add_argument('--dager', type=int, default=7); a.add_argument('--baat'); a.add_argument('--redskap'); a.add_argument('--sted')
-    a.add_argument('--fro', default='5'); a.add_argument('--modus', default='closed,open'); a.add_argument('--dato', default='2028-03-06'); a.add_argument('--arb', type=int, default=3); a.add_argument('--folk', help='hired hands aboard, 1,2,3 (else all she has bunks for)')
+    a.add_argument('--fro', default='5'); a.add_argument('--modus', default='closed,open'); a.add_argument('--dato', default='2028-03-06'); a.add_argument('--arb', type=int, default=3); a.add_argument('--uten', action='store_true', help='no right: the boat number two of a company, with what she may land all of'); a.add_argument('--folk', help='hired hands aboard, 1,2,3 (else all she has bunks for)')
     return a.parse_args()
 
 async def main():
@@ -33,6 +33,7 @@ async def main():
             if not pick(sted, A.sted): continue
             for t, (rr, crew, _) in rigs.items():
                 if not pick(t, A.baat): continue
+                if A.uten: rr = [r for r in rr if r != 'line'] + (['breiflabb'] if 'garn' in rr else []) + ['kveite'] + (['kreps'] if 'teiner' in rr else [])
                 w = HAV.get(t, {}).get(sted) if t in HAV else PLACES[sted]
                 if not w: continue
                 for rig in rr:
@@ -40,7 +41,7 @@ async def main():
                     for fro in map(int, A.fro.split(',')):
                         for mode, folk in [(m, f) for m in A.modus.split(',') for f in (map(int, A.folk.split(',')) if A.folk else [None])]:
                             if folk and folk > crew: continue
-                            jobs.append(dict(sted=sted, t=t, rig=rig, la=w[0], lo=w[1], gla=w[2] if len(w) > 2 else None, glo=w[3] if len(w) > 2 else None, me=crew < 2, crew=folk, mode=mode, seed=fro, days=A.dager, date=[y, m - 1, d, 3]))
+                            jobs.append(dict(sted=sted, t=t, rig=rig, la=w[0], lo=w[1], gla=w[2] if len(w) > 2 else None, glo=w[3] if len(w) > 2 else None, me=crew < 2, crew=folk, lic=not A.uten, mode=mode, seed=fro, days=A.dager, date=[y, m - 1, d, 3]))
         n = len(jobs); it = iter(jobs)
         async def worker():
             b, pg = await LAB.page(p, errs, boot); k = 0
@@ -103,6 +104,6 @@ def show(res):
         w = ', '.join(f'{s} {h:.1f}' for s, h in sorted(wait.items(), key=lambda z: -z[1])[:5] if h >= 0.05)
         stop = [z[1] for x in ok for z in x['stops']]
         diff = f'{100 * (st.mean(oo) - net) / net:+.0f} %' if oo and abs(net) > 1 else '-'
-        print(f"{k[0]:11} {k[1]:8} {k[2]:5} {ok[0]['n']:4} {net:9.0f} {diff:>6} {av(lambda x: x['trips']):4.1f} {av(lambda x: x['landed']):9.0f} {av(lambda x: x['fishH']) / D:9.1f} {av(lambda x: x['sailH']) / D:9.1f} {av(lambda x: x['liters']) / D:8.0f} {av(lambda x: x['hauls']):6.0f} {av(lambda x: x['late']):4.0f}({max(x['lateMax'] for x in ok):.0f}) {av(lambda x: x.get('relKg', 0)):10.0f} {av(lambda x: x.get('hold1', 0)):8.0f} {max(x.get('stillH', 0) for x in ok):8.1f}  {w}" + (f'  STOPP {stop}' if stop else '') + ('' if all(x['on'] for x in ok) else '  AV'))
+        print(f"{k[0]:11} {k[1]:8} {k[2]:5} {ok[0]['n']:4}{f' ({f} leid)' if f else ''} {net:9.0f} {diff:>6} {av(lambda x: x['trips']):4.1f} {av(lambda x: x['landed']):9.0f} {av(lambda x: x['fishH']) / D:9.1f} {av(lambda x: x['sailH']) / D:9.1f} {av(lambda x: x['liters']) / D:8.0f} {av(lambda x: x['hauls']):6.0f} {av(lambda x: x['late']):4.0f}({max(x['lateMax'] for x in ok):.0f}) {av(lambda x: x.get('relKg', 0)):10.0f} {av(lambda x: x.get('hold1', 0)):8.0f} {max(x.get('stillH', 0) for x in ok):8.1f}  {w}" + (f'  STOPP {stop}' if stop else '') + ('' if all(x['on'] for x in ok) else '  AV'))
 
 if __name__ == '__main__': asyncio.run(main())

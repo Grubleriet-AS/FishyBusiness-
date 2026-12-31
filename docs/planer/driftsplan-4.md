@@ -114,6 +114,7 @@ Hver fase er én økt om ikke annet står, og hver er nyttig alene. **Alle fasen
 **D4-1b, rettingene,** med de samme tallene etterpå. Ingen bevisste endringer i balansen; nettoen vises i prosent og kroner. Endres den med mer enn 10 % for en båt og et redskap, eller går hun fra underskudd til overskudd eller omvendt, vises det Jonas for seg.
 
 - **Én retting om gangen,** hver med sin egen PR og før- og ettertall for båtene den gjelder, så det synes hvilken som endret fangst eller økonomi (Codex 31.12.2026).
+- **Bemanningen vurderes på nytt når den endres** (Codex 31.12.2026): båtbytte, ansatt eller sluttet, syk eller fri, og flyttet mellom båtene. Holder ikke folkene til døgndrift lenger, trekker og leverer skipperen det hun har, går over til dagdrift og sier fra. Får hun folk nok, går hun ikke over til døgndrift av seg selv før ved neste havn.
 - **Juksa, teiner og de andre balanseres ikke her.** Når feilene er rettet, måles et lite utvalg båter på nytt i mars, juni, september og desember, også sjøkreps og juksa mellom trekkingene.
 
 - **Først steg 267** (klart i køen, valgene tatt 16.12.2026): lik fangst åpent og lukket. I et konstruert forsøk der hvert veisøk svarte 25 sekunder for sent, mistet båten en hel tur (429 mot 1 535 kg, `docs/planer/fangst-lik.md`, `lukketvt`). Punkt 1 av 5 er ferdig.
@@ -202,6 +203,8 @@ I en prøve på 14 døgn fisket en plastsjark uten rett i 137 timer, slapp ut 23
 | Under drift | Ingenting om hvor mye som slippes ut | Skipperens melding over |
 
 Spilleren kan fortsatt gjøre det. Første og andre rad kan tas i D4-1b om Jonas vil, den tredje hører til her.
+
+**Mål på sikt: en rolle til hver båt** (Codex 31.12.2026). Hver båtklasse skal ha minst én lønnsom rolle i et rederi med riktig utstyr, sted, sesong og rettigheter: én tar torsk, hyse og sei på kvoten, en annen breiflabb, kveite eller skalldyr. Målingen viser at det i dag lønner seg mer å bytte båt enn å legge til en. Det løses ikke med større kvoter eller lavere kostnader før det er målt hva båter uten kvoterett kan tjene på andre arter. Måles også etter 1b: fem like båter i samme ring, i ulike ringer i samme område og spredt langs kysten.
 
 **Senere, egne planer:** et fiskeriår per båt (torsk om vinteren, så hyse, sei og andre etter sesong, utstyr og adgang; Codex' idé, bygger på lista i D4-6), skipperens erfaring gjort viktigere, flere redskap på samme båt til samme tid (krever ny regel for omrigging), snurrevad (S5 i `snurrevad.md`), hvem som går hvilken vakt (`mannskapsstyring.md`), og planen knyttet til en bestilling.
 

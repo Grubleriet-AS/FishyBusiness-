@@ -43,7 +43,8 @@ LAB = r"""window.LAB = (() => {
     if (rig === 'juksa'){ n = f(V.jukseMax); S.equip.jukse = n; }
     if (rig === 'line'){ n = f(G.stamp); S.equip.linehaler = true; const L = pg.lines.hyse; L.n = n; L.baited = n; L.bt = {makrell:n}; pg.bait = {makrell:60}; }
     if (rig === 'garn'){ n = f(G.garn); if (equipFits('garnhaler', S.boat.type)) S.equip.garnhaler = true; const per = Math.max(1, Math.ceil(n / Math.min(4, Math.ceil(n / 12)))); pg.nets = []; for (let i = 0, left = n; left > 0; i++){ const k = Math.min(per, left); pg.nets.push(Object.assign({id:'n' + S.cur + i, mesh:180, ty:'bunn', n:k, cond:1, max:0.95}, net || {})); left -= k; } }   // (net: another kind, {ty, mesh} of NETOPT)
-    if (rig === 'teiner'){ n = f(G.teine); S.equip.teinehaler = true; pg.pots.big = n; pg.bait = {makrell:n * GPRICE.potBait * 4}; }
+    if (rig === 'kveite'){ n = f(V.jukseMax); S.equip.jukse = n; S.boat.kgear = true; }
+    if (rig === 'teiner' || rig === 'kreps'){ pg.potRig = rig === 'kreps' ? 'kreps' : null; n = f(G.teine); S.equip.teinehaler = true; pg.pots.big = n; pg.bait = {makrell:n * GPRICE.potBait * 4}; }
     return n;
     function b0(){
       if (S.boat.type === 'autoliner'){ autoL(pg); careInit(pg); baitOf(pg).saury = 3000; baitOf(pg).blekksprut = 3000; pg.hooks = 30000; n = 8; }
@@ -51,13 +52,16 @@ LAB = r"""window.LAB = (() => {
   }
   // the ring: the first water near the port the plan can be made in, 3-14 km out and on to 50 km for a boat of 15 m and more (the fjord
   // lines keep them out of the fjords), 0-60 km round the ground given for an ocean vessel; or the last reason
-  async function plan(rig, pid, c0, ocean){
+  // what a boat with no right to cod, haddock and saithe may land all of: the anglerfish on its own nets, the halibut on the jig, the Norway lobster
+  const PLANRIG = {breiflabb:'garn', kveite:'juksa', kreps:'teiner'};
+  async function plan(want, pid, c0, ocean){
+    const rig = PLANRIG[want] || want;
     const c = c0 || portById(pid).p, big = VESSELS[S.boat.type].len > 14 || (rig === 'garn' && ownedUnits('garn') > 80), R = ocean ? [0, 60, 7] : big ? [3.5, 50, 3.5] : [3.5, 15, 1.5]; let why = null, tries = 0;
     await mapNeed(c, ocean ? 65 : big ? 55 : 20);
     for (let r = R[0]; r <= R[1]; r += R[2]) for (let a = 0; a < 12; a++){ const q = {x:c.x + r * Math.sin(a * 0.5236), y:c.y - r * Math.cos(a * 0.5236)};
       // (within the fjord lines at most 80 nets and 5 000 hooks: a boat with more has her ring outside them, as a player must)
       try { if (isLand(q) || depthF(q) < 25) continue; const F = fjordLimits(q); if (F && ((rig === 'garn' && ownedUnits('garn') > F.nets) || (rig === 'line' && F.hooks && ownedUnits('line') * (LINE_KINDS.hyse.hooks || 0) > F.hooks))) continue; } catch (e){ continue; }
-      const o = S.ops = plan3New(q, rig, rig === 'line' ? {lk:'hyse', bait:'makrell'} : rig === 'juksa' ? {tackle:'mark'} : {}); o.sokSeed = 4711;
+      const o = S.ops = plan3New(q, rig, rig === 'line' ? {lk:'hyse', bait:'makrell'} : rig === 'juksa' ? {tackle:want === 'kveite' ? 'kveite' : 'mark'} : {}); o.sokSeed = 4711;
       let S3 = []; try { S3 = plan3Spots(o); } catch (e){} if (S3.length < 4){ why = plan3RingWhy(o, S3) || why; continue; }
       const e = await new Promise(res => plan3Make(o, x => res(x || null))); tries++;
       if (!e) return {q, tries, home:o.home, M:o.M, rhythm:o.rhythm, n:o.places.map(p => p.n || 0)}; why = e; S.ops = null; if (tries >= 8) break; }
@@ -154,14 +158,14 @@ LAB = r"""window.LAB = (() => {
   const seedRnd = sd => { let s = sd >>> 0; Math.random = () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
   // one boat with one gear at one place for `days` game days, from the plan made in port to the answer
   // the save at the start, a number for each field (the hired hands, the gear and the plan are in it): the same for two seeds, or luck is not all that differs
-  // (not the log, the clock of the machine or the places' names, which plan2Sid makes of it; the plan field by field)
+  // (not the log, what was last said aboard, the clock of the machine or the places' names, which plan2Sid makes of it; the plan field by field)
   const mark = () => { const O = {}, put = (k, v) => { let h = 0; for (const c of (JSON.stringify(v) || '').replace(/p[0-9a-z]{5,8}(?=["|:])/g, 'p')) h = Math.imul(h, 31) + c.charCodeAt(0) | 0; O[k] = h; };
-    for (const k in S) if (k === 'ops') for (const q in S.ops) put('ops.' + q, S.ops[q]); else if (k !== 'log' && k !== 'lastReal') put(k, S[k]); return O; };
+    for (const k in S) if (k === 'ops') for (const q in S.ops) put('ops.' + q, S.ops[q]); else if (!['log', 'lastReal', 'psayLast'].includes(k)) put(k, S[k]); return O; };
   // (the seed is the luck of the run alone. The hands are the same ones in every run, J.mann: drawn with the seed, two runs differed in the
   // hands' skill, endurance and share too; found by Codex 31.12.2026)
   async function job(J){
     const w0 = performance.now(), hav = VESSELS[J.t].cls === 'hav'; fresh(J.seed || 1, J.date ? Math.round((Date.UTC(...J.date) - EPOCH) / 6e4) : null);
-    const M = plantAt(J.la, J.lo, J.t); seedRnd(J.mann || 5); S.home = M.id; boat(J.t, M.id, !!J.me, J.lic !== false && !(J.me && VESSELS[J.t].len < 11), J.crew); if (!J.me) S.me = 'ashore'; const n = gear(J.rig, J.share); Math.random = NAT;
+    const M = plantAt(J.la, J.lo, J.t); seedRnd(J.mann || 5); S.home = M.id; boat(J.t, M.id, !!J.me, J.lic !== false && !(J.me && VESSELS[J.t].len < 11), J.crew); if (!J.me) S.me = 'ashore'; const n = gear(J.rig === 'breiflabb' ? 'garn' : J.rig, J.share, J.rig === 'breiflabb' ? {ty:'breiflabb', mesh:360} : null); Math.random = NAT;
     S.energy = 100; const c = J.gla != null ? P(J.gla, J.glo) : null, pl = await plan(J.rig, M.id, c, hav); if (pl.why || !S.ops) return {M:M.name, n, why:pl.why || '?'};
     plan2Start(S.ops); const start = mark(); count(); const T = await play(J.days * 1440, J.mode || 'closed', J.seed || 1); C.off = true;
     const legs = Object.entries(S.ops.legs || {}); if (T.left === 0 && (vC(S.cur).st['w:route'] || 0) > 300) console.error('w:route', J.t, J.rig, legs.filter(x => x[1].none).length + '/' + legs.length);
