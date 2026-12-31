@@ -1,6 +1,6 @@
 """D4-1b no. 5: a boat whose plan stands on «Finner veien …» for good. Two ways she got there, at places along the coast with the real chart:
-on the land (jigging, run back up over an islet; or left lying in the shallows), and one of the plan's places on the land side of nowhere (a
-lake), where no way leads. The game is closed for three days. What it prints for each: how far she was moved, the hours the plan waited for
+on the land (jigging, run back up over an islet; or left lying in the shallows), and one of the plan's places with no way to it (the search is
+made to answer no for that place, the rest is the game's own). The game is closed for three days. Printed: how far she was moved, the hours it waited for
 a way, the trips and the kilos, and what the plan said.
   KYST_LITE=1 KYST_DIST=<bygg> python3 tests/driftsplan4/planveien.py [--baat trebat] [--dager 3] [--sted Mandal,Senja]"""
 import argparse, asyncio, json, os, sys, time
