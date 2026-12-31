@@ -65,7 +65,7 @@ Avdrag kommer i tillegg. Avdrag og renter til sammen er 44 700 kr i måneden for
 - **I nord om våren er det ingenting for juksa,** og kveite og breiflabb er stengt.
 - **To båter i samme ring deler fisken.** Med juksa i sør i mars tjener plastsjarken rundt 89 000 kr alene, og 28 000 kr når havsjarken fisker i samme ring (`planreder.py`, S1). Tapene i tabellen over for båt nummer to uten rett gjelder altså en som gjør det samme på samme sted som den første. Spredt drift måles etter D4-1b.
 - Krabbe og sjøkreps med teiner måles for seg (teinekatamaranen).
-- **Kontrollene:** regnskapet, fisken, drivstoffet og framgangen holder i alle 192. Kontrollen «samme lagring ved starten» slo ut i 48 av 96 par, men bare på telleren for antall lagringer og på merkenes eget frø, som kan avgjøre om noen faller over bord. Begge er tatt ut av forskjellen i skriptet fra neste kjøring.
+- **Kontrollene:** regnskapet, fisken, drivstoffet og framgangen holder i alle 192. Kontrollen «samme lagring ved starten» slo ut i 48 av 96 par, men bare på telleren for antall lagringer og på hvilke merker spilleren alt hadde fått (båten, mannskapet og utstyret). Ingen av dem rører fangst eller penger, og skriptet ser bort fra dem fra neste kjøring.
 
 ## Feilene målingen har funnet
 
