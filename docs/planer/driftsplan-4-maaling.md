@@ -102,7 +102,7 @@ Avdrag kommer i tillegg. Avdrag og renter til sammen er 44 700 kr i måneden for
 | + plastsjark med egen rett (leid mannskap) | 6 708 ¹ | −78 ¹ | 8 572 | −769 | 1 173 |
 | Havsjarken byttet i garnsjark, retten med | 4 879 | −1 907 | 6 334 | −3 007 | 68 |
 
-Egne penger er kjøpet med redskapet. ¹ Plastsjarken manglet styrmann fra døgn 99 og sto resten av året («Feilene målingen har funnet»), så raden er for lav. Trebåten alene i nord sto de siste 26 døgnene, og trebåten ved siden av plastsjarken i sør de siste 49.
+Egne penger er kjøpet med redskapet. ¹ Plastsjarken manglet styrmann fra døgn 99 og sto resten av året («Feilene målingen har funnet»), så raden er for lav. Trebåten alene i nord sto de siste 26 døgnene, og trebåten ved siden av plastsjarken i sør de siste 49. Det er trolig hvilefeilen: den siste turen ble avbrutt halvveis, og båten lå deretter i havn og ventet på neste avgang uten stopp eller beskjed. **To av fire trebåter med deg om bord endte året slik.** De to radene er derfor noe for lave. Turene lot seg ikke gjenskape på minuttet, så sammenhengen er lest av mønsteret, ikke sett.
 
 **Det året sier:**
 
