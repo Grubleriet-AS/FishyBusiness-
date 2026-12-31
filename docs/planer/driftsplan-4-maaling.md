@@ -8,6 +8,7 @@ Status 31.12.2026: **pågår.** Hører til `driftsplan-4.md`. Spillet er ikke en
 - Hovedmålingen er i mars. Årsmålingen viser resten av året for jukse.
 - Mannskapet er det samme i alle kjøringer: middels gode, uthvilte ved starten, ingen sykdom og ingen fridager.
 - Slitasje på redskap og båt, bruktmarkedet og ekstra mannskap underveis er ikke regnet inn.
+- **Tapt redskap er ikke trukket fra i mars-tabellen.** Mannskapet bærer en del av tapet gjennom lotten, så en båt som mister garn, ser rikere ut enn hun er. 15-metringen i nord: 29 000 kr i døgnet med to tapte lenker mot 22 400 uten, men 14 000 når de tapte garna (107 000 kr) er regnet med. Det gjelder mest de store garnbåtene. Skriptet teller tapet fra 31.12.2026, og garn og line kjøres på nytt.
 
 ## Alle båter med alt redskap
 
@@ -35,11 +36,22 @@ Linebåten og snøkrabbebåten har turer på flere uker og måles for seg over 4
 
 **Det tallene sier:**
 
-- **97 % av kjøringene gikk hele uka uten å stoppe opp.** De 23 andre av 816: hurtigsjarken med line sto med redskapsarbeid uten framgang i 17 av 18 (fullt bløggekar), tre garnbåter i sør og midt sto på «Finner veien …», og tre hadde mistet det eneste redskapet i været.
-- **Åpent og lukket spill gir det samme.** Med samme båt, sted og frø er forskjellen +0,7 % i kroner og −0,2 % i kilo over 408 par, innenfor tilfeldighetene (±113 kr i døgnet). Median forskjell for en kombinasjon er 2 %, mot 6 % mellom to frø i samme måte. De store utslagene (`teinekat` med garn i midt, −43 %) er tapt redskap, ikke åpent mot lukket.
+- **Pålitelighet, samlet:** 789 av 816 kjøringer (97 %) gikk hele uka uten å stoppe opp.
+- **Pålitelighet, per båt og redskap** (Codex 31.12.2026; et samlet tall skjuler dette). Alle andre par gikk uten stopp:
+
+  | Båt og redskap | Stoppet | Grunnen |
+  |---|---:|---|
+  | hurtigsjark, line | **17 av 18** | fullt bløggekar. Kritisk: båten virker ikke med line |
+  | trebat, garn | 4 av 18, alle i sør (4 av 6) | ligger ved en kai der du ikke får sove, og venter på at du skal bli uthvilt |
+  | teinekat, garn | 3 av 18 | garnet tapt i været (2), «Finner veien …» (1) |
+  | plastsjark, garn | 2 av 18 | «Finner veien …» |
+  | skiff, line | 1 av 18 | lina tapt i været |
+
+- **Vi finner ingen samlet ulempe ved å lukke spillet.** Med samme båt, sted og frø er forskjellen +0,7 % i kroner og −0,2 % i kilo over 408 par, innenfor tilfeldighetene (±113 kr i døgnet).
+- **Ti av kombinasjonene skilte mer enn 10 %, alle med garn eller line** (Codex); ingen med juksa over 6,4 %. De tre største plussene med garn og line på båter uten kjent feil er kjørt på nytt med seks frø (`--navn likt1`–`likt3`): trebåten med garn i sør gikk fra +27 til −10 % (hun sto fast i fem av ni uker i begge måtene, bare i ulike frø), 15-metringen i nord fra +18 til −5 %, skiffen med line i nord fra +16 til +10 % (én ekstra tur i ett av seks frø). Utslagene er én tur mer eller mindre på ei kort uke, stopp som rammer tilfeldig, og redskap som går tapt. Faren for å miste redskapet er den samme time for time i begge måtene. Garn og line sammenlignes likevel på nytt etter rettingene.
 - **Juksa er best i 35 av 39 tilfeller** (båt og sted der hun kan velge). Unntakene er breisjarken alle steder og garnsjarken i midt, begge med garn. Det gjelder mars, én uke, urørt felt og ledig kvote; juksa tømmer også kvoten først.
-- **21-metringen tjener lite på garn:** 5 700 kr i døgnet i nord, mindre enn skiffen på juksa. I nord er hvert trekk for sent (inntil 76 timer), og fisken gir 17 kr kiloen mot 41 på hurtigsjarken. Hun har 240 garn ute, og været holder henne inne to av sju døgn.
-- **Garn og line trekkes mer enn tre timer for sent i hvert femte trekk** (723 av 3 638), mest på de største båtene.
+- **21-metringen tjener lite på garn:** 5 700 kr i døgnet i nord, mindre enn skiffen på juksa. Hvert trekk er for sent (inntil 76 timer), og fisken gir 17 kr kiloen mot 41 på hurtigsjarken. **Mistanken er for mye garn ute** (Codex): med planens egne tider tar 240 garn 17 timer å trekke og 4 å sette, før seiling og lossing, og planen deler alt båten eier på feltene uten å spørre om mannskapet rekker det (`plan3Split`). Prøves med en fjerdedel, halvparten, tre fjerdedeler og alt, på 15- og 21-metringen.
+- **Garn og line trekkes mer enn tre timer for sent i hvert femte trekk** (723 av 3 638), mest på de største båtene. **Tallet er for lavt:** det teller når trekket begynner, så redskap som aldri blir trukket, er ikke med (Codex). Skriptet skiller nå mellom i tide, sent på grunn av været, sent av andre grunner, fortsatt i sjøen på overtid, på drift og tapt. På 15-metringen i nord var seks av åtte trekk for sene, ingen av dem på grunn av været.
 - **Teiner taper i midt og sør i mars.** Der tar hun rundt 120–450 kg i uka til lav pris; i nord er krabben langt mer verdt. Juni, september og november måles for seg med teinekatamaranen.
 
 ## Lønner båt nummer to seg?
@@ -135,7 +147,8 @@ Alle hører til D4-1b. Ingen er rettet.
 | Fiskeriet stenger mens planen går | Breiflabb med garn er forbudt nord for 62° N fra 20. desember til 20. mai. Planen vet det ikke: båten går ut hver dag, prøver å sette, får nei og går hjem. Laget 12. desember og spilt 14 døgn: 21 forsøk, og rundt 2 600 kr tapt hver dag hun er ute. Regelen er merket som et varsel og ikke som stengt, så `plan2RulesWhy` slipper henne ut. Steder og arter som er merket stengt, stopper planen som de skal | `03e-rules.js` (`bf39`), `06h-plan2-engine.js` (`plan2RulesWhy`) | Ukjent |
 | Kveite kan fiskes i sør | § 39 forbyr det hele året sør for 62° N, og Regler-appen sier det samme. Men fangsten, jukseutstyret og planen spør `kveiteClosed(H)`, som bare ser på datoen. En båt uten kvoterett med leid skipper og kveiteutstyr settes til og med på kveite av planen selv. Regelen i Regler-appen mangler merket som stopper planen (Codex). Lå i backloggen fra steg 59, da ikke sjekket mot Lovdata | `03-simulation.js` (`kveiteClosed`), `03e-rules.js` (`kv39`), `06h-plan2-engine.js` (:669) | Ukjent |
 | Styrmannen får hyre også uten døgndrift | Mannskap-appen og patchnotatet sier «en styrmann på døgndrift», og `priser-og-salg.md` det samme. Koden betaler ham hver midnatt så lenge han har rollen, også på dagturer, ved kai og mens planen venter. Planen gir ham rollen av seg selv når du ikke er om bord, uten å si at det koster 408 kr i døgnet (500 kr fra 24 m). Håndboka sier «hver dag». Funnet i kontrollen av Codex' punkt om hyra | `04-crew.js` (`payMates`), `06k-plan3.js` (`plan3Roles`) | Alle med leid skipper og to eller flere om bord |
-| Feil forklaring når redskapet er tapt | Garnet driver av i været og går tapt. Båten har ikke mer, og planen sier «ingen garn om bord» hver halvtime resten av uka i stedet for at det gikk tapt og kan meldes til Kystvakten. Planen leter etter det tapte innen 0,5 km fra feltets midte, men redskapet sto lenger unna (`q.st`) | `06g-plan2.js` (:442) | «Ingen garn om bord» dag etter dag |
+| Båten venter for alltid på at du skal bli uthvilt | Du er om bord på en båt uten køyer. Hun snur for sjøen og legger seg ved nærmeste lille kai, der du ikke har noe sted å sove. Mannskapet blir uthvilt, men energien din står stille, og avgangen flyttes en halvtime fram hver halvtime. Teksten sier «Mannskapet hviler». Regelen som skal sende henne hjem for at du skal få sove, gjelder ikke når hun ligger ved kai. Prøvd over 14 døgn: ett av fire frø sto de siste ti døgnene med fisk om bord og garna 178 timer på overtid. #1054 gjør det sjeldnere (hun går ikke ut og snur gang på gang), men retter ikke dette | `06h-plan2-engine.js` (`plan2WxHome`, `plan2Boundary`, `plan2MeRest`) | Ikke undersøkt |
+| Feil forklaring når redskapet er på drift eller tapt | Dreggene slipper i uvær, og redskapet driver i 48 spilltimer (åtte timer på klokka) før det er tapt for godt. En av rederiets båter med radar kan finne det så lenge. Planen sier «ingen garn om bord» hele uka i stedet: den leter bare innen 0,5 km fra feltets midte, og de tapte lenkene i målingen sto 0,65 og 2,07 km unna. Teksten den har for tapt, sier dessuten «meld det» også mens det fortsatt kan finnes | `06g-plan2.js` (`planDay`), `10-gear.js` (`gearAdrift`, `GDRIFT`) | «Ingen garn om bord» dag etter dag |
 | Båt uten rett fisker for ingenting | Prøven på 14 døgn: 137 timer fiske, 23 tonn sluppet ut, 19 kg beholdt. Advarselen kommer når planen lages, ikke under drift | `06g-plan2.js` (`plan2Check`) | Ukjent |
 
 **Dette holdt:** årsskiftet, spillet lukket midt i setting, trekking og lossing, motorstopp på én av ti, og to like båter med ulikt redskap. Tilfellene kjøres på nytt med de rettede skriptene.

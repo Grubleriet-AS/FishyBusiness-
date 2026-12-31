@@ -19,7 +19,7 @@ HAV = {'autoliner': {'nord': (70.3, 19.0, 71.0, 17.0), 'midt': (62.47, 6.15, 62.
 
 def args():
     a = argparse.ArgumentParser(); a.add_argument('--navn', default='dagens'); a.add_argument('--dager', type=int, default=7); a.add_argument('--baat'); a.add_argument('--redskap'); a.add_argument('--sted')
-    a.add_argument('--fro', default='5'); a.add_argument('--modus', default='closed,open'); a.add_argument('--dato', default='2028-03-06'); a.add_argument('--arb', type=int, default=3); a.add_argument('--uten', action='store_true', help='no right: the boat number two of a company, with what she may land all of'); a.add_argument('--mann', type=int, default=5, help='which hands: 105 are those of the second boat in planreder.py'); a.add_argument('--folk', help='hired hands aboard, 1,2,3 (else all she has bunks for)')
+    a.add_argument('--fro', default='5'); a.add_argument('--modus', default='closed,open'); a.add_argument('--dato', default='2028-03-06'); a.add_argument('--arb', type=int, default=3); a.add_argument('--uten', action='store_true', help='no right: the boat number two of a company, with what she may land all of'); a.add_argument('--mann', type=int, default=5, help='which hands: 105 are those of the second boat in planreder.py'); a.add_argument('--andel', type=float, help='the share of the gear she has room for: 0.25 of the 21-metre boat is 60 nets'); a.add_argument('--folk', help='hired hands aboard, 1,2,3 (else all she has bunks for)')
     return a.parse_args()
 
 async def main():
@@ -41,7 +41,7 @@ async def main():
                     for fro in map(int, A.fro.split(',')):
                         for mode, folk in [(m, f) for m in A.modus.split(',') for f in (map(int, A.folk.split(',')) if A.folk else [None])]:
                             if folk and folk > crew: continue
-                            jobs.append(dict(sted=sted, t=t, rig=rig, la=w[0], lo=w[1], gla=w[2] if len(w) > 2 else None, glo=w[3] if len(w) > 2 else None, me=crew < 2, crew=folk, mann=A.mann, lic=not A.uten, mode=mode, seed=fro, days=A.dager, date=[y, m - 1, d, 3]))
+                            jobs.append(dict(sted=sted, t=t, rig=rig, la=w[0], lo=w[1], gla=w[2] if len(w) > 2 else None, glo=w[3] if len(w) > 2 else None, me=crew < 2, crew=folk, share=A.andel, mann=A.mann, lic=not A.uten, mode=mode, seed=fro, days=A.dager, date=[y, m - 1, d, 3]))
         n = len(jobs); it = iter(jobs)
         async def worker():
             b, pg = await LAB.page(p, errs, boot); k = 0
@@ -71,19 +71,31 @@ async def main():
     un = [(k, d) for k, v in S0.items() if (d := sorted(q for q in v[0] if any(z.get(q) != v[0][q] for z in v)))]; print('OK  ' if not un else 'FEIL', 'samme lagring ved starten i alle frø (bare flaksen er ulik)', len(un), 'av', len(S0), un[:4])
     pairs(whole)
     print('sidefeil', errs[:5])
-    show(res)
+    show(res); tapt(whole)
 
 def pairs(R):
     """Open against closed, the same start and seed, beside what luck alone does: the same boat closed with another seed."""
     pct = lambda a, b: abs(a - b) / max((abs(a) + abs(b)) / 2, 1) * 100; G = {}
     for r in R: G.setdefault((r['t'], r['rig'], r['sted'], r.get('crew')), {})[(r['mode'], r['seed'])] = r
+    kr = lambda r: r['net'] - r['book'].get('annet', 0) - (r.get('red') or {}).get('kr', 0)   # (without the festival's prizes, and less the gear lost: the hands bear a part of it, so without it a loss looks like a gain)
     P = [(g[('closed', s)], g[('open', s)]) for g in G.values() for s in {k[1] for k in g} if ('closed', s) in g and ('open', s) in g]
     if not P: return
     Q = [(a[1], b[1]) for g in G.values() for a, b in itertools.combinations([(k, x) for k, x in g.items() if k[0] == 'closed'], 2)]
     for nm, X in (('åpent mot lukket, samme frø', P), ('lukket mot lukket, ulikt frø', Q)):
         if not X: continue
-        d = sorted(pct(a['net'], b['net']) for a, b in X); far = max(X, key=lambda p: abs(p[0]['net'] - p[1]['net']))
+        d = sorted(pct(kr(a), kr(b)) for a, b in X); far = max(X, key=lambda p: abs(kr(p[0]) - kr(p[1])))
         print(f"MÅLT {nm}: {len(X)} par, median {st.median(d):.1f} %, over 5 %: {sum(x > 5 for x in d)}, over 10 %: {sum(x > 10 for x in d)}, begge leverer: {sum(a['trips'] > 0 and b['trips'] > 0 for a, b in X)}, bare den ene: {sum((a['trips'] > 0) != (b['trips'] > 0) for a, b in X)}, ingen: {sum(not a['trips'] and not b['trips'] for a, b in X)}, størst: {far[0]['t']} {far[0]['rig']} {far[0]['sted']} {far[0]['net']} mot {far[1]['net']} kr")
+
+def tapt(R):
+    """The gear by kind and way to play: hauls in time, late with the weather to blame, late for other reasons, still standing over time at the
+    end, adrift, lost; and the risk the weather was to the gear that stood (the sum of the hours' own, without the luck of the draw)."""
+    G = {}
+    for r in R:
+        if r.get('red') and r['rig'] != 'juksa': G.setdefault((r['rig'], r['mode']), []).append(r)
+    if G: print('\nredskap  måte    båter  trekk  i tide  sent, vær  sent, annet  timer for sent (vær)  står på overtid  driver nå  tapt  tapt kr/døgn  risiko %/døgn i sjøen')
+    for (k, m), v in sorted(G.items()):
+        s = lambda f: sum(f(r) for r in v); h = s(lambda r: r['red']['h'])
+        print(f"{k:8} {m:7} {len(v):5} {s(lambda r: r['hauls']):6} {s(lambda r: r['hauls'] - r['late']):7} {s(lambda r: r['lateWx']):10} {s(lambda r: r['late'] - r['lateWx']):12} {s(lambda r: r['lateH']):14} ({s(lambda r: r['wxH'])}) {s(lambda r: len(r['over'])):16} {s(lambda r: r['drift']):10} {s(lambda r: r['red']['n']):5} {s(lambda r: r['red']['kr']) / s(lambda r: r['days']):12.0f} {100 * 24 * s(lambda r: r['red']['risk']) / max(h, 1):10.2f}")
 
 def show(res):
     """One line a boat, gear and place: closed (the mean of the seeds), and the difference open against closed."""
