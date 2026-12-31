@@ -64,5 +64,18 @@ export default async function (t){
       d = w(3); t.eq([d.ks.includes('lever'), d.ks.includes('hjem') || d.ks.includes('hvile'), d.sleep, d.r], [true, true, 0, 'watch'], M.name + ': tre om bord: dagtur med levering og hvile, og døgndriften står i planen');
       d = w(4, c => { c[3].off = true; c[3].offUntil = S.t + 2880; }); t.eq([d.ks.includes('hjem') || d.ks.includes('hvile')], [true], M.name + ': en av fire har fri: dagtur');
     }
+
+    // ---- 4. worn out on a long haul: the rest of the strings stand till they have rested (before, all that was due was hauled, up to ten hours more)
+    for (const M of pick){
+      const P = k => ({x:M.p.x + 3 + k, y:M.p.y}), h = (fat, {crew = 3, rhythm = 'day', gop = null, status = 'sailing', cut = 'tired', skip = false} = {}) => K.onVessel(v2, () => { boat(M, 'kyst15', 'garn', crew); const o = plan(M, 'garn', rhythm), b = S.boat; o.on = true;
+        o.run = {day:{t0:S.t / 60, steps:[], why:['', ''], skipped:[]}, i:0, trip:null, wait:null}; S.crew[1].fatigue = fat; b.status = status; b.port = null; b.gop = gop; b.pos = P(0); S.skip = skip ? {until:S.t + 600} : null;
+        S.plan = {ops:true, p2:{}, opsK:'fish', idx:0, cut, wps:[{...P(1), port:null, fish:0, act:{op:'cycle', kind:'garn', n:6, fid:'ny', only:'haul', due:S.t / 60 - 2}}, {...P(2), port:null, fish:0, act:{op:'cycle', kind:'garn', n:6, fid:'ny2', only:'haul', due:S.t / 60 - 1}}, {x:M.p.x, y:M.p.y, port:M.id, fish:0}], unsafe:[false, false, false]};
+        K.plan2Sea(o, S.t / 60); return [S.plan.cut, S.plan.wps.slice(S.plan.idx).filter(w => w.act).length, S.plan.wps[S.plan.wps.length - 1].port === M.id]; });
+      t.eq(h(88), ['worn', 0, true], M.name + ': utslitte etter ei lenke: resten står til i morgen, og hun går inn');
+      t.eq(h(78), ['tired', 2, true], M.name + ': slitne, men ikke utslitt: det som skal trekkes, trekkes som før');
+      t.eq(h(88, {gop:{op:'haul', kind:'garn', n:6, done:2}, status:'fishing'}), ['tired', 2, true], M.name + ': midt i ei lenke trekkes den ferdig');
+      t.eq(h(88, {crew:4, rhythm:'watch'})[1], 2, M.name + ': døgndrift med fire: vaktene hviler, og ingenting kuttes');
+      t.eq(h(88, {skip:true})[1], 2, M.name + ': mens tida spoles uten slitasje, kuttes ingenting');
+    }
   } finally { for (const n in keep) K.set(n, keep[n]); for (const n of had) delete globalThis[n]; }
 }
