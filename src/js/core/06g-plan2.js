@@ -433,8 +433,9 @@ function p2HaulAt(o, q, H){ const kind = o && p2Kind(o) || 'garn', due = H + (q.
 const p2BrfShut = (q, H, o = S.ops) => brfClosed(q, H) || brfClosed(q, p2HaulAt(o, q, H));
 // the same for every field closed by the rules of the place (Borgundfjorden from 1 March to 31 May): nothing is set that would still stand when
 // the plan closes, so she hauls the last of it and waits with all of it aboard. Until 31.12.2026 the strings stood in the closed field until
-// it opened, or drifted off. A test of (field, hour) for one day's planning; the rules go by the date, asked for once a date
-function p2Shut(o){ const D = {}, at = H => { const d = Math.floor(H / 24); if (!(d in D)){ let w = null; try { w = plan2AreaWhy(o, H); } catch (e){ w = null; } D[d] = w; } return D[d]; };
+// it opened, or drifted off. A test of (field, hour) for one day's planning; the rules go by the date,
+// asked for once a date (the calendar's: hour 0 of the game is six in the morning)
+function p2Shut(o){ const D = {}, at = H => { const d = gDate(H).toISOString().slice(0, 10); if (!(d in D)){ let w = null; try { w = plan2AreaWhy(o, H); } catch (e){ w = null; } D[d] = w; } return D[d]; };
   return (q, H) => { const w0 = at(H), w = w0 || at(p2HaulAt(o, q, H)); return !w ? null : w0 ? ['felt ' + w.n + ' er stengt: ' + w.why, 'field ' + w.n + ' is closed: ' + w.why] : ['felt ' + w.n + ' stenger før ståtida er ute: ' + w.why, 'field ' + w.n + ' closes before the soak is up: ' + w.why]; }; }
 // the kind of nets each field has or gets, in the plan's order, as the setting takes them (cycleNet): the string that stands there, else
 // one of those aboard (more: those hauled today)
@@ -517,10 +518,14 @@ function planDay(o, H0, st, timing){
   // (and for the pots on no place of the plan that are hauled today and go out on its empty fields, plan2Old)
   const oldSoon = kind === 'teine' && !fetch ? Math.min(plan2Old(o, st, H0).reduce((a, q) => a + (!q.no && q.kind === 'teine' && q.due <= H0 + dayMax ? q.n : 0), 0), o.places.reduce((a, q) => a + (q.k === 'felt' && !st.sets.some(x => x.fid === q.id && !x.found) ? q.n : 0), 0)) : 0;
   if (kind === 'teine' && dueSoon + oldSoon > 0 && st.aboard.bait < (dueSoon + oldSoon) * GPRICE.potBait - 1e-6 && plan2P(o, 'M')){ go(plan2P(o, 'M'), o.M); steps.push({t, k:'agn', port:o.M, kg:Math.ceil(baitRound * 2 - st.aboard.bait)}); t += DRP2.stockH; st = Object.assign({}, st, {aboard:Object.assign({}, st.aboard, {bait:baitRound * 2})}); }
+  // (nothing can be set any more before the plan closes: no search, what is hauled is landed the same day, and a trip of several days ends
+  // today, so she waits for the opening at home with an empty hold)
+  const area = p2Shut(o), closing = !!kind && !fetch && (() => { const F = o.places.filter(q => q.k === 'felt'), T = kind === 'garn' ? p2NetTys(o, st.sets, H0) : {}, no = q => (T[q.id] === 'breiflabb' && p2BrfShut(q, H0, o)) || area(q, H0);
+    return F.some(no) && F.every(q => no(q) || (kind === 'garn' && !T[q.id])); })();
   // Driftsplan 3 (DP3-2, 06k-plan3.js): the search with the echo sounder in the ring before the gear goes out, when a field has never been
   // searched or its haul fell. She sails the pattern from the first place to the nearest place it ends by; the engine reads it there (plan3SokEnd) and lays
   // the day again with the spots found, so the sets after it in this day stand at the fixed points as an estimate
-  if (o.v === DRV3 && !fetch){ const ids = plan3SokNeed(o, st); if (ids.length){ const E = plan3SokEst(o), A0 = o.places[0]; go(A0); steps.push({t, k:'sok', pids:ids, h:E.h, km:E.km, l:E.l, tier:E.tier, who:E.who}); t += E.h; at = plan3SokEnd0(o, E.tier); atPort = null; } }
+  if (o.v === DRV3 && !fetch && !closing){ const ids = plan3SokNeed(o, st); if (ids.length){ const E = plan3SokEst(o), A0 = o.places[0]; go(A0); steps.push({t, k:'sok', pids:ids, h:E.h, km:E.km, l:E.l, tier:E.tier, who:E.who}); t += E.h; at = plan3SokEnd0(o, E.tier); atPort = null; } }
   // pass 1: the places in the player's order (Jonas 27.10.2026: the order is the player's). A field: haul what is due by arrival (and
   // set again), set what is empty if gear of its kind is ready, remember what is not yet due. The jig places before the first field get
   // the day's free hours first (jig most of the day, set the line before going home); those after the fields get the hours until the
@@ -552,7 +557,7 @@ function planDay(o, H0, st, timing){
     if (!jigAt(preJigs, t + Math.max(0, endBy - t - fixed))) for (const j of preJigs) skipped.push({id:j.id, no:'ingen tid til juksa før redskapet i dag', en:'no time for the jig before the gear today'}); }
   // (the kind of nets at each field: as the day begins, and at a field to be set the string she has aboard as she comes there, netsNow)
   const oldNets = kind === 'garn' ? olds.filter(q => q.kind === 'garn').map(q => ({ty:q.s.ty, mesh:q.s.mesh, n:q.n})) : [], tys = kind === 'garn' ? p2NetTys(o, st.sets, H0, oldNets) : {}, netsNow = kind === 'garn' ? p2NetsNow(oldNets) : null;
-  const area = p2Shut(o), shut = (q, H) => tys[q.id] === 'breiflabb' && p2BrfShut(q, H, o) ? P2BRF : area(q, H);
+  const shut = (q, H) => tys[q.id] === 'breiflabb' && p2BrfShut(q, H, o) ? P2BRF : area(q, H);
   for (const q of o.places){
     if (cut.has(q)){ skipped.push(Object.assign({id:q.id}, P2_NOWAYT)); continue; }
     if (q.k === 'juks'){ if (gear3){ let why = null; try { why = ruBlockMsg({p:q, len:BOAT.len, gear:'juksa', sp:null, hand:!(S.equip && S.equip.jukse > 0), H:t}); } catch (e){ why = null; } if (why){ skipped.push({id:q.id, no:'stengt for juksa: ' + why, en:'closed to the jig: ' + why}); continue; } }   // (plan2RulesWhy does not stop the plan for it)
@@ -581,9 +586,6 @@ function planDay(o, H0, st, timing){
   const dueToday = pending.filter(p => p.due != null && p.due <= endBy).sort((a, b) => a.due - b.due);
   const mustFresh = st.hold > 0.5 && keepF(keepDay(st.fresh) + 1) < DRP2.freshLand, L = o.land || {when:'full'};
   const willFish = steps.some(s => s.k === 'trekk') || (jig && (jigs.length || preJigs.length || dueToday.length)) || dueToday.length > 0;
-  // (nothing can be set any more before the plan closes: what is hauled is landed the same day, and a trip of several days ends today, so she
-  // waits for the opening at home with an empty hold)
-  const fs = kind && !fetch ? o.places.filter(q => q.k === 'felt') : [], closing = fs.some(q => shut(q, H0)) && fs.every(q => shut(q, H0) || (kind === 'garn' && !tys[q.id]));
   const land = watch ? false : fetch ? (st.sets.length > 0 || st.hold > 0.5) : closing || p2LandAs(o) === 'trip' ? (willFish || st.hold > 0.5) : L.when === 'days' ? (p2LandsToday(o, st.dayIndex) && (willFish || st.hold > 0.5)) || st.hold >= DRP2.full * st.cap || mustFresh : st.hold >= DRP2.full * st.cap || mustFresh;
   const multi = o.rhythm === 'multi', last = multi && (closing || p2TripLast(o, st.dayIndex));
   const shed = st.homeShed && !(multi && !last);
