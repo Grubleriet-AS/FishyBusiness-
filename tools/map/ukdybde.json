@@ -1,5 +1,5 @@
 {
   "what": "Which coast of kyster.json gets the British depth surveys (UKHO, tools/verden/ukdybde.py), fetched by .github/workflows/ukdybde.yml when this file changes on the working branch and kept as a release ukdybde-<run number>. It signs in with the repository's secrets UKHO_USER and UKHO_PASSWORD",
   "kyst": "skottland",
-  "run": 2
+  "run": 3
 }

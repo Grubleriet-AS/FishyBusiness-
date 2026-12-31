@@ -12,7 +12,7 @@ HER = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.joi
 API = 'https://seabedmappingservice-live.azurewebsites.net/api/'; SITE = 'https://seabed.admiralty.co.uk'; INN = 'https://mgiaidprdb2c.b2clogin.com/'
 APP = '5aeea2b8-3a8f-44bc-9b1c-c6b39d4a9f87'; SCOPE = 'https://mgiaidprdb2c.onmicrosoft.com/b074f352-4580-47b2-b9a5-e3c1f160c4db/access openid profile'   # the service's own page names them
 STOR = 30e6; CELL = 10.0; ND = -32768; TAR = 1.85e9; SAMTIDIG = 3   # GitHub takes 2 GiB a file
-MINNE = 4e9   # what one of the SAMTIDIG workers may hold in memory (the machine has 16 GB): one that asks for more fails with its own survey, not the machine with all of them
+MINNE = 4e9   # what one of the SAMTIDIG workers may hold in memory (the machine has 16 GB): one that asks for more fails with its own survey, not the machine with all of them, and is tried once more alone with SAMTIDIG times as much
 
 # ---- the list
 def liste(kyst):
@@ -91,8 +91,14 @@ def flate(h, w, t, d, tom=0):   # a sheet as wide as the survey, on the disk whe
     if tom: A[:] = tom
     return A
 
-def celler(k, s, m, c):   # what lies in the same cell k, together: sum, shoalest and number
-    o = np.argsort(k, kind='stable'); k, s, m, c = k[o], s[o], m[o], c[o]; i = np.flatnonzero(np.r_[True, k[1:] != k[:-1]]); return k[i], np.add.reduceat(s, i), np.maximum.reduceat(m, i), np.add.reduceat(c, i)
+def samle(D):   # lists of [k, sum, shoalest, number], together: one row for each cell k. D is emptied on the way: the longest lists have 20 million cells
+    def rad(j):
+        a = np.concatenate([q[j] for q in D])
+        for q in D: q[j] = None
+        return a
+    k = rad(0); o = np.argsort(k, kind='stable'); k = k[o]; i = np.flatnonzero(np.r_[True, k[1:] != k[:-1]]); U = [k[i]]; del k
+    for j, f in (1, np.add), (2, np.maximum), (3, np.add): U.append(f.reduceat(rad(j)[o], i))
+    D[:] = [U]; return U
 
 def tall(S, M): return {'deepest': int(S.min()) / 10, 'shoalest': int(M.max()) / 10} if len(S) else {}
 
@@ -115,17 +121,18 @@ def rutenett(p, d=None):   # a BAG grid, read a piece at a time
 def punkter(o, d=None):   # a list of lat, lon, depth (WGS84), into UTM 29 or 30 N
     from pyarrow import csv
     from pyproj import Transformer
-    D = []; T = None; n = 0; samle = lambda: celler(*[np.concatenate([q[i] for q in D]) for i in range(4)])
+    D = []; T = None; n = 0
     for b in csv.open_csv(o, read_options=csv.ReadOptions(block_size=1 << 26, column_names=['a', 'b', 'd'], skip_rows=1), convert_options=csv.ConvertOptions(column_types={c: 'float64' for c in 'abd'})):
         a, l, z = [b.column(i).to_numpy(zero_copy_only=False) for i in range(3)]; v = np.isfinite(a + l + z); a, l, z = a[v], l[v], z[v]; n += len(z)
         if not len(z): continue
         if T is None: ep = 32629 if np.median(l) < -6 else 32630; T = Transformer.from_crs(4326, ep, always_xy=True)
-        e, m = T.transform(l, a); D.append(celler((np.floor(e / CELL).astype(np.int64) << 32) + np.floor(m / CELL).astype(np.int64), z, z, np.ones(len(z), np.int64)))
-        if sum(len(q[0]) for q in D[1:]) > max(2e7, len(D[0][0])): D = [samle()]
+        e, m = T.transform(l, a); D.append(samle([[(np.floor(e / CELL).astype(np.int64) << 32) + np.floor(m / CELL).astype(np.int64), z, z, np.ones(len(z), np.int64)]]))
+        if sum(len(q[0]) for q in D[1:]) > max(4e6, len(D[0][0]) / 2): samle(D)
     if not D: return None
-    k, s, m, c = samle(); del D; x, y = k >> 32, k & 0xffffffff; x0, y1 = x.min(), y.max(); h, w = int(y1 - y.min() + 1), int(x.max() - x0 + 1)
+    k, s, m, c = samle(D); D.clear(); x, y = k >> 32, k & 0xffffffff; x0, y1 = x.min(), y.max(); h, w = int(y1 - y.min() + 1), int(x.max() - x0 + 1)
     if h * w > 6e8: raise ValueError(f'too wide: {h} x {w} cells')
-    S, M = flate(h, w, np.int16, d, ND), flate(h, w, np.int16, d, ND); C = flate(h, w, np.uint16, d); r = (y1 - y, x - x0); s, m = np.round(s / c * 10), np.round(m * 10); S[r] = s; M[r] = m; C[r] = np.minimum(c, 65535)
+    S, M = flate(h, w, np.int16, d, ND), flate(h, w, np.int16, d, ND); C = flate(h, w, np.uint16, d); r = (y1 - y) * w + x - x0; del x, y; s, m = np.round(s / c * 10), np.round(m * 10)
+    for F, q in (S, s), (M, m), (C, np.minimum(c, 65535)): F.reshape(-1)[r] = q
     return S, M, C, {'crs': f'EPSG:{ep}', 'x0': float(x0 * CELL), 'y0': float((y1 + 1) * CELL), 'dx': CELL, 'dy': -CELL, 'native': None, 'soundings': n, 'cells': len(k), **tall(s, m)}
 
 def krymp(f, ut):   # the survey's grids, or its points when it has none; the MEDIN record comes along
@@ -147,8 +154,10 @@ def krymp(f, ut):   # the survey's grids, or its points when it has none; the ME
 # ---- all of it
 def ledig(): return round(next(int(l.split()[1]) for l in open('/proc/meminfo') if l.startswith('MemAvailable')) / 1e6, 1)
 
-def hent(kyst, ut, konto, R=None):
-    R = sorted(R or liste(kyst), key=lambda r: -r['size']); os.makedirs(ut, exist_ok=True); t0 = time.time(); fri = shutil.disk_usage(ut).free; cv = threading.Condition(); bruk = [0]; n = [0, 0]; P = cf.ProcessPoolExecutor(SAMTIDIG, mp_context=mp.get_context('spawn'), initializer=grense, initargs=(MINNE,))
+def arbeidere(n, minne): return cf.ProcessPoolExecutor(n, mp_context=mp.get_context('spawn'), initializer=grense, initargs=(minne,), max_tasks_per_child=1)   # (a new one for each survey, so none starts with what the last one held)
+
+def hent(kyst, ut, konto, R=None, krymp=krymp):
+    R = sorted(R or liste(kyst), key=lambda r: -r['size']); os.makedirs(ut, exist_ok=True); t0 = time.time(); fri = shutil.disk_usage(ut).free; cv = threading.Condition(); bruk = [0]; n = [0, 0]; P = arbeidere(SAMTIDIG, MINNE)
     tak = max(2.3 * R[0]['size'], fri - 9e9); print(round(fri / 1e9), 'GB free, at most', round(tak / 1e9, 1), 'GB in work at once', flush=True)   # the largest first, while the disk is empty
     def en(r):
         z = f'{ut}/{r["id"]}.zip'; v = 2.3 * r['size']
@@ -163,8 +172,9 @@ def hent(kyst, ut, konto, R=None):
             else: return {**r, 'feil': feil}
             if s > STOR:
                 try: r = {**r, 'kind': '10m', 'file': r['id'] + '.npz', **P.submit(krymp, z, z[:-4] + '.npz').result()}
-                except Exception as e: return {**r, 'feil': f'{type(e).__name__} {e}'}
-                finally: os.path.exists(z) and os.remove(z)
+                except MemoryError as e: return {**r, 'feil': f'MemoryError {e}', 'igjen': z}
+                except Exception as e: os.remove(z); return {**r, 'feil': f'{type(e).__name__} {e}'}
+                os.remove(z)
             else: r = {**r, 'kind': 'original', 'file': r['id'] + '.zip'}
             with cv:
                 n[0] += 1; n[1] += s
@@ -173,6 +183,14 @@ def hent(kyst, ut, konto, R=None):
         finally:
             with cv: bruk[0] -= v; cv.notify_all()
     with cf.ThreadPoolExecutor(SAMTIDIG) as ex: Q = list(ex.map(en, R))
+    P.shutdown()
+    for i, r in enumerate(Q):
+        if 'igjen' not in r: continue
+        z = r.pop('igjen'); print('once more, alone:', r['id'], r['title'], r['feil'], flush=True)
+        with arbeidere(1, SAMTIDIG * MINNE) as P:
+            try: Q[i] = {**{k: v for k, v in r.items() if k != 'feil'}, 'kind': '10m', 'file': r['id'] + '.npz', **P.submit(krymp, z, z[:-4] + '.npz').result()}
+            except Exception as e: r['feil'] = f'{type(e).__name__} {e}'
+        os.remove(z)
     F = [r for r in Q if 'feil' in r]
     for r in F: print('MISSING', r['id'], r['title'], r['feil'])
     if F: raise SystemExit(f'{len(F)} of {len(R)} surveys are missing: no release')
@@ -205,6 +223,10 @@ def pakk(ut, kyst, Q):   # tars under GitHub's limit; each file goes from the di
 bad = 0
 def sjekk(ok, hva, v=''):
     global bad; bad += not ok; print('OK  ' if ok else 'FEIL', hva, v)
+
+def trang(f, ut):   # (for the checks: a survey that needs more than one worker may hold)
+    if resource.getrlimit(resource.RLIMIT_DATA)[0] <= MINNE and 'large-csv' in f: raise MemoryError('too much for one of three')
+    return krymp(f, ut)
 
 def prove():
     import rasterio
@@ -254,6 +276,8 @@ def prove():
             try: hent('x', os.path.join(tmp, 'ut2'), k, R); return 'went through'
             except SystemExit as e: return str(e)
         time.sleep = lambda s: None; r = stopper(Kopi(), R + [{'id': 'gone', 'title': 'gone', 'size': 1}]); sjekk('1 of 5' in r and not [f for f in os.listdir(tmp + '/ut2') if f.endswith('.tar')], 'one survey that does not come stops the release', r)
+        hent('x', os.path.join(tmp, 'ut3'), Kopi(), R, trang); L3 = {r['id']: r for r in json.load(open(tmp + '/ut3/ukdybde.json', encoding='utf-8'))['surveys']}
+        sjekk(L3 == L and sorted(os.listdir(tmp + '/ut3')) == sorted(os.listdir(ut)), 'a survey that needs more memory than one worker may hold is shrunk alone afterwards', {k: v['kind'] for k, v in L3.items()})
         class Navn(Kopi): hvem = b'sullom'
         r = stopper(Navn(), R); sjekk('4 of 4' in r, 'a file that names the account stops it', r)
     return 1 if bad else 0
