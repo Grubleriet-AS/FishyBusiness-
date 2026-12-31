@@ -458,7 +458,7 @@ function plan3SokEst(o){
 // the places that want a search before the gear goes out: a field with nothing standing whose gear is ready, never searched or with a
 // haul that fell (q.move); a jig place never searched. None on the ocean vessels (their day is DP3-4's) or when the plan has no search kept
 function plan3SokNeed(o, st){
-  if (!o.sok || !o.sok.cand || !o.sok.cand.length) return [];
+  if (!o.sok || !o.sok.cand || !o.sok.cand.length || plan2NoWayTo(o, o.places[0])) return [];   // (the search begins at the first place: with no way there the others are fished where the plan has them)
   const kind = p2Kind(o), hav = p2Auto(o) || p2Sno(o), out = [], mine = (x, q) => x.fid === q.id || String(x.fid || '').startsWith(q.id + '#');
   for (const q of o.places){
     if (q.k === 'juks'){ if (!kind && (q.sokT == null || q.move)) out.push(q.id); continue; }   // (q.move: its catch fell, plan3JigWatch)
