@@ -956,7 +956,7 @@ function plan2Egn(o, s){
 }
 // round the clock: who sleeps this hour (04-crew.js crewTick): the watch off sleeps in the bunks
 function plan2WatchTick(H){
-  const o = plan2Ops(), me = meAboard(), ab = crewAboard(null, true), on = !!o && o.on && p2Watch(o) && (ab.length + (me ? 1 : 0) >= DRP2.watchMin || p2Lag());   // (an ocean vessel's teams, H2c)
+  const o = plan2Ops(), me = meAboard(), ab = crewAboard(null, true), on = !!o && o.on && p2Watch(o) && (S.crew.length + (me ? 1 : 0) >= 4 || p2Lag());   // (an ocean vessel's teams, H2c)
   if (!on){ for (const c of S.crew) if (c.sleepW) delete c.sleepW; return; }
   // you keep the day watch (06-18) and sleep in the bunk the night watch (Jonas 26.10.2026); the bunk is the game's own (15-energy.js restStart)
   if (me && S.boat.status !== 'port' && S.plan && S.plan.ops){ const mine = plan2Watch(H).w === 'A', r = o.run || (o.run = {});

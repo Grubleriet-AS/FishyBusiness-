@@ -2,8 +2,8 @@
 // after each S and BOAT were those of the boat you follow: with another boat chosen on the way the rest read the wrong boat's gear, crew and
 // draught. Every slice is now bound to the plan's own boat (p2Bound, 06h-plan2-engine.js). (2) The skipper or the mate signed off with
 // others left aboard: the plan stopped until you came. Now who is left is appointed and it is said; too few, and it says to hire. (3) Round
-// the clock when the fourth has signed off: the watches ended and the plan went on without rest. Now they go on with three, and with fewer
-// the days are day trips till there are more again (p2Watch, p2LandAs, 06g-plan2.js).
+// the clock when the fourth has signed off: the watches ended and the plan went on without rest. Now the days are day trips till there are
+// four again; with one only ashore for some days the watches go on with three (p2Watch, p2Hands4, p2LandAs, 06g-plan2.js).
 export default async function (t){
   const K = t.K; K.set('S', K.newState()); K.ensureFleet(); const S = K.get('S'), keep = {}, had = ['fmt', 'coordStr'].filter(n => !(n in globalThis));
   if (had.includes('fmt')) globalThis.fmt = (x, d) => (+x).toFixed(d || 0).replace('.', ','); if (had.includes('coordStr')) globalThis.coordStr = p => p.x.toFixed(2) + ', ' + p.y.toFixed(2);
@@ -61,9 +61,9 @@ export default async function (t){
       const w = (n, act) => K.onVessel(v2, () => { boat(M, 'kyst15', 'garn', n); const o = plan(M, 'garn', 'watch'); S.sets = [{id:'g1', vid:S.cur, kind:'garn', n:6, fid:'ny', a:{x:M.p.x + 3, y:M.p.y}, b:{x:M.p.x + 3.4, y:M.p.y}, tSet:S.t - 1800, acc:{}, dead:0, lost:null, cond:0.9}]; o.made = {key:K.plan2Key(o)}; o.on = true; if (act) act(S.crew); const d = K.planDay(o, S.t / 60, K.plan2State(o)); K.plan2WatchTick(S.t / 60);
         return {ks:d.steps.map(s => s.k), sleep:S.crew.filter(c => c.sleepW).length, r:o.rhythm}; });
       let d = w(4); t.eq([d.ks.includes('hjem'), d.sleep > 0], [false, true], M.name + ': fire om bord: døgndrift med vaktene, som før');
-      d = w(3); t.eq([d.ks.includes('hjem'), d.sleep, d.r], [false, 1, 'watch'], M.name + ': den fjerde har sagt opp: vaktene går videre med tre, og én sover');
-      d = w(4, c => { c[3].off = true; c[3].offUntil = S.t + 2880; }); t.eq([d.ks.includes('hjem'), d.sleep], [false, 1], M.name + ': en av fire har fri: det samme, og den som er i land, regnes ikke med på vaktene');
-      d = w(2); t.eq([d.ks.includes('lever'), d.ks.includes('hjem') || d.ks.includes('hvile'), d.sleep, d.r], [true, true, 0, 'watch'], M.name + ': to igjen: dagtur med levering og hvile, og døgndriften står i planen');
+      d = w(3); t.eq([d.ks.includes('lever'), d.ks.includes('hjem') || d.ks.includes('hvile'), d.sleep, d.r], [true, true, 0, 'watch'], M.name + ': den fjerde har sluttet: dagtur med levering og hvile, og døgndriften står i planen');
+      d = w(4, c => { c[3].off = true; c[3].offUntil = S.t + 2880; }); t.eq([d.ks.includes('hjem'), d.sleep], [false, 1], M.name + ': en av fire har fri: vaktene går videre med tre, og den som er i land, regnes ikke med på dem');
+      d = w(4, c => { for (const x of c.slice(2)){ x.off = true; x.offUntil = S.t + 2880; } }); t.eq([d.ks.includes('hjem') || d.ks.includes('hvile'), d.sleep], [true, 0], M.name + ': to av fire har fri: dagtur');
     }
 
     // ---- 4. worn out on a long haul: the rest of the strings stand till they have rested (before, all that was due was hauled, up to ten hours more)
