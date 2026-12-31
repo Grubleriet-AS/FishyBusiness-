@@ -157,7 +157,7 @@ Hver fase er én økt om ikke annet står, og hver er nyttig alene. **Alle fasen
   | Venter ved kai, på sesong, vær eller reparasjon | nei |
   | Planen er på pause ved kai, eller styrmannen har fri | nei |
 
-  Den tjenes opp fortløpende og betales ved midnatt, så ingen sparer dagen ved å stoppe planen rett før. Det krever et lite lagret tall per styrmann, så PR-en får Jonas' ja. `plan2WatchTick` duger ikke som svar på «er hun på døgndrift»: den sier ja også ved kai. Teksten i håndboka («for hver dag», `mannskapet.json` og `lott.json`) rettes i samme PR. Utslaget: 12 240 kr på 30 spilldøgn og 148 920 kr i året for hver båt på dagturer.
+  Den tjenes opp fortløpende og betales ved midnatt, så ingen sparer dagen ved å stoppe planen rett før. **Det opptjente følger personen** (Codex): bytter han rolle eller båt, eller slutter han før midnatt, gjøres det opp likevel, og det overlever lagring og innlasting. Testen dekker alle fire. Det krever et lite lagret tall per styrmann, så PR-en får Jonas' ja. `plan2WatchTick` duger ikke som svar på «er hun på døgndrift»: den sier ja også ved kai. Teksten i håndboka («for hver dag», `mannskapet.json` og `lott.json`) rettes i samme PR. Utslaget: 12 240 kr på 30 spilldøgn og 148 920 kr i året for hver båt på dagturer.
 - **Kveite sør for 62° N** (Codex, sjekket mot Lovdata 31.12.2026): forbudt hele året etter høstingsforskriften § 39. `kveiteClosed` må se på stedet og ikke bare datoen, i fangsten, utstyret og planen. Egen PR med patchnotat, for den tar bort et fiske noen i sør kan drive i dag; hvor mange det gjelder, sjekkes først.
 - Filer: `core/06d`, `06g`, `06h`, `06k`. Ferdig når alle kombinasjonene leverer eller sier hvorfor de ikke kan, og åpent og lukket gir samme landinger.
 
