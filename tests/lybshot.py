@@ -23,7 +23,7 @@ async def main():
             pg = await b.new_page(viewport={'width': w, 'height': h}); pg.on('pageerror', lambda e: errs.append(str(e)))
             await boot(pg); pg.set_default_timeout(300000)
             await pg.evaluate("() => { if (!G3.isActive()) G3.show(true); }"); await pg.wait_for_function("G3.isActive()", timeout=60000)
-            for nm, tag in (('Longyearbyen verft', 'verft'), ('Longyearbyen utstyrsbutikk', 'butikk')):
+            for nm, tag in (('Longyearbyen storbåtverft', 'verft'), ('Longyearbyen utstyrsbutikk', 'butikk')):
                 r = await pg.evaluate(AT, nm); print(nm, r)
                 print(ok(r['status'] == 'port'), nm + ': fortøyd', w, h)
                 try: await pg.wait_for_function("() => { const v = G3._debug.vec; return v && v.chunks > 10; }", timeout=240000)

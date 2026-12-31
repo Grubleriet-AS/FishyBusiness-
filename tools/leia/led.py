@@ -382,7 +382,8 @@ def save(N, path):
 
 
 def load(path):
-    b = base64.b64decode(open(path).read()); hl = int.from_bytes(b[4:8], 'little'); h = json.loads(b[8:8 + hl]); at = 8 + hl; at += -at % 4; n, m, c, K = h['n'], h['m'], h.get('t', 0), len(h['D'])
+    # (the net alone: what havn.py puts last in the file, o, k and l in the header, is not read, and is not written again. The ways there name the legs by number, so havn.py is run after this)
+    b = base64.b64decode(open(path).read()); hl = int.from_bytes(b[4:8], 'little'); h = {k: v for k, v in json.loads(b[8:8 + hl]).items() if k not in 'okl'}; at = 8 + hl; at += -at % 4; n, m, c, K = h['n'], h['m'], h.get('t', 0), len(h['D'])
     def take(kind, n):
         nonlocal at
         a = np.frombuffer(b, kind, n, at).copy(); at += a.nbytes; return a

@@ -27,6 +27,9 @@ export default function (t){
   t.eq([page('detstorebla.no', '#dybde2'), page('test.detstorebla.no', '#dybde2')], [false, false], 'spillernes bygg er stengt, også på testadressen (/auto/)');
   t.eq([page('test.detstorebla.no', '#no3d,dybde2&ro0', 'test'), page('127.0.0.1', '#dybde2')], [true, true], 'testutgaven og en egen maskin med #dybde2: åpen');
   t.eq(page('127.0.0.1', '#dybde22'), false, 'uten akkurat det prøvevalget: som hos spillerne');
+  // (the new Autonav has them with it: its net and ready ways were laid by them; and its lock is theirs, 17c-plan.js planOn)
+  t.eq([page('test.detstorebla.no', '#autonav2', 'test'), page('127.0.0.1', '#no3d,autonav2&ro0'), page('test.detstorebla.no', '', 'test')], [true, true, false], 'den nye Autonav har dybdene med seg');
+  t.eq([page('detstorebla.no', '#autonav2'), page('thecoldbluegame.com', '#autonav2,dybde2'), page('test.detstorebla.no', '#autonav2')], [false, false, false], 'men ikke hos spillerne');
   t.eq(files(SRC).filter(u => /[^A-Za-z]dybde2[^0-9]/.test(readFileSync(u, 'utf8').replace(/\/\/.*$/gm, ''))).map(u => u.href.split('/').pop()), ['01b-mapdata.js'], 'prøvevalget leses ett sted');
   t.eq(files(SRC).filter(u => /'sjo:0:0'|sjo:0:0/.test(readFileSync(u, 'utf8'))).map(u => u.href.split('/').pop()), ['01b-mapdata.js'], 'og bare leseren åpner et vindu');
 

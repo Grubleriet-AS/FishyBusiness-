@@ -115,6 +115,9 @@ export default function (t){
   t.ok(r.path && r.path.length === 2, 'vann hun flyter over, men ikke i full fart: rett over der det ligger på tvers av hele veien', r.path ? r.path.length : [r.why, r.cause]);
   W = world(box(), band(true)); r = solve(W, {a:[100, 100], b:[400, 100], needZf:40});
   t.ok(r.path && r.path.some(p => Math.abs(p[0] - 250) < 60 && Math.abs(p[1] - 220) < 30), 'og gjennom det dype løpet der det finnes et like ved (kostnaden er tiden)', r.path && r.path.map(p => p.map(Math.round)));
+  // a bank with barely the water she needs, and 40 m off a little more, both to be gone slowly over: by the deeper one, for the check is a few centimetres stricter than a cell (steg 142); with J.just 0 straight on
+  { const bank = (x, z) => x > 220 && x < 280 ? (z > 125 && z < 155 ? 39 : 35) : 200, V = world(box(), bank), over = J => { const R = solve(V, Object.assign({a:[100, 100], b:[400, 100], needZ:35, needZf:40}, J)), P = R.path; if (!P) return null; for (let i = 1; i < P.length; i++) if (P[i][0] >= 250) return Math.round(P[i - 1][1] + (P[i][1] - P[i - 1][1]) * (250 - P[i - 1][0]) / (P[i][0] - P[i - 1][0])); };
+    const z0 = over({just:0}), z3 = over({just:3}); t.ok(z0 < 115, 'så vidt nok vann overalt: rett over banken', z0); t.ok(z3 > 125 && z3 < 155, 'er det litt dypere ved siden av, går hun der', z3); t.ok(K.get('PLAN').just === 3, 'slik planleggeren spør'); }
 
   // out from a quay: her place lies on the quay's edge (land), the way starts there and goes to the nearest water she can float in
   const kai = (x, z) => z < 100;
@@ -358,6 +361,8 @@ export default function (t){
     t.ok(K.planOmvei(len(r2.path), r2.h0) === false && K.planOmvei(1000, 960) === false && K.planOmvei(200, 150) === false && K.planOmvei(2000, 1600) === true, 'en bane nær det minste er ingen omvei, og en kort tur prøves ikke på nytt for noen meter');
     // (the second search has a cap of its own: past it, it gives up and says so, and the first way stands)
     const r3 = solve(W2, {a:[100, 100], b:[400, 100], soft:8, cap:40}); t.ok(!r3.path && r3.why === 'for langt', 'det andre søket gir opp ved taket sitt', [r3.why, r3.path && len(r3.path)]);
+    // (J.all: how much the whole search may look at, where the chart itself has no way. It is not the second search's kind of limit: it still says what shut her out)
+    { const J = {a:[100, 100], b:[400, 100]}, far = solve(W2, J), all = solve(W2, {...J, all:Math.round(far.exp * 0.4)}), room = solve(W2, {...J, all:far.exp * 2}); t.ok(!all.path && all.exp < far.exp * 0.5 && far.path, 'taket for hele søket: det slutter der', [all.why, all.exp, far.exp]); t.ok(room.path && len(room.path) === len(far.path), 'og er det plass nok, er veien som før'); }
     // (a way is known already, the net's: the search is over when all that is left to look at is longer than that (J.most), and a shorter one is found as before)
     { const J = {a:[100, 100], b:[400, 100]}, far = solve(W2, J), less = solve(W2, {...J, most:450}), room = solve(W2, {...J, most:2000}); t.ok(!less.path && less.why === 'for langt' && less.exp < far.exp * 0.6, 'en vei er kjent: søket slutter når alt som er igjen, er lengre', [less.why, less.exp, far.exp, less.path && len(less.path), far.path && len(far.path)]);
       t.ok(room.path && len(room.path) === len(far.path) && room.exp === far.exp, 'og finner den kortere som før'); }

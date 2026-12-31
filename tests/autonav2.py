@@ -54,12 +54,15 @@ SHORT = """async () => {
   const [out, back] = pl?.b2?.legs || [];
   const exact = !!back && at(out.q[0], a) && at(out.q.at(-1), sea) && at(back.q[0], sea) && at(back.q.at(-1), a);
   const clear = !!back && await farbRunA(styrClearG(pl, b, S.t/60));
-  const search = planHavnG;
+  const search = planHavnG, N = await hledGet(), veier = N && N.veier;
   try {
+    // (a place with a ready way has its manoeuvre from that, and nothing is searched: with the ways it is still exact, and without them it is refused. Every boat has them from 29.12.2026)
     planHavnG = function*(){ return null; };
+    const ready = veier ? await plot() : null, legs = ready?.b2?.legs || [];
+    if (N) N.veier = null;
     const blocked = await plot();
-    return {exact, clear, refused:!blocked?.b2};
-  } finally { planHavnG = search; }
+    return {exact, clear, refused:!blocked?.b2, ready:!veier || !ready?.b2 || at(legs[0].q[0], a) && at(legs.at(-1).q.at(-1), a) && await farbRunA(styrClearG(ready, b, S.t/60))};
+  } finally { planHavnG = search; if (N) N.veier = veier; }
 }"""
 
 
@@ -87,10 +90,11 @@ MOORED = """async () => {
 # over the whole plan, so a quay with no way out does not cost a search of seconds for each new way tried.
 CAP = """async () => {
   PLAN.on = true;
-  const a = planEnd(T2.pid, S.boat.type), G0 = planHavnG, run = async (exact, from) => { const seen = [];
+  const N = await hledGet(), veier = N && N.veier; if (N) N.veier = null;   // (with a ready way nothing is searched, and a manoeuvre found in an earlier plan is not searched for again, PLAN.hvKept)
+  const a = planEnd(T2.pid, S.boat.type), G0 = planHavnG, run = async (exact, from) => { const seen = []; PLAN.hvKept = null;
     planHavnG = function*(bp, goal, L, B, free, o){ seen.push([o && o.w || 1, (o && o.maxN || PLAN.havn.maxN) / PLAN.havn.maxN]); if (seen.length < from){ PLAN.hvWhy = 'taket:1'; return null; } return yield* G0(bp, goal, L, B, free, o); };
     try { const R = await planBane(a, T2.open, S.boat.type, {from:a, exact}); return {found:!!R.bane, berth:!!R.havn?.dep, seen, big:PLAN.hvBig}; } finally { planHavnG = G0; } };
-  const r = {last:await run(true, 4), free:await run(false, 1e9)}, big = PLAN.havn.big; PLAN.havn.big = 0; try { r.none = await run(true, 4); } finally { PLAN.havn.big = big; } planFresh(); return r; }"""
+  const r = {last:await run(true, 4), free:await run(false, 1e9)}, big = PLAN.havn.big; PLAN.havn.big = 0; try { r.none = await run(true, 4); } finally { PLAN.havn.big = big; if (N) N.veier = veier; } planFresh(); return r; }"""
 
 
 # What the route keeps in the save (b2 with the plotted route's own mark, and «manual» on a drawn one): the game is saved, under way on the
@@ -156,6 +160,32 @@ PLOT = """async () => {
   } finally { planBane=find; }
 }"""
 
+# The plot in two rounds (steg 142): the route found at once is up, and a shorter one looked for behind it takes its place, but only where the player has not
+# touched it, and not when she has cast off. The search is a stand-in: round by a point first, straight when it is let go. What is up is checked whole behind it.
+TWO = """async () => {
+  const b = S.boat, find = planBane, clear = styrClearG, goal = T2.open, tr0 = S.stats.trips, r = {}, wait = ms => new Promise(q => setTimeout(q, ms)); PLAN.on = true; S.plan = null; S.draftDep = null; view.px = 500;
+  const lay = (a, z, o, by) => { const m = Math.hypot(z.x - a.x, z.y - a.y), u = [-(z.y - a.y) / m, (z.x - a.x) / m], B = baneBuild([[a.x * 1000, a.y * 1000, 0]].concat(by ? [[(a.x + z.x) * 500 + u[0] * by, (a.y + z.y) * 500 + u[1] * by, 0]] : [], [[z.x * 1000, z.y * 1000, 0]]), Object.assign({}, baneBoat(b.type, o.kn), {end:o.end !== false})); return {bane:B, pts:banePts(B), nm:B.len / 1852, Hmin:o.hour}; };
+  let go = null, more = 0, whole = () => true, off = null; const nm = () => { const p = draftPlotCurrent(); return p ? Math.round(p.b2.legs.reduce((s, g) => s + baneOf(g).B.len, 0)) : null; }, hint = () => { panelDirty = true; renderPanel(); return [...document.querySelectorAll('#panel .leiacmp')].map(e => e.textContent).join('|'); };
+  const fresh = async () => { if (DRAFT_JOB && DRAFT_JOB.done){ if (go) go(); await DRAFT_JOB.done; } DRAFT_JOB = null; DRAFT_PLOT = null; DRAFT_LEGS.clear(); S.draft = []; delete RHIST[S.cur]; go = null; more = 0; }, plot = async () => { await fresh(); const ok = await draftPlot([{x:goal.x, y:goal.y, port:null, fish:1}], false); for (let i = 0; i < 100 && !go && draftSeeking(); i++) await wait(10); return ok; };
+  try {
+    planBane = async (a, z, ty, o) => Object.assign(lay(a, z, o, 400), o.later ? {more:async f => { more++; off = f; await new Promise(q => { go = q; }); return f() ? {why:['stanset']} : lay(a, z, o, 0); }} : {});
+    styrClearG = function*(pl, bt, h, fr){ return fr || whole(pl); };
+    // 1: up at once, said on the panel, ready to cast off; then the shorter one, and one step back takes the whole route away
+    r.ok = await plot(); r.first = nm(); r.seek = draftSeeking(); r.hint = hint(); r.up = rhist().u.length; r.more = more; const d1 = DRAFT_JOB.done; go(); await d1; r.last = nm(); r.done = !draftSeeking() && !/kortere/.test(hint()); r.up2 = rhist().u.length; draftUndo(); r.undo = S.draft.length;
+    // 2: another stop put in while it is looked for: the search is told to stop, and the route is the player's
+    await plot(); const d2 = DRAFT_JOB.done, key = JSON.stringify([...S.draft, {x:goal.x + 0.2, y:goal.y, port:null, fish:1}]); S.draft = JSON.parse(key); r.off = off(); go(); await d2; r.touched = JSON.stringify(S.draft) === key;
+    // 3: a point held by the finger
+    await plot(); const d3 = DRAFT_JOB.done, was = nm(); RDRAG = {i:0}; go(); await d3; RDRAG = null; r.held = nm() === was;
+    // 4: cast off meanwhile: she sails the one that was up
+    await plot(); const d4 = DRAFT_JOB.done, shown = JSON.stringify(S.draft); await doAct({dataset:{act:'start'}, disabled:false}); r.sails = !!S.plan && JSON.stringify(S.plan.wps) === shown; go(); await d4; r.same = !!S.plan && JSON.stringify(S.plan.wps) === shown && !S.draft.length;
+    S.plan = null; b.status = 'port'; b.port = T2.pid; b.castUntil = null; S.stats.trips = tr0;
+    // 5: the check of the whole of it says no to the one that is up: the other takes its place, and where that does not hold either there is none to cast off on
+    whole = pl => baneOf(pl.b2.legs[0]).B.len < r.first - 1; const asked = []; planBane = async (a, z, ty, o) => { asked.push(o.strict ? 1 : 0); return lay(a, z, o, o.later ? 400 : 0); }; await fresh(); await draftPlot([{x:goal.x, y:goal.y, port:null, fish:1}], false); await DRAFT_JOB.done; r.swapped = nm(); r.strict = asked.join();
+    planBane = async (a, z, ty, o) => lay(a, z, o, 400); whole = () => false; await fresh(); await draftPlot([{x:goal.x, y:goal.y, port:null, fish:1}], false); await DRAFT_JOB.done; r.none = draftPlotCurrent() === null && S.draft.length > 0;
+    return r;
+  } finally { RDRAG = null; planBane = find; styrClearG = clear; if (go) go(); S.plan = null; S.draft = []; DRAFT_JOB = null; DRAFT_PLOT = null; DRAFT_LEGS.clear(); }
+}"""
+
 # Finish fishing 12 m off the planned start. Catch-up must wait for a checked return
 # leg instead of spending all the minutes before the worker can answer.
 DRIFT = """async () => {
@@ -190,6 +220,7 @@ async def main():
         short = await pg.evaluate(SHORT); print('kort tur', json.dumps(short))
         check(short['exact'] and short['clear'], '35 m out of Husøy and back, both checked curves meet at the stop and use the real berth')
         check(short['refused'], 'a failed berth manoeuvre cannot be replaced with a route to the harbour pin')
+        check(short['ready'], 'and with the ready ways there, what comes without a search ends at the berth as well, and holds')
         still = await pg.evaluate(MOORED); print('båt som ligger stille', json.dumps(still, ensure_ascii=False))
         check(all(r.get('found') and r['berth'] and r['gap'] > still['B'] / 2 + 1.1 for r in still['out']) and len(still['out']) == 2, 'a vessel lying still just past the berth manoeuvre is gone round, out and in, and the manoeuvre is kept')
         cap = await pg.evaluate(CAP); print('taket', json.dumps(cap))
@@ -224,6 +255,15 @@ async def main():
         check(plot.get('once') and plot.get('searches') == 0, 'a single departure, no second search or silent change of route')
         check(plot.get('offset', 1e9) < 0.02, 'WP0 is the start of the departure manoeuvre', plot.get('offset'))
         check(plot.get('estimate'), 'distance, duration and fuel refer to the plotted curves')
+        await pg.evaluate(PUT)
+        two = await pg.evaluate(TWO); print('to runder', json.dumps(two, ensure_ascii=False))
+        check(two['ok'] and two['first'] > two['last'] + 50 and two['seek'] and two['more'] == 1, 'the route found at once is up while a shorter one is looked for, and that takes its place', [two['first'], two['last'], two['seek']])
+        check('kortere vei' in two['hint'] and two['done'], 'the panel says so meanwhile, and not after', two['hint'])
+        check(two['up'] == two['up2'] and two['undo'] == 0, 'the change is no step of its own: one step back takes the route away', [two['up'], two['up2'], two['undo']])
+        check(two['off'] and two['touched'] and two['held'], 'a route the player has touched, or has a finger on, is left as it is, and the search is told to stop', [two['off'], two['touched'], two['held']])
+        check(two['sails'] and two['same'], 'cast off meanwhile: she sails the route that was up', [two['sails'], two['same']])
+        check(two['swapped'] == two['last'] and two['none'], 'one that does not hold when all of it is checked is replaced, or taken away', [two['swapped'], two['none']])
+        check(two['strict'] == '0,1', 'and the one asked for instead is told to take nothing for known', two['strict'])
         await pg.evaluate(PUT)
         drift = await pg.evaluate(DRIFT); print('avdrift', json.dumps(drift))
         check(drift.get('held'), 'catch-up keeps the remaining minutes and waits where fishing finished')
