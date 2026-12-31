@@ -297,7 +297,7 @@ function dynEnv(b, d, cal, H, dtG = 0){
   // the stream she is in (F8b): it carries her (dynMove), and the sea that runs on to it changes (below)
   const C = curBoat(b, H); if (C.m){ E.cx = C.x; E.cy = C.y; E.cm = C.m; }
   if (q){
-    let hs = Math.max(0.05, Math.hypot(q.w, q.sw)); const cb = seaDirF(p, H, psi); E.cb = cb;
+    let hs = Math.max(0.05, Math.hypot(q.w, q.sw)); const cb = seaDirF(p, H, psi, q); E.cb = cb;
     if (C.m){ let e = 0; for (const [h0, tp, from] of [[q.w, q.tp, q.dir], [q.sw, q.swTp, q.swDir]]) e += (h0 * (tp > 0.3 ? curWave(2 * Math.PI / tp, curAlong(C, from, g)).af : 1)) ** 2; E.hs0 = hs; hs = Math.max(0.05, Math.sqrt(e)); }
     E.hs = hs;
     E.cap = Math.max(0.3, speedCap(hs, cb) * KN_MS);
@@ -457,7 +457,7 @@ function dynContact(b, d, P, O){
 // 4.0 % of the wind, 30 +/- 15 degrees off downwind, in the US Coast Guard's field test off Florida, 1997). Returns m/s east and north.
 function dynDrift(type, p, H){
   const cal = dynCal(type), P = cal.P, g = gridGamma(p), U = windAt(H, p), a = (windDir(H, p) - g + 180) * Math.PI / 180; let q = null;
-  try { q = seaPartsNear(p, H); } catch (e){}
+  try { q = hsPartsAt(p, H); } catch (e){}
   let fe = 0, fn = 0;
   if (q) for (const [h0, tp, from] of [[q.w, q.tp, q.dir], [q.sw, q.swTp, q.swDir]]){ if (!(h0 > 0.02) || !(tp > 0.3)) continue;
     const k = (2 * Math.PI / tp) ** 2 / 9.81, Fd = 0.5 * 1025 * 9.81 * (h0 * h0 / 16) * P.L * Math.tanh(1.3 * k * P.T) ** 2, w = (from - g + 180) * Math.PI / 180;

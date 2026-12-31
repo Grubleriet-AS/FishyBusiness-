@@ -84,7 +84,7 @@ const PSAY = {
   // the first trip lands round (core/13-work.js catchGut): what gutting aboard gives in the game (ui/08-actions.js sell), and the hand
   round:[['Rund fesk, ja. Den sløye vi. Sløye du sjøl om bord, får du betalt for lever og rogn òg. Ein mann te om bord, så går det fort.', 'Round fish, I see. We will gut it. Gut it yourself aboard and you get paid for the liver and the roe too. One more hand aboard and it goes quickly.'],
     ['Den her sløye vi for dæ i dag. Neste gang lønne det sæ å sløye om bord: lever og rogn e penga, og på hyse og sei slepp du sløyetrekket. Ta med dæ ein mann, så sløye han mens du fiske.', 'We will gut this for you today. Next time it pays to gut aboard: liver and roe are money, and on haddock and saithe you avoid the gutting charge. Take a hand along, and he guts while you fish.']],
-  conf:[['Æ hørte at Fiskesalgslaget tok litt av lasta di. Surt.', 'I heard the sales organisation took some of your load. Sour.'], ['Kvota e kvota. Det hjelpe ikkje å sutre.', 'A quota is a quota. Complaining does not help.']]
+  conf:[['Æ hørte at {salgslag} tok litt av lasta di. Surt.', 'I heard {salgslag} took some of your load. Sour.'], ['Kvota e kvota. Det hjelpe ikkje å sutre.', 'A quota is a quota. Complaining does not help.']]
 };
 // in their own dialect, by the place (null north of 65° N is nord): small, mid and big loads
 const PSAYR = {
@@ -115,7 +115,7 @@ function plantLine(pt, ls, rnd){
   cand.push([3, size]);
   if (size === 'none' || size === 'small') cand.push([lucky ? 1.5 : 3.5, lucky ? 'luckFail' : 'noLuck']);
   if ((by.kveite || 0) >= 20) cand.push([2.5, 'kveite']); if ((by.blakveite || 0) >= 20) cand.push([2.5, 'blakveite']); if ((by.krabbe || 0) >= 10) cand.push([2.5, 'krabbe']);
-  if (mo <= 3 && (by.torsk || 0) >= 300) cand.push([2, 'skrei']); if (kg >= 200 && (by.sei || 0) / kg >= 0.6) cand.push([1.8, 'sei']);
+  if (mo <= 3 && SEASON_EV.some(e => e.id === 'skrei') && (by.torsk || 0) >= 300) cand.push([2, 'skrei']); if (kg >= 200 && (by.sei || 0) / kg >= 0.6) cand.push([1.8, 'sei']);
   if ((ls.confKg || 0) > 20) cand.push([2.5, 'conf']);
   if (kg >= 50 && bad / kg >= 0.4) cand.push([2.5, 'poor']); else if (kg >= 100 && fine / kg >= 0.8) cand.push([1.5, 'fresh']);
   cand.push([2.2, 'REG']);
@@ -124,7 +124,7 @@ function plantLine(pt, ls, rnd){
   // gutting aboard gives (Jonas 08.11.2026), later now and then
   const roundKg = lines.reduce((a, r) => a + (!r.gut && !r.fz && SPECIES[r.sp] && SPECIES[r.sp].liver ? r.kg : 0), 0);
   if (roundKg >= 15 && ((S.landN || 0) <= 1 || rnd() < 0.25)) pick = 'round';
-  const pool = pick === 'REG' ? PSAYR[reg][band] : PSAY[pick], last = S.psayLast, fresh = pool.filter(l => l[0] !== last), l = (fresh.length ? fresh : pool)[Math.floor(rnd() * (fresh.length ? fresh : pool).length)];
+  const pool = (pick === 'REG' ? PSAYR[reg][band] : PSAY[pick]).map(l => l.map(ordT)), last = S.psayLast, fresh = pool.filter(l => l[0] !== last), l = (fresh.length ? fresh : pool)[Math.floor(rnd() * (fresh.length ? fresh : pool).length)];
   return {no:pick === 'REG' ? l[0] : dialectText(dial, l[0]), raw:l[0], en:l[1], pick, dial};
 }
 // the hand who says it, by the plant and the draw (the 3D view puts the line over the head of the hand with that number if he is out, else the first one out)

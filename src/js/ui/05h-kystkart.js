@@ -54,7 +54,7 @@ function kkTab(){
     KL('Ingen ennå. Kystposten ber om fyrbilder på oppdragstavla.', 'None yet. Kystposten asks for lighthouse pictures on the mission board.')));
   h.push(list(KL('Statistikkområder', 'Statistical areas'), Object.keys(K.hom).sort().map(c => KL('område ', 'area ') + c),
     KL('Ingen ennå. Området teller når du fisker der.', 'None yet. An area counts when you fish there.')));
-  h.push('<div class="ph-card"><p class="ph-note">' + KL('Områdene er Fiskeridirektoratets statistiske hovedområder, de samme som sesongene og reglene bruker.', 'The areas are the Directorate of Fisheries\' statistical main areas, the same as the seasons and the rules use.') + '</p></div>');
+  h.push('<div class="ph-card"><p class="ph-note">' + KL('Områdene er ' + ordG('tilsyn', 0) + ' statistiske hovedområder, de samme som sesongene og reglene bruker.', 'The areas are ' + ordG('tilsyn', 1) + ' statistical main areas, the same as the seasons and the rules use.') + '</p></div>');
   return '<div class="ph-c-kk">' + h.join('') + '</div>';
 }
 // ---- the same marks over the chart plotter (03-map.js renderStatic) ----
