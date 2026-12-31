@@ -1433,7 +1433,7 @@ The plan's shared parts (Ø12 C, 08.11.2026). The old operations plan (23.10.202
 - **87** a closed place at the hour H (Jonas 23.10.2026); o: {fields, jigs, rig, jig}. (plan2Check asks it; the quota is not the plan's
   - 89 `drRulesWhy(o, H)`
 
-## `src/js/core/06g-plan2.js` (724 linjer)
+## `src/js/core/06g-plan2.js` (732 linjer)
 
 Driftsplan 2: the day is the plan (26.10.2026, docs/planer/driftsplan-2/02-design.md). Part 1: the model, the day and the check.
 
@@ -1470,18 +1470,18 @@ Driftsplan 2: the day is the plan (26.10.2026, docs/planer/driftsplan-2/02-desig
 - **373** gear of hers in the sea that is on no place of the plan (D4-1b no. 3): set by a plan before this one (the place or the gear changed,
   - 379 `plan2Old(o, st, H)`
   - 396 `plan2OldNoWay(o, q)`
-  - 399 `plan2NoWayTo(o, q)`
-  - 412 `plan2OldAt(id)`
-  - 414 `plan2NoGear(o, st, kind)`
-  - 423 `planDay(o, H0, st, timing)`
-- **608** the day as text: [[clock, no, en], …], one line a step, the skipped places and the reason last
-  - 609 `planDayText(o, day)`
-- **646** the check: errors keep the plan from being switched on, warnings only inform (as driftCheck; the rhythm's rules from Jonas 26.10.2026)
-  - 650 `plan2WatchWhy(st, aboard, short)`
-  - 667 `p2Kits()`
-  - 668 `plan2Check(o, st)`
+  - 407 `plan2NoWayTo(o, q)`
+  - 420 `plan2OldAt(id)`
+  - 422 `plan2NoGear(o, st, kind)`
+  - 431 `planDay(o, H0, st, timing)`
+- **616** the day as text: [[clock, no, en], …], one line a step, the skipped places and the reason last
+  - 617 `planDayText(o, day)`
+- **654** the check: errors keep the plan from being switched on, warnings only inform (as driftCheck; the rhythm's rules from Jonas 26.10.2026)
+  - 658 `plan2WatchWhy(st, aboard, short)`
+  - 675 `p2Kits()`
+  - 676 `plan2Check(o, st)`
 
-## `src/js/core/06h-plan2-engine.js` (952 linjer)
+## `src/js/core/06h-plan2-engine.js` (973 linjer)
 
 Driftsplan 2, part 2: the engine (26.10.2026, docs/planer/driftsplan-2/02-design.md chapter 2). It follows the day that planDay
 
@@ -1493,72 +1493,73 @@ Driftsplan 2, part 2: the engine (26.10.2026, docs/planer/driftsplan-2/02-design
 - **32** is the plan being made? o.building is saved with the state, so a page closed or reloaded while a plan was being made came back
   - 37 `plan2Building(o)`
 - **42** making the plan: the plant, the anchorages, the legs and the shelter ports. Async; cb(err) when done
-  - 43 `plan2Make(o, cb)`
-- **102** what the plan says, waits for and stops at
-  - 108 `plan2TiSay(sps)`
-  - 116 `plan2ActWhy(w, why)`
-  - 118 `plan2Abort(o)`
-  - 121 `plan2Wait(o, k, no, en, until, open)`
-  - 127 `plan2Stop(o, k, no, en, fix)`
-- **133** the plan's own log (#539; 9 of 22 reports on the plan said it stopped or stood still without them seeing why, and only the last
-  - 146 `plan2Note(o, kind, k, no, en)`
-  - 159 `plan2Tick(o, H, s)`
-  - 172 `plan2DayEv(o, D)`
-  - 180 `p2On(vid, fn)`
-  - 183 `plan2MakeErr(o, vid, err)`
-  - 185 `plan2LogWhen(t, now)`
-  - 191 `plan2MetaFit(M, max)`
-  - 198 `plan2Brief(o)`
-  - 208 `plan2Pause(o)`
-  - 219 `plan2Delete(o)`
-  - 222 `plan2Start(o)`
-  - 234 `plan2HandJig()`
-  - 235 `plan2Resume(o)`
-  - 244 `plan2CrewWhy(o, work)`
-  - 257 `plan2Wx()`
-  - 262 `plan2WxAhead(o, H, dur, pts, L)`
-  - 276 `plan2WxPts(o, T, from)`
-  - 281 `plan2WxWait(o, wx, H)`
-  - 288 `plan2WxFirstOk(o, H, dur, pts)`
-- **289** shelter without a search (part 3): back the way she came to the last place or port she passed, and from a place the kept leg to its
-  - 292 `plan2Shelter(W, hsOver)`
-  - 320 `plan2WxHome(o, H, wx)`
-- **342** you need rest, and the quay she lies at gives you none (an open boat in shelter at a small harbour, a home quay with no bed, a rorbu
-  - 352 `plan2Bed(o, R0 = DRP2.bedKm)`
-  - 371 `plan2BedGo(o, H)`
-  - 406 `plan2TakesIn()`
-  - 407 `plan2MeIn(o, b, H)`
-  - 427 `plan2Cut(o, why)`
-  - 439 `plan2RulesWhy(o, H, placesOnly)`
-  - 448 `plan2RulesOpenAt(o, H)`
-- **449** the engine: each minute, on each vessel (05-vessels.js calls it)
-  - 451 `plan2Step(H)`
-  - 460 `plan2Minute(o, H, b)`
-  - 483 `plan2Decide(o, H)`
-  - 514 `plan2MeRest(o, H)`
-  - 526 `plan2SkipGiven()`
-  - 536 `p2DayEnd(d)`
-  - 538 `plan2Boundary(o, H)`
-  - 566 `plan2Spent(o, H)`
-  - 576 `plan2NewDay(o, H)`
-  - 608 `plan2CostDay(o, r)`
-  - 611 `plan2Caught(o, tr)`
-  - 612 `plan2StatDay(o, d)`
-- **613** a trip: the steps from i0 to the next port call, as waypoints on the kept legs
-  - 614 `plan2Trip(o, D, i0)`
-  - 703 `plan2JobsHold()`
-  - 717 `plan2Afloat(o, H, far)`
-  - 725 `plan2NoWay(o, H, need)`
-  - 742 `plan2Go(o, H, i0)`
-  - 806 `plan2BedKeep(pl)`
-  - 808 `plan2Sea(o, H)`
-  - 862 `plan2WorkStop(o, H, W, hs)`
-  - 873 `plan2WorkWait(o, H, wx, pts, port)`
-  - 884 `plan2Landed(pid, k)`
-  - 896 `plan2Report(pid, kg, total, landed)`
-  - 912 `plan2Bait(o, s)`
-  - 932 `plan2Egn(o, s)`
-  - 939 `plan2WatchTick(H)`
+  - 48 `p2Bound(vid, it)`
+  - 49 `plan2Make(o, cb)`
+- **109** what the plan says, waits for and stops at
+  - 115 `plan2TiSay(sps)`
+  - 123 `plan2ActWhy(w, why)`
+  - 125 `plan2Abort(o)`
+  - 128 `plan2Wait(o, k, no, en, until, open)`
+  - 134 `plan2Stop(o, k, no, en, fix)`
+- **140** the plan's own log (#539; 9 of 22 reports on the plan said it stopped or stood still without them seeing why, and only the last
+  - 153 `plan2Note(o, kind, k, no, en)`
+  - 166 `plan2Tick(o, H, s)`
+  - 179 `plan2DayEv(o, D)`
+  - 187 `p2On(vid, fn)`
+  - 190 `plan2MakeErr(o, vid, err)`
+  - 192 `plan2LogWhen(t, now)`
+  - 198 `plan2MetaFit(M, max)`
+  - 205 `plan2Brief(o)`
+  - 215 `plan2Pause(o)`
+  - 226 `plan2Delete(o)`
+  - 229 `plan2Start(o)`
+  - 241 `plan2HandJig()`
+  - 242 `plan2Resume(o)`
+  - 251 `plan2CrewWhy(o, work)`
+  - 268 `plan2Wx()`
+  - 273 `plan2WxAhead(o, H, dur, pts, L)`
+  - 287 `plan2WxPts(o, T, from)`
+  - 292 `plan2WxWait(o, wx, H)`
+  - 299 `plan2WxFirstOk(o, H, dur, pts)`
+- **300** shelter without a search (part 3): back the way she came to the last place or port she passed, and from a place the kept leg to its
+  - 303 `plan2Shelter(W, hsOver)`
+  - 331 `plan2WxHome(o, H, wx)`
+- **353** you need rest, and the quay she lies at gives you none (an open boat in shelter at a small harbour, a home quay with no bed, a rorbu
+  - 363 `plan2Bed(o, R0 = DRP2.bedKm)`
+  - 382 `plan2BedGo(o, H)`
+  - 417 `plan2TakesIn()`
+  - 418 `plan2MeIn(o, b, H)`
+  - 440 `plan2Cut(o, why)`
+  - 453 `plan2RulesWhy(o, H, placesOnly)`
+  - 462 `plan2RulesOpenAt(o, H)`
+- **463** the engine: each minute, on each vessel (05-vessels.js calls it)
+  - 465 `plan2Step(H)`
+  - 474 `plan2Minute(o, H, b)`
+  - 497 `plan2Decide(o, H)`
+  - 528 `plan2MeRest(o, H)`
+  - 540 `plan2SkipGiven()`
+  - 550 `p2DayEnd(d)`
+  - 552 `plan2Boundary(o, H)`
+  - 580 `plan2Spent(o, H)`
+  - 590 `plan2NewDay(o, H)`
+  - 622 `plan2CostDay(o, r)`
+  - 625 `plan2Caught(o, tr)`
+  - 626 `plan2StatDay(o, d)`
+- **627** a trip: the steps from i0 to the next port call, as waypoints on the kept legs
+  - 628 `plan2Trip(o, D, i0)`
+  - 717 `plan2JobsHold()`
+  - 731 `plan2Afloat(o, H, far)`
+  - 739 `plan2NoWay(o, H, need)`
+  - 756 `plan2Go(o, H, i0)`
+  - 826 `plan2BedKeep(pl)`
+  - 828 `plan2Sea(o, H)`
+  - 883 `plan2WorkStop(o, H, W, hs)`
+  - 894 `plan2WorkWait(o, H, wx, pts, port)`
+  - 905 `plan2Landed(pid, k)`
+  - 917 `plan2Report(pid, kg, total, landed)`
+  - 933 `plan2Bait(o, s)`
+  - 953 `plan2Egn(o, s)`
+  - 960 `plan2WatchTick(H)`
 
 ## `src/js/core/06i-plan2-sno.js` (235 linjer)
 
@@ -1575,7 +1576,7 @@ Driftsplan 2 for the snow crab vessel (H3c of docs/planer/havsteget-h3-snokrabbe
   - 204 `p2SnoText(o, s, pl, kl, at)`
   - 216 `p2SnoCheck(o, st, ER, Wn)`
 
-## `src/js/core/06k-plan3.js` (553 linjer)
+## `src/js/core/06k-plan3.js` (554 linjer)
 
 Driftsplan 3: the plan is a ring and a gear (16.11.2026, docs/planer/driftsplan-3.md). Part 1 (DP3-1): the model and «find the plan».
 
@@ -1604,27 +1605,27 @@ Driftsplan 3: the plan is a ring and a gear (16.11.2026, docs/planer/driftsplan-
   - 259 `plan3Target(o)`
   - 260 `plan3Apply(o)`
   - 268 `plan3Make(o, cb)`
-- **277** the old plans when DRIFT3 is on (Jonas 16.11.2026: «Den slåes av og melding gies. Båten kjøres til nærmeste fiskemottak på
-  - 281 `plan3Retire(o)`
-- **306** DP3-2: the search with the echo sounder (16.11.2026, docs/planer/driftsplan-3.md chapter 3, «Søket med ekkoloddet»).
-  - 316 `plan3Tier()`
-  - 320 `plan3Reader()`
-  - 332 `plan3Take(o, H)`
-  - 346 `plan3Truth(p, H, take, den)`
-  - 350 `plan3See(p, H, tier, take, den, ahead, mak)`
-  - 356 `plan3Clean(a, b)`
-  - 367 `plan3SokPrep(o, spots)`
-  - 417 `plan3SokEnd0(o, tier)`
-  - 420 `plan3SnoFits(o, q, at)`
-  - 426 `plan3StrKm(o, q)`
-  - 434 `plan3Heads(o, q, at)`
-  - 446 `plan3Lay(o, q, at, segs, hs)`
-  - 453 `plan3SokEst(o)`
-  - 460 `plan3SokNeed(o, st)`
-  - 475 `plan3Search(o, ids, H, opt)`
-  - 504 `plan3SokEnd(o, tr, H)`
-  - 518 `plan3JigWatch(o)`
-  - 539 `plan3HaulWatch(o, H)`
+- **278** the old plans when DRIFT3 is on (Jonas 16.11.2026: «Den slåes av og melding gies. Båten kjøres til nærmeste fiskemottak på
+  - 282 `plan3Retire(o)`
+- **307** DP3-2: the search with the echo sounder (16.11.2026, docs/planer/driftsplan-3.md chapter 3, «Søket med ekkoloddet»).
+  - 317 `plan3Tier()`
+  - 321 `plan3Reader()`
+  - 333 `plan3Take(o, H)`
+  - 347 `plan3Truth(p, H, take, den)`
+  - 351 `plan3See(p, H, tier, take, den, ahead, mak)`
+  - 357 `plan3Clean(a, b)`
+  - 368 `plan3SokPrep(o, spots)`
+  - 418 `plan3SokEnd0(o, tier)`
+  - 421 `plan3SnoFits(o, q, at)`
+  - 427 `plan3StrKm(o, q)`
+  - 435 `plan3Heads(o, q, at)`
+  - 447 `plan3Lay(o, q, at, segs, hs)`
+  - 454 `plan3SokEst(o)`
+  - 461 `plan3SokNeed(o, st)`
+  - 476 `plan3Search(o, ids, H, opt)`
+  - 505 `plan3SokEnd(o, tr, H)`
+  - 519 `plan3JigWatch(o)`
+  - 540 `plan3HaulWatch(o, H)`
 
 ## `src/js/core/06j-hopp.js` (159 linjer)
 
@@ -4113,7 +4114,7 @@ the Mannskap page in the drawer (once «Arbeid»): the samhold on top, «På dek
   - 243 `lagCardHtml()`
   - 257 `energyUi()`
 
-## `src/js/ui/05d-plan2.js` (350 linjer)
+## `src/js/ui/05d-plan2.js` (354 linjer)
 
 The operations plan's page (the Drift app; phone/06-render.js, 14-act.js). Driftsplan 3 since DP3-3 (16.11.2026,
 
