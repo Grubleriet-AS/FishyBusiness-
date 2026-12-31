@@ -1,7 +1,7 @@
 {
-  "om": "Startens grenser i MB, rå bytes (side_br: sidens brotli, bare i appens bygg). Bygget stopper over en grense (tools/oppstart/budsjett.mjs, O4 i docs/planer/oppstart.md). Satt 14.12.2026 omtrent 5 % over: side 10,87, side_br 3,20, for_brevet 19,27, for_3d 41,47. Å heve en grense er en egen endring med grunnen i commit-meldingen.",
-  "side_mb": 11.5,
-  "side_br_mb": 3.4,
+  "om": "Startens grenser i MB, rå bytes (side_br: sidens brotli, bare i appens bygg). Bygget stopper over en grense (tools/oppstart/budsjett.mjs, O4 i docs/planer/oppstart.md). Satt 14.12.2026 omtrent 5 % over: side 10,87, side_br 3,20, for_brevet 19,27, for_3d 41,47. Siden strammet 31.12.2026 da kystpakka gikk ut av den (steg 341): 11,09 til 7,98, side_br 3,23 til 2,42. Å heve en grense er en egen endring med grunnen i commit-meldingen.",
+  "side_mb": 8.4,
+  "side_br_mb": 2.6,
   "for_brevet_mb": 20.3,
   "for_3d_mb": 43.6
 }
