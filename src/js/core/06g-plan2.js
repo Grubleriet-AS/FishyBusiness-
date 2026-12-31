@@ -10,7 +10,7 @@ const DRV2 = 4;
 // a plan the engine runs: Driftsplan 2's v4, or Driftsplan 3's v5 (06k-plan3.js), which is a v4 with its ring on it
 const p2IsPlan = o => !!o && (o.v === DRV2 || o.v === DRV3);
 const DRP2 = {
-  dayMax:14, minDay:2, tired:72, worn:85, rested:25, late:8, fatH:5, enH:100 / 24, enMin:15,     // the day's length: 14 h, the crew at 72 with 5 an hour, you at 15 % with 4.2 an hour
+  dayMax:14, minDay:2, tired:72, worn:85, wornF:2.5, rested:25, late:8, fatH:5, enH:100 / 24, enMin:15,     // the day's length: 14 h, the crew at 72 with 5 an hour, you at 15 % with 4.2 an hour
   dayFrom:6, watch:12, watchN:4, watchMin:3,                                                       // the skipper's day watch 06–18, the mate's night (Jonas 26.10.2026); watchN: round the clock needs four aboard to begin with, you counted (plan2WatchWhy; the handbook's plan.dogn.folk); watchMin: and goes on with three aboard while the fourth is only ashore (p2Hands4)
   work:{sett:{line:5 / 60, garn:1 / 60, teine:1 / 60}, trekk:{line:10 / 60, garn:4.3 / 60, teine:1 / 60}},   // hours a unit, the engine's own pace (measured 26.10.2026; the line 20 → 10 min a tub 19.12.2026, issue #870: GEAR.line.haul was halved, and the plan set off twice the hours the haul takes; tests/unit/linebalanse.test.mjs holds the two together)
   landH:1, stockH:10 / 60, legF:1.25, full:0.8, freshLand:65, jigMin:0.5, placesMax:12, fcH:5, cutH:3,                     // the forecast she goes out on: the next 5 hours; a haul due within 3 hours is still done when the day is cut
