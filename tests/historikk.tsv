@@ -9861,3 +9861,12 @@
 2026-12-31 17:17	claude/magical-gates-8dihbf	446428d	kaiut	OK	13	lite	samtidig	
 2026-12-31 17:17	claude/magical-gates-8dihbf	446428d	legmemotest	OK	8	lite	samtidig	
 2026-12-31 17:17	claude/magical-gates-8dihbf	446428d	hjelpknapptest	OK	70	lite	samtidig	
+2026-12-31 18:40	claude/magical-gates-8dihbf	a7397827	autonav2	OK	148	lite	samtidig	
+2026-12-31 18:40	claude/magical-gates-8dihbf	a7397827	trip2	OK	42	lite	samtidig	
+2026-12-31 18:41	claude/magical-gates-8dihbf	a7397827	docktest	OK	167	lite	samtidig	
+2026-12-31 18:41	claude/magical-gates-8dihbf	a7397827	npctest	OK	33	lite	samtidig	
+2026-12-31 18:54	claude/magical-gates-8dihbf	a7397827	colregtest	FEIL	827	lite	samtidig	FEIL Autonav viker også når ingen visning spør etter båtene (261 m ut, 206 m fra linja til slutt)
+2026-12-31 18:54	claude/magical-gates-8dihbf	a7397827	driftsplan3test	OK	269	lite	samtidig	
+2026-12-31 18:54	claude/magical-gates-8dihbf	a7397827	starttest	FEIL	161	lite	samtidig	avsluttet med kode 1
+2026-12-31 19:04	claude/magical-gates-8dihbf	a7397827	driftsplan2test	OK	561	lite	alene	
+2026-12-31 19:07	claude/magical-gates-8dihbf	a7397827	routetest	FEIL	164	lite	alene	FEIL og hver bit tar under 60 ms  {'Finnsnes–Tromsø': (0, None), 'Bodø–Reine': (14.9, 'pull2'), 'Bergen–Florø': (130.9, 'pull')}
