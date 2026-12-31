@@ -25,7 +25,9 @@ export default function (t){
     globalThis.fmt = globalThis.fmt || String; globalThis.kr = globalThis.kr || String; globalThis.hm = globalThis.hm || String;
     const M = K.portById('botnhamn'), F = {x:M.p.x + 4, y:M.p.y};
     // she lies at the plant, in watches, with the given rig; nothing in the sea, nothing in the hold
+    // (with the four aboard that round the clock takes, you counted: with fewer the plan makes day trips, D4-1b no. 6)
     const fresh = (rig, rhythm = 'watch') => {
+      S.crew = rhythm === 'watch' ? ['A B', 'C D', 'E F'].map(name => ({name, fatigue:0})) : [];
       b.status = 'port'; b.port = M.id; b.pos = {...M.p}; b.anch = null; b.gop = null; b.land = null; b.landWait = null; b.shift = null;
       S.plan = null; S.sets = []; S.hold = []; S.jobs = []; orders.length = 0; egned.length = 0;
       S.pgear = K.newPGear(); S.pgear.baitPref = 'sild'; S.equip.linehaler = true;
@@ -63,7 +65,7 @@ export default function (t){
       t.ok(!!agn && agn.kg > 0, 'døgndrift, teiner uten agn: dagen kjøper agn på mottaket', ks(d)); }
     // 5. nets standing with the soak far from up, she at the plant with an empty hold: nothing to sail, so she waits at the quay until
     // it is time to go out for the haul (before: cast off, moored, new day, for hours)
-    { const o = fresh('garn'); o.on = true; S.crew = [{name:'A B', fatigue:0}, {name:'C D', fatigue:0}];
+    { const o = fresh('garn'); o.on = true;
       S.sets = [{vid:S.cur, kind:'garn', n:10, fid:'f1', id:'w1', a:{x:F.x, y:F.y}, b:{x:F.x + 0.3, y:F.y}, tSet:S.t - 4 * 60}];
       const timing = {}, d = K.planDay(o, H, K.plan2State(o), timing);
       t.ok(!ks(d).some(k => sea.includes(k)), 'garna står, og ståtida er ute om 20 timer: dagen har ingenting å seile', ks(d));
@@ -77,6 +79,9 @@ export default function (t){
       // the day laid at that hour has the haul in it
       const d2 = K.planDay(o, timing.idleUntil, K.plan2State(o));
       t.ok(ks(d2).includes('trekk'), 'dagen som legges da, trekker garna', ks(d2));
+      t.ok(!ks(d2).some(k => k === 'hjem' || k === 'hvile'), 'med fire om bord har dagen ingen hvile på land: vaktene hviler', ks(d2));
+      // (one signs off: three are too few for the watches, so the same day has the rest in it. Before, she went on round the clock without)
+      S.crew.pop(); const d3 = K.planDay(o, timing.idleUntil, K.plan2State(o)); t.ok(ks(d3).includes('trekk') && ks(d3).some(k => k === 'hjem' || k === 'hvile'), 'med tre om bord har den hvilen', ks(d3));
       S.sets = []; S.crew = []; }
     // 6. as before: nets aboard and nothing in the sea, the day sets them and ends at the plant; baited tubs are set, with no bait bought
     { const o = fresh('garn'); S.pgear.nets = [{id:'n1', n:10, cond:1, max:1}];
@@ -94,7 +99,6 @@ export default function (t){
     // there is nothing to wait for out there: the watches give you the bunk once she works again. Before, the plan waited for energy
     // hour after hour with you awake, for the rest of the week (measured 20.12.2026: «Du har 47 % energi og trenger 65 % til dagen», 80 h)
     { const o = fresh('garn'); o.on = true; S.pgear.nets = [{id:'n1', n:10, cond:1, max:1}];
-      S.crew = [{name:'A B', fatigue:0}, {name:'C D', fatigue:0}, {name:'E F', fatigue:0}];
       b.status = 'idle'; b.port = null; b.pos = {x:F.x, y:F.y}; S.energy = 40;
       let ways = 0; K.set('drFetch', () => { ways++; });   // (the way is asked for and not found here: no route job is left running after the test)
       K.plan2NewDay(o, H);
