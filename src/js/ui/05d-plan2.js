@@ -172,11 +172,12 @@ const PLAN2UI = (() => {
   function check3(o){
     const e = [], go = []; if (!o.ring){ e.push(L('Velg et sted: trykk i kartplotteren der båten skal fiske.', 'Choose a place: tap the chart plotter where the boat is to fish.')); go.push('sted'); }
     if (!gearOf(o)){ e.push(L('Velg et redskap som er om bord.', 'Choose a gear that is aboard.')); go.push('gear'); }
-    if (e.length) return {ok:false, errors:e, go, warnings:[]};
+    // (what a boat without a quota right may land is said as soon as the gear is chosen, also before there is a place)
+    if (e.length){ const w = go.includes('gear') ? null : plan2AccessWarn(o, meAboard()); return {ok:false, errors:e, go, warnings:w ? [L(w[0], w[1])] : []}; }
     // (Driftsplan 2's check: what it says about the places is the ring's business now, the plan put them there; the way to mend it is to move the ring)
     if (o.places.length && o.home){ const C = plan2Check(asNow(o)), go = C.go || [], mv = L(' Flytt ringen, så finner planen nye plasser.', ' Move the ring, and the plan finds new places.');
       return {ok:C.ok, errors:C.errors.map((e, i) => go[i] === 'places' ? e + mv : e), go:go.map(g => g === 'places' ? 'sted' : g), warnings:C.warnings || []}; }
-    return {ok:true, errors:[], go:[], warnings:[]};
+    const w = plan2AccessWarn(o, meAboard()); return {ok:true, errors:[], go:[], warnings:w ? [L(w[0], w[1])] : []};
   }
   // a change of the place or the gear: what the plan found goes, and it is found again at Start
   function redo(o){ o.places = []; o.made = null; o.sok = null; o.err = null; o.run = null; o.derived = null; if (o.ring) o.ring.r = plan3RingKm(o.rig);
