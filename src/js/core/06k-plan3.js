@@ -538,7 +538,7 @@ function plan3JigWatch(o){
 // laid again (the search first). The haul is watched while it runs (o.p3h), since the set is gone from S.sets once it is in. True: cut
 function plan3HaulWatch(o, H){
   const b = S.boat, kind = p2Kind(o); if (!kind) return false;
-  if (b.gop && b.gop.op === 'haul'){ if (!o.p3h || o.p3h.sid !== b.gop.sid){ const s = (S.sets || []).find(x => x.id === b.gop.sid), q = s && s.fid && o.places.find(x => x.id === s.fid && x.k === 'felt'); o.p3h = q ? {sid:b.gop.sid, fid:q.id, m:setMid(s), t:S.t} : null; } return false; }
+  if (b.gop && b.gop.op === 'haul'){ if (!o.p3h || o.p3h.sid !== b.gop.sid){ const s = (S.sets || []).find(x => x.id === b.gop.sid), q = s && s.fid && !s.found && o.places.find(x => x.id === s.fid && x.k === 'felt'); o.p3h = q ? {sid:b.gop.sid, fid:q.id, m:setMid(s), t:S.t} : null; } return false; }
   const w = o.p3h; if (!w) return false; o.p3h = null;
   const m = (S.marks || []).filter(x => x.t >= w.t && x.g === kind && dist(x, w.m) < 0.05).pop(), q = o.places.find(x => x.id === w.fid); if (!m || !q) return false;
   if (q.q1 == null){ q.q1 = m.q; return false; }

@@ -1035,7 +1035,8 @@ function gearCycle(w, fishAfter){
   // twelve hours where she is keeps her from setting again, 05-vessels.js windLim; H2c)
   let gale = false; if (BOAT.cls === 'hav'){ for (let k = 0; k <= 12; k += 3) if (windAt(H + k, w) > windLim()) gale = true; }
   // the standing plan names its field (a.fid) and what the visit is for (a.only: 'haul' or 'set'); a visit with nothing to do says so and goes on
-  const s = (a.fid && mySets().find(x => x.fid === a.fid)) || mySets().find(x => x.kind === a.kind && segDist(w, x.a, x.b) < 0.5 && (!a.fid || !x.fid));
+  // (a string on no place of the plan is named by its own id, 'set:', plan2OldAt)
+  const s = (a.fid && (mySets().find(x => 'set:' + x.id === a.fid || (x.fid === a.fid && !x.found)) || (a.only !== 'set' && mySets().find(x => x.fid === a.fid)))) || mySets().find(x => x.kind === a.kind && segDist(w, x.a, x.b) < 0.5 && (!a.fid || !x.fid));
   if (s && a.only === 'set') return [gL('Redskapet står allerede på plassen.', 'The gear already stands at the place.')];
   if (!s && a.only === 'haul') return [gL('Fant ikke redskapet på plassen.', 'Found no gear at the place.')];
   if (s){ b.pos = dist(b.pos, s.a) <= dist(b.pos, s.b) ? {...s.a} : {...s.b}; const why = startHaul(s.id, (a.kind !== 'line' || isAuto(s.lk)) && !gale && !a.final, fishAfter); if (!why && gale) log('Kuling i varselet. Tar redskapet med hjem.', 'A gale in the forecast. Taking the gear home.'); return why; }
@@ -1237,6 +1238,8 @@ function gearAdrift(s, kr){
   const v = vesselById(s.vid); if (v) tripAdd(vget(v, 'boat'), 'lostKr', Math.round(kr));   // the gear lost is a common cost of nets, lines and pots (oppgjørsavtalene §§ 1, 3, 19)
   s.drift = {t0:S.t, a:{x:s.a.x, y:s.a.y}, b:{x:s.b.x, y:s.b.y}, km:0, kr:Math.round(kr)};
 }
+// how many hours more a radar can find it, at least one
+const driftLeft = s => Math.max(1, Math.round(GDRIFT.life - (S.t - s.drift.t0) / 60));
 // an hour of the drift (gearHour), or its end after GDRIFT.life hours; land: radarLandCore by default
 function gearDriftHour(s, H, land){
   const D = s.drift; if (!D) return;
@@ -1260,7 +1263,10 @@ function gearFound(s, k){
   const v = vesselById(s.vid), b = v && vget(v, 'boat'), T = b && b.trip; if (T && T.t0 <= D.t0 && T.lostKr) T.lostKr = Math.max(0, T.lostKr - (D.kr || 0));
   const to = setMid(s), km = Math.hypot(to.x - from.x, to.y - from.y) / gridScale(to), at = typeof coordStr === 'function' ? coordStr(to) : to.x.toFixed(2) + ', ' + to.y.toFixed(2), what = GEAR[s.kind].no.toLowerCase(), whatEn = GEAR[s.kind].en.toLowerCase();
   setLog(s, 'Radaren fant bøyestengene: ' + what + ' har drevet ' + fmtC(km, 1) + ' km og ligger ved ' + at + '.', 'The radar found the pole buoys: the ' + whatEn + ' has drifted ' + fmtC(km, 1) + ' km and lies at ' + at + '.');
-  msg(gL('Redskap', 'Gear'), 'Radaren har funnet bøyestengene. ' + GEAR[s.kind].no + ' har drevet ' + fmtC(km, 1) + ' km fra der ' + (s.kind === 'line' ? 'den' : 'de') + ' sto, og ligger ved ' + at + '. Trekk før været tar ' + (s.kind === 'line' ? 'den' : 'dem') + ' igjen.', 'The radar has found the pole buoys. The ' + whatEn + ' drifted ' + fmtC(km, 1) + ' km from where ' + (s.kind === 'line' ? 'it' : 'they') + ' stood, and lie' + (s.kind === 'line' ? 's' : '') + ' at ' + at + '. Haul before the weather takes ' + (s.kind === 'line' ? 'it' : 'them') + ' again.');
+  // (which boat found it, whose it is, and who fetches it: the owner's plan when it is on, plan2Old in 06g-plan2.js)
+  const own = v ? vget(v, 'boatName') : '', me = S.boatName, same = s.vid === S.cur, O = v && vget(v, 'ops'), L1 = s.kind === 'line', on = !!(O && O.on && !O.held);
+  msg(gL('Redskap', 'Gear'), 'Radaren har funnet bøyestengene' + (same ? '' : ' til «' + own + '». Det var «' + me + '» som så dem') + '. ' + GEAR[s.kind].no + ' har drevet ' + fmtC(km, 1) + ' km fra der ' + (L1 ? 'den' : 'de') + ' sto, og ligger ved ' + at + '. ' + (on ? '«' + own + '» henter ' + (L1 ? 'den' : 'dem') + ' på neste tur når sjøen tillater det.' : O ? 'Driftsplanen for «' + own + '» er av, så ingen henter ' + (L1 ? 'den' : 'dem') + '. Slå den på, eller trekk selv før været tar ' + (L1 ? 'den' : 'dem') + ' igjen.' : 'Trekk før været tar ' + (L1 ? 'den' : 'dem') + ' igjen.'),
+    'The radar has found the pole buoys' + (same ? '' : ' of «' + own + '». It was «' + me + '» that saw them') + '. The ' + whatEn + ' drifted ' + fmtC(km, 1) + ' km from where ' + (L1 ? 'it' : 'they') + ' stood, and lie' + (L1 ? 's' : '') + ' at ' + at + '. ' + (on ? '«' + own + '» fetches ' + (L1 ? 'it' : 'them') + ' on the next trip when the sea allows it.' : O ? 'The plan of «' + own + '» is off, so nobody fetches ' + (L1 ? 'it' : 'them') + '. Switch it on, or haul before the weather takes ' + (L1 ? 'it' : 'them') + ' again.' : 'Haul before the weather takes ' + (L1 ? 'it' : 'them') + ' again.'));
 }
 function reportLost(sid){
   const s = (S.sets || []).find(x => x.id === sid); if (!s || !s.lost) return false;
