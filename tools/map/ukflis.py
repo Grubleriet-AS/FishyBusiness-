@@ -256,14 +256,14 @@ def prover(k):
 # learning uses OpenMP's threads, which a forked worker cannot take over (it hangs): the model is made in a process of its own
 def modell(k, uten=(), hauger=(None,)):
     with mp.get_context('spawn').Pool(1) as P: return {f: P.apply(laer, (k, tuple(uten), f)) for f in hauger}
-# trees on the square root of the depth, for the middle error; four of them, each on its own draw.
+# trees on the square root of the depth, for the middle error, their settings chosen on Scotland without Shetland (the gate's tiles); four of them, each on its own draw.
 # 'uten' are tiles whose heap 'haug' it must not have learned from (None: the tiles whole)
 def laer(k, uten=(), haug=None, n=4, antall=160000):
     from sklearn.ensemble import HistGradientBoostingRegressor as G
     z = np.load(os.path.join(UK, f'{k}-prover.npz')); F, v, w, t = [z[a] for a in ('F', 'v', 'w', 't')]; inn = np.flatnonzero(~(np.isin(t[:, 0] * 1000 + t[:, 1], [a * 1000 + b for a, b in uten]) & ((t[:, 2] == haug) | (haug is None)))); w = np.sqrt(w) * (1 + 2 * (F[:, 5] < 3)); ut = []
     for i in range(n):
         j = np.random.default_rng(i).choice(inn, min(len(inn), antall), replace=False)
-        ut.append(G(loss='absolute_error', max_iter=200, learning_rate=.05, max_leaf_nodes=15, min_samples_leaf=100, l2_regularization=1, max_features=.6, early_stopping=False, random_state=i).fit(F[j], np.sqrt(v[j]), sample_weight=w[j]))
+        ut.append(G(loss='absolute_error', max_iter=200, learning_rate=.05, max_leaf_nodes=31, min_samples_leaf=300, l2_regularization=1, max_features=.3, early_stopping=False, random_state=i).fit(F[j], np.sqrt(v[j]), sample_weight=w[j]))
     return ut
 def gjett(M, F):
     from threadpoolctl import threadpool_limits
@@ -280,8 +280,21 @@ def bunn(M, land, g, E, B, h, feil=False):
     F, dl = trekk(land, g, E, B, h); k = np.isfinite(g); m = ~land & ~k & (dl <= FJERN); d = np.where(k, np.nan_to_num(g), np.maximum(E, .5)).astype(np.float32); p = d.copy(); p[m] = gjett(M, F[m]); w = np.clip((FJERN - dl) / (FJERN - 40), 0, 1); d = np.where(m, p * w + d * (1 - w), d)
     if feil: d = np.where(k, d, np.roll(d, 20, 1))   # the fault that must not pass: the guess a kilometre off
     return np.maximum(jevn(d, k, ~land), .5), F, dl
+# an islet or a skerry smaller than the cells can fall between them and be neither land nor shoal (30 named ones on Shetland, the Rumble a
+# kilometre out): each under a hectare is half a metre deep where it lies, as Kartverket's depths have them in Norway
+def skjaer(polys, tx, ty):
+    ut = np.zeros((1000, 1000), bool)
+    for p in polys:
+        for q in getattr(p, 'geoms', [p]):
+            b = q.bounds
+            if (b[2] - b[0]) * 111 * np.cos(np.radians(b[1])) > .3 or (b[3] - b[1]) * 111 > .3: continue
+            r = q.representative_point(); x, y = frame.to_nat(*np.array([*q.exterior.coords, (r.x, r.y)])[:, :2].T); i, j = np.floor((x - tx * 50) / .05).astype(int), np.floor((y - ty * 50) / .05).astype(int); m = (i >= 0) & (i < 1000) & (j >= 0) & (j < 1000)
+            X, Y = x[:-1] - x[0], y[:-1] - y[0]
+            if abs(X[:-1] @ Y[1:] - Y[:-1] @ X[1:]) / 2 <= .01: ut[j[m], i[m]] = True
+    return ut
 def _flis(a):
-    k, t = a; land, E, B, h = KY.rundt(*t); g, _ = KY.malt(*t); d, F, dl = bunn(MO, land, g, E, B, h); c = MIDTEN, MIDTEN; z = np.where(land, ND, -np.maximum(np.round(d * 10), 5)).astype(np.int16)[c]
+    k, t = a; land, E, B, h = KY.rundt(*t); g, _ = KY.malt(*t); d, F, dl = bunn(MO, land, g, E, B, h); c = MIDTEN, MIDTEN; z = np.where(land, ND, -np.maximum(np.round(d * 10), 5)).astype(np.int16)[c]; import ov; from region import polys_of
+    H = ov.features('base/land', frame.Region('s', t[0] * 5, t[1] * 5, t[0] * 5 + 5, t[1] * 5 + 5).lonlat_box(.5), ['geometry', 'subtype']); z[(skjaer(polys_of(H, lambda s: s == 'land'), *t) if H is not None else False) & (z != ND)] = -5
     f = os.path.join(OUT, f'depth-{k}', f'{t[0]}_{t[1]}.npz'); np.savez_compressed(f + '.del.npz', z=z, malt=np.packbits(np.isfinite(g)[c])); os.replace(f + '.del.npz', f)
     n = ~land[c] & (dl[c] <= NAER); return t, round((~land[c]).mean(), 3), round((np.isfinite(g[c]) & n).sum() / max(n.sum(), 1), 3), round(float(d[c][~land[c]].max()) if (~land[c]).any() else 0, 1)
 def flis(k, T):
@@ -325,6 +338,10 @@ def prove():
     # an archipelago is not land, and its name stays (ov.uten_grupper): one island, and the group drawn over the sound beside it
     import ov, pyarrow as pa
     g = ov.uten_grupper(pa.table({'subtype': ['land', 'land', 'physical'], 'class': ['land', 'archipelago', 'peak'], 'names': ['', 'Shetland Islands', 'Ronas Hill']}), ['subtype', 'names']); sjekk(g.column('subtype').to_pylist() == ['land', 'archipelago', 'physical'] and g.column('names').to_pylist()[1] == 'Shetland Islands' and g.column_names == ['subtype', 'names'], 'an archipelago is not land, and keeps its name', g.column('subtype').to_pylist())
+    # a skerry of 20 m is a shoal in its own cell and no other; an island of 200 m is left to the land
+    from shapely import Polygon
+    f = lambda x, y, r: Polygon([tuple(float(v) for v in frame.to_ll(x + a * r, y + b * r)) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]); q = skjaer([f(-124.985, 1212.525, .01), f(-110, 1220, .1)], -3, 24)
+    sjekk(q.sum() == 1 and q[250, 500], 'a skerry between the cells is a shoal', (int(q.sum()), np.argwhere(q).tolist()))
     # through the sea alone: a wall of land between 10 m and 40 m, and each side keeps its own depth; the way round it is measured in the water; a lake has none
     K = np.zeros((80, 80), bool); K[:, 0] = K[:, -1] = True; V = np.where(np.arange(80) < 40, 10., 40.) * K; sj = np.ones((80, 80), bool); sj[:, 38:42] = False; sj[30:50, 10:30] = False; sj[38:42, 18:22] = True; d, x, A = sjovei(K, V, sj); B = flate(K, V.astype(np.float32), 200)
     sjekk(abs(A[40, 36] - 10) < .1 and abs(A[40, 43] - 40) < .1 and B[40, 36] > 15 and A[40, 20] == -1 and d[40, 34] > 40 and x[40, 34] == 10, 'the depth runs through the water and not across the land', (round(float(A[40, 36]), 1), round(float(A[40, 43]), 1), 'across it', round(float(B[40, 36]), 1), 'way', float(d[40, 34])))

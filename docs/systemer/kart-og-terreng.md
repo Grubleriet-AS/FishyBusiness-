@@ -401,11 +401,22 @@ Bitene har samme form som Kartverkets (`dybde.py`), så `coast.py` leser dem uen
 
 1. **`malt`** legger hver sjømåling på rutene på 50 m. En rute får den nyeste målingen som har loddet den godt (minst fem lodd på fire ruter på 10 m); eldre og tynnere målinger fyller bare hull.
 2. **`kilder`** henter landet, høydene, EMODnets modell og hva den er bygget på i hver rute: en måling, GEBCO, bare landhøyder eller ingenting.
-3. **`prover`** holder en firedel av målingene utenfor om gangen og skriver ned det som er kjent rundt dem: avstanden til land og til nærmeste måling, bunnprofilen langs samme strand, bredden på vågen, høyden på landet og EMODnets tall.
-4. **`flis`** lærer av det hva sjøen pleier å være på et slikt sted (`laer`, beslutningstrær), og fyller hullene innen 3 km fra land. Lenger ut brukes EMODnet. Målingene står urørt.
-5. **`port`** måler det spillerne får: hvor feil bitene er der ingen har målt. Tallet for hele sjøen er med, men det sier lite, fordi de målte rutene dominerer: med en grov feil lagt inn (`--feil`) gikk det nesten ikke opp, mens feilen i hullene ble fire ganger så stor.
+3. **`prover`** holder en firedel av målingene utenfor om gangen og skriver ned det som er kjent rundt dem: avstanden til land og til nærmeste måling, bunnprofilen langs samme strand, bredden på vågen, høyden på landet, EMODnets tall, og dybden når man følger vannet rundt landtungene til nærmeste kjente bunn (`sjovei`).
+4. **`flis`** lærer av det hva sjøen pleier å være på et slikt sted (`laer`, beslutningstrær), og fyller hullene innen 3 km fra land. Lenger ut brukes EMODnet. Målingene står urørt. Et skjær som er for lite til å bli land på rutene, blir en grunne på en halv meter der det ligger (`skjaer`).
+5. **`port`** måler det spillerne får: hvor feil bitene er der ingen har målt. Tallet for hele sjøen er med, men det sier lite, fordi de målte rutene dominerer: med en grov feil lagt inn (`--feil`) gikk det nesten ikke opp, mens feilen i hullene ble nesten fem ganger så stor.
 
-@@TALL@@
+**Shetland, målt 31.12.2026** (sjøen innen 1 km fra land, 422 266 ruter; kravet i porten er 3 m og 5 %):
+
+| Der ingen har målt (33 %) | Vanlig feil | 90 % innen | Grunner under 10 m vist dypere enn 20 m |
+|---|---:|---:|---:|
+| **Bitene** | **3,1 m** | 10,9 m | 3,6 % |
+| Samme, med en læring som aldri har sett Shetland (`--fremmed`) | 3,1 m | 11,1 m | 3,6 % |
+| EMODnet alene | 5,7 m | 21,2 m | 1,3 % |
+| Med en feil lagt inn (gjetningen flyttet en km) | 14,3 m | 35,7 m | 24 % |
+
+De to tredelene som er målt (67 %), skiller 0,2 m mellom to målinger av samme sted. Vannveien ga mest (3,2 til 3,1 m, og færre grove feil). Innstillingene i læringen er valgt på resten av Skottland, så Shetland er prøven og ikke fasiten. **3,1 m er litt over kravet på 3 m**, og Jonas avgjør om det holder.
+
+**Tellingen mot kilden** (lest med egne lesere): 22 665 av 22 977 bygninger, og de 312 som mangler, ligger over 2 km fra sjøen (samme regel som i Norge); 189 av 190 brygger (den siste er bare et punkt), alle 18 moloer, 4 fosser, 1 341 av 1 357 vann og 2 812 av 2 817 bekker (14 vann er under 400 m² når de er forenklet, 2 ligger mest på sjøen, og 5 bekker er under 20 m), alle 1 252 navn med riktig skrivemåte. Alle 239 navngitte sund og våger er sjø med dybde, og alle 250 steder er land.
 
 ### Sjømerkene (`tools/map/kystmerker.py`)
 
