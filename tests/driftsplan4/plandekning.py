@@ -65,6 +65,9 @@ async def main():
     print('OK  ' if not odd else 'FEIL', 'fisken: alt som er tatt om bord, er landet, om bord ved slutten eller borte av en kjent grunn', [(r['t'], r['rig'], r['sted'], r['odd'], r['lost']) for r in odd[:4]])
     dry = [r for r in whole if r.get('empty') or r.get('adrift')]; print('OK  ' if not dry else 'FEIL', 'ingen båt går tom for drivstoff', [(r['t'], r['rig'], r['sted'], r['empty'], r['adrift']) for r in dry[:4]])
     stuck = [r for r in whole if (r.get('stillH') or 0) > 3]; print('OK  ' if not stuck else 'FEIL', 'redskapsarbeidet går framover (ingen står over 3 timer uten framgang)', len(stuck), [(r['t'], r['rig'], r['sted'], r.get('crew'), r['seed'], r['mode'], r['stillH']) for r in stuck[:12]])
+    S0 = {}
+    for r in whole: S0.setdefault((r['t'], r['rig'], r['sted'], r.get('crew')), []).append(r.get('start') or {})
+    un = [(k, d) for k, v in S0.items() if (d := sorted(q for q in v[0] if any(z.get(q) != v[0][q] for z in v)))]; print('OK  ' if not un else 'FEIL', 'samme lagring ved starten i alle frø (bare flaksen er ulik)', len(un), 'av', len(S0), un[:4])
     pairs(whole)
     print('sidefeil', errs[:5])
     show(res)
@@ -79,7 +82,7 @@ def pairs(R):
     for nm, X in (('åpent mot lukket, samme frø', P), ('lukket mot lukket, ulikt frø', Q)):
         if not X: continue
         d = sorted(pct(a['net'], b['net']) for a, b in X); far = max(X, key=lambda p: abs(p[0]['net'] - p[1]['net']))
-        print(f"MÅLT {nm}: {len(X)} par, median {st.median(d):.1f} %, over 5 %: {sum(x > 5 for x in d)}, over 10 %: {sum(x > 10 for x in d)}, bare den ene leverer: {sum((a['trips'] > 0) != (b['trips'] > 0) for a, b in X)}, størst: {far[0]['t']} {far[0]['rig']} {far[0]['sted']} {far[0]['net']} mot {far[1]['net']} kr")
+        print(f"MÅLT {nm}: {len(X)} par, median {st.median(d):.1f} %, over 5 %: {sum(x > 5 for x in d)}, over 10 %: {sum(x > 10 for x in d)}, begge leverer: {sum(a['trips'] > 0 and b['trips'] > 0 for a, b in X)}, bare den ene: {sum((a['trips'] > 0) != (b['trips'] > 0) for a, b in X)}, ingen: {sum(not a['trips'] and not b['trips'] for a, b in X)}, størst: {far[0]['t']} {far[0]['rig']} {far[0]['sted']} {far[0]['net']} mot {far[1]['net']} kr")
 
 def show(res):
     """One line a boat, gear and place: closed (the mean of the seeds), and the difference open against closed."""

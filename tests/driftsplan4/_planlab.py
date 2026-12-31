@@ -66,8 +66,11 @@ LAB = r"""window.LAB = (() => {
   // ---- the count
   let C = null; const ORIG = {};
   const vC = id => C.v[id] || (C.v[id] = {book:{}, st:{}, fuelKr:0, liters:0, fish:0, sail:0, inn:0, land:0, conf:0, gone:0, codIn:0, trips:0, late:[], stops:[], notes:{}, rel:{}, relN:0, lost:{}, days:[], still:0, stillMin:0, empty:0, adrift:0, fuelMin:1e9, full:null});
-  // a game day's line of the boat: [net kr, landed kg, let go alive kg, confiscated kg, minutes fishing]
-  const dayOf = X => { const d = Math.max(0, Math.floor((S.t - C.t0) / 1440)); while (X.days.length <= d) X.days.push([0, 0, 0, 0, 0]); return X.days[d]; };
+  // a game day's line of the boat: [net kr, landed kg, let go alive kg, confiscated kg, minutes fishing, cod phase]; the phase:
+  // 0 the year's ordinary quota is not taken, 1 it is taken (landed and aboard: the line the order V5 goes by) and she fishes on the 10 % of the next
+  // year's, 2 that is taken too, 3 she has no right to the cod (bycatch only)
+  const dayOf = X => { const d = Math.max(0, Math.floor((S.t - C.t0) / 1440)); while (X.days.length <= d) X.days.push([0, 0, 0, 0, 0, 0]); return X.days[d]; };
+  const codPhase = H => { if (access() === 'none') return 3; const q = quotaState().torsk || 0, ab = Math.max(0, S.hold.reduce((a, x) => a + (x.sp === 'torsk' ? x.kg : 0), 0) - sorCodAboard()); return q >= codLimitNow(H) - 1 ? 2 : q + ab >= codQuotaNow(H) - 0.5 ? 1 : 0; };
   const isNet = k => (ACCT[k] || {}).s === 'in' || (ACCT[k] || {}).s === 'out';
   function count(){
     C = {t0:S.t, cash0:S.cash, booked:0, v:{}, err:[], qErr:[], cashErr:[], last:{}, dbl:[]};
@@ -86,7 +89,7 @@ LAB = r"""window.LAB = (() => {
     w('railLost', f => function(kg){ lost('ripa', kg); return f.apply(this, arguments); });
     w('bycLost', f => function(fr, sp){ if (!sp && fr > 0 && fr < 1) lost('sjø', holdTotal() * fr / (1 - fr)); return f.apply(this, arguments); });
     w('baitFromHold', f => function(){ const g = f.apply(this, arguments); lost('agn', g); return g; });
-    w('plan2Tick', f => function(o, H, s){ if (C && !C.off){ const X = vC(S.cur).st; X[s] = (X[s] || 0) + 1; } return f.apply(this, arguments); });
+    w('plan2Tick', f => function(o, H, s){ if (C && !C.off){ const V = vC(S.cur), X = V.st; X[s] = (X[s] || 0) + 1; if (S.t % 60 === 0) dayOf(V)[5] = codPhase(H); } return f.apply(this, arguments); });
     w('plan2Note', f => function(o, kind, k, no){ if (C && !C.off){ const N = vC(S.cur).notes, z = kind + ':' + (k || ''); (N[z] = N[z] || {n:0, no:String(no || '').slice(0, 220), t:S.t - C.t0}).n++; } return f.apply(this, arguments); });
     w('sell', f => function(){
       if (!C || C.off) return f.apply(this, arguments);
@@ -122,7 +125,7 @@ LAB = r"""window.LAB = (() => {
     const st = {}; for (const k in X.st) st[k] = Math.round(X.st[k] / 6) / 10; const late = X.late.filter(x => x > 3);
     return {net:Math.round(net), perDay:Math.round(net / days), book:b, landed:Math.round(X.land), conf:Math.round(X.conf), trips:X.trips, fishH:Math.round(X.fish / 6) / 10, sailH:Math.round(X.sail / 6) / 10, liters:Math.round(X.liters),
       hauls:X.late.length, late:late.length, lateMax:late.length ? Math.max(...late) : 0, state:st, stops:X.stops, notes:X.notes, fishErr:Math.round((L.hold0 + X.inn - X.land - X.gone - h) * 100) / 100, gone:Math.round(X.gone * 10) / 10, lost:X.lost, odd:Math.round((X.gone - Object.values(X.lost).reduce((a, x) => a + x, 0)) * 10) / 10, q:X.q || null,
-      inn:Math.round(X.inn), rel:X.rel, relKg:Math.round(Object.values(X.rel).reduce((a, x) => a + x, 0)), relN:X.relN, hold0:Math.round(L.hold0), hold1:Math.round(h), stillH:Math.round(X.still / 6) / 10, stillSum:Math.round(X.stillMin / 6) / 10, empty:X.empty, adrift:X.adrift, fuelMin:Math.round(X.fuelMin), full:X.full, days:X.days.map(d => d.map(Math.round)),
+      inn:Math.round(X.inn), rel:X.rel, relKg:Math.round(Object.values(X.rel).reduce((a, x) => a + x, 0)), relN:X.relN, hold0:Math.round(L.hold0), hold1:Math.round(h), stillH:Math.round(X.still / 6) / 10, stillSum:Math.round(X.stillMin / 6) / 10, empty:X.empty, adrift:X.adrift, fuelMin:Math.round(X.fuelMin), full:X.full, dag:X.days.map(d => d.map(Math.round)),
       gear:(vget(v, 'sets') || (S.sets || []).filter(s => s.vid === id)).length, on:!!(vget(v, 'ops') || {}).on};
   }
   const books = () => ({cash:Math.round((S.cash - C.cash0 - C.booked) * 100) / 100, cashErr:C.cashErr.slice(0, 5), qErr:C.qErr.slice(0, 8), dbl:C.dbl.slice(0, 8)});
@@ -150,13 +153,19 @@ LAB = r"""window.LAB = (() => {
   const plantAt = (la, lo, t) => { const c = P(la, lo); return PORTS.filter(q => (q.mottak || q.havOnly) && !portWhy(q, t)).sort((a, b) => dist(a.p, c) - dist(b.p, c))[0]; };
   const seedRnd = sd => { let s = sd >>> 0; Math.random = () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
   // one boat with one gear at one place for `days` game days, from the plan made in port to the answer
+  // the save at the start, a number for each field (the hired hands, the gear and the plan are in it): the same for two seeds, or luck is not all that differs
+  // (not the log, the clock of the machine or the places' names, which plan2Sid makes of it; the plan field by field)
+  const mark = () => { const O = {}, put = (k, v) => { let h = 0; for (const c of (JSON.stringify(v) || '').replace(/p[0-9a-z]{5,8}(?=["|:])/g, 'p')) h = Math.imul(h, 31) + c.charCodeAt(0) | 0; O[k] = h; };
+    for (const k in S) if (k === 'ops') for (const q in S.ops) put('ops.' + q, S.ops[q]); else if (k !== 'log' && k !== 'lastReal') put(k, S[k]); return O; };
+  // (the seed is the luck of the run alone. The hands are the same ones in every run, J.mann: drawn with the seed, two runs differed in the
+  // hands' skill, endurance and share too; found by Codex 31.12.2026)
   async function job(J){
     const w0 = performance.now(), hav = VESSELS[J.t].cls === 'hav'; fresh(J.seed || 1, J.date ? Math.round((Date.UTC(...J.date) - EPOCH) / 6e4) : null);
-    const M = plantAt(J.la, J.lo, J.t); seedRnd(J.seed || 1); S.home = M.id; boat(J.t, M.id, !!J.me, J.lic !== false && !(J.me && VESSELS[J.t].len < 11), J.crew); if (!J.me) S.me = 'ashore'; const n = gear(J.rig, J.share); Math.random = NAT;
+    const M = plantAt(J.la, J.lo, J.t); seedRnd(J.mann || 5); S.home = M.id; boat(J.t, M.id, !!J.me, J.lic !== false && !(J.me && VESSELS[J.t].len < 11), J.crew); if (!J.me) S.me = 'ashore'; const n = gear(J.rig, J.share); Math.random = NAT;
     S.energy = 100; const c = J.gla != null ? P(J.gla, J.glo) : null, pl = await plan(J.rig, M.id, c, hav); if (pl.why || !S.ops) return {M:M.name, n, why:pl.why || '?'};
-    plan2Start(S.ops); count(); const T = await play(J.days * 1440, J.mode || 'closed', J.seed || 1); C.off = true;
+    plan2Start(S.ops); const start = mark(); count(); const T = await play(J.days * 1440, J.mode || 'closed', J.seed || 1); C.off = true;
     const legs = Object.entries(S.ops.legs || {}); if (T.left === 0 && (vC(S.cur).st['w:route'] || 0) > 300) console.error('w:route', J.t, J.rig, legs.filter(x => x[1].none).length + '/' + legs.length);
-    return Object.assign({M:M.name, n, rhythm:pl.rhythm, none:legs.filter(x => x[1].none).map(x => x[0]).slice(0, 4), tries:pl.tries, ms:T.ms, busy:T.busy, left:T.left, wall:Math.round(performance.now() - w0), books:books()}, answer(S.cur, J.days));
+    return Object.assign({M:M.name, n, start, rhythm:pl.rhythm, none:legs.filter(x => x[1].none).map(x => x[0]).slice(0, 4), tries:pl.tries, ms:T.ms, busy:T.busy, left:T.left, wall:Math.round(performance.now() - w0), books:books()}, answer(S.cur, J.days));
   }
   // ---- a company of several boats: [{t, rig, la, lo, lic, me, crew, share}], each at the plant nearest her point with her own gear, plan
   // and right; followed one after the other as a player goes through them to make their plans (vfollow, ui/phone/14-act.js)
@@ -165,7 +174,7 @@ LAB = r"""window.LAB = (() => {
     fresh(seed, t); const out = [], used = {};
     for (let i = 0; i < L.length; i++){ const J = L[i], c = P(J.la, J.lo), near = PORTS.filter(q => q.mottak && !portWhy(q, J.t)).sort((a, b) => dist(a.p, c) - dist(b.p, c)); let M = J.same ? near[0] : near.find(q => !used[q.id]) || near[0]; used[M.id] = 1;
       if (i){ const v = newVesselObj(J.t, M.id, null); follow(v.id); }
-      seedRnd((seed || 1) + 100 * i); boat(J.t, M.id, !!J.me, J.lic !== false, J.crew); gear(J.rig, J.share); Math.random = NAT;
+      seedRnd((J.mann || 5) + 100 * i); boat(J.t, M.id, !!J.me, J.lic !== false, J.crew); gear(J.rig, J.share); Math.random = NAT;
       if (J.me) S.me = S.cur; S.boatName = 'Båt ' + (i + 1); let pl = J.noplan ? {} : await plan(J.rig, M.id, null, false);
       // (a plant with no ground a boat can have within reach: the next one, as a player would)
       for (const q of near){ if (!pl.why || J.noplan) break; if (used[q.id]) continue; used[q.id] = 1; S.boat.port = q.id; S.boat.pos = {...q.p}; pl = await plan(J.rig, q.id, null, false); M = q; } if (S.ops && !J.noplan) plan2Start(S.ops); out.push({id:S.cur, M:M.id, why:pl.why || null}); }

@@ -1,6 +1,6 @@
 # Driftsplan 4: skipperen driver båten, du driver rederiet (plan 30.12.2026)
 
-Status: **forslag, venter på Jonas.** Ingenting er bygd. Sjette utgave 30.12.2026, etter fem runder med innspill fra Codex (videresendt av Jonas), prøvd mot koden og tallene.
+Status: **D4-1a (målingen) pågår.** Jonas sa ja 30.12.2026, med A på V1–V5. D4-1b og resten venter på hans ja når tallene er vist. Ingenting i spillet er endret. Sjuende utgave 31.12.2026, etter åtte runder med innspill fra Codex (videresendt av Jonas), prøvd mot koden og tallene.
 
 ## 1. Hva Jonas ba om
 
@@ -88,6 +88,19 @@ Spillere som har skrevet det i spillet (39 ulike til sammen, 24 av dem siden 16.
 
 Hver fase er én økt om ikke annet står, og hver er nyttig alene. **Alle fasene prøves på flere båter, alt redskapet planen støtter, og i sør, midt og nord.**
 
+### Grunnregelen for alle fasene (Codex 31.12.2026)
+
+**En plan som går, står aldri fast uten at den selv kommer seg ut av det eller sier fra.** Hun er alltid i én av fire tilstander:
+
+| Tilstand | Eksempel |
+|---|---|
+| Arbeider | trekker, fisker, sløyer, leverer |
+| Venter med en grunn | vær, ståtid, hvile, åpningstid |
+| Løser et problem | ny vei, avbrutt arbeid, hvile |
+| Trenger deg | penger, folk, utstyr, et valg |
+
+«Arbeider» betyr at arbeidet går framover. I dag sier `plan2Tick` «sea» også når ingenting skjer, så vakten på stillstand (`P2LOG.stall`) ser det ikke. Målingen har derfor en egen sjekk: redskapsarbeid uten framgang i over tre timer er FEIL.
+
 ### D4-1: Båten går alltid (to til tre økter)
 
 **D4-1a, målingen, ingen endring i spillet.** Dagens versjon (`4c04f34`) er sammenligningen; den kan bygges på nytt når som helst (`KYST_DIST`), så før- og ettertallene kommer fra samme test og samme utgangspunkt. Per båt og redskap: netto per spilldøgn, timer på fiske, stillstand og grunnen, forsinkede trekk, drivstoff, åpent mot lukket, og tida det tar å spille av en natt med 1, 2, 5 og 10 båter. Hver kjøring gjentas til spennet er kjent (til punkt 2 i steg 267 er rettet, spriker like kjøringer med opptil 1,6 %). Jonas ser tabellen før rettingene.
@@ -100,6 +113,9 @@ Hver fase er én økt om ikke annet står, og hver er nyttig alene. **Alle fasen
 
 **D4-1b, rettingene,** med de samme tallene etterpå. Ingen bevisste endringer i balansen; nettoen vises i prosent og kroner. Endres den med mer enn 10 % for en båt og et redskap, eller går hun fra underskudd til overskudd eller omvendt, vises det Jonas for seg.
 
+- **Én retting om gangen,** hver med sin egen PR og før- og ettertall for båtene den gjelder, så det synes hvilken som endret fangst eller økonomi (Codex 31.12.2026).
+- **Juksa, teiner og de andre balanseres ikke her.** Når feilene er rettet, måles et lite utvalg båter på nytt i mars, juni, september og desember, også sjøkreps og juksa mellom trekkingene.
+
 - **Først steg 267** (klart i køen, valgene tatt 16.12.2026): lik fangst åpent og lukket. I et konstruert forsøk der hvert veisøk svarte 25 sekunder for sent, mistet båten en hel tur (429 mot 1 535 kg, `docs/planer/fangst-lik.md`, `lukketvt`). Punkt 1 av 5 er ferdig.
 - **Dekningstesten** (ny `tests/plandekning.py`): hver båt til salgs med hvert redskap hun kan ha, tre steder, sju spilldøgn, åpent og lukket. Én linje per kombinasjon: leveringer, timer stille og hvorfor. Tabellen er fasiten for «virker med alt». Den går om natta, ikke ved hver endring.
 - **Rederier på 1, 2, 5 og 10 båter,** borte i 8, 24 og 56 timer: hvor lang tid det tar å spille av fraværet på en strupet prosessor. Tallet avgjør V6.
@@ -108,6 +124,7 @@ Hver fase er én økt om ikke annet står, og hver er nyttig alene. **Alle fasen
   - **Da mister den gamle båten plassen i åpen gruppe,** og kan bare ta torsk, hyse og sei som bifangst (`openVesselId`).
   - **259 har kvoterett.** Plastsjarken uten egen rett krever 175 000 kr selv. 16–88 kan kjøpe den; 139 har egenkapitalen, men stoppes av gjelden.
   - **Lønner det seg?** Rederiets netto per 30 spilldøgn med én båt mot to, etter lott, renter, avdrag, drift og endret kvoteadgang, for de vanligste overgangene: trebåt til trebåt og plastsjark med kvoterett, sjark med kvoterett til sjark og plastsjark uten, og bytte til én større båt i stedet. Målt med spilleren om bord på den ene og på den andre, og med hvor lenge pengene er bundet før de er tjent inn.
+  - **Kvoten avgjør tallene:** hver båts døgn vises for seg før den ordinære kvoten er tatt (landet og om bord, grensen V5 går etter), mens hun fisker på fleksen, og etterpå. Ingen tilbakebetalingstid regnes fra 30 døgn; utvalgte rederier spilles et helt år.
   - Spennet kommer av at lagringens sammendrag slår sammen sparekonto og skattekonto. Bruktmarkedet, driftskostnadene og redskapet er ikke med.
 - **To rettinger som alt er laget, tas inn:** #1149 (planen langt til havs stoppet på «Velg hvor båten skal ligge hjemme», et valg siden ikke har; 141 ganger hos 8 spillere på en uke) og #1054 (båten går ut og snur for sjøen flere ganger på rad).
 - **Meldingene om redskap som ikke trekkes og båter som ikke går ut** gjenskapes og rettes: #2021, #1998, #1957, #1728, #1726, #1674, #1473, #1370, #1333, #1237, #1146, og sak #1112.
@@ -137,6 +154,7 @@ Hver fase er én økt om ikke annet står, og hver er nyttig alene. **Alle fasen
 - Hver rad under «Planen valgte» får «Endre»: **mottak, ståtid, levering, avgang, rytme og sjøgrense**. En rad du ikke rører, velger planen som før. En rad du har endret, er merket «Din ordre» og kan gis tilbake.
 - **Mottaket har to grader:** «Helst her» (skipperen tar et annet når dette ikke går, og sier fra) og «Bare her» (han venter og varsler). De andre ordrene har én grad, ellers blir det for mye å holde styr på.
 - **Når kvoten er tatt:** fortsett som nå, lever og vent på ny ordre, eller bytt til et redskap eller sted du har valgt på forhånd (det siste etter D4-6). «Tatt» er **årets ordinære kvote**, landet og om bord. Skipperen slutter da å sette, trekker det som står og leverer. Det som kommer over, går på kvotefleksen (10 %, bare båter i lukket gruppe og havbåtene, `codFlexHas`), som altså er en buffer og ikke et mål; «Bruk også neste års kvote» er et eget valg. Ordren gjelder målarten: en tatt torskekvote stopper ikke et kveitefiske.
+- **Uten egen ordre fisker hun videre** og sier fra når den ordinære kvoten er tatt, og når driften går med tap over flere døgn. (Foreløpig; årsmålingen i D4-1a avgjør.)
 - **Virker mens planen går.** Ståtid, levering, avgang og sjøgrense gjelder fra neste gang det betyr noe; nytt mottak når leia dit er funnet.
 - **Sjøgrensen kan settes per båt,** høyst fem prosent under det Vær-appen viser rødt for båten. **Standarden på 2,5 m endres ikke her** (Codex' innvending): i uka 23.–30.12. ville 3,8 m på 21-metringen tatt bort 83 av 128 værventinger, og 3,3 m på 15-metringen 20 av 36. Virkningen på inntekt, skader og balanse måles for seg før noen standard flyttes.
 - Ett nytt felt i planen (`o.valg`), tomt på alle planer som finnes. Det lagres, så PR-en får Jonas' ja. Døgndrift krever fortsatt fire om bord.
@@ -170,7 +188,20 @@ Hver fase er én økt om ikke annet står, og hver er nyttig alene. **Alle fasen
 
 - Skjermen etter fraværet får én linje per båt: levert, tjent, og hva hun tapte tid på («ventet 9 timer på været», «lå til service»).
 - **Skipperen sier hva som skjedde, med en knapp når ordren kan endres:** «Garna sto 31 timer, og noe av fisken ble dårlig. Trekke etter 18?» Aldri et forslag om et bedre sted eller en bedre art.
+- **Skipperen melder dårlig drift** (Codex 31.12.2026): «Vi har fisket i 31 timer på tre døgn, og nesten alt måtte slippes ut fordi vi mangler kvoterett. Inntekt 1 240 kr, utgifter 8 760 kr. Skal vi fortsette?» Han sier hva som er galt, ikke hvor eller hva du bør fiske. Krever at kilo sluppet ut telles per båt og døgn; i dag er det ett tall for hele spillet (`S.stats.relQ`), og meldingen kommer én gang i halvdøgnet per art.
 - Ingen forventet fangst (Jonas 09.10.2026), og ingenting om at et felt er tomt.
+
+### Spilleren skal forstå hva manglende kvoterett betyr (Codex 31.12.2026)
+
+I en prøve på 14 døgn fisket en plastsjark uten rett i 137 timer, slapp ut 23 tonn og beholdt 19 kg. Tre steder skal si det:
+
+| Når | I dag | Det som mangler |
+|---|---|---|
+| Båtkjøpet | Tabellen «Nå / Etter kjøpet» viser adgangen og båten som mister plassen i åpen gruppe (`10-fartoy.js`) | Prøves med en ny båt nummer to, også uten rett |
+| Planen lages | Advarsel om bare bifangst (`plan2Check`), men først når plassene er funnet, og den sier at fisken inndras, ikke at den slippes ut på juksa og line | Vises så snart redskapet er valgt, med riktig tekst per redskap |
+| Under drift | Ingenting om hvor mye som slippes ut | Skipperens melding over |
+
+Spilleren kan fortsatt gjøre det. Første og andre rad kan tas i D4-1b om Jonas vil, den tredje hører til her.
 
 **Senere, egne planer:** et fiskeriår per båt (torsk om vinteren, så hyse, sei og andre etter sesong, utstyr og adgang; Codex' idé, bygger på lista i D4-6), skipperens erfaring gjort viktigere, flere redskap på samme båt til samme tid (krever ny regel for omrigging), snurrevad (S5 i `snurrevad.md`), hvem som går hvilken vakt (`mannskapsstyring.md`), og planen knyttet til en bestilling.
 
@@ -261,3 +292,4 @@ Målene er mine startverdier. I tillegg leses av (Codex' liste): hvor mange som 
 - 30.12.2026, fjerde utgave: Codex' tredje runde. Nytt: D4-1 delt i måling (a) og retting (b), de vanskelige tilfellene, kravet om at én båt aldri stopper de andre, veien til båt nummer to, og V7. Rettet: antall rederier (105, ikke 63).
 - 30.12.2026, femte utgave: Codex' fjerde runde. Nytt: båten som feiler, legges i ro, regnskapssjekken i hvert tilfelle, netto i kroner og fortegn, og terskelen for båt nummer to regnet med spillets regler. Rettet: 850 000 kr på konto var feil mål.
 - 30.12.2026, sjette utgave: Codex' femte runde. Nytt: båten legges i ro ved første feil når penger, fangst eller kvote er rørt, sjekken av regnskap og kvote etter spillets regler, og lønnsomheten ved å gå fra én til to båter.
+- 31.12.2026, sjuende utgave: Codex' tre runder under målingen. Nytt: grunnregelen, skipperens melding om dårlig drift, de tre stedene som skal si fra om kvoterett, én retting om gangen, og kvoten delt i tre perioder. Måleskriptene rettet: samme mannskap og samme lagring i alle frø, sluppet fisk per båt, begge/én/ingen leverer, og trebåten som manglet ved kaia.

@@ -4,7 +4,7 @@
 # The purchase is the game's own reckoning (deal, finance, licStart), with the least of your own money the bank takes. The gear and the hands
 # aboard are given, and the gear is priced beside it. Needs the whole coast in the build (KYST_DIST).
 # The cod quota of the year is fished in a few days with the best gear, so a month says nothing of the year: --dato 2028-01-02 --dager 360
-# plays the year, and the net is shown before and after each boat's quota was full, never as a payback time.
+# plays the year, and the net is shown before and after each boat's quota was taken, never as a payback time.
 import argparse, asyncio, json, os, statistics as st, sys, time
 os.environ.setdefault('KYST_LITE', '1')
 from playwright.async_api import async_playwright
@@ -64,7 +64,7 @@ async def main():
 
 def show(res):
     """A line a way, per 30 game days, the mean of the seeds: net = after the shares, running costs and interest, before tax and instalments. Then
-    the same boats before and after the cod quota with its 10 % was full."""
+    each boat's days by the cod: before the year's ordinary quota, on the 10 % of the next year's, after both, or without a right to it."""
     res = [r for r in res if 'v' in r and not r.get('left')]
     print('\nkr per 30 spilldøgn                                                     netto (spenn)         per båt            lott    renter  mot én båt   egne penger, redskap, lån')
     for s, r in sorted({(x['sted'], x['rig']) for x in res}):
@@ -76,10 +76,9 @@ def show(res):
             per = '/'.join(f"{st.mean(x['v'][i]['net'] for x in X) * f / 1000:.0f}" for i in range(len(X[0]['v'])))
             print(f"{s:5}{r:6} {k} {w[0]:50} {m:9.0f} ({min(net):.0f}–{max(net):.0f})  {per:12} {av('mannskap'):10.0f} {av('renter'):8.0f} {'' if base is None or k[1] == '0' else f'{m - base:+10.0f}':>10}   {'' if not b else f'{b["own"]:.0f}, {X[0]["gearKr"]}, {b["loan"]} (avdrag og renter {b["pay"]}/mnd)'}")
             for i in range(len(X[0]['v'])):
-                V = [x['v'][i] for x in X]; full = [v['full'] for v in V]; A, B, na, nb = [], [], 0, 0
-                for v in V:
-                    c = v['full'] + 1 if v['full'] is not None else len(v['days']); A += v['days'][:c]; B += v['days'][c:]
-                day = lambda L, j: sum(z[j] for z in L) / len(L) if L else 0
-                say = lambda L: f"{day(L, 0):.0f} kr, {day(L, 1):.0f} kg levert, {day(L, 2):.0f} kg sluppet ut, {day(L, 3):.0f} kg inndratt, {day(L, 4) / 60:.0f} t fiske"
-                print(f"        {V[0]['t']:11} torskekvoten full dag {[None if q is None else q + 1 for q in full]}. Per døgn før: {say(A)}." + (f" Etter: {say(B)}." if B else ''))
+                V = [x['v'][i] for x in X]; first = lambda v, p: next((n + 1 for n, z in enumerate(v['dag']) if z[5] in p), None)
+                print(f"        {V[0]['t']}: ordinær torskekvote tatt dag {[first(v, (1, 2)) for v in V]}, også fleksen dag {[first(v, (2,)) for v in V]}")
+                for p, nm in enumerate(('før ordinær kvote', 'på fleksen', 'kvote og fleks tatt', 'uten kvoterett')):
+                    L = [z for v in V for z in v['dag'] if z[5] == p]; day = lambda j: sum(z[j] for z in L) / len(L)
+                    if L: print(f"            {nm:20} {len(L) / len(V):5.0f} døgn, per døgn: {day(0):7.0f} kr, levert {day(1):6.0f} kg, sluppet ut {day(2):6.0f}, inndratt {day(3):5.0f}, fiske {day(4) / 60:4.1f} t")
 if __name__ == '__main__': asyncio.run(main())
