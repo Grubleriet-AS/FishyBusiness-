@@ -65,6 +65,19 @@ export default async function (t){
     quay(); b.status = 'idle'; b.port = null; b.pos = at(900, 200); S.trail = [{...HP, port:home.id}, {...at(300, 100), port:null}, {...at(600, 150), port:null}]; none = true; { K.startReturn(true, 20, true, 0, false); const pl = S.plan; min(); await until(() => !pl.b2w); const p0 = {...b.pos}; min();
       t.ok(S.plan === pl && !pl.b2w && pl.wps.length === 3 && Math.hypot(b.pos.x - p0.x, b.pos.y - p0.y) > 0.01, 'finnes ingen bane, går hun hjem over vannet hun kom over', [pl.wps.length, Math.hypot(b.pos.x - p0.x, b.pos.y - p0.y)]); }
     none = false;
+    // ---- the net of the main ways not there (the file did not come): a short way is searched without it, a long one is told no and never guessed ----
+    { const HL = K.HLED, was = [HL.net, HL.q], A = at(0, 0), far = {x:A.x + HL.direct + 10, y:A.y}, near = {x:A.x + 1, y:A.y}; HL.net = null; HL.q = Promise.resolve(null);
+      const R = await K.get('hledBane')(A, far, 'sjark', {from:A, hour:0}), N = await K.get('hledBane')(A, near, 'sjark', {from:A, hour:0}), F = await K.get('hledFast')(A, near, 'sjark', {from:A, hour:0});
+      t.ok(R && R.cause === 'led' && Array.isArray(R.why) && R.why.length === 2 && !R.bane, 'uten nettet av hovedleder: en lang vei får et nei med grunn, ikke en gjettet vei', R && [R.cause, R.why]); t.ok(N === null && F === null, 'og en kort søkes uten det', [N, F]);
+      quay(); LANDQ.away = true; const pb = K.get('planBane'); K.set('planBane', async () => R); const pl = S.plan = trip(), n = S.stats.trips; pl.ops = false; K.depart(); await until(() => !pl.b2w);
+      t.ok(b.status === 'port' && S.stats.trips === n && !pl.b2 && old === 0, 'turen som begynner da, blir liggende ved kaia og er ikke bokført', [b.status, S.stats.trips - n, old]); K.set('planBane', pb); LANDQ.away = false; [HL.net, HL.q] = was; }
+    // ---- the one place the rest of the game asks for a way (autoVei) ----
+    { const A = at(900, 200), Z = {...HP}, opt = {quick:true}, lv = K.get('leiaRoute'); let got = null; K.set('leiaRoute', (...a) => { got = a; return lv(...a); }); quay(); b.status = 'idle'; b.port = null; b.pos = {...A}; asked = old = 0;
+      PLAN.on = false; let r = await K.autoVei(A, Z, null, home.id, opt); t.ok(old === 1 && asked === 0 && got.length === 5 && got[0] === A && got[1] === Z && got[3] === home.id && r.nm === 1, 'uten flagget går spørsmålet urørt til den gamle Autonav', [old, asked]);
+      PLAN.on = true; r = await K.autoVei(A, Z, null, home.id, opt); const e = r.wps[r.wps.length - 1]; t.ok(old === 1 && asked === 1 && r.R.bane && Math.hypot(e.x - HP.x, e.y - HP.y) < 1e-4 && Math.abs(r.nm * 1852 - Math.hypot(900, 200)) < 5, 'med det svarer den nye: banens lengde, og punkter helt fram', [old, asked, r.nm]);
+      none = true; r = await K.autoVei(A, Z, null, home.id); t.ok(r.why && old === 1, 'finner den ingen vei, sies det, og den gamle spørres ikke', [r.why, old]);
+      r = await K.autoVei(A, Z, null, home.id, {last:true}); t.ok(r.nm === 1 && old === 2, 'bare den som må fram (redningsskøyta), får den gamle da', [r.nm, old]);
+      t.ok(!K.styrWaiting(), 'og ingenting henger igjen i det tida borte venter på'); none = false; K.set('leiaRoute', lv); }
     // ---- a boat of the fleet whose answer comes while another is bound ----
     quay(); LANDQ.away = false; K.storeVessel(K.curVessel()); const v1 = K.curVessel(), v2 = JSON.parse(JSON.stringify(v1)); v2.id = 'v2'; v2.crew = [{id:'c1', name:'Kari', role:'skipper'}]; S.fleet.push(v2); S.me = v1.id;
     shut(); let pl2, n2; K.onVessel(v2, () => { K.set('crewAboard', K.get('crewAboard')); S.crew = v2.crew; pl2 = S.plan = trip(); n2 = S.stats.trips; const ca = K.get('crewAboard'); K.set('crewAboard', () => [1]); try { K.depart(); } finally { K.set('crewAboard', ca); } });

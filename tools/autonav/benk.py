@@ -17,7 +17,7 @@ One line per stretch and boat goes to --ut/turer.jsonl (simulation only, no play
 
 Needs the whole coast and the vec packs in dist-vec/ (tools/map/release.py, tools/map/game.py, KYST_VEC=1 KYST_DIST=dist-vec node
 build.mjs) and playwright. No 3D, one browser; --del i/n takes every n-th stretch, so several can run side by side.
-    python3 tools/autonav/benk.py --ut DIR [--strek id,id] [--bat skiff,sjark] [--motor modell,bakgrunn] [--vind 3] [--del 1/3]
+    python3 tools/autonav/benk.py --ut DIR [--strek id,id] [--bat skiff,sjark] [--motor modell,bakgrunn] [--vind 3] [--del 1/3] [--timer 0,6,12]
                                   [--uten-cpu] [--uten-fasit] [--uten-grenser] [--bare-rute] [--bare-cpu] [--bilde DIR] [--liste] [--lange]
     python3 tools/autonav/benk.py --rapport DIR [DIR ...]
     python3 tools/autonav/benk.py --sammenlign DIR_A DIR_B      (the old Autonav against the new, or one run against itself)
@@ -30,11 +30,11 @@ BOATS = ['skiff', 'sjark', 'kyst21', 'størst']
 CPU_RATE, CPU_TICKS = 4, 120
 
 # the page side of one stretch and boat: the ends found and she put at the start (BK.A, BK.Z, BK.from), the biggest boat both take
-PREP = r"""async ([fra, til, type, w, d]) => { let big = null;
+PREP = r"""async ([fra, til, type, w, d, hh]) => { let big = null;
   const A = await BK.end(fra); if (A.skip) return {skip:A.skip}; const Z = await BK.end(til); if (Z.skip) return {skip:Z.skip};
   if (type === 'størst'){ type = Object.keys(VESSELS).filter(t => !BK.takes(A, t) && !BK.takes(Z, t)).sort((a, c) => VESSELS[c].len - VESSELS[a].len)[0]; big = type; if (!type) return {skip:'no boat fits both ends'}; }
   const wa = BK.takes(A, type), wz = BK.takes(Z, type); if (wa || wz) return {skip:'stedet tar ikke båten: ' + (wa || wz), type};
-  BK.cond([type, w, d, 0]); BK.A = A; BK.Z = Z; BK.from = BK.put(A); BK.R = null; const la = natLL(BK.from), lz = natLL(Z.p);
+  BK.cond([type, w, d, hh]); BK.A = A; BK.Z = Z; BK.from = BK.put(A); BK.R = null; const la = natLL(BK.from), lz = natLL(Z.p);
   return {type, big, a:A.name, z:Z.name, fra:[+la.lat.toFixed(5), +la.lon.toFixed(5)], til:[+lz.lat.toFixed(5), +lz.lon.toFixed(5)], L:BOAT.len, B:BOAT.beam, T:BOAT.draft, air:+obsAir().toFixed(1)}; }"""
 # (keep: the route that is sailed, found with the coast's packs along it decoded, and found again when more of them came in with it;
 # without keep: as a player's tap finds it, the packs decoded as the search itself waits for them, four seconds at most)
@@ -78,7 +78,7 @@ async def run(a):
     if a.lange: a.uten_fasit = True   # (the reference is worked out on a grid of the whole window)
     if a.strek and not a.alle: S = [s for s in S if s['id'] in a.strek.split(',')]
     if a.dele and not a.alle: i, n = (int(v) for v in a.dele.split('/')); S = [s for k, s in enumerate(S) if k % n == i - 1]
-    boats = a.bat.split(',') if a.bat else BOATS; engines = [] if (a.bare_rute or a.bare_cpu) else a.motor.split(',')
+    boats = a.bat.split(',') if a.bat else BOATS; engines = [] if (a.bare_rute or a.bare_cpu) else a.motor.split(','); timer = [float(v) for v in a.timer.split(',')]
     if a.bare_cpu: a.uten_fasit = True
     if a.bilde: os.makedirs(a.bilde, exist_ok=True)
     os.makedirs(a.ut, exist_ok=True); out = os.path.join(a.ut, 'turer.jsonl')
@@ -123,15 +123,16 @@ async def run(a):
         for s in S:
             seen = set()
             if a.lange and n_trip: await fresh()   # (the page would hold the coast of all the trips before)
-            for bt in ([s['bat']] if s.get('bat') and not a.bat else boats):
+            for bt, hh in ((bt, hh) for bt in ([s['bat']] if s.get('bat') and not a.bat else boats) for hh in timer):
                 t = time.time(); R = {'strek': s['id'], 'navn': s['navn'], 'kat': s['kat'], 'landsdel': s['landsdel'], 'bat': bt, 'vind': a.vind, 'ver': ver, 'autonav': a.autonav}
+                if hh or len(timer) > 1: R['time'] = hh   # (hours after the bench's own start: the traffic is another)
                 try:
                     await ev("id => { BK.strek = id; }", s['id'])
-                    pr = await ev(PREP, [s['fra'], s['til'], bt, a.vind, a.retning]); R.update(pr)
-                    if not pr.get('skip') and pr['type'] in seen: continue   # (the biggest the places take is one already sailed: no line)
+                    pr = await ev(PREP, [s['fra'], s['til'], bt, a.vind, a.retning, hh]); R.update(pr)
+                    if not pr.get('skip') and (pr['type'], hh) in seen: continue   # (the biggest the places take is one already sailed: no line)
                     if pr.get('skip'): pass
                     else:
-                        seen.add(pr['type'])
+                        seen.add((pr['type'], hh))
                         if not a.uten_cpu:
                             await slow_all(True); R['rute4'] = await ev(ROUTE, False); await slow_all(False)
                             for k in ('wps',): R['rute4'].pop(k, None)
@@ -183,15 +184,20 @@ def count(e):
     return events([h for h in hits_of(e) if h['what'] != 'fjære' and not (h['what'] == 'båt' and not h.get('lying'))])
 
 
+def fart(e):
+    """The vessels under way she touched on one trip, as events (steg 145)."""
+    return events([h for h in hits_of(e) if h['what'] == 'båt' and not h.get('lying')])
+
+
 def line(R):
     if R.get('feil'): return '%-26s %-10s FEIL %s' % (R['strek'][:26], R['bat'], R['feil'][:120])
     if R.get('skip'): return '%-26s %-10s – %s' % (R['strek'][:26], R.get('type') or R['bat'], R['skip'][:90])
     if R.get('ingen_rute'): return '%-26s %-10s INGEN RUTE: %s (%s ms)%s' % (R['strek'][:26], R['type'], R['ingen_rute'][:70], R['rute'].get('ms'), fas(R))
-    r = R['rute']; o = '%-26s %-10s %5.2f nm %2d pkt, %d knekk' % (R['strek'][:26], R['type'], r['nm'], r['shape']['n'], r['shape']['kinks'])
+    r = R['rute']; o = ('kl. +%-4g ' % R['time'] if 'time' in R else '') + '%-26s %-10s %5.2f nm %2d pkt, %d knekk' % (R['strek'][:26], R['type'], r['nm'], r['shape']['n'], r['shape']['kinks'])
     if R.get('rute4'): o += ' | plan %d ms (blokk %.0f)' % (R['rute4'].get('ms') or 0, R['rute4'].get('gap') or 0)
     if R.get('cpu'): o += ', tyngste tikk %.0f ms' % R['cpu']['max']
     for e in ('modell', 'bakgrunn'):
-        if e in R: x = R[e]; c = count(x); o += ' | %s: %s%d treff%s' % (e[:3], '' if x.get('at') else 'IKKE FRAM, ', len(c), (' [' + ', '.join('%s %s' % (h['what'], h['phase']) for h in c[:4]) + ']') if c else '')
+        if e in R: x = R[e]; c = count(x); o += ' | %s: %s%d treff%s' % (e[:3], '' if x.get('at') else 'IKKE FRAM, ', len(c), (' [' + ', '.join('%s %s' % (h['what'], h['phase']) for h in c[:4]) + ']') if c else '') + (', %d BÅT I FART' % len(fart(x)) if fart(x) else '')
     return o + fas(R) + ' %ds' % R['s']
 
 
@@ -210,7 +216,7 @@ def rapport(dirs):
     last = {}
     for r in rows:
         if r.get('skip') == 'samme båt som en annen i lista': continue
-        k = (r['strek'], r.get('type') or r['bat'], r.get('vind'))
+        k = (r['strek'], r.get('type') or r['bat'], r.get('vind'), r.get('time'))
         if k in last and r.get('feil'): continue
         last[k] = dict(last[k], **r) if k in last and not last[k].get('feil') else r
     rows = list(last.values()); done = [r for r in rows if not r.get('skip') and not r.get('feil')]; routed = [r for r in done if r.get('rute') and not r.get('ingen_rute')]
@@ -322,6 +328,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--ut'); ap.add_argument('--strek', default=''); ap.add_argument('--bat', default=''); ap.add_argument('--motor', default='modell,bakgrunn')
     ap.add_argument('--vind', type=float, default=3); ap.add_argument('--retning', type=float, default=225); ap.add_argument('--del', dest='dele', default='')
+    ap.add_argument('--timer', default='0', help='sail each trip at several times of the day (hours after the bench\'s own start at 11 UTC, 0,6,12): the traffic is another each time (steg 145)')
     ap.add_argument('--uten-cpu', action='store_true'); ap.add_argument('--uten-fasit', action='store_true'); ap.add_argument('--uten-grenser', action='store_true', help='the ocean vessels\' limits per place (src/data/innseiling.json) off, so a place is measured again for all the quay takes'); ap.add_argument('--bare-rute', action='store_true')
     ap.add_argument('--bare-cpu', action='store_true', help='the route and the first steps of the model with the CPU slowed, nothing sailed: run alone, so the times are the machine\'s own')
     ap.add_argument('--bilde', default='', help='a folder for a picture of each stretch and boat run: the route, the reference and the touches')
