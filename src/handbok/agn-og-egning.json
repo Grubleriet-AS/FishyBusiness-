@@ -34,8 +34,8 @@
  ],
  "blokker": [
   [
-   "Line må egnes før den settes: hver stamp trenger agn på krokene. En stamp hyseline har [[line.hyse.kroker]] kroker og tar [[line.hyse.agn]] kg agn, en stamp bankline [[line.bank.kroker]] kroker og [[line.bank.agn]] kg. Agn kjøper du under **Mottak › Agn**.",
-   "Line must be baited before it is set: each tub needs bait on its hooks. A tub of haddock line has [[line.hyse.kroker]] hooks and takes [[line.hyse.agn]] kg of bait, a tub of bank line [[line.bank.kroker]] hooks and [[line.bank.agn]] kg. Bait is bought under **Plant › Bait**."
+   "Line må egnes før den settes: hver stamp trenger agn på krokene. En stamp hyseline har [[line.hyse.kroker]] kroker og tar [[line.hyse.agn]] kg agn, en stamp bankline [[line.bank.kroker]] kroker og [[line.bank.agn]] kg. Når du eier line eller teiner, kan du kjøpe agn under **Mottak › Agn**.",
+   "Line must be baited before it is set: each tub needs bait on its hooks. A tub of haddock line has [[line.hyse.kroker]] hooks and takes [[line.hyse.agn]] kg of bait, a tub of bank line [[line.bank.kroker]] hooks and [[line.bank.agn]] kg. Once you own a line or pots, you can buy bait under **Plant › Bait**."
   ],
   {
    "h": [

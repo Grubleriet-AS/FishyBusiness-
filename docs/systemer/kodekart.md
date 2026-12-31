@@ -3428,22 +3428,22 @@ HOVEDLEDEN: THE LONG WAYS OVER A BAKED NET OF FAIRWAYS (Autonav 2.0 F4, steg 144
   - 89 `kortPlaces(N, e, p, inn, ty, boat, bb, sq, vAt, open)`
   - 94 `kortWay(a, b, ty, opt, N, boat, bb, side, sq, vAt, open, under, say,…)`
 
-## `src/js/core/18-fakta.js` (252 linjer)
+## `src/js/core/18-fakta.js` (260 linjer)
 
 The handbook's facts (OV1, 14.12.2026, docs/planer/handbok-oppslagsverk.md)
 
 - **1** The handbook's facts (OV1, 14.12.2026, docs/planer/handbok-oppslagsverk.md)
-  - 97 `hbKvote(p)`
-  - 113 `hbHjemmel(p)`
-  - 121 `hbHandel(p)`
-  - 139 `hbHavn(p)`
-  - 157 `hbOV6(p)`
-  - 180 `hbFakta(key)`
-  - 211 `hbVis(v, lang)`
-  - 221 `hbMerker(s)`
-  - 223 `hbTekst(s, lang)`
-  - 246 `hbTabell(key, lang)`
-- **250** the coast goes in (01-world.js, at the top): last in the core, so every block in onCoast above is there, and before anything in src/js/ui/
+  - 99 `hbKvote(p)`
+  - 115 `hbHjemmel(p)`
+  - 123 `hbHandel(p)`
+  - 141 `hbHavn(p)`
+  - 159 `hbOV6(p)`
+  - 182 `hbFakta(key)`
+  - 219 `hbVis(v, lang)`
+  - 229 `hbMerker(s)`
+  - 231 `hbTekst(s, lang)`
+  - 254 `hbTabell(key, lang)`
+- **258** the coast goes in (01-world.js, at the top): last in the core, so every block in onCoast above is there, and before anything in src/js/ui/
 
 ## `src/js/ui/01-i18n.js` (137 linjer)
 
@@ -3906,7 +3906,7 @@ the rig: one kind of fishing at a time, chosen in Om bord › Redskap when none 
   - 141 `innst()`
   - 183 `admin()`
 
-## `src/js/ui/phone/06-render.js` (129 linjer)
+## `src/js/ui/phone/06-render.js` (142 linjer)
 
 D5: where the big phone stands on a tablet, and how wide it is. It leaves the status box and the small chart in sight: beside them
 
@@ -3915,15 +3915,16 @@ D5: where the big phone stands on a tablet, and how wide it is. It leaves the st
   - 28 `status()`
   - 34 `tickHome()`
   - 46 `pairCards()`
-  - 66 `hbTop(key)`
-  - 71 `render(quiet)`
-  - 78 `shell(a)`
-  - 82 `page(a)`
-  - 83 `dact(cur, a, d)`
-- **89** Trim: more speed for the boat you are aboard for a while (core BOOSTS; Jonas 05.10.2026: sold for real money, the time in game
-  - 94 `trim()`
-- **110** Skippertak (core/15-energy.js SKIP): an energy drink for real money only, for you and the crews of the whole fleet
-  - 114 `skipApp()`
+  - 65 `pageKey()`
+  - 73 `pageTop(key)`
+  - 84 `render(quiet)`
+  - 91 `shell(a)`
+  - 95 `page(a)`
+  - 96 `dact(cur, a, d)`
+- **102** Trim: more speed for the boat you are aboard for a while (core BOOSTS; Jonas 05.10.2026: sold for real money, the time in game
+  - 107 `trim()`
+- **123** Skippertak (core/15-energy.js SKIP): an energy drink for real money only, for you and the crews of the whole fleet
+  - 127 `skipApp()`
 
 ## `src/js/ui/phone/07-patch.js` (2182 linjer)
 
@@ -4093,7 +4094,7 @@ Kystmegleren: boats players sell to each other (B1–B8 in docs/planer/etter-ton
   - 249 `mgAfter(key, okNo, okEn)`
   - 251 `mgAct(a, d)`
 
-## `src/js/ui/phone/14-act.js` (488 linjer)
+## `src/js/ui/phone/14-act.js` (491 linjer)
 
   - 6 `repayStore()`
   - 9 `act(a, d)`
@@ -4284,16 +4285,16 @@ Tilbakemelding: the players' feedback on the phone (05.10.2026)
 
 - **1** Tilbakemelding: the players' feedback on the phone (05.10.2026)
 
-## `src/js/ui/06f-fishguide.js` (397 linjer)
+## `src/js/ui/06f-fishguide.js` (607 linjer)
 
 the phone's Fiskeguide app (08.10.2026; Jonas: «en intuitiv app til telefonen der spillere kan gå inn å lese kjapt om hvor de burde
 
 - **1** the phone's Fiskeguide app (08.10.2026; Jonas: «en intuitiv app til telefonen der spillere kan gå inn å lese kjapt om hvor de burde
-- **128** the gear (20.10.2026: read from the model, as it fishes): how much each takes of the species against the plain jig (1). The jig
-- **160** the month view
-- **186** the year view
-- **194** the species card
-- **253** the gear (FG1, 29.11.2026; Jonas: «fiskeguiden mye mer detaljert slik at den faktisk forteller hvordan utstyr brukes og til
+- **180** the gear (20.10.2026: read from the model, as it fishes): how much each takes of the species against the plain jig (1). The jig
+- **218** the month view
+- **261** the year view
+- **269** the species card
+- **396** the gear (FG1, 29.11.2026; Jonas: «fiskeguiden mye mer detaljert slik at den faktisk forteller hvordan utstyr brukes og til
 
 ## `src/js/ui/07-guide.js` (501 linjer)
 

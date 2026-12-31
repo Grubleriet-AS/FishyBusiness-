@@ -42,6 +42,18 @@ async def main():
           kcl:document.querySelectorAll('.gd-yrow[data-sp=kveite] i.cl').length, ucl:document.querySelectorAll('.gd-yrow[data-sp=uer] i.by').length, heads:document.querySelectorAll('.gd-yh button').length}))()""")
         print(json.dumps(y))
         print(ok(sorted(y['species']) == sorted(r['rows']) and y['closed'] == [6 <= m <= 10 for m in range(12)] and y['cells'] == 204 and y['kcl'] == 3 and y['ucl'] == 9 and y['heads'] == 12), 'the year view: seventeen species by twelve months, snow crab closed July–November, the halibut closed in three, the redfish by-catch in nine', y)
+        align = await pg.evaluate("""(() => {
+          const centre = e => { const r = e.getBoundingClientRect(); return r.x + r.width / 2; };
+          const check = lang => {
+            S.lang = lang; PHONE.render();
+            const heads = [...document.querySelectorAll('.gd-yh button')];
+            const cells = [...document.querySelectorAll('.gd-yrow[data-sp] i')];
+            return [Math.max(...cells.map((e,i) => Math.abs(centre(e) - centre(heads[i % 12])))),
+              new Set(heads.map(e => e.getAttribute('aria-label')).filter(Boolean)).size];
+          };
+          return [check('en'), check('no')];
+        })()""")
+        print(ok(all(d < 1 and labels == 12 for d, labels in align)), 'all 204 cells align with their month, with a full name for every month in both languages', align)
         # a letter in the header takes you to that month in the month view
         await tap('.gd-yh button[data-m="1"]')
         tb = await pg.evaluate("({tab:GUIDE.st.tab, m:GUIDE.st.m, rows:document.querySelectorAll('.gd-row').length})")
@@ -106,10 +118,18 @@ async def main():
           const open = g => { PHONE.dact('guide', 'gdTab', {t:'red'}); PHONE.dact('guide', 'gdG', {g}); PHONE.render(); return q('.gd').textContent; };
           open('garn'); R.garn = best(); open('line:hyse'); R.line = best(); open('teine'); R.pot = best();
           const sno = Object.keys(VESSELS).find(k => VESSELS[k].pot && POTS[VESSELS[k].pot] && POTS[VESSELS[k].pot].sno); S.boat.type = sno; applyVessel(); R.sno = open('teine');
+          const before = S.pgear.pots; S.pgear.pots = {...before, sno:200};
+          const shop = document.createElement('div'); shop.innerHTML = PHONE.page('agn');
+          R.packs = [...new Set([...shop.querySelectorAll('button[data-w=bait]')].map(e => +e.dataset.n))];
+          S.pgear.pots = before;
+          R.help = !!q('.gd [data-hbid="teiner-og-krabbe"]');
+          q('.gd [data-g="teine:sno"]')?.click(); R.pots = GUIDE.st.g; q('.gd-back')?.click(); R.back = GUIDE.st.g;
           PHONE.dact('guide', 'gdGBack', {}); PHONE.render(); R.jigDim = !!q('.gd-gr[data-g=jig].dim'); S.boat.type = t0; applyVessel(); PHONE.dact('guide', 'gdTab', {t:'mnd'}); PHONE.render(); return R; })()""")
         hi = lambda t: int(t.split('–')[1].split()[0]) if '–' in t else 0
         print(ok(hi(g2['garn']) <= 30 and hi(g2['line']) <= 30 and 40 <= hi(g2['pot']) <= 60), '«Best» follows what the catch pays: nets and line within about a day (not the day and a half the nets hold most), the pots two days', [g2['garn'], g2['line'], g2['pot']])
         print(ok('tredje uke' in g2['sno'] and 'Død krabbe' not in g2['sno'] and g2['jigDim']), 'a snow crab vessel: the pots tended every third week, none of the king crab\'s hours, and the jig marked as not hers', g2['sno'][:120])
+        print(ok('Butikk › Fiskeutstyr' in g2['sno'] and 'passer ikke' in g2['sno'] and g2['help'] and g2['pots'] == 'teine:sno' and g2['back'] == 'teine'),
+              'a snow crab skipper can still look up coastal pots and come back from snow crab pots', g2['pots'], g2['back'])
         # (#358) the season where the boat is, from the sea itself (denAv): off Hasvik (Sørøya) in April next to no saithe or pollack, and the
         # guide says so; off Bergen the same month it has them; the cod is there in both
         here = await pg.evaluate("""(async () => { const R = {}, p0 = {...S.boat.pos};
@@ -156,6 +176,9 @@ async def main():
         print(ok(not extra['missing'] and extra['back'] == 'snokrabbe' and all(x in extra['snow'] for x in ['1. desember', '1. juli', 'Stengt', 'Snøkrabbeteiner'])), 'every species has a gear link, snow crab opens from July and is still selected on return', extra['missing'], extra['back'])
         print(ok(all(x in extra['pots'] for x in ['Butikk › Fiskeutstyr', 'Mottak › Agn', '100 kg', '200', '21', 'snøkrabbetillatelse']) and 'Død krabbe' not in extra['pots']), 'snow crab gear is readable before purchase, with shops, permit, bait and tending', extra['pots'][:120])
         print(ok('Autoline' in extra['line'] and '85 kg' in extra['line'] and 'Mottak › Agn' in extra['line'] and 'Kroker per stamp' not in extra['line']), 'autoline uses strings and a baiting machine', extra['line'][:120])
+        packs = [format(n, ',').replace(',', ' ') for n in g2['packs']]
+        print(ok(len(packs) == 2 and all(size in extra[k].replace('\u00a0', ' ') for size in packs for k in ('snow', 'pots', 'line'))),
+              'the ocean cards show the two bait pack sizes as well as consumption per string', packs)
         print(ok(not errs), 'no page errors', errs[:3])
         await b.close()
 

@@ -63,13 +63,13 @@ const GUIDE = (() => {
   }
   function hereAv(){
     const p = S.boat && S.boat.pos; if (!p) return null;
-    const g = gDate(S.t / 60), y = g.getUTCFullYear(), now = g.getUTCMonth(), k = p.x.toFixed(2) + ',' + p.y.toFixed(2) + '|' + Math.floor(S.t / 1440);
+    const k = p.x.toFixed(2) + ',' + p.y.toFixed(2) + '|' + Math.floor(S.t / 1440);
     if (HERE.k === k && HERE.S === S) return HERE.v;
     HERE.k = k; HERE.S = S; HERE.v = null; HERE.nm = null;
     let q = null; try { q = denPlace(p); } catch (e){ q = null; }
     if (!q) return null;
     const a = Object.assign({}, q, {skr:0.6}), king = kingArea(p), deep = deepNear(p), v = {};
-    for (let m = 0; m < 12; m++){ const H = (Date.UTC(m < now ? y + 1 : y, m, 15, 12) - EPOCH) / 36e5, T = denTime(H);
+    for (let m = 0; m < 12; m++){ const H = midMonthH(m), T = denTime(H);
       for (const sp of PLAYSP){ let x = denAv(sp, a, H, T); if (sp === 'krabbe') x *= king; else if (sp === 'blakveite') x *= deep ? eggaArea(p, 700, H, q.E) : 0; (v[sp] = v[sp] || [])[m] = x; } }
     try { HERE.nm = nearestPlace(p); } catch (e){ HERE.nm = null; }
     HERE.v = v; return v;
@@ -84,6 +84,7 @@ const GUIDE = (() => {
   const LOW_HERE = 0.2;
   const hereName = () => hereAv() && HERE.nm ? L(HERE.nm.no, HERE.nm.en) : '';
   const monthH = m => (Date.UTC(yearH(S.t / 60) + (m < nowM() ? 1 : 0), m, 1) - EPOCH) / 36e5;
+  const midMonthH = m => monthH(m) + 14 * 24 + 12;   // the local bars and low-abundance labels use the same date
   const wrasseStart = m => lepWhen(S.boat.pos, monthH(m))[S.lang === 'no' ? 0 : 1];
   // A month may include an opening or closure. Never use the amount of fish as permission to fish.
   function status(sp, m){
@@ -135,8 +136,8 @@ const GUIDE = (() => {
     if (hereAv() && rel(sp, m) < LOW_HERE) return true;
     if (sp === 'krabbe') return kingArea(p) < 0.1;
     if (sp === 'blakveite') return natLL(p).lat < 62;
-    if (sp === 'taskekrabbe'){ const c = lokOfCell(p), v = taskeAv(c, S.t / 60); return v < 0.1; }   // (MK2: none in Troms and Finnmark)
-    if (sp === 'sjokreps') return krepsAv(lokOfCell(p), S.t / 60) < 0.05;   // (S6: none from Nordland north)
+    if (sp === 'taskekrabbe'){ const c = lokOfCell(p), v = taskeAv(c, midMonthH(m)); return v < 0.1; }   // (MK2: none in Troms and Finnmark)
+    if (sp === 'sjokreps') return krepsAv(lokOfCell(p), midMonthH(m)) < 0.05;   // (S6: none from Nordland north)
     if (sp === 'hummer') return !hummerHere(p);   // (S4: where the notes have no lobster)
     if (sp === 'breiflabb') return !teineHere(BREIF_AV, p);   // (steg 192: where the notes have it in no nets)
     if (sp === 'leppefisk') return !lepHere(p);   // (S5: where the notes have no wrasse in pots)
@@ -260,10 +261,10 @@ const GUIDE = (() => {
   // ----- the year view
   function yearView(){
     const m = month();
-    return '<div class="ph-card gd-yr"><div class="gd-yrow gd-yh"><span></span>' + MI.map(i => '<button class="' + (i === m ? 'on' : '') + (i === nowM() ? ' now' : '') + '" data-pa="gdMonY" data-m="' + i + '">' + mshort(i).slice(0, 1).toUpperCase() + '</button>').join('') + '</div>' +
+    return '<div class="ph-card gd-yr"><div class="gd-yrow gd-yh"><span></span>' + MI.map(i => '<button class="' + (i === m ? 'on' : '') + (i === nowM() ? ' now' : '') + '" data-pa="gdMonY" aria-label="' + mname(i) + '" title="' + mname(i) + '" data-m="' + i + '">' + mshort(i).slice(0, 1).toUpperCase() + '</button>').join('') + '</div>' +
       species.map(sp => '<button class="gd-yrow" data-pa="gdSp" data-sp="' + sp + '"><span class="gd-sp"><span class="gd-dot" style="background:' + COL[sp] + '"></span>' + L(SPECIES[sp].no, SPECIES[sp].en) + '</span>' +
         MI.map(i => '<i class="' + (i === m ? 'on' : '') + (status(sp, i) === 'closed' ? ' cl' : status(sp, i) === 'bycatch' ? ' by' : '') + '" style="background:' + (status(sp, i) === 'closed' ? '' : 'rgba(30,140,110,' + (0.08 + 0.92 * rel(sp, i)).toFixed(2) + ')') + '"></i>').join('') + '</button>').join('') + '</div>' +
-      '<p class="ph-note">' + L('Der du er' + (hereName() ? ' (' + hereName() + ')' : '') + '. Mørkere farge: mer fisk den måneden, mot artens beste langs kysten. Stripet betyr stengt, ramme betyr bare bifangst. For snøkrabbe viser grønt sesongen i Barentshavet. Se artskortet for nøyaktige datoer. Trykk på en bokstav for å se en annen måned, eller på en art for å lese om den.', 'Where you are' + (hereName() ? ' (' + hereName() + ')' : '') + '. Darker: more fish that month against the species\' best on the coast. Stripes mean closed and a border means bycatch only. Green for snow crab shows the Barents Sea season. See the species card for exact dates. Tap a letter to see another month, or a species to read about it.') + '</p>';
+      '<p class="ph-note">' + L('Der du er' + (hereName() ? ' (' + hereName() + ')' : '') + '. Jo sterkere grønnfarge, desto mer fisk sammenlignet med artens beste måned langs kysten. Striper betyr stengt. Tynn ramme betyr bare bifangst. For snøkrabbe viser grønt sesongen i Barentshavet. Se artskortet for nøyaktige datoer. Trykk på en bokstav for å se en annen måned, eller på en art for å lese om den.', 'Where you are' + (hereName() ? ' (' + hereName() + ')' : '') + '. Stronger green means more fish compared with the species\' best month along the coast. Stripes mean closed. A thin border means bycatch only. Green for snow crab shows the Barents Sea season. See the species card for exact dates. Tap a letter to see another month, or a species to read about it.') + '</p>';
   }
   // ----- the species card
   // the minimum size (høstingsforskriften § 47, MIN47 in core/02-species-gear.js, steg 59): where the boat is, in cm and kg, and the rule's zones
@@ -319,6 +320,8 @@ const GUIDE = (() => {
   const spBack = () => '<button class="gd-back" data-pa="gdBack" data-up>‹ ' + (st.tab === 'red' && st.g ? L('Tilbake til redskapet', 'Back to the gear') : L('Alle arter', 'All species')) + '</button>';
   const section = (title, ...parts) => '<div class="ph-card"><h4>' + title + '</h4>' +
     parts.map(text => text.startsWith('<') ? text : '<p>' + text + '</p>').join('') + '</div>';
+  // The purchase buttons at the plant sell whole tonnes to both offshore fleets. The amount used per string is smaller.
+  const oceanBait = () => L('Under Mottak › Agn kjøper du 1 000 eller 5 000 kg om gangen.', 'At Plant › Bait you can buy 1,000 or 5,000 kg at a time.');
   function snowCard(gear){
     const D = GD['teine:sno'], m = month(), s = SPECIES.snokrabbe, season = status('snokrabbe', m) === 'open';
     const year = yearH(monthH(m)), quota = snoYear(year);
@@ -331,8 +334,8 @@ const GUIDE = (() => {
         L('Du trenger blad B og et snøkrabbefartøy med snøkrabbetillatelse. Kjøp båten med tillatelse under Verft › Båthandel når registeret har en ledig. Haleren er innebygd.',
           'You need blad B and a snow crab vessel with a snow crab permit. Buy both under Yard › Boat market when the register has a permit available. The hauler is built in.') +
         (gear ? '' : gearLink('teine:sno', D[S.lang]))) +
-      section(L('Lenker og agn', 'Strings and bait'), t(L('En full lenke har [[sno.lenke]] teiner med blåser og dregger. Kjøp [[sno.agn]] kg av samme agn under Mottak › Agn per full lenke, for eksempel blekksprut. Du kan ha inntil [[sno.maks]] teiner i sjøen.',
-        'A full string includes [[sno.lenke]] pots, buoys and anchors. At Plant › Bait buy [[sno.agn]] kg of one bait, such as squid, per full string. You can have up to [[sno.maks]] pots in the sea.'))) +
+      section(L('Lenker og agn', 'Strings and bait'), t(L('En full lenke har [[sno.lenke]] teiner med blåser og dregger. Kjøp teinene før du kjøper agn. Hver full lenke bruker [[sno.agn]] kg av ett slag agn, for eksempel blekksprut. Du kan ha inntil [[sno.maks]] teiner i sjøen.',
+        'A full string includes [[sno.lenke]] pots, buoys and anchors. Buy the pots before buying bait. Each full string uses [[sno.agn]] kg of a single bait such as squid. You can have up to [[sno.maks]] pots in the sea.')), oceanBait()) +
       (gear ? section(L('Utstyret i en lenke', 'Gear per string'),
         kv(L('Lengde', 'Length'), fmt(SNOC.lenke * GEAR.teine.km, 1) + ' km') +
         kv(L('Mellom teinene', 'Between pots'), fmt(GEAR.teine.km * 1000, 0) + ' m') +
@@ -407,8 +410,8 @@ const GUIDE = (() => {
       lead:['På autolineren ligger lina klar på magasiner. Egnemaskinen setter agn på krokene mens lina går ut.', 'The autoliner carries its line on magazines. The baiting machine baits each hook as the line goes out.'],
       buy:['Du trenger blad B. Kjøp autolineren med havtillatelse under Verft › Båthandel. Line, haler, blåsesett og tunge dregger følger med. Trenger du en ny lenke, åpne Redskap om bord ved utstyrsbutikken.',
         'You need blad B. Buy the autoliner with its ocean permit under Yard › Boat market. Line, hauler, buoy sets and heavy anchors are included. To replace a lost string, open Gear aboard at the tackle shop quay.'],
-      how:['Kjøp agn under Mottak › Agn. Velg agn og lenker under Redskap › Sett ut. Du trenger nok av ett slag agn til hele settingen. Stopp ved blåsa og velg Redskap › Ta opp.',
-        'Buy bait under Plant › Bait. Choose bait and strings under Gear › Set. You need enough of one kind of bait for the whole set. Stop at the buoy and choose Haul.']},
+      how:['Velg agn og lenker under Redskap › Sett ut. Du trenger nok av ett slag agn til hele settingen. Stopp ved blåsa og velg Redskap › Ta opp.',
+        'Choose bait and strings under Gear › Set. You need enough of one kind of bait for the whole set. Stop at the buoy and choose Haul.']},
     'jig':{k:null, no:'Juksa og juksamaskin', en:'The jig and the jigging reel', lead:['Pilk med markkroker på et snøre, for hånd eller på maskin. Du fisker mens båten ligger stille, og får det som står der du er.', 'A pilk with fly hooks on a line, by hand or on a reel. You fish while the boat lies still, and take what stands where you are.'],
       how:['Stopp på plassen og trykk Jukse. Med juksamaskiner passer mannskapet maskinene, og de som er ledige, sløyer.', 'Stop on the grounds and tap Jig. With reels the crew tend them, and those free gut.'], buy:['Kjøp håndjuksa under Butikk › Fiskeutstyr. Juksamaskiner finner du under Elektronikk og haler.', 'Buy the hand jig under Shop › Tackle and jigging reels under Electronics and haulers.']},
     'jig:hoyt':{k:null, no:'Juksa høyt i sjøen', en:'The jig high in the water', lead:['De samme markkrokene, holdt oppe i sjøen i stedet for ved bunnen. Seien står høyt: om dagen tar den rundt to tredeler så ofte som ellers, om natta mer enn ellers. Torsken tar rundt en åttedel så ofte om dagen og vel halvparten om natta, hysa enda sjeldnere, og lange og brosme nesten aldri.', 'The same fly hooks, held up in the water instead of at the bottom. The saithe stands high: by day it bites about two thirds as often as otherwise, by night more than otherwise. The cod bites about an eighth as often by day and a good half by night, the haddock more seldom still, and ling and tusk hardly ever.'],
@@ -468,12 +471,13 @@ const GUIDE = (() => {
       '<p class="ph-note">' + why + (k === 'garn' || k === 'brf' ? ' ' + L('Kvaliteten i tabellen gjelder sjøen der du er nå, ' + fmt(sst, 0) + ' grader.', 'The quality in the table is for the sea where you are now, ' + fmt(sst, 0) + ' degrees.') : '') + ' ' + L('Tallene gjelder når det står nok å ta og det er plass i redskapet.', 'The figures hold when there is enough to take and room in the gear.') + (k === 'teine' ? '' : ' ' + L('«Best» er der fangsten betaler mest: E er best betalt, så A, B og X; V betales ikke.', '«Best» is where the catch pays most: E is paid best, then A, B and X; V is not paid.')) + '</p></div>';
   }
   // Gear links in both directions keep the entry tab. An explicit tab change or a search starts a fresh path.
-  const gearBack = () => '<button class="gd-back" data-pa="gdGBack" data-up>‹ ' + (st.via ? SPECIES[st.via.sp][S.lang] : L('Alle redskap', 'All gear')) + '</button>';
+  const gearBack = () => '<button class="gd-back" data-pa="gdGBack" data-up>‹ ' + (st.via ? (st.via.sp ? SPECIES[st.via.sp] : GD[st.via.g])[S.lang] : L('Alle redskap', 'All gear')) + '</button>';
   function gearStart(g){
     const D = GD[g], k = D.k, auto = g === 'line:auto', lp = g === 'teine:lepp';
     const info = k && !auto ? [] : [L(...D.buy)];
     if (auto){
       const K = LINE_KINDS.auto;
+      info.push(oceanBait());
       info.push(L('En lenke har ' + fmt(K.hooks, 0) + ' kroker og tar ' + K.baitKg + ' kg agn.', 'Each string has ' + fmt(K.hooks, 0) + ' hooks and needs ' + K.baitKg + ' kg of bait.'));
     } else if (k){
       const hauler = k === 'garn' ? L('garnhaler', 'net hauler') : k === 'line' ? L('linehaler', 'line hauler') : L('teinehaler', 'pot hauler');
@@ -498,7 +502,7 @@ const GUIDE = (() => {
     const nm = sp => L(SPECIES[sp].no, SPECIES[sp].en), spRow = ([sp, , n]) => '<button class="ph-kv gd-g" data-pa="gdSp" data-sp="' + sp + '"><span><span class="gd-dot" style="background:' + COL[sp] + '"></span> ' + nm(sp) + (RARE[sp] && !own(g) ? ' <small>' + L('der den står', 'where it stands') + '</small>' : '') + '</span><span>' + dots(n) + ' ›</span></button>';
     const h = [gearBack(), '<div class="ph-card gd-h"><h4>' + L(D.no, D.en) + '</h4><p>' + L(D.lead[0], D.lead[1]) + '</p></div>'];
     const sno = k === 'teine' && g !== 'teine:lepp' && snoVessel();
-    if (!sno) h.push(gearStart(g));
+    h.push(gearStart(g));
     h.push('<div class="ph-card" id="gdTakes"><h4>' + L('Hva det tar', 'What it takes') + '</h4>' + rows.filter(r => r[2]).map(spRow).join('') +
       (none.length ? '<p class="ph-note">' + L('Tar nesten ikke: ', 'Takes next to none: ') + none.map(r => nm(r[0]).toLowerCase()).join(', ') + '.</p>' : '') +
       '<p class="ph-note">' + L('Prikkene viser hva redskapet beholder av hver art når det står like mye av dem. Det som faktisk kommer opp, følger også hvor mye som står på stedet: se månedene og dypet på artens kort.', 'The dots show what the gear keeps of each species when as much of each stands there. What comes up also follows how much stands on the spot: see the months and the depth on the species\' card.') + '</p></div>');
@@ -513,8 +517,9 @@ const GUIDE = (() => {
     // (a vessel whose pots are the snow crab's, VESSELS.pot: they stand for weeks and are tended every third week, 10d-snokrabbe.js; the
     // king crab's hours are not theirs)
     if (sno){
-      h.push(section(L('På båten din', 'On your vessel'), L('Snøkrabbeteiner røktes minst hver tredje uke. Se eget kort for felt, agn og sesong.', 'Tend snow crab pots at least every three weeks. See their own card for grounds, bait and season.')),
-        '<button class="ph-btn" data-pa="gdG" data-g="teine:sno">' + L('Snøkrabbeteiner', 'Snow crab pots') + ' ›</button>');
+      h.push(section(L('På båten din', 'On your vessel'), L('Snøkrabbeteiner skal røktes minst hver tredje uke. Se eget kort for felt, agn og sesong.', 'Tend snow crab pots at least every three weeks. See their own card for grounds, bait and season.')),
+        '<button class="ph-btn" data-pa="gdFromGear" data-g="teine:sno">' + L('Snøkrabbeteiner', 'Snow crab pots') + ' ›</button>',
+        handbook('teiner-og-krabbe', 'Kystteiner i Håndboka', 'Coastal pots in the handbook'));
       return h.join('');
     }
     // (S5) the wrasse pots are tended every day (§ 18): they fish most the first day, and after two the fish start to die in them
@@ -580,10 +585,10 @@ const GUIDE = (() => {
   }
   function act(a, d){
     if (a === 'gdTab'){ st.tab = d.t === 'ar' ? 'ar' : d.t === 'red' ? 'red' : 'mnd'; st.g = st.sp = st.via = null; }
-    else if (a === 'gdG' || a === 'gdFromSp'){
+    else if (a === 'gdG' || a === 'gdFromSp' || a === 'gdFromGear'){
       if (!GD[d.g]) return false;
       if (a === 'gdFromSp' && st.sp && st.g === d.g){ st.sp = null; return true; }
-      st.via = a === 'gdFromSp' && st.sp ? {tab:st.tab, sp:st.sp, g:st.g, via:st.via} : null;
+      st.via = a !== 'gdG' && (st.sp || st.g) ? {tab:st.tab, sp:st.sp, g:st.g, via:st.via} : null;
       st.tab = 'red'; st.sp = null; st.g = d.g;
     }
     else if (a === 'gdGBack'){ st.g = null; if (st.via) Object.assign(st, st.via); }

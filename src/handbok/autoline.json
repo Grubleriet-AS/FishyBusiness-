@@ -34,7 +34,7 @@
   ],
   [
    "**[[baat.autoliner.navn]]** har [[baat.autoliner.kroker]] kroker, i lenker på [[line.auto.kroker]]. Egnemaskinen egner lina mens den settes, med [[line.auto.agn]] kg agn per lenke fra frysen, så lenkene er klare så lenge det er agn i frysen.",
-   "The **[[baat.autoliner.navn]]** has [[baat.autoliner.kroker]] hooks, in lenker of [[line.auto.kroker]]. The baiting machine baits the line as it is set, with [[line.auto.agn]] kg of bait a lenke from the freezer, so the lenker are ready as long as there is bait in the freezer."
+   "The **[[baat.autoliner.navn]]** has [[baat.autoliner.kroker]] hooks, in strings of [[line.auto.kroker]]. The baiting machine baits the line as it is set, with [[line.auto.agn]] kg of bait per string from the freezer, so the strings are ready as long as there is bait in the freezer."
   ],
   {
    "li": [
@@ -47,8 +47,8 @@
      "Open **Yard › Boat market**. The ocean permit requires blad B. The vessel comes with line, hauler, buoys and anchors. Lost a string? Moor at a tackle shop and open **Aboard › Gear**."
     ],
     [
-     "Kjøp agn under **Mottak › Agn**. Stopp og velg lenker under **Redskap › Sett ut**. Du må ha nok av ett slag agn til hele settingen. Gå til blåsa og velg **Ta opp**.",
-     "Buy bait under **Plant › Bait**. Stop and choose strings under **Gear › Set**. You need enough of a single bait for the whole set. Return to the buoy and choose **Haul**."
+     "Under **Mottak › Agn** kjøper du agn i tonn. Stopp og velg lenker under **Redskap › Sett ut**. Du må ha nok av ett slag agn til hele settingen. Gå til blåsa og velg **Ta opp**.",
+     "Buy bait by the tonne under **Plant › Bait**. Stop and choose strings under **Gear › Set**. You need enough of a single bait for the whole set. Return to the buoy and choose **Haul**."
     ],
     [
      "På sjøen bytter mannskapet slitte kroker fra lageret når dere er flere om bord og har kroker på lager.",

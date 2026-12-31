@@ -25,6 +25,17 @@ export default async function(t){
     t.eq([5,6,7,9,10].map(m => G.status('leppefisk', m)), ['closed','part','open','part','closed'], place + ': wrasse openings and closures');
     t.eq([9,10,11].map(m => G.status('snokrabbe', m)), ['closed','closed','open'], place + ': the offshore season is independent of the boat’s location');
   }
+  K.fkBuild();
+  s.lang = 'no';
+  s.boat.pos = K.P(64.9, 11.2);
+  s.t = K.p2SnoUTC(2028, 2, 15) * 60;
+  G.act('gdSp', {sp:'taskekrabbe'});
+  G.act('gdMon', {m:7});
+  const summer = G.page();
+  t.ok(summer.includes('Toppsesong') && !summer.includes('Lite der du er'), 'the August card uses August abundance even when opened in March');
+  G.act('gdMon', {m:2});
+  t.ok(G.page().includes('Lite der du er'), 'in March the same grounds are poor');
+  s.t = K.p2SnoUTC(2026, 0, 1) * 60;
   const bk = K.bkSeason(2026), end = K.gDate(bk.stop).getUTCMonth();
   t.eq(G.status('blakveite', end), 'quota', 'before the Directorate’s notice, the closure is not public');
   s.t = bk.notice * 60;
