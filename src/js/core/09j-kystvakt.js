@@ -388,7 +388,7 @@ regelverk('no', {at:rulesAtNo, byc:ruBycNo, fjord:fjordLimitsNo, minMaal:ruMinSi
   kvote:{norsk:true, adgang:accessNo, inndras:landConfNo, maalere:rmMetersNo, plass:turRoomNo, vederlag:sp => CONF_NOPAY.includes(sp) ? 0 : CONF_PAY,
     blakveite:p => natLL(p).lat >= 62, leppefisk:p => ({q:LEP.q, n:LEP.n[p && hummerAgder(p) ? 0 : 1], min:LEP.min, max:LEP.max})}, trekk:TREKK_NO, mva:MVA_NO, skatt:TAX_NO, laer:laerNo, sted:stedNo,
   aar:{sesonger:SESONG_NO, datoer:DATO_NO, felles:FELLES_NO, fest:true},
-  ord:{land:['Norge', 'Norway'], tilsyn:['Fiskeridirektoratet', 'the Directorate of Fisheries'], vakt:['Kystvakta', 'the coast guard'], vaktskip:['Kystvaktskipet', 'the Coast Guard ship'],
+  ord:{land:['Norge', 'Norway'], funn:KV_REF, tilsyn:['Fiskeridirektoratet', 'the Directorate of Fisheries'], vakt:['Kystvakta', 'the coast guard'], vaktskip:['Kystvaktskipet', 'the Coast Guard ship'],
     tapt:['Kystvakten', 'the Coast Guard'], salgslag:['Fiskesalgslaget', 'the sales organisation'], lagnavn:['Kystens Fiskesalgslag', 'Kystens Fiskesalgslag'],
     trekk:['Trekk til Fiskesalgslaget og staten', 'Sales organisation and state levies'], skatt:['Skatteetaten', 'Skatteetaten'], foretak:['Brønnøysundregistrene', 'Brønnøysundregistrene'],
     hav:['Havinstituttet', 'the Ocean Institute'], sjofart:['Sjøfartsdirektoratet', 'the Norwegian Maritime Authority'], kart:['Kartverket', 'Kartverket'], nett:'fiskeridir.no',

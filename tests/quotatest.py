@@ -112,6 +112,29 @@ KYST = """(async bok => { KYST_LAND.norge = 'xx'; regelverk('xx', (0, eval)('(' 
   S.settings.rmAll = false; S.settings.rmMax = 0; S.equip.jukse = 1; S.boat.gear = true; S.sales = []; const for0 = op(); S.sales = [...Array(12)].map((_, i) => ({t:S.t - (12 - i) * 1440, v:S.cur, port:y.id, kg:900, total:15000, sp:[]})); R.opp = [for0, op(), [...document.querySelectorAll('#drawerBody .ph-card')].map(e => e.textContent).find(x => /Neste mål/.test(x)) || ''];
   return R; })"""
 
+# steg 343 del c (31.12.2026): the same page, every app and every tab of it, in both languages: no name of Norway's own (NAVN in
+# tests/unit/land.test.mjs). UNNTAK is what still says one, each with its reason; the rest of a page is looked through all the same
+NAVN = re.search(r'const NAVN = /(.*)/i;', open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'unit', 'land.test.mjs'), encoding='utf-8').read()).group(1)
+UNNTAK = [
+    ('guide', '.', 'the Fish guide is written anew in step 344; its grounds, seasons and depths are Norway\'s until the coast has its own species (VK6)'),
+    ('handbok', 'Kvoter og hjemmel|Quotas and quota rights|on blad B', 'the situation cards of the handbook, step 344'),
+    ('sesong', 'er skreien med|the skrei is included', 'the note under the fish calendar, a file of an open pull request (#1140)'),
+    ('ordl', 'Havinstituttet|Ocean Institute|Marine research|bergelønn etter sjøloven', 'the mission board\'s texts, a file of step 145 (05f-turer.js, #1188)'),
+    ('ordl', 'Etappe|Leg ', 'the coast race\'s course, which goes along the map there is: a coast\'s own course comes with the coast (VK8)'),
+    ('nett', 'mm skrei', 'the mesh of the nets on sale, the gear of Norway\'s fishery (VK8)'),
+    ('innst|bank|fartoy', 'Kartdata|Map data', 'the attribution the licence of the map asks for'),
+    ('innst', 'Norge|Norway|Norfolk', 'the list of every country\'s flag'),
+    ('innst', 'SpråkNorsk|LanguageNorwegian|NorskEnglish|EnglishNorsk', 'the language of the game'),
+    ('.*', 'Norway lobster', 'the species\' English name')]
+SIDER = """(async ([navn, unntak, en]) => { const RX = new RegExp(navn, 'gi'), U = unntak.map(([a, x]) => [new RegExp('^(' + a + ')(/|$)'), new RegExp(x)]), R = {kast:[], sider:0, tegn:0, funn:[], brukt:unntak.map(() => 0)};
+  const steder = new RegExp(PORTS.map(p => p.name).sort((a, b) => b.length - a.length).map(n => n.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&')).join('|'), 'g'), w = () => new Promise(r => setTimeout(r, 40)), dr = document.getElementById('drawerBody'), view = () => document.getElementById('phView');
+  const les = (a, e) => { const t = e.textContent.replace(steder, ''); R.sider++; R.tegn += t.length; for (const m of t.matchAll(RX)){ const x = t.slice(Math.max(0, m.index - 45), m.index + 45), i = U.findIndex(([p, r]) => p.test(a) && r.test(x)); if (i < 0) R.funn.push(a + ': ' + x); else R.brukt[i]++; } };
+  S.lang = en ? 'en' : 'no'; S.settings.rmAll = true; S.boat.status = 'port';
+  for (const a of ['rederi', 'profil', 'social', 'lag', 'drift', 'ordl', 'nett', 'salg', 'kvote', 'regler', 'kaiboden', 'merker', 'folk', 'sesong', 'guide', 'handbok', 'vaer', 'post', 'meld', 'redning', 'innst', 'bank', 'fartoy'])
+    try { PHONE.open(a); await w(); const dok = a === 'bank' || a === 'fartoy'; les(a, dok ? dr : view());
+      for (const s of dok ? [] : [...document.querySelectorAll('#phView [data-pa=sub]')].map(e => e.dataset.s)){ const b = [...document.querySelectorAll('#phView [data-pa=sub]')].find(e => e.dataset.s === s); if (b){ b.click(); await w(); les(a + '/' + s, view()); } } } catch (e){ R.kast.push(a + ': ' + e.message); }
+  S.lang = 'no'; return R; })"""
+
 async def main():
     async with async_playwright() as p:
         br = await p.chromium.launch(args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
@@ -166,6 +189,9 @@ async def main():
         print(ok(k.get('faner') == ['mine', 'pris', 'land'] and len(k.get('kort') or []) == 1 and 'Makrell' in k['kort'][0] and '0,50 t' in k['kort'][0] and '0,38 t' in k['kort'][0]), 'another coast: the Kvote app shows the country\'s own quota, what is landed and what is left', k.get('faner'), k.get('kort'))
         print(ok(k.get('baater') == ['open', 'kyst'] and not k['norsk']), 'another coast: the Kvote app, the bank, the fleet and the yard\'s boats say nothing of Norway\'s groups, rights, schemes and taxes', k.get('baater'), k['norsk'][:3])
         print(ok(k['opp'][:2] == ['open', 'open,kyst'] and any(n in k['opp'][2] for n in k['neste'])), 'another coast: ten landing days open the coastal fleet, and the next longer boat is a goal', k['opp'], k['neste'])
+        for en in (False, True):
+            f = await pg.evaluate(SIDER, [NAVN, [u[:2] for u in UNNTAK], en]); print('names, ' + ('English' if en else 'Norwegian') + ':', {q: f[q] for q in ('sider', 'tegn', 'brukt')})
+            print(ok(f['sider'] >= 45 and f['tegn'] > 30000 and not f['kast'] and not f['funn']), 'another coast: no page of the phone says a name of Norway\'s own in ' + ('English' if en else 'Norwegian') + ', save the exceptions listed', f['kast'][:3], f['funn'][:12])
         print('errors:', errs[:5]); await br.close()
 
 asyncio.run(main())

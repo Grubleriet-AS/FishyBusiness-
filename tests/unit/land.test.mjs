@@ -19,13 +19,18 @@ const BOK = `{at:q => ({v:'no', items:[{k:'f31', v:'no', no:'Prøvekysten: steng
   skatt:{av:P => ({P, carry:0, fd:0, skj:0, alm:0, tryg:0, trinn:0, sum:Math.round(Math.max(0, P) * 0.1)}), enkT:[], enkSettle:[0, 31], asT:[], asSettle:[8, 30], as:{rate:0.1, capital:1, fee:1, books:0}, fisk:{share:0, max:0, days:0}, dep:0.18, depF:1, skjerm:0, min:0, change:0.2, warnD:7},
   laer:() => [['Prøveregelen', 'The test rule', 'Prøvekysten: én regel.', 'The test coast: one rule.', 'Prøveloven, regel en', '', true], ['Resten', 'The rest', 'Prøvekysten: enda en regel.', 'The test coast: one more rule.', 'Prøveloven, regel to', '']], sted:() => [[['Sone', 'Zone'], ['prøvesonen', 'the test zone']]],
   aar:{sesonger:[], datoer:[], felles:[], fest:false},
-  ord:{land:['Prøveland', 'Testland'], tilsyn:['Prøvetilsynet', 'the Test Agency'], vakt:['prøvevakta', 'the test guard'], vaktskip:['prøveskipet', 'the test ship'], tapt:['prøvevakta', 'the test guard'], salgslag:['prøvelaget', 'the test sales body'],
+  ord:{land:['Prøveland', 'Testland'], funn:{f31:'Prøveloven, regel en'}, tilsyn:['Prøvetilsynet', 'the Test Agency'], vakt:['prøvevakta', 'the test guard'], vaktskip:['prøveskipet', 'the test ship'], tapt:['prøvevakta', 'the test guard'], salgslag:['prøvelaget', 'the test sales body'],
     lagnavn:['Prøvelaget', 'the Test Sales Body'], trekk:['Trekk til prøvelaget', 'Levies to the test sales body'], skatt:['Prøveskatten', 'the Test Tax Office'], foretak:['Prøveregisteret', 'the Test Register'], hav:['Prøvehavet', 'the Test Sea Institute'],
     sjofart:['Prøvesjøfarten', 'the Test Maritime Office'], kart:['Prøvekartet', 'the Test Chart Office'], nett:'prove.test', kilde:() => ['Fra Prøvetilsynet.', 'From the Test Agency.'], landsdeler:{hele:['Prøvekysten', 'The test coast']}, landsdel:() => 'hele', deler:[['hele', 'Hele prøvekysten', 'The whole test coast']], del:() => 'hele', lov:{}, sjo:{}}}`;
 // what only Norway has. On another coast none of them is asked, save by newsForDay, whose quota news the paper leaves out (pressList)
 const BARE_NORGE = 'accessNo landConfNo rmMetersNo turRoomNo taxOfNo setNeiNo roktNo kvCheckNo brfClosedNo uerOpenNo licQ norQuota codChain bkSeason bkMax lbStop ffStart ffPlan openAdd kystOrd sorAcc hummerReg lepAgree'.split(' ');
 // the authorities, the statutes and the country, in both languages: nothing of it may come from another coast's rulebook
 const NORSK = /norge|norsk|norway|norwegian|fiskeridir|directorate of fisheries|lovdata|forskrift|FOR-\d{4}|\bJ-\d+-\d{4}|§|62 ?°|fjordlinje|fjord line|grunnlinj|oslofjord|lofot|finnmark/i;
+
+// del c: every name that is Norway's own, in both languages: the country, its bodies, its register, its statutes, its lines at sea, its parts
+// and its cod. tests/quotatest.py looks for the same list on the phone's pages. The places of the map itself are taken out first (the
+// made-up coast lies on Norway's map); the game's own names (Kystposten, Kystradio, Kystbanken) are every coast's
+const NAVN = /norge|norsk|norway|norwegian|fiskeridir|directorate of fish|skatteetat|kystvakt|coast ?guard|kystverk|coastal admin|mattilsyn|sjøfartsdir|maritime auth|innovasjon norge|kartverk|mapping auth|havinstitutt|ocean institute|salgslag|sales organi|råfisk|brønnøysundreg|fiskermannt|fishermen.s register|blad b\b|meteorologisk|lovdata|forskrift|deltakerlov|sjøloven|FOR-\d{4}|\bJ-\d+-\d{4}|§|62 ?°|fjordlinj|fjord line|grunnlinj|baseline|skrei|oslofjord|lofot|finnmark|troms|nordland|vestfjord|vestland|sørland|skagerrak|barents|senja/i;
 
 export default function (t){
   const coast = (extra, land = "const KYST_LAND = {norge:'no', prove:'xx'}", etter = '') => t.edited(s => s.replace(LAND, land).replace(START, extra + "\ncoastStart({...COAST_PACK, id:'prove', rules:null}, FRAME_PACK);\n").replace(etter ? new RegExp('^const (?=(' + BARE_NORGE.join('|') + ') = )', 'gm') : '', etter ? 'let ' : '') + etter);
@@ -46,12 +51,14 @@ export default function (t){
   t.eq(stopp(() => coast('', LAND)), 'regelverk: kysten prove har ikke noe eget', 'en kyst uten land stopper oppstarten');
   t.eq(stopp(() => coast('')), 'regelverk: kysten prove har ikke noe eget', 'et land uten regelverk stopper oppstarten');
   t.eq(stopp(() => coast(`{ const b = ${BOK}; delete b.minCm; delete b.tau; delete b.mva.rate; regelverk('xx', b); }`)), 'regelverk: xx mangler minCm, tau, mva.rate', 'et regelverk som mangler et svar, stopper oppstarten');
+  t.eq(stopp(() => coast(`{ const b = ${BOK}; delete b.sted; delete b.ord.vakt; b.ord.skatt = ['Prøveskatten']; delete b.aar.sesonger; regelverk('xx', b); }`)), 'regelverk: xx mangler ord.vakt, ord.skatt, aar.sesonger, sted', 'et navn, et engelsk navn eller en årstidsliste som mangler, stopper oppstarten');
   t.eq(stopp(() => coast(`regelverk('xx', ${BOK}); regelverk('xx', ${BOK});`)), 'regelverk: xx er skrevet to ganger', 'et regelverk skrevet to ganger stopper oppstarten');
   t.eq([t.K.get('RB') === t.K.get('REGELVERK').no, t.K.get('COAST_IN').id], [true, 'norge'], 'Norge har det norske');
 
   // del b: a whole fishery on the made-up coast's quota, levy and tax. The page's sell() is the real one, with the page's own words left out
   const s0 = readFileSync(join(ROOT, 'src/js/ui/08-actions.js'), 'utf8'), a0 = s0.indexOf('\nfunction sell(){'), SELL = s0.slice(a0, s0.indexOf('\n}\n', a0) + 3);
-  const spurt = globalThis.__landSpurt = {}, Q = coast(`regelverk('xx', ${BOK});`, undefined, SELL + "\nconst HJQ = {toastHvorfor(){}}, cashFx = () => {}, nameNudge = () => {}, pushAsk = () => {}, toast = () => {}, dayStr = H => String(H), DIRS = {no:Array(16).fill('N'), en:Array(16).fill('N')}, BFN = {no:[], en:[]}, dirName = d => String(d), p2 = n => String(n), coordStr = () => 'her', FEEDBACK = {nudge(){}};\n" +
+  const PAGE = "\nconst HJQ = {toastHvorfor(){}}, cashFx = () => {}, nameNudge = () => {}, pushAsk = () => {}, toast = () => {}, dayStr = H => String(H), DIRS = {no:Array(16).fill('N'), en:Array(16).fill('N')}, BFN = {no:[], en:[]}, dirName = d => String(d), p2 = n => String(n), coordStr = () => 'her', FEEDBACK = {nudge(){}};\n";
+  const spurt = globalThis.__landSpurt = {}, Q = coast(`regelverk('xx', ${BOK});`, undefined, SELL + PAGE +
     BARE_NORGE.map(n => `{ const f = ${n}; ${n} = (...a) => { if (!/newsForDay/.test(new Error('x').stack)) globalThis.__landSpurt.${n} = 1; return f(...a); }; }\n`).join('')), h = n => Q.get(n);
   const Z = Q.newState(); Q.set('S', Z); Q.ensureFleet(); Z.me = Z.cur; Z.tripOwner = true; Z.quota = null; const SP = h('SPECIES'), havn = h('PORTS').find(p => p.mottak), dag0 = Math.round((Date.UTC(2027, 11, 21) - h('EPOCH')) / 6e4), salg = [], avis = [];
   Z.t = dag0; Z.tx = null; h('txInit')(Z.t / 60, 0);
@@ -71,6 +78,21 @@ export default function (t){
   t.eq([h('setNei')({pot:'lep', n:12}, havn.p).length, h('setNei')({pot:'lep', n:4}, havn.p), set.prove, set.paameldt, Z.humReg, Z.lepReg, Z.quota.lep, h('bkPlant')(havn.id)], [1, null, 60, true, undefined, undefined, 7, !!(havn.mk && havn.mk.sp && havn.mk.sp.blakveite)], 'redskapet: landets grense for teiner, røkting, påmelding og leppefisk, og blåkveita der den tas imot');
   t.eq(Object.keys(spurt), [], 'ingen av de ' + BARE_NORGE.length + ' norske funksjonene ble spurt'); delete globalThis.__landSpurt;
 
+  // del c: a whole year on the made-up coast, hour by hour: every message, log line, toast (a month in each
+  // language) and call on the radio, the paper each day and the pub's talk. She lands every third day at a plant further along, and is sent to sea and boarded now and then
+  { const TX = globalThis.__landTX = [], Y = coast(`regelverk('xx', ${BOK});`, undefined, SELL + PAGE.replace('toast = () => {}', "toast = x => { globalThis.__landTX.push(['skiltet', String(x)]); }") + "\n{ const X = globalThis.__landTX, a = msg, b = log, c = radio; msg = (...x) => { X.push(['msg', x[0], x[1], x[2]]); return a(...x); }; log = (...x) => { X.push(['log', x[0], x[1]]); return b(...x); }; radio = (...x) => { X.push(['radio', x[0], x[1]]); return c(...x); }; }\n"), y = n => Y.get(n);
+    const A = Y.newState(); Y.set('S', A); Y.ensureFleet(); A.me = A.cur; A.tripOwner = true; const mot = y('PORTS').filter(p => p.mottak), steder = new RegExp(y('PORTS').map(p => p.name).sort((a, b) => b.length - a.length).map(n => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'g'), lest = {}, funn = {}; let avisaKv = false;
+    const les = (k, v) => { lest[k] = (lest[k] || 0) + 1; const x = JSON.stringify(v).replace(steder, ''), m = x.match(NAVN); if (m) funn[k + ': ' + x.slice(Math.max(0, m.index - 60), m.index + 50)] = 1; };
+    A.t = Math.round((Date.UTC(2027, 0, 1) - y('EPOCH')) / 6e4); A.cash = 1e6; A.tx = null; y('txInit')(A.t / 60, 0);
+    for (let i = 0; i < 24 * 366; i++){ A.t += 60; const H = A.t / 60; A.lang = (i / 720 | 0) % 2 ? 'en' : 'no'; y('hourly')(); for (const n of ['seasonDay', 'pressDay', 'bkNews', 'lbNews', 'openAddNews', 'gearHour', 'stockHour', 'ordersTick', 'mktHour']) y(n)(H); y('turHour')(); y('kvHour')();
+      if (i % 24 === 9){ for (const x of [...y('pressList')(false), ...y('pressList')(true)]){ les('avisa', x); if (/^Prøvevakta kontrollerte/.test(x.h[0]) && /Prøveloven, regel en/.test(x.ing[0])) avisaKv = true; } les('puben', y('seasonTalk')(H)); les('kalenderen', [y('seasonNext')(H, 9), y('seasonNews')(H / 24 | 0)]); }
+      if (i % 72 === 7){ const q = mot[(i / 72 | 0) * 37 % mot.length]; Object.assign(A.boat, {port:q.id, status:'port', pos:{...q.p}}); A.hold = [['torsk', 700], ['makrell', 900], ['blakveite', 100], ['hyse', 200], ['sei', 400]].map(([sp, kg]) => ({sp, kg, n:9, cls:SP[sp].ref, bled:true, iced:true, fresh:96, hr:0})); y('sell')(); }
+      if (i % 720 === 300){ y('kvArrive')(); for (let k = 0; k < 200 && A.kv.visit; k++){ A.t++; y('kvMinute')(A.t / 60); } } }
+    for (const x of TX) les(x[0], x); delete globalThis.__landTX;
+    t.eq(Object.keys(funn).slice(0, 5), [], 'et helt år uten et norsk navn på prøvekysten: ' + Object.entries(lest).map(([k, n]) => k + ' ' + n).join(', '));
+    t.ok(lest.msg > 100 && lest.log > 100 && lest.avisa > 1000 && lest.skiltet > 20 && TX.some(x => /Prøvelaget/.test(x[1])) && TX.some(x => /Prøvevakta på VHF/.test(x[1])) && avisaKv, 'og meldingene er landets egne, også avisas om kontrollen');
+    t.eq([y('SEASON_EV').length, y('SEASON_FIXED').length, y('EVENTS').length, y('festDays')(2027).H0, y('seasonNext')(A.t / 60, 9).length, y('pressSkreiH')(2027)], [0, 0, 0, Infinity, 0, Infinity], 'en kyst uten egne årstider har ingen: ikke Norges'); }
+
   // the code outside the rulebook that asks how far north a place is: how many times, and why it may. A new one is red here: a rule goes
   // in the rulebook, and what is nature or looks is added with its reason
   const IGJEN = {
@@ -79,7 +101,7 @@ export default function (t){
     'core/06e-anchor.js':[2, 'kyststrømmen'], 'core/07c-naust.js':[3, 'fargen på naustene'], 'core/09h-press.js':[1, 'årets første skrei nord for Stad, en nyhet'],
     'core/10-gear.js':[5, 'hvor kongekrabben og spermhvalen er'], 'core/10d-snokrabbe.js':[1, 'hvor snøkrabben er'],
     'core/10f-trawl.js':[1, 'korall eller svamp på bunnen'], 'core/12s-fugl.js':[1, 'fuglene'], 'core/17c-plan.js':[1, 'ikke en breddegrad: avstanden til siden'],
-    'ui/03f-search.js':[2, 'søket tar bare posisjoner i kartet, VK6'], 'ui/06f-fishguide.js':[1, 'Fiskeguiden, del c'], 'ui/10m-guestbook.js':[5, 'landsdelen i gjesteboka, del c'],
+    'ui/03f-search.js':[2, 'søket tar bare posisjoner i kartet, VK6'], 'ui/06f-fishguide.js':[1, 'Fiskeguiden, som skrives om i steg 344'],
     'ui/10x-lag.js':[1, 'hvor den norske torskekvoten gjelder (n62); spørres bare der kvNorsk() er sann'], 'ui/phone/04-kvote.js':[1, 'Norges kvoter sør for 62° N (kvSor), det samme'],
     'view3d/06-buildings-lights.js':[1, 'skogen på Kola'], 'view3d/14b-fft.js':[1, 'ikke en breddegrad: forsinkelsen'], 'view3d/17c-trees.js':[2, 'granskogen'], 'view3d/17e-life.js':[2, 'havørna'], 'view3d/17k-havneliv.js':[1, 'fiskehjellene']};
   const SRC = join(ROOT, 'src', 'js'), REGLER = /^(02-species-gear|03d-quota|03e-rules|09j-kystvakt)\.js$/, sett = {};

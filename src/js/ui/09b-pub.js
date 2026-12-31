@@ -1025,7 +1025,7 @@ const PUB3 = (() => {
   }
   function kjentBuy(sp){
     if (!KJENT_SP.includes(sp) || (S.kjent && S.kjent.d === gameDay()) || spendable() < KJENT_COST) return;
-    const r = kjentFind(sp); if (!r){ toast(sp === 'kveite' ? L('«Kveita e freda no, eller så e det ikkje lov å ta ho her.» (Høstingsforskriften § 39.)', '«The halibut is protected now, or it may not be taken round here.» (Høstingsforskriften § 39.)') : L('Kjentmannen har ikke vært ute her i dag.', 'The old hand has not been out round here today.')); return; }
+    const r = kjentFind(sp); if (!r){ toast(sp === 'kveite' ? L('«Kveita e freda no, eller så e det ikkje lov å ta ho her.»', '«The halibut is protected now, or it may not be taken round here.»') + (kvNorsk() ? ' (Høstingsforskriften § 39.)' : '') : L('Kjentmannen har ikke vært ute her i dag.', 'The old hand has not been out round here today.')); return; }
     book('land', -KJENT_COST, 'Kjentmannen på puben', 'The local at the pub');
     const until = gameDay() * 1440 + KJENT_UNTIL;
     S.kjent = {d:gameDay(), sp, lv:r.lv, place:r.place, x:r.p.x, y:r.p.y};

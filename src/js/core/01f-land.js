@@ -26,7 +26,8 @@
 //   ship, when it comes to help · tapt whom lost gear is reported to · salgslag who settles the catch, short · lagnavn its whole name (the
 //   sender) · trekk the levies' line in the books · skatt the tax office · foretak the register of companies · hav the marine research ·
 //   sjofart who a man overboard is reported to · kart whose chart it is · ord.lov {key: [Norwegian, English]} the statute named in brackets
-//   after a line that holds anywhere (lovR; a key the country has not is left out) · ord.landsdeler {id: [Norwegian, English]} and
+//   after a line that holds anywhere (lovR; a key the country has not is left out) ·
+//   ord.funn {a finding's code: its statute} what the paper names after an inspection (09h-press.js) · ord.landsdeler {id: [Norwegian, English]} and
 //   ord.landsdel(p) the parts of the coast (the village contest) · ord.deler [[id, Norwegian, English]] south to north and ord.del(p) the smaller
 //   parts (Kystfareren, the guest books) · ord.sjo {what happened: [more to the lesson no, en, its source no, en]} (the
 //   Safety card, mobLearn in 14b-sikkerhet.js; without one the lesson stands as good practice) · ord.kilde() where the rules in the game are from
@@ -41,11 +42,12 @@ const KYST_LAND = {norge:'no'}, REGELVERK = {};
 const RB_SVAR = ['at', 'byc', 'fjord', 'minMaal', 'minCm', 'minKg', 'minArter', 'slipp', 'sesong', 'sesongNar', 'tau', 'begrens', 'kontroll', 'kort', 'setNei', 'rokting', 'paamelding', 'kvote', 'trekk', 'mva', 'skatt', 'ord', 'aar', 'laer', 'sted'];
 const RB_DEL = {kvote:['adgang', 'inndras', 'maalere', 'plass', 'vederlag', 'blakveite', 'leppefisk'], trekk:['lag', 'pens', 'prod', 'forsk', 'ress', 'ktrl', 'ktrlLen'], mva:['rate', 'limit'],
   skatt:['av', 'enkT', 'enkSettle', 'asT', 'asSettle', 'as', 'fisk', 'dep', 'depF', 'skjerm', 'min', 'change', 'warnD'],
-  ord:['land', 'tilsyn', 'vakt', 'vaktskip', 'tapt', 'salgslag', 'lagnavn', 'trekk', 'skatt', 'foretak', 'hav', 'sjofart', 'kart', 'lov', 'sjo', 'kilde', 'nett', 'landsdeler', 'landsdel', 'deler', 'del'], aar:['sesonger', 'datoer', 'felles', 'fest']};
+  ord:['land', 'tilsyn', 'vakt', 'vaktskip', 'tapt', 'salgslag', 'lagnavn', 'trekk', 'skatt', 'foretak', 'hav', 'sjofart', 'kart', 'lov', 'funn', 'sjo', 'kilde', 'nett', 'landsdeler', 'landsdel', 'deler', 'del'], aar:['sesonger', 'datoer', 'felles', 'fest']};
 let RB = null;   // the rulebook in force
 let ORD = null;  // its words
 function regelverk(land, bok){
-  const m = RB_SVAR.flatMap(k => bok[k] == null ? [k] : (RB_DEL[k] || []).filter(d => bok[k][d] == null).map(d => k + '.' + d)); if (m.length) throw new Error('regelverk: ' + land + ' mangler ' + m.join(', '));
+  const tom = v => v == null || Array.isArray(v) && !Array.isArray(v[0]) && v.length > 0 && !(v[0] && v[1]);   // (a word is in both languages)
+  const m = RB_SVAR.flatMap(k => bok[k] == null ? [k] : (RB_DEL[k] || []).filter(d => k === 'ord' ? tom(bok[k][d]) : bok[k][d] == null).map(d => k + '.' + d)); if (m.length) throw new Error('regelverk: ' + land + ' mangler ' + m.join(', '));
   if (REGELVERK[land]) throw new Error('regelverk: ' + land + ' er skrevet to ganger');
   REGELVERK[land] = bok; if (COAST_IN.d && KYST_LAND[COAST_IN.id] === land) rbVelg();   // (a coast that was in before the files were read)
 }
