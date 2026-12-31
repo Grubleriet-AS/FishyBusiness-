@@ -1,0 +1,74 @@
+// A trip that begins by itself (the standing plan's, a way home or to shelter), with the game shut or open, sails banes that were searched
+// before she moved, or waits till they are (steg 145, «Ferdig når» 2; core/17d-styr.js styrFirst and styrAsk, 06-services.js depart). Before
+// it the plan's trip sailed the old points whenever nobody looked, and depart had booked the trip before the search with the game open began.
+export default async function (t){
+  const K = t.K, FARB = K.get('FARB'), PLAN = K.get('PLAN'), LANDQ = K.get('LANDQ'); K.set('S', K.newState()); const S = K.get('S');
+  const sea = o => Object.assign({land:() => 0, coast:() => [1e9, 0], depth:() => 50, tide:() => 0, zc:() => 0, pocket:() => false, known:() => true}, o || {});
+  const keep = {}; for (const n of ['planBane', 'planEnd', 'planHarbour', 'leiaRoute', 'portBusy', 'mapNeed']) try { keep[n] = K.get(n); } catch (e){}
+  S.lang = 'no'; S.tut = 0; S.boat.type = 'sjark'; K.applyVessel(); K.ensureFleet(); const b = S.boat, home = K.PORTS[0], HP = {x:home.p.x, y:home.p.y};
+  const at = (dx, dy) => ({x:HP.x + dx / 1000, y:HP.y + dy / 1000}), bb = K.baneBoat('sjark', 8);
+  // the search the test gives: held at the gate, a straight bane between the two ends, or none
+  let gate = Promise.resolve(), open = null, asked = 0, old = 0, none = false; const shut = () => { gate = new Promise(r => { open = r; }); };
+  K.set('mapNeed', async () => {});
+  K.set('leiaRoute', async (a, z) => { old++; return {wps:[{x:z.x, y:z.y}], nm:1}; });
+  K.set('planEnd', pid => pid ? {...at(0, 0), hd:0, px:HP.x, py:HP.y, id:pid} : null);
+  K.set('planBane', async (a, z, ty, o) => { asked++; await gate; if (none) return {why:['Fant ingen bane: for trangt', 'Found no way: too narrow'], cause:'trangt'};
+    const B = K.baneBuild([[a.x * 1000, a.y * 1000, 0], [z.x * 1000, z.y * 1000, 0]], Object.assign({}, bb, {end:o.end !== false})); return {bane:B, pts:K.banePts(B), nm:B.len / 1852, Hmin:0}; });
+  const turns = async n => { for (let i = 0; i < n; i++) await new Promise(r => setTimeout(r, 1)); };
+  const until = async f => { for (let i = 0; i < 400 && !f(); i++) await turns(1); return f(); };
+  const quay = () => { S.plan = null; S.draft = []; S.jobs = []; b.status = 'port'; b.port = home.id; b.berth = null; b.pos = {...HP}; b.v = 0; b.castUntil = null; b.fuel = 300; b.anch = null; S.rest = null; };
+  // the standing plan's trip: a point on the way, a stop to fish and home again
+  const trip = () => ({wps:[{...at(400, 0), port:null, fish:0, leia:true}, {...at(900, 200), port:null, fish:0.1}, {...at(500, 300), port:null, fish:0, leia:true}, {...HP, port:home.id, fish:0}], idx:0, speed:8, full:true, returning:false, depAt:null, ops:true, opsK:'fish', unsafe:[], p2:{from:0, to:1, start:{...HP, port:home.id}}});
+  // one of the vessel's minutes: the planned departure and the sailing (05-vessels.js vesselStep), the weather and the plan's own engine held out of it
+  const min = () => { S.t += 1; K.vesselStep(S.t / 60); };
+  const off = pl => pl.wps.filter(w => w.leia && !w.bane).length;
+  const wx = {}; for (const [n, f] of [['windAt', () => 3], ['hsAt', () => 0.2], ['stabTick', () => {}], ['lieDrift', () => {}], ['risk', () => {}], ['groundCheck', () => null], ['plan2Step', () => {}], ['seaDirF', () => 1], ['obsSail', () => {}], ['sjvSail', () => false]]){ wx[n] = K.get(n); K.set(n, f); }
+  FARB.w = sea(); const was = PLAN.on;
+  try {
+    // ---- shut: nothing is different for the players ----
+    PLAN.on = false; quay(); { const pl = S.plan = trip(), n = S.stats.trips; t.ok(K.depart() === true && b.status === 'unmooring' && S.stats.trips === n + 1 && S.plan === pl && !pl.b2 && !pl.b2w && asked === 0, 'uten flagget: hun kaster loss med en gang, som før, og ingenting søkes', [b.status, asked]); }
+    PLAN.on = true;
+    // ---- the game is shut (the minutes are played on): the plan's trip ----
+    quay(); shut(); LANDQ.away = true; { const pl = S.plan = trip(), n = S.stats.trips, r = K.depart();
+      t.ok(!r && b.status === 'port' && S.stats.trips === n && S.plan === pl, 'spillet lukket: driftsplanens tur begynner ikke før veiene er søkt, og ingenting er bokført', [r, b.status, S.stats.trips - n]);
+      await turns(5); t.ok(asked > 0 && K.styrWaiting(), 'søket går, og tida du var borte, venter på det', asked);
+      for (let i = 0; i < 3; i++) min();
+      t.ok(b.status === 'port' && S.plan === pl && pl.depAt >= S.t && S.stats.trips === n, 'går minuttene likevel, ligger hun ved kaia og venter', [b.status, pl.depAt - S.t]);
+      open(); await until(() => pl.b2); t.ok(pl.b2 && pl.b2.legs.length === 2 && !off(pl), 'søkt: planen har én bane til fisket og én hjem, og ingen av de gamle punktene står igjen', pl.b2 && [pl.b2.legs.length, off(pl)]);
+      t.ok(!K.styrWaiting(), 'og minuttene går igjen');
+      min(); t.ok(b.status === 'unmooring' && S.stats.trips === n + 1, 'så kaster hun loss', [b.status, S.stats.trips - n]);
+      for (let i = 0; i < 4 && b.status === 'unmooring'; i++) min(); t.eq(S.stats.trips, n + 1, 'avgangen er bokført én gang');
+      let on = true, k = 0; while (S.plan === pl && b.status === 'sailing' && pl.idx < pl.b2.legs[0].n && k++ < 60){ on = on && K.styrOn(pl); min(); }
+      t.ok(on && k > 1 && old === 0, 'og hun følger banen til fisket; den gamle Autonav er ikke spurt', [on, k, old]);
+      const F = pl.wps.find(w => w.fish > 0); t.ok(F && !F.leia, 'stoppet der hun fisker, er planens eget (driftsplanen kutter turen etter det)', F); }
+    // ---- the search took longer than she drifted: after the fishing she has moved, and the way home is found from where she lies ----
+    { const pl = S.plan, g = pl && pl.b2 && pl.b2.legs[1]; if (g){ b.status = 'sailing'; b.fishUntil = null; pl.idx = g.i0; b.pos = {x:b.pos.x + 0.06, y:b.pos.y}; const n0 = asked, p0 = {...b.pos}; shut(); min();
+        await turns(5); t.ok(asked === n0 + 1 && K.styrWaiting() && Math.hypot(b.pos.x - p0.x, b.pos.y - p0.y) < 1e-9, 'drevet 60 m under fisket, spillet lukket: veien hjem søkes fra der hun ligger, og hun venter på den', [asked - n0, K.styrWaiting()]);
+        open(); await until(() => !pl.b2w); min(); t.ok(S.plan === pl && K.styrOn(pl) && Math.hypot(b.pos.x - p0.x, b.pos.y - p0.y) < 0.4, 'og så går hun på en bane derfra', K.styrOn(pl)); } else t.ok(false, 'drevet under fisket: planen har ingen bane å gå hjem på'); }
+    // ---- a way that is not there: the plan waits at the quay and tries again ----
+    quay(); none = true; gate = Promise.resolve(); { const pl = S.plan = trip(), n = S.stats.trips; K.depart(); await until(() => S.plan !== pl || !pl.b2w); for (let i = 0; i < 3; i++) min();
+      t.ok(b.status === 'port' && S.stats.trips === n && old === 0, 'ingen trygg vei nå: hun blir liggende, turen er ikke bokført, og den gamle Autonav får den ikke', [b.status, S.stats.trips - n, old]); }
+    none = false; S.log.length = 0;
+    // ---- the game open, you aboard: the same ----
+    LANDQ.away = false; quay(); shut(); { const pl = S.plan = trip(), n = S.stats.trips; K.depart(); t.ok(b.status === 'port' && S.stats.trips === n, 'spillet åpent, du om bord: avgangen bokføres heller ikke der før veien er klar', [b.status, S.stats.trips - n]);
+      open(); await until(() => pl.b2); min(); t.ok(b.status === 'unmooring' && S.stats.trips === n + 1, 'og så én gang', [b.status, S.stats.trips - n]); }
+    // ---- a way home that begins at sea with the game shut (in the weather, «hjem samme vei») ----
+    LANDQ.away = true; quay(); S.settings.autoTo = 'home'; b.status = 'idle'; b.port = null; b.pos = at(900, 200); S.trail = [{...HP, port:home.id}, {...at(300, 100), port:null}, {...at(600, 150), port:null}]; shut(); asked = 0;
+    { K.startReturn(true, 20, true, 0, false); const pl = S.plan, p0 = {...b.pos}; t.ok(pl && pl.returning, '(hun er på vei hjem)'); min(); await turns(5);
+      t.ok(asked === 1 && K.styrWaiting() && Math.hypot(b.pos.x - p0.x, b.pos.y - p0.y) < 1e-9, 'returen søkes før hun går: én vei, helt hjem, og hun ligger stille mens den finnes', [asked, K.styrWaiting(), Math.hypot(b.pos.x - p0.x, b.pos.y - p0.y)]);
+      open(); await until(() => pl.b2 || !pl.b2w); t.ok(pl.b2 && pl.b2.legs.length === 1 && pl.wps[pl.wps.length - 1].port === home.id, 'returen har én bane til kaia', pl.b2 && pl.b2.legs.length);
+      min(); t.ok(K.styrOn(pl) && b.v > 0, 'og hun går på den', b.v); }
+    // ---- to the nearest quay in the weather ----
+    old = 0; quay(); b.status = 'idle'; b.port = null; b.pos = at(900, 200); gate = Promise.resolve(); asked = 0; K.shelterReturn(20, 0); await until(() => S.plan); { const pl = S.plan;
+      t.ok(pl && pl.returning && old === 0 && asked > 0, 'veien til nærmeste kai spørres hos den nye Autonav', [asked, old]); min(); await until(() => pl.b2 && !pl.b2w); min(); t.ok(pl.b2 && K.styrOn(pl), 'og hun går dit på en bane'); }
+    // ---- nothing found at sea in a gale: she cannot stay, and goes the way she came as before ----
+    quay(); b.status = 'idle'; b.port = null; b.pos = at(900, 200); S.trail = [{...HP, port:home.id}, {...at(300, 100), port:null}, {...at(600, 150), port:null}]; none = true; { K.startReturn(true, 20, true, 0, false); const pl = S.plan; min(); await until(() => !pl.b2w); const p0 = {...b.pos}; min();
+      t.ok(S.plan === pl && !pl.b2w && pl.wps.length === 3 && Math.hypot(b.pos.x - p0.x, b.pos.y - p0.y) > 0.01, 'finnes ingen bane, går hun hjem over vannet hun kom over', [pl.wps.length, Math.hypot(b.pos.x - p0.x, b.pos.y - p0.y)]); }
+    none = false;
+    // ---- a boat of the fleet whose answer comes while another is bound ----
+    quay(); LANDQ.away = false; K.storeVessel(K.curVessel()); const v1 = K.curVessel(), v2 = JSON.parse(JSON.stringify(v1)); v2.id = 'v2'; v2.crew = [{id:'c1', name:'Kari', role:'skipper'}]; S.fleet.push(v2); S.me = v1.id;
+    shut(); let pl2, n2; K.onVessel(v2, () => { K.set('crewAboard', K.get('crewAboard')); S.crew = v2.crew; pl2 = S.plan = trip(); n2 = S.stats.trips; const ca = K.get('crewAboard'); K.set('crewAboard', () => [1]); try { K.depart(); } finally { K.set('crewAboard', ca); } });
+    open(); await until(() => pl2.b2); t.ok(S.cur === v1.id && pl2.b2 && pl2.b2.legs.length === 2 && !S.plan, 'en annen båt i flåten får banene sine mens du er på din', pl2.b2 && pl2.b2.legs.length);
+    S.fleet.length = 1; S.me = null;
+  } finally { PLAN.on = was; FARB.w = null; LANDQ.away = false; for (const n in keep) K.set(n, keep[n]); for (const n in wx) K.set(n, wx[n]); S.plan = null; }
+}

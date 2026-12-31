@@ -166,9 +166,9 @@ export default async function (t){
     { const pl = plan(); S.plan = pl; boatAt(); const pr = K.styrPlan(pl, find()); pl.wps.push(Object.assign(km(1500, 300), {port:null, fish:0})); t.eq(await pr, false, 'en plan som ble endret mens søket gikk, røres ikke'); t.ok(!pl.b2 && !pl.b2w && pl.wps.length === 5, 'den er som spilleren gjorde den'); }
     { const pl = plan(); S.plan = pl; boatAt(); const pr = K.styrPlan(pl, find()); S.plan = null; t.eq(await pr, false, 'og en plan som ble forkastet, heller ikke'); t.ok(!pl.b2, 'ingen bane lagt i den'); }
     // ---- the wait ends by itself ----
-    { const pl = plan(); S.plan = pl; pl.b2w = {id:STYR.job, t:S.t}; t.ok(K.styrWait(pl), 'hun venter på søket denne siden startet');
+    { const pl = plan(), PEND = K.get('STYR_PENDING'); S.plan = pl; pl.b2w = {id:STYR.job, t:S.t}; PEND.set(pl.b2w, {pl, ms:Date.now()}); t.ok(K.styrWait(pl), 'hun venter på søket denne siden startet');
       S.t += STYR.hold + 1; t.ok(!K.styrWait(pl) && !pl.b2w, 'men ikke lenger enn ' + STYR.hold + ' spillminutter: da seiler hun som før');
-      pl.b2w = {id:STYR.job + 7, t:S.t}; t.ok(!K.styrWait(pl) && !pl.b2w, 'og en plan lagret mens den ventet (ingen søker for den etter lasting), venter ikke'); }
+      pl.b2w = {id:STYR.job, t:S.t}; t.ok(!K.styrWait(pl) && !pl.b2w, 'og en plan lagret mens den ventet (ingen søker for den etter lasting), venter ikke'); }
     // ---- one way found again from where she is ----
     { const pl = plan(); S.plan = pl; boatAt(); await K.styrPlan(pl, find()); const g = K.baneLeg(pl), n1 = pl.b2.legs.find(q => q !== g).n; S.boat.pos = km(40, 80);
       t.eq(await K.styrLeg(pl, g, find()), true, 'veien hun er på, søkes igjen fra der hun er'); const g2 = K.baneLeg(pl);
@@ -360,9 +360,13 @@ export default async function (t){
     // a plan whose rest is changed for as many points as it had is not followed along the old bane
     { const pl = plan(); S.plan = pl; boatAt(); await K.styrPlan(pl, find()); const n = pl.wps.length; t.ok(K.baneLeg(pl), 'banen er planens'); const e = pl.wps[K.baneLeg(pl).i0 + K.baneLeg(pl).n - 1]; e.x += 0.4;
       t.ok(pl.wps.length === n && K.baneLeg(pl) === null && !K.styrOn(pl), 'flyttes punktet banen ender i (like mange punkter som før), er banen ikke planens lenger'); }
-    // she has drifted from where a way at sea starts, with nobody looking: its points are sailed as before, she is not set back on its start
+    // she has drifted from where a way at sea starts, with nobody looking: the way is searched from where she lies and she waits for it, neither set back on its start nor sent
+    // over the points of a bane that starts elsewhere (steg 145; till then she sailed those)
     { const pl = plan(); S.plan = pl; boatAt(); await K.styrPlan(pl, find()); const g1 = pl.b2.legs.find(q => q.i0 > 0); g1.sea = true; pl.idx = g1.i0; S.boat.pos = km(600, 400);
-      const r = K.baneSail(pl, S.boat, Infinity); t.ok(r === false && Math.abs(S.boat.pos.y - km(600, 400).y) < 1e-9 && !pl.b2.legs.includes(g1), 'drevet 400 m fra der veien starter, i minuttsteget: hun settes ikke tilbake på starten, veien seiles som før', [r, pl.b2.legs.length]); }
+      const end = pl.wps[g1.i0 + g1.n - 1], pb = K.get('planBane'), asked = []; K.set('planBane', (a, z, ty, o) => { asked.push([a.x, a.y, z.x, z.y]); return find()(a, z, ty, o); });
+      const r = K.baneSail(pl, S.boat, Infinity); t.ok(r === true && K.styrWait(pl) && Math.hypot(S.boat.pos.x - km(600, 400).x, S.boat.pos.y - km(600, 400).y) < 1e-9, 'drevet 400 m fra der veien starter, i minuttsteget: hun settes ikke tilbake på starten, hun venter på en ny vei', [r, !!pl.b2w]);
+      for (let i = 0; i < 50 && pl.b2w; i++) await new Promise(q => setTimeout(q, 1)); K.set('planBane', pb);
+      t.ok(asked.length === 1 && Math.hypot(asked[0][0] - km(600, 400).x, asked[0][1] - km(600, 400).y) < 1e-9 && Math.hypot(asked[0][2] - end.x, asked[0][3] - end.y) < 1e-9 && !pl.b2.legs.includes(g1) && K.styrOn(pl), 'søkt fra der hun ligger til samme mål, og hun er på den', asked); }
     // looked at, the way is searched again, twice at most
     { const pl = plan(); S.plan = pl; boatAt(); await K.styrPlan(pl, find()); const g1 = pl.b2.legs.find(q => q.i0 > 0); g1.sea = true; pl.idx = g1.i0; S.boat.pos = km(600, 400); const d = {u:0, v:0, r:0, psi:0, X:far.x + 600, Y:far.z + 400}; let never = () => new Promise(() => {});
       K.set('planBane', never); t.eq(K.styrTick(S.boat, d, 0.1), true, 'sett på: veien søkes igjen fra der hun er, og hun ligger stille'); t.ok(pl.b2w && g1.tries === 1, 'ett forsøk');

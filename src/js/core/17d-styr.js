@@ -7,8 +7,9 @@
 // propeller, the wind's push) has her only where the plan has no bane, and when the player steers himself.
 // One call in 16b-dyn.js dynTick, before dynAuto; the minute's books while the model has her leave a plan with a bane as it is
 // (dynMinute: no detours laid into it, obsSail and landSail, which would make it a plan without a bane).
-const STYR = {job:0, hold:30, had:[12, 1], swept:new WeakMap(), low:0.1, eps:0.02, q:null, look:{t:-1, s:-1, hit:null, since:0, told:false, again:-1e9}, mem:new WeakMap()};   // (hold: game minutes she waits for her banes before she sails as before; had: how many plotted ways are kept for the next plot, and the game hours one is good for; low, eps: m of water that are no news to a way that was swept, the tide's and the sweep's own rounding, styrClearG; snap: m from where a way starts within which she is set on it)
+const STYR = {job:0, hold:30, had:[12, 1], kept:40, ask:[3, 20], stuck:180000, swept:new WeakMap(), low:0.1, eps:0.02, q:null, look:{t:-1, s:-1, hit:null, since:0, told:false, again:-1e9}, mem:new WeakMap()};   // (hold: game minutes she waits for her banes before she sails as before; had: how many plotted ways are kept for the next plot, and the game hours one is good for; low, eps: m of water that are no news to a way that was swept, the tide's and the sweep's own rounding, styrClearG; snap: m from where a way starts within which she is set on it; kept: how many ways the trips that begin by themselves keep for the next one, styrSure; ask: how many times a plan at sea is asked a bane for, and the game minutes between, styrAsk; stuck: ms after which a search that has said nothing is given up at the quay, styrFirst)
 function styrTick(b, d, dtG){ const pl = S.plan; if (!pl) return false;
+  styrAsk(pl, b);
   if (pl.b2w && styrWait(pl)){ d.u = d.v = d.r = 0; b.v = 0; return true; }   // (her banes are being found: she lies where she is)
   if (!pl.b2) return false;
   const g = baneLeg(pl);
@@ -22,23 +23,26 @@ function styrTick(b, d, dtG){ const pl = S.plan; if (!pl) return false;
 function styrOn(pl){ if (!pl || !pl.b2) return false; const g = baneLeg(pl); return !!(g && baneOf(g)); }   // (and the bane can be built again: where it cannot, the minute's books lay their detours as before)
 // whether she waits for her banes: the search this page started is still at it, and no longer than STYR.hold game minutes. A plan
 // saved while it waited (the game shut right after «Kast loss») has nobody searching for it when it is loaded: it sails as before
-function styrWait(pl){ const w = pl.b2w; if (!w) return false; if ((pl.b2 && pl.b2.plot ? STYR_PENDING.has(w) : w.id === STYR.job) && S.t - w.t <= STYR.hold && S.t >= w.t) return true; delete pl.b2w; return false; }
+function styrWait(pl){ const w = pl.b2w; if (!w) return false; if (STYR_PENDING.has(w) && S.t - w.t <= STYR.hold && S.t >= w.t) return true; delete pl.b2w; return false; }
 // Catch-up runs many minutes in one call. Give a live search time to finish, as sailWaiting
 // does for the old pilot. The wait is bounded even if the worker never answers. A saved
-// plan has no live search on reload.
+// plan has no live search on reload. Every search is here, by its job (the plan's b2w), with
+// when it last got somewhere; a way asked for with no plan yet (autoVei) has a job of its own.
 const STYR_PENDING = new Map();
 function styrWaiting(){
   const now = Date.now();
   for (const [job, start] of STYR_PENDING){
-    if (job !== start.pl.b2w){ STYR_PENDING.delete(job); continue; }
+    if (start.pl && job !== start.pl.b2w){ STYR_PENDING.delete(job); continue; }
     if (now - start.ms < 20000) return true;
   }
   return false;
 }
 // Only the current leg needs a new start. Never fall back to unchecked samples after
-// a fishing stop on a plotted route. Two failed attempts return the remaining goals.
+// a fishing stop on a plotted route. Two failed attempts return the remaining goals. A trip that
+// began by itself has nobody to give them to: the rest of it is searched anew (styrAsk).
 function styrDrift(pl, g, b){
   if ((g.tries || 0) >= 2){
+    if (pl.ops || pl.returning){ styrBare(pl); styrAsk(pl, b); if (!pl.b2w) return false; b.v = 0; return true; }
     if (!pl.b2.plot){ baneDrop(pl, g); return false; }
     const wps = pl.wps.slice(pl.idx).filter(w => !w.bane);
     sailStop({...pl, wps, idx:0}, b, ['Autonav fant ingen trygg vei etter avdrift. Sjekk resten av ruta i kartplotteren.',
@@ -48,6 +52,18 @@ function styrDrift(pl, g, b){
   if (!pl.b2w){ g.tries = (g.tries || 0) + 1; styrLeg(pl, g); }
   b.v = 0; return true;
 }
+// On the vessel a search was begun for, also when the fleet's loop or the player has another one bound when the answer comes
+function styrBound(vid, fn){ const v = vid !== S.cur && S.fleet && S.fleet.length ? vesselById(vid) : null; return v ? onVessel(v, fn) : fn(); }
+// The places a plan is sent to, from where she is in it: its stops, the points the player drew, its end. The rest is the shape of the way between them (the old
+// Autonav's points, leia, its ways round, obs, and a bane's own), which the search finds itself. A trip that looks for the fish goes along its pattern
+// (pl.sok, 06h-plan2-engine.js): those points are places too. On the way home only the harbour is (the points are the ones she came over, 06-services.js startReturn). A route the player plotted has leia on the points he drew (styrPlot): there the bane's own are told by bane
+function styrGoals(pl){ const drawn = !pl.ops && pl.wps.some(w => w.bane), n = pl.wps.length, out = [];
+  for (let i = pl.idx; i < n; i++){ const w = pl.wps[i]; if (i === n - 1 || wpStop(w) || !(w.bane || w.obs || pl.returning || w.leia && !drawn) || pl.sok != null && i >= pl.sok - 1 && !w.bane) out.push(i); }
+  return out; }
+// the plan with its places alone, ready to be searched again
+function styrBare(pl){ const on = pl.idx, W = pl.wps, keep = W.map((w, i) => i < on || !w.bane), n = k => keep.slice(0, k).filter(Boolean).length; if (pl.sok != null) pl.sok = n(pl.sok); pl.wps = W.filter((w, i) => keep[i]); if (pl.unsafe) pl.unsafe = pl.wps.map(() => false); delete pl.b2; }
+// the map round a harbour, for her berth there (planEnd has none before it is in)
+async function styrMap(pid){ try { await mapNeed(portById(pid).p, 1.5); } catch (e){} }
 // The plan onto checked banes, at «Kast loss» (06-services.js depart, with #autonav2; Jonas' choices 2 and 10: a route is put on the
 // nearest safe bane, and that bane is what she sails). Each way she is sent, to a stop or to a point the player drew himself, is
 // searched with her whole hull (17c-plan.js planBane), from her berth and to her berth where the end is a harbour, and put into the
@@ -79,25 +95,30 @@ function styrHours(B, speed){ return Math.max(B.time, B.len / Math.max(1, speed 
 // again without quick makes it. how.off(): nobody waits any more. how.had: the ways plotted before, so a stop added to a route costs its own way and
 // not all of them again; the caller checks the plan (styrClearG), so one of them that no longer holds is seen.
 // how.strict: one that was shown did not hold when all of it was checked: what is laid beforehand and known to be open is swept now too, and she goes slower or round where it touches (kortWay)
+// how.keep: the places as they are, for a plan (the plan reads leia as a point it may leave out, 06h-plan2-engine.js plan2Cut); how.any: a way plotted at any hour
+// may be used, for one who sweeps all of it afterwards (styrSure; how.old says there was one); how.job: the search in STYR_PENDING, told as each way is found
 async function styrPlot(goals, speed, hour, find, how = {}){
-  const b = S.boat, ty = b.type, orig = styrOrigin(b), pl = {idx:0, speed, wps:[]};
+  const b = S.boat, vid = S.cur, ty = b.type, kn = BOAT.vmax, orig = styrOrigin(b), pl = {idx:0, speed, wps:[]}, hers = () => styrBound(vid, () => S.boat === b && b.type === ty), live = how.job && STYR_PENDING.get(how.job);
   let a = orig.point, from = orig.port && a;
   if (!a) return null;
   for (let i = 0; i < goals.length; i++){
-    const w = goals[i], to = w.port ? planEnd(w.port, ty, w.berth === 'naust' ? 'naust' : 'main') : null;
-    if ((w.port && !to) || S.boat !== b || b.type !== ty) return null;
+    const w = goals[i]; if (w.port) await styrMap(w.port);
+    const to = w.port ? planEnd(w.port, ty, w.berth === 'naust' ? 'naust' : 'main') : null;
+    if ((w.port && !to) || !hers()) return null;
     const z = to || w, end = wpStop(w) || i === goals.length - 1;
-    const key = how.had && JSON.stringify([ty, BOAT.vmax, a.x, a.y, z.x, z.y, from && from.id, to && to.id, end]), old0 = key && how.had.get(key), old = old0 && Math.abs(old0.hour - hour) < STYR.had[1] ? old0 : null;
-    const o = {kn:BOAT.vmax, from, to, end, hour, exact:true, later:!!how.quick, strict:!!how.strict, off:how.off}, off = () => how.off && how.off();
+    const key = how.had && JSON.stringify([ty, kn, a.x, a.y, z.x, z.y, from && from.id, to && to.id, end]), old0 = key && how.had.get(key), old = old0 && (how.any || Math.abs(old0.hour - hour) < STYR.had[1]) ? old0 : null;
+    if (old) how.old = true;
+    const o = {kn, from, to, end, hour, exact:true, later:!!how.quick, strict:!!how.strict, off:how.off}, off = () => how.off && how.off();
     if (off()) return null;
     let R = old ? old.R : await styrFind(find || planBane, a, z, ty, o), R1 = R;
     if (R && R.more && !how.quick){ R = await styrFind(() => R1.more(how.off), a, z, ty, o) || R1; if (!off()) R1.more = null; }
     if (off()) return null;   // (what a search gives that was stopped is not its answer, and is not kept)
+    if (live) live.ms = Date.now();
     if (!R || !R.bane) return R;
     if (R.more) how.more = true;
-    if (key){ how.had.delete(key); how.had.set(key, {R, hour:old && R === R1 ? old.hour : hour}); if (how.had.size > STYR.had[0]) how.had.delete(how.had.keys().next().value); }
+    if (key){ how.had.delete(key); how.had.set(key, {R, hour:old && R === R1 ? old.hour : hour}); if (how.had.size > (how.any ? STYR.kept : STYR.had[0])) how.had.delete(how.had.keys().next().value); }
     const i0 = pl.wps.length;
-    pl.wps.push({...w, leia:true});
+    pl.wps.push(how.keep ? {...w} : {...w, leia:true});
     planInto(pl, R, i0, i0 + 1);
     const g = pl.b2.legs[i], built = baneOf(g);
     if (!built) return null;
@@ -110,6 +131,77 @@ async function styrPlot(goals, speed, hour, find, how = {}){
   pl.b2.plot = {port:orig.port, kind:orig.kind};
   return pl;
 }
+// ---- the trips that begin by themselves (F5, steg 145): the standing plan's, a mission's, a way home ----
+// A whole trip plotted and then checked as «Kast loss» checks one (styrClearG): from ways kept from the trips before where they still hold (the standing plan
+// goes the same ones day after day, and a sweep takes a tenth of a search), else searched, else with what is laid beforehand swept too. The plan with its banes
+// (b2.plot), or {why}, or null where nothing holds
+const STYR_KEPT = new Map();
+async function styrSure(goals, speed, o){ const b = S.boat, hour = S.t / 60, ask = how => styrPlot(goals, speed, hour, o.find, Object.assign(how, {keep:true, job:o.job}));
+  const holds = async pl => { await styrNeed(pl); return farbRunA(styrClearG(pl, b, hour, true)); };
+  const how = {quick:o.quick, had:STYR_KEPT, any:true}; let pl = await ask(how); if (!pl || !pl.b2 || await holds(pl)) return pl;
+  STYR_KEPT.clear();
+  if (how.old){ pl = await ask({quick:o.quick, had:STYR_KEPT, any:true}); if (!pl || !pl.b2 || await holds(pl)) return pl; STYR_KEPT.clear(); }
+  pl = await ask({strict:true}); return !pl || !pl.b2 || await holds(pl) ? pl : null; }
+// The plan pl she is to begin, put on its banes where she lies: all of it or nothing. While it is searched the plan has b2w and she waits (styrWait at sea,
+// styrFirst at the quay), and so do the minutes of the time away (styrWaiting). Gives {} (it is done), {why:[no, en]}, or {gone:true} (the plan or the boat is
+// no longer as it was when it was asked)
+function styrWay(pl, find){ const b = S.boat, vid = S.cur, ty = b.type, W = pl.wps, n0 = W.length, at = styrGoals(pl), goals = at.map(i => W[i]), sok = pl.sok == null ? -1 : at.findIndex(i => i >= pl.sok), job = pl.b2w = {id:++STYR.job, t:S.t};
+  STYR_PENDING.set(job, {pl, ms:Date.now()});
+  const quick = typeof LANDQ !== 'undefined' && LANDQ.away;   // (the time away waits for it: the ways that are found at once)
+  return (async () => { let R = null; try { R = await styrSure(goals, pl.speed, {quick, find, job}); } catch (e){ console.error(e); }
+    return styrBound(vid, () => { STYR_PENDING.delete(job); const mine = pl.b2w === job; if (mine) delete pl.b2w;
+      if (!mine || S.plan !== pl || S.boat !== b || b.type !== ty || pl.wps !== W || W.length !== n0 || pl.idx !== at[0] && pl.idx !== 0 || goals.some((w, k) => W[at[k]] !== w)) return {gone:true};
+      if (!R || !R.b2) return {why:R && R.why || ['Autonav fant ingen trygg vei dit nå.', 'Autonav found no safe way there now.']};
+      if (!styrAtOrigin(R, b)) return {gone:true};
+      pl.wps = R.wps; pl.b2 = R.b2; pl.b2.t = S.t; pl.idx = 0; pl.unsafe = pl.wps.map(() => false); if (sok >= 0) pl.sok = R.b2.legs[sok].i0;
+      return {}; }); })(); }
+// At the quay (06-services.js depart, before anything of the departure is booked): whether her way is found. Where it is not, the search is begun, she lies
+// where she is and the departure is asked again the next minute (depAt; b2g: held for the way and nothing else, so 05-vessels.js vesselStep does not ask the
+// weather of it again), and the trip is counted and the stores are taken aboard once, when she goes. With no way the standing plan has the trip back and lays it
+// again in half an hour (the tide turns, a vessel leaves her berth); a trip of the player's own goes back to the chart plotter
+function styrFirst(pl, b){ if (!planOn() || !pl || pl.manual || b.status !== 'port' || pl.b2 && pl.b2.len === pl.wps.length){ if (pl) delete pl.b2g; return true; }
+  const at = pl.b2w && STYR_PENDING.get(pl.b2w), vid = S.cur; pl.depAt = S.t + 1; pl.b2g = true;
+  if (at && Date.now() - at.ms < STYR.stuck) return false;
+  if (at) STYR.q = null;
+  if (pl.b2) styrBare(pl);
+  styrWay(pl).then(r => styrBound(vid, () => { if (S.plan === pl && b.status === 'port' && r.why) styrNone(pl, b, r.why); }));
+  return false; }
+function styrNone(pl, b, why){ const o = pl.ops && typeof plan2Ops === 'function' ? plan2Ops() : null;
+  if (o){ S.plan = null; if (o.run) o.run.trip = null; plan2Wait(o, 'cant', 'Autonav fant ingen trygg vei nå. Prøver igjen om en halv time.', 'Autonav found no safe way now. Trying again in half an hour.', S.t / 60 + 0.5); return; }
+  styrBare(pl); sailStop(pl, b, why); b.status = 'port'; }
+// A trip the player sends her on that goes at once, with no route shown first (a mission, a race, «Fortøy», «Til blåsa», a man overboard). S.plan is set to it and,
+// at sea, she is under way with it: she lies still till the way is there. null: it is, and she goes; else why there is none ([no, en], [] when something else has
+// begun meanwhile), and the plan is taken away
+async function styrTur(pl, find){ const b = S.boat, vid = S.cur, port = b.status === 'port'; if (port && pl.depAt == null){ pl.depAt = S.t + 1; pl.b2g = true; }
+  let r = await styrWay(pl, find); if (r.gone && styrBound(vid, () => S.plan === pl && S.boat === b && !pl.b2)) r = await styrBound(vid, () => styrWay(pl, find));
+  return styrBound(vid, () => { if (S.plan !== pl) return []; if (!r.why && !r.gone) return null; S.plan = null; if (!port){ b.status = 'idle'; b.v = 0; } return r.why || []; }); }
+// At sea, each minute and tick she is under way (05-vessels.js sail, styrTick): a plan that has no bane where she is gets one before she goes on, whoever made it: a
+// return, the way to shelter, the standing plan's trip or one it cut short, one saved while it waited. She lies still meanwhile. Where the search has none for a
+// way she goes on by its points as before: a boat at sea must get somewhere. Asked again STYR.ask[1] minutes later, STYR.ask[0] times in all
+function styrAsk(pl, b){ if (pl.b2w || pl.manual || pl.halt || !planOn() || b.port) return; const Y = pl.b2;
+  if (Y && Y.len === pl.wps.length && baneLeg(pl)) return;
+  const N = pl.b2n; if (N && (N.n >= STYR.ask[0] || S.t >= N.t && S.t - N.t < STYR.ask[1])) return; pl.b2n = {n:(N ? N.n : 0) + 1, t:S.t};
+  if (Y) styrBare(pl);
+  styrPlan(pl); }
+// ---- the one place the rest of the game asks for a way ----
+// What the old Autonav gave (11-route.js leiaRoute): {wps, nm} from a to b (aPort, bPort: harbours at the ends), or {why:[no, en]}. With #autonav2 the way is
+// the checked bane's, wps the few points it turns at (opt.fine: close along it, for something drawn along the way) and R the bane; she sails banes searched when
+// she goes, so this is for how far it is, whether it can be reached, and what is shown. opt: quick (the ways found at once), type (another hull), last (nothing
+// found: the old Autonav's way, for the rescue and a boat that must get somewhere)
+function autoVei(a, b, aPort, bPort, opt){ if (!planOn()) return leiaRoute(a, b, aPort, bPort, opt); const o = opt || {}, B = S.boat, ty = o.type || B.type, kn = o.type ? undefined : BOAT.vmax, job = {}, A = {x:a.x, y:a.y}, Z = {x:b.x, y:b.y}, naust = aPort && B.port === aPort && berthKind(B) === 'naust';
+  STYR_PENDING.set(job, {pl:null, ms:Date.now()});
+  return (async () => { let R = null; try { for (const q of [aPort, bPort]) if (q) await styrMap(q);
+      const from = aPort ? planEnd(aPort, ty, naust ? 'naust' : 'main') : null, to = bPort ? planEnd(bPort, ty, o.berth === 'naust' ? 'naust' : 'main') : null, p = from || A, z = to || Z;
+      R = await styrFind(planBane, {x:p.x, y:p.y}, {x:z.x, y:z.y}, ty, {kn, from, to, end:true, hour:S.t / 60, later:!!o.quick}); } catch (e){ console.error(e); } finally { STYR_PENDING.delete(job); }
+    if (R && R.bane) return {wps:o.fine ? R.pts.map(q => ({x:q.x, y:q.y})) : styrThin(R.bane.Q), nm:R.nm, R};
+    if (o.last) return leiaRoute(a, b, aPort, bPort);
+    return {why:R && R.why || ['Autonav fant ingen trygg vei dit.', 'Autonav found no safe way there.']}; })(); }
+// a bane's corners in km, the ones less than 10 m off the line between their neighbours left out
+function styrThin(Q){ const keep = new Uint8Array(Q.length), at = [[0, Q.length - 1]]; keep[Q.length - 1] = 1;
+  while (at.length){ const [i, j] = at.pop(), dx = Q[j][0] - Q[i][0], dz = Q[j][1] - Q[i][1], L2 = dx * dx + dz * dz; let far = 10, m = -1;
+    for (let k = i + 1; k < j; k++){ const u = L2 ? clamp(((Q[k][0] - Q[i][0]) * dx + (Q[k][1] - Q[i][1]) * dz) / L2, 0, 1) : 0, d = Math.hypot(Q[k][0] - Q[i][0] - u * dx, Q[k][1] - Q[i][1] - u * dz); if (d > far){ far = d; m = k; } }
+    if (m > 0){ keep[m] = 1; at.push([i, m], [m, j]); } }
+  return Q.filter((q, i) => keep[i]).map(q => ({x:q[0] / 1000, y:q[1] / 1000})); }
 // Recheck the saved curves, never search for an unannounced replacement. The chart or the tide can have changed,
 // vessels can have moved, and a scheduled departure may have been delayed or loaded on another device.
 // (fresh: right after the plot. An end or a way the search has just swept her hull along, STYR.swept: the water it was swept for by each end, is not swept again
@@ -169,6 +261,7 @@ function styrDue(pl, b){
     let r; do { r = check.next(); } while (!r.done);
     if (r.value) return true;
   } catch (e){ console.error(e); }
+  if (pl.ops && b.status === 'port'){ styrBare(pl); return true; }   // (the standing plan's trip is plotted again where she lies, styrFirst: nobody is there to look at the chart)
   const port = b.status === 'port';
   sailStop(pl, b, ['Autonav kunne ikke bekrefte ruta. Sjekk den i kartplotteren.', 'Autonav could not verify the route. Check it on the chart plotter.']);
   if (port) b.status = 'port';
@@ -187,15 +280,16 @@ function styrShallowStop(pl, b, w){
   if (moored){ b.status = 'port'; b.castUntil = null; }
   return true;
 }
-function styrPlan(pl, find){ if (!pl || pl.b2 || pl.b2w || !planOn()) return Promise.resolve(false); const b = S.boat, ty = b.type, id = ++STYR.job; pl.b2w = {id, t:S.t}; find = find || planBane;
-  const mine = () => S.plan === pl && pl.b2w && pl.b2w.id === id, done = ok => { if (pl.b2w && pl.b2w.id === id) delete pl.b2w; return ok; }, kind = w => w.berth === 'naust' ? 'naust' : 'main';
-  return (async () => { try { const n0 = pl.wps.length, i00 = pl.idx, via = []; for (let i = i00; i < n0; i++) if (!pl.wps[i].leia || i === n0 - 1) via.push(i);
-    const inPort = (b.status === 'port' || b.status === 'unmooring') && b.port; let from = inPort ? planEnd(b.port, ty, berthKind(b) === 'naust' ? 'naust' : 'main') : null, a = from ? {x:from.x, y:from.y} : {x:b.pos.x, y:b.pos.y}, i0 = i00; const legs = [];
-    for (const i of via){ const w = pl.wps[i], to = w.port ? planEnd(w.port, ty, kind(w)) : null, z = to ? {x:to.x, y:to.y} : {x:w.x, y:w.y}, stop = wpStop(w) || i === n0 - 1; let R = null;
-      R = await styrFind(find, a, z, ty, {kn:BOAT.vmax, from, to, end:stop});
-      if (!mine() || pl.wps.length !== n0 || pl.idx !== i00 || pl.b2) return done(false);   // (the plan was changed or dropped meanwhile)
-      if (S.boat !== b || b.type !== ty || w !== pl.wps[i] || (!to && (w.x !== z.x || w.y !== z.y))) return done(false);
-      if (R && R.shallowEnd && styrShallowStop(pl, b, w)) return done(false);
+function styrPlan(pl, find){ if (!pl || pl.b2 || pl.b2w || !planOn()) return Promise.resolve(false); const b = S.boat, vid = S.cur, ty = b.type, kn = BOAT.vmax, job = pl.b2w = {id:++STYR.job, t:S.t}, live = {pl, ms:Date.now()}; STYR_PENDING.set(job, live); find = find || planBane;
+  const done = ok => { STYR_PENDING.delete(job); if (pl.b2w === job) delete pl.b2w; return ok; }, kind = w => w.berth === 'naust' ? 'naust' : 'main';
+  return (async () => { try { const n0 = pl.wps.length, i00 = pl.idx, via = styrGoals(pl), inPort = (b.status === 'port' || b.status === 'unmooring') && b.port;
+    let from = inPort ? planEnd(b.port, ty, berthKind(b) === 'naust' ? 'naust' : 'main') : null, a = from ? {x:from.x, y:from.y} : {x:b.pos.x, y:b.pos.y}, i0 = i00; const legs = [];
+    for (const i of via){ const w = pl.wps[i]; if (w.port) await styrMap(w.port); const to = w.port ? planEnd(w.port, ty, kind(w)) : null, z = to ? {x:to.x, y:to.y} : {x:w.x, y:w.y}, stop = wpStop(w) || i === n0 - 1;
+      const R = await styrFind(find, a, z, ty, {kn, from, to, end:stop}); live.ms = Date.now();
+      // (on her, whichever vessel is bound now; the plan was changed or dropped meanwhile, or the place moved: nothing of it is used)
+      if (!styrBound(vid, () => { if (S.plan !== pl || pl.b2w !== job || pl.wps.length !== n0 || pl.idx !== i00 || pl.b2) return false;
+        if (S.boat !== b || b.type !== ty || w !== pl.wps[i] || (!to && (w.x !== z.x || w.y !== z.y))) return false;
+        return !(R && R.shallowEnd && styrShallowStop(pl, b, w)); })) return done(false);
       if (R && R.bane) legs.push({i0, i1:i + 1, R, sea:!from && i0 > i00});
       a = z; from = to; i0 = i + 1; }
     for (let k = legs.length - 1; k >= 0; k--){ planInto(pl, legs[k].R, legs[k].i0, legs[k].i1); if (legs[k].sea) pl.b2.legs[pl.b2.legs.length - 1].sea = true; }
@@ -207,8 +301,8 @@ function styrLeg(pl, g, find){ if (!pl || pl.b2w || !pl.b2) return Promise.resol
   const ty = b.type, z = to ? {x:to.x, y:to.y} : {x:w.x, y:w.y};
   const exact = !!pl.b2.plot, pos = {x:b.pos.x, y:b.pos.y}, job = pl.b2w;
   const port = w.port, berth = w.berth;
-  const vessel = S.fleet && S.fleet.length ? curVessel() : null;
-  if (exact) STYR_PENDING.set(job, {pl, ms:Date.now()});
+  const vid = S.cur;
+  STYR_PENDING.set(job, {pl, ms:Date.now()});
   const apply = R => {
     if (S.plan !== pl || pl.b2w !== job || pl.wps.length !== n0 || pl.idx !== idx0 || !pl.b2 || !pl.b2.legs.includes(g)
         || S.boat !== b || b.type !== ty || w !== pl.wps[i1 - 1] || (!to && (w.x !== z.x || w.y !== z.y))) return false;
@@ -225,8 +319,7 @@ function styrLeg(pl, g, find){ if (!pl || pl.b2w || !pl.b2) return Promise.resol
     try {
       const R = exact && w.port && !to ? null : await styrFind(find, pos, z, ty, {kn:BOAT.vmax, to, end:g.end !== false, seaA:true, exact});
       // The fleet loop may have switched back to the player's boat while this one waited.
-      if (exact && b !== S.boat && vessel && S.fleet && S.fleet.includes(vessel)) return onVessel(vessel, () => apply(R));
-      return apply(R);
+      return styrBound(vid, () => apply(R));
     } finally {
       STYR_PENDING.delete(job);
       if (pl.b2w === job) delete pl.b2w;
@@ -252,8 +345,9 @@ function styrTraffic(pl, g, B, boat, start, end){
   }
   return null;
 }
-// One detour search per continuous obstruction during catch-up. If no route is found,
-// keep the checked leg and test for clearance each minute without flooding the worker.
+// One detour search at a time for a continuous obstruction during catch-up. If no route is found,
+// keep the checked leg and test for clearance each minute without flooding the worker;
+// where the other one stays, half an hour later there is another search.
 // Keep the notice out of the save and independent of the clock speed and other boats in the fleet.
 const STYR_WAITING = new WeakMap();
 function styrMinute(pl, g, B, b, start, end){
@@ -262,7 +356,7 @@ function styrMinute(pl, g, B, b, start, end){
   if (!touch){ STYR_WAITING.delete(pl); return end; }
   let wait = STYR_WAITING.get(pl);
   if (!wait){
-    wait = {since:null, tried:false};
+    wait = {since:null, tried:-1e9};
     STYR_WAITING.set(pl, wait);
     log('Autonav venter: et fartøy ligger i veien.', 'Autonav is waiting: a vessel lies in the way.');
   }
@@ -271,8 +365,8 @@ function styrMinute(pl, g, B, b, start, end){
   const limit = start + Math.max(0, Math.floor((touch.s - start - room) / touch.step)) * touch.step;
   if (limit > start) wait.since = null;
   else if (wait.since == null) wait.since = S.t;
-  else if (!wait.tried && S.t - wait.since >= 2 && !pl.b2w){
-    wait.tried = true;
+  else if (S.t - wait.tried >= 30 && S.t - wait.since >= 2 && !pl.b2w){
+    wait.tried = S.t;
     styrLeg(pl, g);
   }
   return limit;

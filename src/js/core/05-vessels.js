@@ -310,8 +310,10 @@ function moorFree(p, hd, L, B, others){
     // in the other's frame: along her and across her; free when apart either way (with a metre between), or wholly when one swings on a buoy
     const os = Math.sin(o.hd), oc = Math.cos(o.hd), al = Math.abs(dx * os - dz * oc), ac = Math.abs(dx * oc + dz * os);
     if (o.buoy || al < (L + o.L) / 2 + 1 && ac < (B + o.B) / 2 + 1) return false; }
-  return true;
+  return !berthKept(p, hd, L, B);   // (the player's berths and the way in to them, 07-harbours.js)
 }
+// what the harbours' places are fixed on: the map that is in, and with #autonav2 the types of boats whose berths they keep off (07-harbours.js berthKeep)
+const moorVer = () => VEC.ver * 1000 + COAST.built + berthKeep() * 1e10;
 // whether the quay built out from the face f at a (m along it) to out m from the face (face.out: as the 3D view draws it, drawDocks
 // quayMod, from 3 m in on the land out to her side, her length and 2 m more at each end) keeps clear of every boat placed already
 // (others' items with q are quays, not boats). Jonas 13.11.2026: «vi kan ikke ha det sånn at det er kaier på innsiden av andre kaier. Da
@@ -454,11 +456,11 @@ function moorHarbour(h){
 const MOORT = new WeakMap(); let MOORTN = 0;
 const moorTag = o => { if (!o) return 0; let n = MOORT.get(o); if (!n){ n = ++MOORTN; MOORT.set(o, n); } return n; };
 function moorKey(h){ const cx = h.x * 1000, cz = h.y * 1000;
-  return vecTilesIn(cx - 450, cz - 450, cx + 450, cz + 450).map(moorTag).join(',') + '|' + moorTag(coastIndexAt({x:h.x, y:h.y}, false)); }
+  return vecTilesIn(cx - 450, cz - 450, cx + 450, cz + 450).map(moorTag).join(',') + '|' + moorTag(coastIndexAt({x:h.x, y:h.y}, false)) + (berthKeep() || ''); }
 // the places fixed before still stand on the same data: they are taken for the new version as they are
 function moorStill(h){ if (!(h.moorVer > 0) || h.moorK == null || h.moorK !== moorKey(h)) return false; h.moorVer = MOOR.ver; return true; }
 function coastMoor(b){
-  const h = b.h; MOOR.ver = VEC.ver * 1000 + COAST.built;   // new packs or coast indexes: the places are fixed again (rarely)
+  const h = b.h; MOOR.ver = moorVer();   // new packs or coast indexes: the places are fixed again (rarely)
   if (h && h.moorVer === MOOR.ver && b.moored) return b.moored.none ? Object.assign({hidden:true}, b.moored) : b.moored;
   if (h && b.moored && moorStill(h)) return b.moored.none ? Object.assign({hidden:true}, b.moored) : b.moored;
   // the fine coast must be in round the harbour before the places are fixed; meanwhile the pack's place
@@ -823,7 +825,7 @@ function vesselStep(H){
     const W0 = windAt(H);
     if (portBusy(b)){ S.plan.depAt = portBusy(b) + 1; log('Avgangen venter til arbeidet på kaia er ferdig.', 'Departure waits until the work at the quay is done.'); }
     else if (jobsLive().length && b.status === 'port'){ S.plan.depAt = (jobsDone() || S.t) + 1; log(jobsFreight() ? 'Avgangen venter til lasta er på plass.' : jobsCrewOnly() ? 'Avgangen venter til mannskapet er ferdig.' : 'Avgangen venter til verkstedet er ferdig.', jobsFreight() ? 'Departure waits until the freight is in place.' : jobsCrewOnly() ? 'Departure waits until the crew is done.' : 'Departure waits until the yard is done.'); }
-    else if ((W0 > windLim() || hsAt(b.pos, H) > seaLim()) && (S.plan.delays || 0) < 12){ S.plan.depAt += 60; S.plan.delays = (S.plan.delays || 0) + 1; log(W0 > windLim() ? 'Avgangen er utsatt en time. Vinden er ' + W0.toFixed(0) + ' m/s.' : 'Avgangen er utsatt en time. Sjøen er ' + hsAt(b.pos, H).toFixed(1).replace('.', ',') + ' m.', W0 > windLim() ? 'Departure postponed an hour. The wind is ' + W0.toFixed(0) + ' m/s.' : 'Departure postponed an hour. The sea is ' + hsAt(b.pos, H).toFixed(1) + ' m.'); }
+    else if (!S.plan.b2g && (W0 > windLim() || hsAt(b.pos, H) > seaLim()) && (S.plan.delays || 0) < 12){ S.plan.depAt += 60; S.plan.delays = (S.plan.delays || 0) + 1; log(W0 > windLim() ? 'Avgangen er utsatt en time. Vinden er ' + W0.toFixed(0) + ' m/s.' : 'Avgangen er utsatt en time. Sjøen er ' + hsAt(b.pos, H).toFixed(1).replace('.', ',') + ' m.', W0 > windLim() ? 'Departure postponed an hour. The wind is ' + W0.toFixed(0) + ' m/s.' : 'Departure postponed an hour. The sea is ' + hsAt(b.pos, H).toFixed(1) + ' m.'); }
     else depart();
   }
   if (planPortStuck()) planPortFree();   // a route left on a moored boat with no departure: taken away, so the chart is hers again
@@ -912,6 +914,7 @@ function sail(H, W, hs){
   if (b.fuel <= 0){ b.fuel = 0; b.status = 'adrift'; b.v = 0; log('Tom for drivstoff. Båten driver.', 'Out of fuel. The boat is adrift.'); return; }
   if (typeof dynLive === 'function' && dynLive()){ dynMinute(H, W); return; }   // the manoeuvring model has her on the tick (16b-dyn.js): the minute only books
   if (pl.replan){ b.v = 0; return; }   // a way round shallow water ahead is being found (sailReplan)
+  styrAsk(pl, b);
   if (pl.b2w && styrWait(pl)){ b.v = 0; return; }   // her banes are being found (Autonav 2.0, 17d-styr.js styrPlan): she lies where she is
   // (Autonav 2.0: the plan has a bane, and she follows it by the clock with the bane's own speeds, the sea's and the limits where
   // she is, as the boat model's tick does when the game is looked at: 17b-bane.js baneSail, baneCap; 17d-styr.js)
@@ -967,7 +970,7 @@ function sailReplan(pl, b, gp){
   const from = {x:b.pos.x, y:b.pos.y}, to = {x:w.x, y:w.y}, PL = pl, vid = S.cur;
   // on this vessel's state when the way is found (the player may be aboard another by then)
   const bound = fn => { const v = typeof vesselById === 'function' ? vesselById(vid) : null; if (v && v.id !== S.cur) onVessel(v, fn); else fn(); };
-  let pr; try { pr = leiaRoute(from, to, null, w.port || null); } catch (e){ pr = Promise.resolve(null); }
+  let pr; try { pr = autoVei(from, to, null, w.port || null, planOn() ? {last:true} : undefined); } catch (e){ pr = Promise.resolve(null); }
   let open = true; const done = () => { if (open){ open = false; SAIL_RP.wait = Math.max(0, SAIL_RP.wait - 1); } };
   SAIL_RP.wait++; SAIL_RP.since = Date.now();
   pr.then(res => bound(() => { done();
@@ -981,7 +984,7 @@ function sailReplan(pl, b, gp){
       // the shop from there was open; allesteder-15, seed 3, 16.11.2026. Once a route, and not for one that fishes or works on the way)
       const E = PL.wps[PL.wps.length - 1], rest = PL.wps.slice(PL.idx);
       if (!gp.ice && E !== w && !PL.rpEnd && rest.every(q => !(q.fish > 0) && !q.act && !q.anchor)){ PL.rpEnd = true; PL.replan = {t:S.t, w:Date.now(), ice:null}; SAIL_RP.wait++;
-        let pr2; try { pr2 = leiaRoute({x:S.boat.pos.x, y:S.boat.pos.y}, {x:E.x, y:E.y}, null, E.port || null); } catch (e){ pr2 = Promise.resolve(null); }
+        let pr2; try { pr2 = autoVei({x:S.boat.pos.x, y:S.boat.pos.y}, {x:E.x, y:E.y}, null, E.port || null, planOn() ? {last:true} : undefined); } catch (e){ pr2 = Promise.resolve(null); }
         pr2.then(r2 => bound(() => { SAIL_RP.wait = Math.max(0, SAIL_RP.wait - 1); if (S.plan !== PL || !PL.replan) return; PL.replan = null;
           if (!r2 || r2.why || !r2.wps || !r2.wps.length){ sailStop(PL, S.boat, none); return; }
           const nw = r2.wps.slice(0, -1).map(q => ({x:q.x, y:q.y, port:null, fish:0, leia:true})).concat([E]);
@@ -1723,10 +1726,13 @@ function towSea(p){
     for (let r = 0.025; r <= 0.4; r += 0.025) for (let k = 0; k < 16; k++){ const a = k / 16 * Math.PI * 2, q = {x:p.x + Math.sin(a) * r, y:p.y - Math.cos(a) * r}; if (!isLand(q)) return q; } } catch (e){}
   return p;
 }
+// (behind #autonav2 both ways are checked banes: the rescue boat's for a hull of her length, the tow's for the boat she has in tow. Where there is none, as for a
+// boat on the rocks, they go as before: the rescue comes whatever Autonav finds)
+const TOW_LEN = 20, towHull = () => Object.keys(VESSELS).reduce((a, k) => Math.abs(VESSELS[k].len - TOW_LEN) < Math.abs(VESSELS[a].len - TOW_LEN) ? k : a);
 function towRoutes(b){
   const t = b.tow; if (!t || TOWBUSY.has(t)) return; TOWBUSY.add(t);
   const sea = towSea(t.at), arr = w => w.map(q => [Math.round(q.x * 1e5) / 1e5, Math.round(q.y * 1e5) / 1e5]);
-  const way = (a, c, aP, cP) => { let pr; try { pr = leiaRoute(a, c, aP, cP); } catch (e){ pr = Promise.resolve(null); }
+  const way = (a, c, aP, cP, ty) => { let pr; try { pr = autoVei(a, c, aP, cP, planOn() ? {type:ty || b.type, quick:true, fine:true, last:true} : undefined); } catch (e){ pr = Promise.resolve(null); }
     return pr.then(r => r && r.wps && !r.why ? [a].concat(r.wps) : null).catch(() => null); };
   // the yard with the shortest way by sea, not in a straight line over the land between two fjords (tilbakemelding #1582): the yards
   // nearest in a straight line are tried in turn till the next one is farther off that way than the best way found is long, six at most
@@ -1734,7 +1740,7 @@ function towRoutes(b){
   const toYard = async () => { let best = null, len = Infinity;
     for (const {q, d} of yards){ if (d >= len || b.tow !== t) break; const w = await way(sea, q.p, null, q.id), l = w ? leiaLen(w) : Infinity; if (l < len){ len = l; best = {w, id:q.id}; } else if (!w && q === yards[0].q) len = 2 * d; }   // (no way to the nearest: another at most twice as far as she is in a straight line, never the mainland from Svalbard)
     return best || {w:await way(sea, portById(t.port).p, null, t.port) || [sea, portById(t.port).p], id:t.port}; };
-  Promise.all([way(t.bp, sea, t.baseId, null), toYard()]).then(([w0, y]) => {
+  Promise.all([way(t.bp, sea, t.baseId, null, towHull()), toYard()]).then(([w0, y]) => {
     TOWBUSY.delete(t); if (b.tow !== t) return;
     const w1 = w0 || [t.bp, sea], w2 = y.w; t.port = y.id;
     t.P1 = arr(w1); t.P2 = arr(dist(sea, t.at) > 0.002 ? [t.at].concat(w2) : w2);

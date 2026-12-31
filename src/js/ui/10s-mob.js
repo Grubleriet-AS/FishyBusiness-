@@ -62,7 +62,9 @@ const MOBUI = (() => {
     if (b.gop && typeof gopAbort === 'function') gopAbort(['Halingen er stoppet: mann over bord.', 'Hauling stopped: man overboard.']);
     if (b.slep) trwAbort(['Trålen er sluppet: mann over bord.', 'The trawl is let go: man overboard.']);
     const r = mobRoute(); if (!r){ toast(L('Sett MOB-merket først.', 'Set the MOB mark first.')); return; }
-    let wps = r.wps, kind = r.kind;
+    // (Autonav 2.0, #autonav2: the bane has her own turn in it, checked against the land, the depth and the other vessels, so neither the Williamson turn nor the
+    // straight legs in are laid by hand; she lies still while it is searched, 17d-styr.js styrTur)
+    const own = planOn(); let wps = own ? [{x:r.to.x, y:r.to.y, port:null, fish:0}] : r.wps, kind = own ? 'leia' : r.kind;
     if (!wps && r.to){ U.busy = true; draw(true);
       try { const res = await leiaRoute({x:b.pos.x, y:b.pos.y}, {x:r.to.x, y:r.to.y}, null, null); if (res && res.wps) wps = res.wps.map((q, i) => ({x:q.x, y:q.y, port:null, fish:0, leia:i < res.wps.length - 1})); else toast(L(res && res.why ? res.why[0] : 'Fant ingen vei dit.', res && res.why ? res.why[1] : 'Found no way there.')); }
       catch (e){ console.error(e); toast(L('Fant ingen vei dit.', 'Found no way there.')); }
@@ -71,7 +73,8 @@ const MOBUI = (() => {
     if (typeof helmOff === 'function') helmOff();
     if (S.draft && S.draft.length && typeof draftEdit === 'function') draftEdit(() => { S.draft = []; });
     b.fishUntil = null; b.status = 'sailing';
-    S.plan = {wps, idx:0, speed:mobSpeed(), full:false, returning:false, unsafe:wps.map(() => false), mob:true};
+    const pl = S.plan = {wps, idx:0, speed:mobSpeed(), full:false, returning:false, unsafe:wps.map(() => false), mob:true};
+    if (own){ U.busy = true; draw(true); let why = null; try { why = await styrTur(pl); } finally { U.busy = false; } if (why || !S.mob){ if (why && why.length) toast(L(why[0], why[1])); draw(true); return; } }
     log(kind === 'williamson' ? 'Autonav: MOB. Williamson-svingen, så inn til ' + M.name + '.' : 'Autonav: MOB. Kjører inn til ' + M.name + '.', kind === 'williamson' ? 'Autonav: MOB. The Williamson turn, then in to ' + M.name + '.' : 'Autonav: MOB. Running in to ' + M.name + '.', 'nav');
     toast(L('Autonav: MOB', 'Autonav: MOB')); save(); if (typeof refreshAll === 'function') refreshAll(); draw(true);
   }

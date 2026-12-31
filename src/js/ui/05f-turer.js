@@ -117,6 +117,7 @@ async function turSail(end, toPort, o = {}){
   const aPort = b.status === 'port' ? b.port : null;
   if (q && aPort === toPort){ toast(L0('Du er allerede der.', 'You are there already.')); return false; }
   toast(L0('Finner veien …', 'Finding the way …'));
+  if (planOn()) return turStyr(b, {x:q ? q.p.x : end.x, y:q ? q.p.y : end.y, port:toPort || null, fish:o.fish || 0}, o, loading(), L0);
   let res; try { res = await leiaRoute({x:b.pos.x, y:b.pos.y}, end, aPort, toPort); } catch (e){ console.error(e); res = {why:['Fant ingen vei dit.', 'Found no way there.']}; }
   if (res.why){ toast(L0(res.why[0], res.why[1])); return false; }
   if (!['idle', 'port'].includes(b.status) || (S.plan && S.plan.depAt) || (!loading() && jobsHold())) return false;   // something else started while the way was found (a job queued too)
@@ -124,11 +125,24 @@ async function turSail(end, toPort, o = {}){
   const wps = res.wps.map((p, i) => i === res.wps.length - 1 ? {x:q ? q.p.x : p.x, y:q ? q.p.y : p.y, port:toPort, fish:o.fish || 0} : {x:p.x, y:p.y, port:null, fish:0, leia:true});
   for (const p of o.more || []) wps.push({x:p.x, y:p.y, port:null, fish:0});
   S.plan = {wps, idx:0, speed:S.draftSpeed || BOAT.vcruise || 6, full:!!S.draftFull, returning:false};
-  if (loading()){ const at = hm((S.plan.depAt = Math.max(S.t, jobsDone() || S.t) + 1) / 60); if (o.tur != null) S.plan.depTur = o.tur;   // (the mission that booked it: given up, it takes the departure with it, #829)
-    log('Går når lasta er på plass, kl. ' + at + '.', 'Leaving when the freight is in place, at ' + at + '.'); toast(L0('Går når lasta er på plass, kl. ' + at + '.', 'Leaving when the freight is in place, at ' + at + '.')); }
+  if (loading()) turLater(S.plan, o, L0);
   else if (b.status === 'port') depart(); else { b.status = 'sailing'; if (o.atSea) o.atSea(); }
   save(); if (typeof refreshAll === 'function') refreshAll(); return true;
 }
+// The same with Autonav 2.0 (#autonav2): the plan is the places alone, and she goes when all of it is on checked banes (17d-styr.js styrTur), or not at all. With
+// the freight still to come aboard the way is searched when it is in place and she is to go (06-services.js depart, styrFirst)
+async function turStyr(b, goal, o, wait, L0){
+  if (S.draft && S.draft.length) S.draft = [];
+  const pl = S.plan = {wps:[goal].concat((o.more || []).map(p => ({x:p.x, y:p.y, port:null, fish:0}))), idx:0, speed:S.draftSpeed || BOAT.vcruise || 6, full:!!S.draftFull, returning:false};
+  if (wait){ turLater(pl, o, L0); save(); if (typeof refreshAll === 'function') refreshAll(); return true; }
+  const port = b.status === 'port'; if (!port) b.status = 'sailing';
+  const why = await styrTur(pl); if (why){ if (why.length) toast(L0(why[0], why[1])); if (typeof refreshAll === 'function') refreshAll(); return false; }
+  if (port){ if (b.status === 'port') depart(); } else if (o.atSea) o.atSea();
+  save(); if (typeof refreshAll === 'function') refreshAll(); return true;
+}
+// the departure booked for when the freight is in place (o.tur: the mission that booked it: given up, it takes the departure with it, #829)
+function turLater(pl, o, L0){ const at = hm((pl.depAt = Math.max(S.t, jobsDone() || S.t) + 1) / 60); if (o.tur != null) pl.depTur = o.tur;
+  log('Går når lasta er på plass, kl. ' + at + '.', 'Leaving when the freight is in place, at ' + at + '.'); toast(L0('Går når lasta er på plass, kl. ' + at + '.', 'Leaving when the freight is in place, at ' + at + '.')); }
 // the chart: a ring where each mission goes (and where freight waits), with its name when the chart is close enough
 function turSvg(u, inV){
   const g = [];
