@@ -164,6 +164,9 @@ LAB = r"""window.LAB = (() => {
     D2.reset(seed); Math.random = NAT;
     if (!SNAP){ storeVessel(curVessel()); SNAP = JSON.stringify(S); }
     else { const S0 = JSON.parse(SNAP); for (const k of Object.keys(S)) if (!(k in S0)) delete S[k]; Object.assign(S, S0); bindVessel(curVessel()); applyVessel(); }
+    // what the game keeps of the fleet's pressure on the cod for an hour is worked out with the boat's own quota (trkMonth, 03g-trykk.js): the last
+    // run's lay there still, and a run gave up to 0.6 % more or less by what was played before it in the page (31.12.2026)
+    TRKM.clear(); LOKC.clear(); DENT.H = NaN;
     DRBUSY.clear(); DRBUSY_T.clear(); SAIL_RP.wait = 0; S.lang = S.settings.lang = 'no'; S.stock = initStock(); S.me = 'ashore'; achState().seed = 7;   // (the badges' own seed draws who falls overboard: the same in every run)
     if (t != null) S.t = t; S.cash = 3e6;
   }
