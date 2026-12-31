@@ -59,7 +59,7 @@ async function lnetLoad(P){
       for (const pk of mapPacksIn('sim', x0, y0, x1, y1)) if (!need.has(pk)){ need.add(pk); jobs.push(mapLoad(pk)); }
       for (const pk of mapPacksIn('chart', x0, y0, x1, y1)) if (!need.has(pk)){ need.add(pk); jobs.push(coastEnsure(pk)); }
       for (const pk of mapPacksIn('sjo', x0, y0, x1, y1)) if (!need.has(pk)){ need.add(pk); jobs.push(sjoEnsure(pk)); } } }   // (the chart's own depths by the harbours, only with the try-out on)
-  await Promise.all(jobs);
+  await leiaAway(Promise.all(jobs));
 }
 // from p to node i: a clean straight leg, else a short search, else the fine lane ([points from p to the node], length) or null
 async function lnetAccess(p, i, sd, st, straight){
