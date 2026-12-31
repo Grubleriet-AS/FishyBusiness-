@@ -152,7 +152,7 @@ function mobRescue(p){
   if (!best) best = {k:'rs', n:'', org:'rs', min:60, km:0};
   best.min = Math.round(best.min); best.eta = S.t + best.min; return best;
 }
-const mobWhoR = (R, en) => R.k === 'heli' ? (en ? 'the rescue helicopter from ' : 'redningshelikopteret fra ') + R.n : R.org === 'kv' ? (en ? 'the Coast Guard ship' : 'Kystvaktskipet') : (en ? 'the rescue boat from ' : 'redningsskøyta fra ') + R.n;
+const mobWhoR = (R, en) => R.k === 'heli' ? (en ? 'the rescue helicopter from ' : 'redningshelikopteret fra ') + R.n : R.org === 'kv' ? ORD.vaktskip[en ? 1 : 0] : (en ? 'the rescue boat from ' : 'redningsskøyta fra ') + R.n;
 const mobCap = t => t ? t[0].toUpperCase() + t.slice(1) : t;
 // the speed Autonav: MOB runs at, and that the lead on a drifting target is reckoned with
 const mobSpeed = () => Math.max(4, Math.min(BOAT.vcruise || 6, 8));
@@ -296,7 +296,7 @@ function mobLift(how, pos, kn){
   else tp = t1 = t0 + (how === 'ladder' || how === 'rail' ? MOBK.ladder : MOBK.sling);
   M.lift = {how, t0, tp:Math.ceil(tp), t1:Math.ceil(t1), ph, d:Math.round(kmTrue(pos || S.boat.pos, mobAt(0)) * 1000)};
   if (how !== 'boat'){ const q = mobAlong(); M.x = q.x; M.y = q.y; M.vx = M.vy = 0; }   // (the line on her, and in to the quarter)
-  const T = {ladder:['Opp med leideren akter: ' + M.name + ' blir halt inntil og klatrer opp (§ 63).', 'Up the ladder aft: ' + M.name + ' is pulled alongside and climbs up (§ 63).'],
+  const T = {ladder:['Opp med leideren akter: ' + M.name + ' blir halt inntil og klatrer opp' + lovR('leider', 0) + '.', 'Up the ladder aft: ' + M.name + ' is pulled alongside and climbs up' + lovR('leider', 1) + '.'],
     rail:['Over ripa: ' + M.name + ' blir halt inntil og dratt om bord over ripa.', 'Over the gunwale: ' + M.name + ' is pulled alongside and hauled aboard over the gunwale.'],
     sling:['Løftestroppen ut: ' + M.name + ' får den rundt seg og blir heist om bord.', 'The lifting sling out: ' + M.name + ' gets it round and is hoisted aboard.'],
     boat:['MOB-båten svinges ut med davitet og fires på sjøen.', 'The rescue boat is swung out on the davit and lowered to the sea.']}[how];
@@ -379,8 +379,8 @@ function withVesselId(vid, fn){ const v = S.fleet && typeof vesselById === 'func
 // harm is reported is assumed
 function mobReport(M, tIn, out, how, days){
   const nm = '«' + (S.boatName || 'Havbris') + '»', at = mobHm(M.t0 / 60), hurt = days > 0;
-  return ['Melding sendt til Sjøfartsdirektoratet for deg (sjøloven § 475 og skipssikkerhetsloven § 47): mann over bord fra ' + nm + ' kl. ' + at + ', ' + M.name + ', ' + tIn + ' minutter i sjøen' + (hurt ? ', sykmeldt i ' + days + (days === 1 ? ' dag' : ' dager') : ', ingen skade') + '.',
-    'Report sent to the Norwegian Maritime Authority for you (the Maritime Code § 475 and the Ship Safety Act § 47): man overboard from ' + nm + ' at ' + at + ', ' + M.name + ', ' + tIn + ' minutes in the water' + (hurt ? ', off sick ' + days + (days === 1 ? ' day' : ' days') : ', no harm') + '.'];
+  return ['Melding sendt til ' + ORD.sjofart[0] + ' for deg' + lovR('mob', 0) + ': mann over bord fra ' + nm + ' kl. ' + at + ', ' + M.name + ', ' + tIn + ' minutter i sjøen' + (hurt ? ', sykmeldt i ' + days + (days === 1 ? ' dag' : ' dager') : ', ingen skade') + '.',
+    'Report sent to ' + ORD.sjofart[1] + ' for you' + lovR('mob', 1) + ': man overboard from ' + nm + ' at ' + at + ', ' + M.name + ', ' + tIn + ' minutes in the water' + (hurt ? ', off sick ' + days + (days === 1 ? ' day' : ' days') : ', no harm') + '.'];
 }
 // every hour on each vessel (core/04-crew.js crewTick): a hand off sick after a fall comes back aboard only at a quay (from hospital),
 // so the day she is due at sea is put off an hour at a time; the teams' sick leave runs out; an event left behind is ended
@@ -443,46 +443,50 @@ function mobSafeTrip(t0){
   const clash = (S.clashes || []).some(c => c.vid === S.cur && c.t > t && (c.own || 0) > 0);
   return !hurt && !hull && !clash;
 }
-// what each kind teaches, with its source (the Sikkerhet card); the rules are the ones read in docs/systemer/sjofart-og-lover.md kap. 2
+// what each kind teaches, with its source (the Sikkerhet card); the rules are the ones read in docs/systemer/sjofart-og-lover.md kap. 2.
+// The collision regulations are every country's and stand here; a lesson without a source takes the country's own (ORD.sjo, 01f-land.js,
+// Norway's in 09j-kystvakt.js), and is good practice where the country has none written
 const MOBLEARN = {
   give:['Den som har vikeplikt, skal manøvrere tidlig og tydelig, så det går godt klar.', 'The give-way vessel is to act early and clearly, so as to keep well clear.', 'Sjøveisreglene regel 16', 'COLREG rule 16'],
   stand:['Den som skal holde kurs og fart, skal gjøre noe selv når den andre ikke viker i tide.', 'The stand-on vessel is to act herself when the other does not give way in time.', 'Sjøveisreglene regel 17', 'COLREG rule 17'],
   pass:['Gå klar i god tid, og så mye at den andre ser det.', 'Keep clear in good time, and by enough for the other to see it.', 'Sjøveisreglene regel 8', 'COLREG rule 8'],
   ground:['Se på dybdene og tidevannet når ruta legges. Sikker fart regner med dypgangen mot dybden.', 'Look at the depths and the tide when the route is set. A safe speed counts the draught against the depth.', 'Sjøveisreglene regel 6 a vi', 'COLREG rule 6 (a)(vi)'],
   sea:['Ned i fart og opp mot sjøen når den bryter, og hold dekket klart.', 'Slow down and head up to the sea when it breaks, and keep the deck clear.', 'Sjøveisreglene regel 6 a v', 'COLREG rule 6 (a)(v)'],
-  near:['Én hånd for deg selv og én for båten, og vest på dekk. På fiskefartøy under 15 m omkom 13 av 14 som falt over bord på ti år.', 'One hand for yourself and one for the boat, and a life jacket on deck. On fishing boats under 15 m, 13 of 14 who fell overboard in ten years died.', 'Sjøfartsdirektoratet, ulykkestallene', 'The Norwegian Maritime Authority, the accident figures'],
-  mob:['Rop, pek og hold øye med personen, kast livbøya og sett MOB-merket med én gang. Leideren akter skal nå ned i sjøen.', 'Shout, point and keep the person in sight, throw the lifebuoy and set the MOB mark at once. The ladder aft must reach into the sea.', 'FOR-2013-11-22-1404 §§ 43 og 63', 'FOR-2013-11-22-1404 §§ 43 and 63'],
-  mobB:['Rop, pek og hold øye med personen, kast livbøya og sett MOB-merket med én gang. MOB-båten skal kunne settes ut raskt.', 'Shout, point and keep the person in sight, throw the lifebuoy and set the MOB mark at once. The rescue boat must be quick to launch.', 'FOR-2000-06-13-660 §§ 7-5 og 7-10', 'FOR-2000-06-13-660 §§ 7-5 and 7-10'],
-  stop:['Nødstoppen ved haleren skal kunne nås fra der du står, og ingen står i bukta på lina. Ingen forskrift krever den; den er god praksis.', 'The hauler\'s emergency stop must be in reach of where you stand, and nobody stands in the bight of the line. No regulation asks for it; it is good practice.', 'God praksis (ikke krav i FOR-2013-11-22-1404)', 'Good practice (not required by FOR-2013-11-22-1404)'],
-  sos:['Skipsføreren skal hjelpe den som er i havsnød, så langt det kan skje uten særlig fare for eget skip og folk om bord. For å redde folk gis det ingen bergelønn.', 'The master is to help anyone in distress at sea, as far as it can be done without serious danger to her own ship and people aboard. Saving people earns no salvage reward.', 'Sjøloven § 135', 'The Maritime Code § 135']
+  near:['Én hånd for deg selv og én for båten, og vest på dekk.', 'One hand for yourself and one for the boat, and a life jacket on deck.'],
+  mob:['Rop, pek og hold øye med personen, kast livbøya og sett MOB-merket med én gang. Leideren akter skal nå ned i sjøen.', 'Shout, point and keep the person in sight, throw the lifebuoy and set the MOB mark at once. The ladder aft must reach into the sea.'],
+  mobB:['Rop, pek og hold øye med personen, kast livbøya og sett MOB-merket med én gang. MOB-båten skal kunne settes ut raskt.', 'Shout, point and keep the person in sight, throw the lifebuoy and set the MOB mark at once. The rescue boat must be quick to launch.'],
+  stop:['Nødstoppen ved haleren skal kunne nås fra der du står, og ingen står i bukta på lina.', 'The hauler\'s emergency stop must be in reach of where you stand, and nobody stands in the bight of the line.'],
+  sos:['Skipsføreren skal hjelpe den som er i havsnød, så langt det kan skje uten særlig fare for eget skip og folk om bord. For å redde folk gis det ingen bergelønn.', 'The master is to help anyone in distress at sea, as far as it can be done without serious danger to her own ship and people aboard. Saving people earns no salvage reward.']
 };
 // (Ø11.8: over the speed limit, and a cardinal mark on the wrong side)
-MOBLEARN.fart = ['I havna går du sakte. Farten skal avpasses så bølgene dine ikke skader folk, båter og kaier.', 'In harbour you go slowly. The speed is to be such that your wash harms neither people, boats nor quays.', 'Forskrift om fartsgrenser på sjøen § 2', 'Regulation on speed limits at sea § 2'];
+MOBLEARN.fart = ['I havna går du sakte. Farten skal avpasses så bølgene dine ikke skader folk, båter og kaier.', 'In harbour you go slowly. The speed is to be such that your wash harms neither people, boats nor quays.'];
 MOBLEARN.merke = ['Kardinalmerket sier hvor det er trygt: nord for et nordmerke, øst for et østmerke, sør for et sørmerke og vest for et vestmerke.', 'A cardinal mark names the safe side: north of a north mark, east of an east mark, south of a south mark and west of a west mark.', 'IALA region A, kardinalmerkene', 'IALA region A, the cardinal marks'];
+// one lesson [no, en, source no, source en]
+function mobLearn(k){ const B = MOBLEARN[k], C = ORD.sjo[k]; return B[2] ? B : C ? [B[0] + C[0], B[1] + C[1], C[2], C[3]] : [B[0], B[1], 'God praksis', 'Good practice']; }
 const MOBGEAR = {line:['lina', 'the line'], garn:['garnet', 'the net'], teine:['teinetauet', 'the pot rope']};
 // the card's rows, newest first: {t, k, x, y, vid, what:[no, en], learn:[no, en, src no, src en]}
 function mobSafeRows(max){
   const out = [], first = s => String(s || '').split(' ')[0];
-  for (const r of S.nearMiss || []){ const L = r.give === 'a' || r.give === 'both' ? MOBLEARN.give : r.give === 'b' ? MOBLEARN.stand : MOBLEARN.pass;
+  for (const r of S.nearMiss || []){ const L = r.give === 'a' || r.give === 'both' ? mobLearn('give') : r.give === 'b' ? mobLearn('stand') : mobLearn('pass');
     out.push({t:r.t, k:'pass', x:r.x, y:r.y, vid:r.vid, what:['Passerte «' + r.name + '» bare ' + r.m + ' m unna.', 'Passed the «' + r.name + '» only ' + r.m + ' m off.'], learn:L}); }
   for (const r of S.mobs || []){ let w = null, L = null;
     if (r.k === 'near'){ const why = {dark:['i mørket', 'in the dark'], ice:['på isete dekk', 'on an iced deck'], gear:['ved redskapet', 'at the gear'], sea:['i sjøen', 'in the sea']}[r.why] || ['', ''];
-      w = [r.name + ' holdt på å gå over bord ' + why[0] + '.', r.name + ' nearly went overboard ' + why[1] + '.']; L = MOBLEARN.near; }
+      w = [r.name + ' holdt på å gå over bord ' + why[0] + '.', r.name + ' nearly went overboard ' + why[1] + '.']; L = mobLearn('near'); }
     else if (r.k === 'mob'){ if (!r.out) continue; const up = r.out === 'rescue' ? ['redningen tok ' + (r.sex === 'f' ? 'henne' : 'ham') + ' opp', 'the rescue took ' + (r.sex === 'f' ? 'her' : 'him') + ' up'] : ['oppe', 'up'];
       w = [r.name + ' gikk over bord, ' + up[0] + ' etter ' + r.min + ' min' + (r.days > 0 ? ', sykmeldt i ' + r.days + (r.days === 1 ? ' dag.' : ' dager.') : '.'), r.name + ' went overboard, ' + up[1] + ' after ' + r.min + ' min' + (r.days > 0 ? ', off sick ' + r.days + (r.days === 1 ? ' day.' : ' days.') : '.')];
-      L = r.how === 'boat' ? MOBLEARN.mobB : MOBLEARN.mob; }
-    else if (r.k === 'stop'){ const G = MOBGEAR[r.gear] || MOBGEAR.line; w = [first(r.name) + ' hang seg fast i ' + G[0] + ', og haleren ble stoppet med nødstoppen i tide.', first(r.name) + ' was caught in ' + G[1] + ', and the hauler was stopped with the emergency stop in time.']; L = MOBLEARN.stop; }
-    else if (r.k === 'ground'){ w = ['Autonav stoppet før grunt vann forut.', 'Autonav stopped short of shallow water ahead.']; L = MOBLEARN.ground; }
-    else if (r.k === 'sea'){ w = ['Tok inn sjø over ripa.', 'Shipped a sea over the rail.']; L = MOBLEARN.sea; }
+      L = r.how === 'boat' ? mobLearn('mobB') : mobLearn('mob'); }
+    else if (r.k === 'stop'){ const G = MOBGEAR[r.gear] || MOBGEAR.line; w = [first(r.name) + ' hang seg fast i ' + G[0] + ', og haleren ble stoppet med nødstoppen i tide.', first(r.name) + ' was caught in ' + G[1] + ', and the hauler was stopped with the emergency stop in time.']; L = mobLearn('stop'); }
+    else if (r.k === 'ground'){ w = ['Autonav stoppet før grunt vann forut.', 'Autonav stopped short of shallow water ahead.']; L = mobLearn('ground'); }
+    else if (r.k === 'sea'){ w = ['Tok inn sjø over ripa.', 'Shipped a sea over the rail.']; L = mobLearn('sea'); }
     else if (r.k === 'sos'){ if (r.sk === 'eng') w = ['Svarte på PAN-PAN fra «' + r.boat + '» og slepte henne i havn.', 'Answered the PAN-PAN from the «' + r.boat + '» and towed her in.'];
       else if (r.out === 'own') w = ['Svarte på MAYDAY fra «' + r.boat + '» og tok ' + r.name + ' opp etter ' + r.min + ' min.', 'Answered the MAYDAY from the «' + r.boat + '» and picked ' + r.name + ' up after ' + r.min + ' min.'];
       else w = ['Svarte på MAYDAY fra «' + r.boat + '» og sto bi til ' + r.name + ' var oppe.', 'Answered the MAYDAY from the «' + r.boat + '» and stood by until ' + r.name + ' was up.'];
-      L = MOBLEARN.sos; }
+      L = mobLearn('sos'); }
     if (w) out.push({t:r.t, k:r.k, x:r.x, y:r.y, vid:r.vid, what:w, learn:L}); }
   // (Ø11.8, core/05e-sjovei.js farvRec: over the speed limit, and a cardinal mark on the wrong side)
   for (const r of S.farv || []){
-    if (r.k === 'fart'){ const v = String(r.v).replace('.', ','), wh = r.name ? ' (' + r.name + ')' : ''; out.push({t:r.t, k:r.k, x:r.x, y:r.y, vid:r.vid, what:['Gikk ' + v + ' knop der fartsgrensa er ' + r.kn + ' knop' + wh + '.', 'Made ' + r.v + ' knots where the speed limit is ' + r.kn + ' knots' + wh + '.'], learn:MOBLEARN.fart}); }
-    else if (r.k === 'merke'){ const W = FARV_WORD[r.cat] || FARV_WORD.north; out.push({t:r.t, k:r.k, x:r.x, y:r.y, vid:r.vid, what:['Passerte et ' + W[0] + 'merke på feil side.', 'Passed ' + W[2] + ' cardinal mark on the wrong side.'], learn:MOBLEARN.merke}); } }
+    if (r.k === 'fart'){ const v = String(r.v).replace('.', ','), wh = r.name ? ' (' + r.name + ')' : ''; out.push({t:r.t, k:r.k, x:r.x, y:r.y, vid:r.vid, what:['Gikk ' + v + ' knop der fartsgrensa er ' + r.kn + ' knop' + wh + '.', 'Made ' + r.v + ' knots where the speed limit is ' + r.kn + ' knots' + wh + '.'], learn:mobLearn('fart')}); }
+    else if (r.k === 'merke'){ const W = FARV_WORD[r.cat] || FARV_WORD.north; out.push({t:r.t, k:r.k, x:r.x, y:r.y, vid:r.vid, what:['Passerte et ' + W[0] + 'merke på feil side.', 'Passed ' + W[2] + ' cardinal mark on the wrong side.'], learn:mobLearn('merke')}); } }
   out.sort((a, b) => b.t - a.t); return max ? out.slice(0, max) : out;
 }
 
@@ -603,7 +607,7 @@ function sosMobEnd(M, out, how){
   if (honour){
     sosRadio(bt + ' til ' + nm + ': Tusen takk. Det glemmer vi aldri.', 'The ' + bt + ' to ' + nm + ': Thank you so much. We will never forget it.');
     if (!late) sosRadio('Kystradioen: ' + nm + ', mottatt, personen er oppe. ' + mobCap(mobWhoR(R)) + ' snur.', 'The coast radio: ' + nm + ', received, the person is up. ' + mobCap(mobWhoR(R, true)) + ' turns back.');
-    log('For å redde folk gis det ingen bergelønn (sjøloven § 135 er plikten). Kystposten skriver om det.', 'Saving people earns no salvage reward (the Maritime Code § 135 is the duty). Kystposten writes about it.', 'nav');
+    log('For å redde folk gis det ingen bergelønn' + lovR('sos', 0) + '. Kystposten skriver om det.', 'Saving people earns no salvage reward' + lovR('sos', 1) + '. Kystposten writes about it.', 'nav');
     if (typeof achAdd === 'function') achAdd('sos');
     try { if (typeof pressPut === 'function') pressPut('sos', {k:'mob', b:M.other.bi, min:tIn}); } catch (e){ console.warn('sos press', e); }   // (the paper never stops the end)
   }

@@ -133,9 +133,9 @@ function pressStory(it){
     s.ing = P2('Laget samlet ' + fmt(d.pts, 0) + ' poeng på sesongens fire uker' + (dv > 1 ? ' og rykker opp.' : '.'), 'The club gathered ' + fmt(d.pts, 0) + ' points in the four weeks of the season' + (dv > 1 ? ' and goes up.' : '.'));
     s.body.push(P2('I lagligaen teller de ti medlemmene med flest poeng hver uke, og avtalene laget fyller. De tre beste i hver divisjon rykker opp. Tabellen står i Fiskarlag-appen.', 'In the league the ten members with most points count each week, and the agreements the club fills. The three best of each division go up. The table is in the Fiskarlag app.')); s.big = true; }
   else if (it.kind === 'kv'){ const port = pressPort(d.port), refs = [...new Set(String(d.k || '').split('-').map(c => (typeof KV_REF !== 'undefined' && KV_REF[c]) || null).filter(Boolean))]; if (!refs.length) return null;   // a remark from the coast guard (09j-kystvakt.js kvFinish): the codes, read as their sources
-    s.h = P2('Kystvakta kontrollerte ' + w[0] + (port ? ' ved ' + port : ''), 'The coast guard inspected ' + w[1] + (port ? ' off ' + port : ''));
+    s.h = P2(ordC(ORD.vakt[0]) + ' kontrollerte ' + w[0] + (port ? ' ved ' + port : ''), ordC(ORD.vakt[1]) + ' inspected ' + w[1] + (port ? ' off ' + port : ''));
     s.ing = P2('Kontrollen ga ' + (refs.length === 1 ? 'én merknad' : refs.length + ' merknader') + ', etter ' + refs.join(' og ') + '. Fangst utover regelen inndras ved levering.', 'The inspection gave ' + (refs.length === 1 ? 'one remark' : refs.length + ' remarks') + ', under ' + refs.join(' and ') + '. Catch beyond the rule is confiscated at the landing.');
-    s.body.push(P2('Kystvakta kontrollerer fiskebåter langs hele kysten, ved kai og på feltet. Reglene for stedet står i Regler-appen.', 'The coast guard inspects fishing boats along the whole coast, at the quay and on the field. The rules of the place are in the Rules app.')); }
+    s.body.push(P2(ordC(ORD.vakt[0]) + ' kontrollerer fiskebåter langs hele kysten, ved kai og på feltet. Reglene for stedet står i Regler-appen.', ordC(ORD.vakt[1]) + ' inspects fishing boats along the whole coast, at the quay and on the field. The rules of the place are in the Rules app.')); }
   else if (it.kind === 'sos'){ const tw = typeof TUR_BOATS !== 'undefined' && TUR_BOATS[d.b] || null; if (d.k !== 'mob' || !tw) return null;   // help in distress (Ø11.7, sjøloven § 135)
     s.h = P2(w[0] + ' reddet en fisker fra «' + tw + '»', w[1] + ' saved a fisher from the «' + tw + '»'); s.big = true;
     s.ing = P2('En fisker gikk over bord fra «' + tw + '» ' + where.no + ' i grov sjø. ' + w[0] + ' hørte MAYDAY-en på kanal 16, svarte og fikk personen opp' + (d.min > 0 ? ' etter ' + fmt(d.min, 0) + ' minutter i sjøen' : '') + '.',
@@ -233,7 +233,7 @@ function pressDay(H){
 }
 // ---- the year's first skrei: the first cod landing north of Stad (62° N) after the skrei season begins (09c-seasons.js), from the
 // shared landings (ui/05g-press.js pressSkreiFetch; supabase/migrations/20261007190000_news_skrei.sql news_first), the same for all ----
-function pressSkreiH(y){ const e = SEASON_EV.find(x => x.id === 'skrei'); return Math.round((Date.UTC(y, 0, 1) + seasonDoy(e, y) * 864e5 - EPOCH) / 36e5); }
+function pressSkreiH(y){ const e = SEASON_EV.find(x => x.id === 'skrei'); if (!e) return Infinity; return Math.round((Date.UTC(y, 0, 1) + seasonDoy(e, y) * 864e5 - EPOCH) / 36e5); }
 const pressSkreiPick = rows => (Array.isArray(rows) ? rows : []).find(r => { const q = r && portById(r.port); return q && natLL(q.p).lat >= 62; }) || null;
 function pressSkrei(){
   const K = PRESS.skrei, a = K && K.first, q = a && portById(a.port), H = S.t / 60; if (!q || H - a.gh > 168 || a.gh > H + 1) return [];
@@ -280,12 +280,15 @@ function pressList(local){
     if (D && D.h && D.text) out.push({key:'ad' + day + '_' + A.id, t:Math.min(day * 1440 + 7 * 60, S.t), kind:'annonse', x:null, y:null, me:false, big:false, img:null,
       h:[String(D.h).slice(0, 90), String(D.h_en || D.h).slice(0, 90)], ing:[String(D.text).slice(0, 400), String(D.text_en || D.text).slice(0, 400)], body:[], ad:{name:A.sponsor.name, url:spUrl(A.sponsor.site), pl:A.id}}); }
   if (!local) for (let dd = day; dd >= Math.max(0, day - 6); dd--) for (const sp of pressRecords(dd)){ const s = pressPrice(sp, dd); if (s) out.push(s); }
-  for (let dd = day; dd >= Math.max(0, day - 6); dd--) newsForDay(dd).forEach((a, i) => { if (a.nat && !kvNorsk()) return;   // (the quota and regulation news is Norway's)
+  for (let dd = day; dd >= Math.max(0, day - 6); dd--) newsForDay(dd).forEach((a, i) => { if (!kvNorsk() && (a.nat || NYTT_NO.test(a.h.no))) return;   // (the quota and regulation news is Norway's, and so is the year)
     if (top.length && /^Ukas toppfisker/.test(a.h.no)) return;   // the shared leaderboard's, not the local fleet's
     if (!!a.nat === !local || (!local && dd === day && !a.nat && i < 2))
     out.push({key:'g' + dd + '_' + i + (local ? 'L' : 'N'), t:Math.min(dd * 1440 + 6 * 60, S.t), kind:'gen', me:false, big:false, img:a.img != null ? {foto:a.img} : null, h:[a.h.no, a.h.en], ing:[a.b.no, a.b.en], body:[]}); });
   return out.sort((a, b) => Math.floor(b.t / 1440) - Math.floor(a.t / 1440) || (b.kind !== 'gen') - (a.kind !== 'gen') || b.t - a.t);
 }
+// what newsForDay tells of the year by the month and by Norway's own map of the grounds, by its headline (as «Ukas toppfisker» above): it is
+// Norway's, and another coast's paper leaves it out. The weather, the prices, the poor grounds, the groundings and the landings are every coast's
+const NYTT_NO = /^(Skreia |Travle dager på mottakene|Rognkjeksen |Midnattssol |Fellesferie |Seien står tett|Hysa biter|Silda er |Hvalen er |Mørketid |Fergesambandet |Sesongen for |Finnsnes-skipper )/;
 // unread: stories newer than when the paper was last opened (the day's general news counts once a day)
 function pressUnread(){ const P = pressState(); return pressList(false).concat(pressList(true)).filter((s, i, a) => s.kind !== 'gen' && s.kind !== 'annonse' && s.t > P.seen && a.findIndex(x => x.key === s.key) === i).length; }
 function pressSeen(){ pressState().seen = S.t; }

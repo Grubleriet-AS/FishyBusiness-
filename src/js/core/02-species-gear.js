@@ -321,7 +321,7 @@ function relNote(sp, kg){
   const R = S.stats.relQ || (S.stats.relQ = {}); R[sp] = (R[sp] || 0) + kg;
   const T = S.relTold || (S.relTold = {}); if ((T[sp] || -1e9) > S.t - 720) return; T[sp] = S.t;
   const n = SPECIES[sp].no || sp, ne = SPECIES[sp].en || n;
-  log(n + ' som ville blitt inndratt ved levering, slippes levende ut igjen, slik reglene krever (høstingsforskriften § 51 a).', ne + ' that would be confiscated at the landing goes back alive, as the rules require (harvesting regulations § 51 a).');
+  log(n + ' som ville blitt inndratt ved levering, slippes levende ut igjen, slik reglene krever' + lovR('slipp', 0) + '.', ne + ' that would be confiscated at the landing goes back alive, as the rules require' + lovR('slipp', 1) + '.');
 }
 // ---------- vessels, equipment, crew ----------
 // The vessels, from the open starter boat to the ocean fleet. Every rule reads these fields, never the key:
