@@ -80,7 +80,7 @@ function kmFreeAdd(item, H){ const F = kmFreeList(); let h0 = H; while (F.some(f
 //   coop (in a quota cooperation this year), short (a structure quota with under a year left)
 function kmWhy(src, H){
   H = H == null ? S.t / 60 : H; const y = yearH(H);
-  if (!src) return 'gone';
+  if (!src || !kvNorsk()) return 'gone';
   if (src.free != null){ const f = kmFreeList()[src.free]; if (!f || !HJ[f.id] || !(H < f.until)) return 'gone'; if (KM.drift && !(f.landY >= y - KM.driftY)) return 'drift'; return null; }
   const v = src.v; if (!v || !S.fleet.includes(v)) return 'gone';
   const l = vget(v, 'lic'), b = vget(v, 'boat'); if (!l) return 'none'; if (l.hav || !HJ[l.id]) return 'hav';
@@ -165,7 +165,7 @@ function kmLenWhy(item, len){ const top = KM_TOP[item.id]; for (const T of KM.le
 //   gone, own, bladb (deltakerloven § 6), how (a structure quota is only structured; a right is put on a boat or structured), boat, type
 //   (an ocean vessel), listed, haslic (put on a boat that has a right), len (the length rule), nolic, group, cap (structuring), cash
 function kmBuyWhy(item, to, kr0){
-  if (!item || !HJ[item.id]) return 'gone'; if (item.mine) return 'own'; if (!bladB()) return 'bladb';
+  if (!item || !HJ[item.id] || !kvNorsk()) return 'gone'; if (item.mine) return 'own'; if (!bladB()) return 'bladb';
   const how = to && to.how; if (how !== 'put' && how !== 'struct') return 'how'; if (item.kind === 'struct' && how !== 'struct') return 'how';
   const v = to.v; if (!v || !S.fleet.includes(v)) return 'boat'; const b = vget(v, 'boat'), V = VESSELS[b.type]; if (!V || V.cls === 'hav') return 'type'; if (b.sale) return 'listed';
   if (how === 'put'){ if (vget(v, 'lic')) return 'haslic'; if (kmLenWhy(item, V.len)) return 'len'; }
