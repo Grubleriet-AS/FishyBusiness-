@@ -4,6 +4,8 @@
   // (a trade-in worth more than the new boat: what she gets back, not a minus, 02.12.2026)
   const payNote = (x, no, en, loanNo, loanEn) => '<p class="ph-note">' + L(no, en) + (x.cost >= 0 ? kr(x.cost) : L('du får ', 'you get ') + kr(-x.cost)) + (x.payoff ? ' · ' + L('innbyttet innfrir først ', 'the trade-in first pays off ') + kr(x.payoff) + L(' av gjelda', ' of the debt') : '') +
     (x.loanNeed ? ' · ' + L(loanNo || 'lån ', loanEn || 'loan ') + kr(x.bankL) + (x.inL > 0 && x.inn ? ' + Kystfondet ' + kr(x.inL) : '') + ', ' + L('egenkapital ', 'equity ') + kr(x.eqNeed) : '') + '</p>';   // (why not is the box's under the button, whyBox, steg 151: it stood here too, in other words)
+  // what the yard says of a hull: on another coast without the sentence on Norway's closed group
+  const vDesc = V => kvNorsk() ? V.desc[S.lang] : V.desc[S.lang].replace(/ [^.]*(?:lukket gruppe|closed-group)[^.]*\./, '');
   const accessText = v => { const lic = vget(v, 'lic'); return !kvNorsk() ? L('etter reglene på denne kysten', 'by the rules of this coast') : lic ? rmTerm('closed', true) + L(', kvoterett ', ', quota right ') + lic.hl : v.id === openVesselId() ? rmTerm('open', true) + L(', når du selv er om bord', ', when you are aboard yourself') : L('ingen kvote: torsk, hyse og sei bare som bifangst', 'no quota: cod, haddock and saithe only as bycatch'); };
   // ---- the boat purchase confirmed (28.11.2026, Jonas: «Vi må heller fikse grunnen til at spillere kjøper feil båt og ønsker
   // refunderinger»; Aron was refused one boat for equity and bought another for 13 mill. kr two minutes later, with one tap). The first
@@ -413,7 +415,7 @@
     const V = VESSELS[k], bn = '«' + S.boatName + '»', ti = tradeIn(), free = atKind('verft') && !S.order, price = O ? V.price + licValue(O) : V.cls === 'hav' && typeof havPrice === 'function' ? havPrice(k, S.t / 60) : V.price, mine = S.boat.type === k && !O, h = [];
     const sec = (t, rows) => '<div class="vsec"><h5>' + t + '</h5>' + rows.filter(Boolean).join('') + '</div>';
     h.push('<button class="ph-btn alt mkback" data-pa="mksel">‹ ' + L('Tilbake til listen', 'Back to the list') + '</button>');
-    h.push('<div class="ph-card vsheet"><h4>' + (O ? O[S.lang] : V.name[S.lang]) + '</h4><div class="vbig">' + vesselSVG(k) + '</div><p>' + V.desc[S.lang] + '</p>');
+    h.push('<div class="ph-card vsheet"><h4>' + (O ? O[S.lang] : V.name[S.lang]) + '</h4><div class="vbig">' + vesselSVG(k) + '</div><p>' + vDesc(V) + '</p>');
     const secs = specSecs(k, O); h.push(sec(secs[0][0], secs[0][1]));
     if (O){ const yearly = Math.round(O.cod * avgPrice('torsk', S.t / 60, 7) / 1000) * 1000;
       h.push(sec(cap1(rmTerm('right', true)), [kv(L('Kvoterettens lengde (hjemmelslengde)', 'The right\'s length'), O.hl), kv(L('Faktisk lengde', 'Actual length'), fmt(V.len, 2) + ' m'), kv(L('Torsk, ', 'Cod, ') + rmTerm('vessel', true), fmt(O.cod / 1000, 3) + ' t'), kv(L('Hyse, tak / har uansett', 'Haddock, cap / in any case'), tq(O.hyse[0], 1) + ' / ' + tq(O.hyse[1], 1)),

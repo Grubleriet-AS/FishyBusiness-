@@ -3,7 +3,7 @@ from _env import boot
 # quotas (J-161-2026, exact for 2026), the stocks and total quotas year by year, the open group's season (the stop, raises and free
 # fishing) against 2019–2026, the fresh-fish scheme's autumn changes, § 29 when the boat changes, the register of closed-group rights,
 # structure quotas with the cap, the special scheme under 11 m, quota cooperation, the closed group's haddock and saithe, and the app.
-import asyncio, json
+import asyncio, json, os, re
 from playwright.async_api import async_playwright
 
 ok = lambda c: 'OK  ' if c else 'FEIL'
@@ -94,6 +94,21 @@ TRADE = """(async () => { const R = {}, y = yearH(S.t / 60), tap = q => { const 
   return R; })()"""
 
 
+# steg 343 del b (31.12.2026): the page with another coast's rulebook in force, the made-up one of tests/unit/land.test.mjs (its own mackerel
+# quota of 500 kg, nothing of Norway's). Every page of the phone and the yard's boats are opened: the Kvote app stopped with an error there
+BOK = re.search(r'const BOK = `([\s\S]*?)`;', open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'unit', 'land.test.mjs'), encoding='utf-8').read()).group(1)
+KYST = """(async bok => { KYST_LAND.norge = 'xx'; regelverk('xx', (0, eval)('(' + bok + ')')); RB = REGELVERK.xx; rbVelg();
+  const R = {kast:[], sider:0, norsk:[]}, w = () => new Promise(r => setTimeout(r, 150)), RX = /.{0,40}(?:åpen gruppe|lukket gruppe|felleskvoten|kvoterett|hjemmel|strukturkvote|ferskfiskordning|fjordlinja|blad B|havtillatelse|62°|merverdiavgift|trygdeavgift|trinnskatt|∞).{0,30}/gi;
+  const les = (navn, e) => { for (const x of e.textContent.match(RX) || []) R.norsk.push(navn + ': ' + x); }, view = () => document.getElementById('phView'), dr = document.getElementById('drawerBody'), all = q => [...document.querySelectorAll(q)];
+  S.tut = 0; S.cash = 5e6; S.boat.status = 'port'; quotaState().makrell = 120;
+  for (const a of ['rederi', 'profil', 'social', 'lag', 'drift', 'ordl', 'nett', 'salg', 'kvote', 'regler', 'kaiboden', 'merker', 'folk', 'sesong', 'guide', 'handbok', 'vaer', 'post', 'meld', 'redning', 'patch', 'innst', 'bank', 'fartoy'])
+    try { PHONE.open(a); R.sider++; if (a === 'rederi' || a === 'bank'){ const e = a === 'bank' ? dr : view(); if (e.textContent.length < 300) R.kast.push(a + ': tom side'); les(a, e); } } catch (e){ R.kast.push(a + ': ' + e.message); }
+  try { PHONE.open('kvote'); R.faner = all('#phView [data-pa=sub]').map(e => e.dataset.s); R.kort = all('#phView .kv-land').map(e => e.textContent); for (const t of R.faner){ all('#phView [data-pa=sub]').find(e => e.dataset.s === t).click(); await w(); les('kvote ' + t, view()); } } catch (e){ R.kast.push('kvote: ' + e.message); }
+  const y = PORTS.find(q => q.sted === 'verft'); PHONE.show(false); Object.assign(S.boat, {port:y.id, pos:{...y.p}, berth:'main'}); renderActs(); DOCK.open('fartoy'); await w(); les('verft', dr);
+  const alle = dr.querySelector('[data-pa=mksel]:not([data-k])'); if (alle){ alle.click(); await w(); } R.baater = all('#drawerBody [data-pa=mktab]').map(e => e.dataset.s);
+  for (const t of R.baater){ dr.querySelector('[data-pa=mktab][data-s=' + t + ']').click(); await w(); les('fane ' + t, dr); const k = dr.querySelector('[data-pa=mksel][data-k]'); if (k){ k.click(); await w(); les('ark ' + t, dr); const b = dr.querySelector('[data-pa=mksel]:not([data-k])'); if (b){ b.click(); await w(); } } }
+  return R; })"""
+
 async def main():
     async with async_playwright() as p:
         br = await p.chromium.launch(args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
@@ -142,6 +157,11 @@ async def main():
         print(ok(co['on'] and co['coopCrew'] and co['quota'][1] > co['quota'][0] and co['paid'] and co['after']['coop'] is None and co['after']['crew'] == co['crew'] - 1), 'quota cooperation: the owner signs on, his quota comes aboard, he is paid for the cod on it, and goes ashore at new year', co)
         a = tr['app']
         print(ok(all(a.values())), 'the Kvote app has four tabs: my quotas, the open group, the stocks and the market', a)
+        await pg.close(); pg = await br.new_page(viewport={'width': 800, 'height': 1280}); pg.on('pageerror', lambda e: errs.append(str(e))); await boot(pg)
+        k = await pg.evaluate(KYST, BOK); print('another coast:', json.dumps(k, ensure_ascii=False)[:900])
+        print(ok(k['sider'] == 24 and not k['kast']), 'another coast: every page of the phone opens', k['kast'][:3])
+        print(ok(k.get('faner') == ['mine', 'pris', 'land'] and len(k.get('kort') or []) == 1 and 'Makrell' in k['kort'][0] and '0,50 t' in k['kort'][0] and '0,38 t' in k['kort'][0]), 'another coast: the Kvote app shows the country\'s own quota, what is landed and what is left', k.get('faner'), k.get('kort'))
+        print(ok(k.get('baater') == ['open', 'kyst'] and not k['norsk']), 'another coast: the Kvote app, the bank, the fleet and the yard\'s boats say nothing of Norway\'s groups, rights, schemes and taxes', k.get('baater'), k['norsk'][:3])
         print('errors:', errs[:5]); await br.close()
 
 asyncio.run(main())
