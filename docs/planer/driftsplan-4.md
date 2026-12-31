@@ -164,6 +164,7 @@ Hver fase er én økt om ikke annet står, og hver er nyttig alene. **Alle fasen
 
 - **Alle båtene i én liste:** hva hver gjør nå og neste gang noe skjer, i går (kilo, kroner, timer på sjøen) og om hun trenger deg. De som trenger deg, står øverst med knappen som ordner det.
 - **Resultat per båt:** inntekt, utgifter med lott og netto før skatt, siste 7 og 30 spilldøgn og per døgn, med postene bak. Lån, regnskap og naust står som «Felles» og deles ikke ut på båtene. Siden viser tallene, ikke hva du bør gjøre. Kontoutskriften har båten på hver linje, men holder bare de siste 250 (`LEDGER_N`), så det trengs en liten døgnsum per båt i lagringen (Jonas' ja på PR-en).
+- **Kvoten per båt, med skipperens ordre** (Codex' idé): ordinær kvote og fleks som to streker, hvor mange kilo som er tatt av neste år, redskapet i sjøen og når det trekkes, og hva skipperen kommer til å gjøre, med «Endre ordre».
 - **Kopier oppsettet:** ny båt kan få planen fra en annen, med redskapet hun selv har.
 - **Start klare båter og pause alle.**
 - **Skipperen steller motoren,** og **rederiet har en reserve:** ett beløp på kontoen som ingen plan handler under. Regelen står ett sted og spørres av alle planens kjøp: diesel (hvert minutt pumpa går, `07-harbours.js`), is, agn, egning, rorbu og service. Båtene går etter tur på samme konto, så fem som bunkrer samtidig, holder samme grense. Lott, skatt, lån og forsikring stoppes ikke av den. Stopper reserven et kjøp, sier båten fra og står øverst i lista. Rekkefølgen når flere trenger penger: diesel og agn før service.
@@ -237,6 +238,7 @@ A er et nytt unntak fra «ingen kjøp fra planen» (i dag bare agn, is og diesel
 **V5. Når kvoten er tatt**
 - **A (anbefalt): en ordre du kan gi, og ellers som i dag.** Planen fisker videre og sier fra hver dag, slik Jonas bestemte 27.10.2026 (en tatt torskekvote stoppet en kveiteplan).
 - B: Planen leverer og venter med en gang en målart er tatt. Ingen fisk inndratt, men båter står uten at spilleren har bedt om det.
+- **Nytt etter målingen (31.12.2026), avgjøres av Jonas sammen med D4-3: hva er standard for garn?** Anbefalt: A for juksa og line, men med garn slutter skipperen å sette når den ordinære kvoten for målarten er tatt, trekker det som står på fleksen, leverer, venter og sier fra. «Bruk også neste års kvote» er et valg som er av (Codex). Ingenting ble inndratt i prøven, mot 2,7–4,2 tonn i dag. Prisen er 12 000–20 000 kr på seks døgn, og at båten ligger til hun får ny ordre. En tatt torskekvote stopper ikke et fiske etter andre arter, som Jonas bestemte 27.10.2026. Hva som er riktig for juksa og line, avgjøres når årstallene er klare.
 
 **V6. Borte i mer enn 56 timer: avgjøres etter målingen i D4-1**
 - Målet er at hele perioden spilles av på ekte. **Snitt av de siste døgnene er tatt ut** (Codex): det gir feil i kvote, sesong, vær og bestand, og gjør det lønnsomt å lukke spillet etter gode dager.

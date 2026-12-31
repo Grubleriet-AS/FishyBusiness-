@@ -69,23 +69,29 @@ Med to leide og full last line står hurtigsjarkene og 15-metringen fast i alle 
 
 ## Når kvoten blir full med garn i sjøen
 
-`planflaate.py vanskelig slutt` (forslaget er Codex'): havsjark med leid mannskap, fire garnlenker i sjøen, seks spilldøgn videre fra samme utgangspunkt, snitt av to frø.
+`planflaate.py vanskelig slutt` (forslagene er Codex'): havsjark med leid mannskap, fire garnlenker i sjøen, seks spilldøgn videre fra samme utgangspunkt, snitt av to frø.
 
-| Utgangspunkt | Skipperen | Landet | Inndratt | Netto på seks døgn |
-|---|---|---:|---:|---:|
-| 1 500 kg igjen av ordinær kvote | setter på nytt, som i dag | 6 431 kg | 2 669 kg | 67 800 kr |
-| | trekker ved vanlig ståtid, setter ikke | 1 298 kg | 0 | 19 000 kr |
-| | henter med en gang | 1 254 kg | 0 | 21 900 kr |
-| Ordinær kvote nettopp tatt, hele fleksen igjen | setter på nytt, som i dag | 6 449 kg | 4 182 kg | 38 900 kr |
-| | trekker ved vanlig ståtid, setter ikke | 1 298 kg | 0 | 19 000 kr |
-| | henter med en gang | 1 254 kg | 0 | 21 900 kr |
-| 200 kg igjen av fleksen | setter på nytt, som i dag | 6 182 kg | 5 630 kg | 6 900 kr |
-| | trekker ved vanlig ståtid, setter ikke | 1 298 kg | 1 033 kg | 4 800 kr |
-| | henter med en gang | 1 254 kg | 992 kg | 5 900 kr |
+| Utgangspunkt | Skipperen | Landet | Av neste års kvote | Inndratt | Netto på seks døgn |
+|---|---|---:|---:|---:|---:|
+| 1 500 kg igjen av ordinær kvote | setter på nytt, som i dag | 6 431 kg | 1 907 kg | 2 669 kg | 67 800 kr |
+|  | setter til fleksen er tatt | 5 526 kg | 1 907 kg | 1 785 kg | 63 900 kr |
+|  | **setter til ordinær kvote er tatt** | 3 174 kg | 1 474 kg | 0 kg | 51 700 kr |
+|  | setter ikke mer | 1 298 kg | 0 kg | 0 kg | 19 000 kr |
+|  | henter med en gang | 1 254 kg | 0 kg | 0 kg | 21 900 kr |
+| Ordinær kvote nettopp tatt, hele fleksen igjen | setter på nytt, som i dag | 6 449 kg | 1 907 kg | 4 182 kg | 38 900 kr |
+|  | setter til fleksen er tatt | 3 174 kg | 1 907 kg | 1 064 kg | 34 000 kr |
+|  | **setter ikke mer** | 1 298 kg | 1 233 kg | 0 kg | 19 000 kr |
+|  | henter med en gang | 1 254 kg | 1 192 kg | 0 kg | 21 900 kr |
+| 200 kg igjen av fleksen | setter på nytt, som i dag | 6 182 kg | 200 kg | 5 630 kg | 6 900 kr |
+|  | setter til fleksen er tatt | 2 294 kg | 200 kg | 1 962 kg | 5 300 kr |
+|  | **setter ikke mer** | 1 298 kg | 200 kg | 1 033 kg | 4 800 kr |
+|  | henter med en gang | 1 254 kg | 200 kg | 992 kg | 5 900 kr |
 
-- **Nesten all inndragningen kommer av garn som settes etter at kvoten er tatt.** Garnene som alt sto ute, gir 0 kg inndratt så lenge fleksen er igjen, og rundt 1 000 kg når den er brukt.
-- **Så lenge fleksen er igjen, tjener båten på å fortsette,** men hun låner av neste års kvote.
-- **Når fleksen er tatt, er det nesten ingenting igjen å tjene:** 1 000–2 100 kr på seks døgn, mot 4,6 tonn mer inndratt.
+- **Nesten all inndragningen kommer av garn som settes etter at kvoten er tatt.**
+- **Slutter skipperen å sette når den ordinære kvoten er tatt, blir ingenting inndratt.** Garnene som står ute da, er større enn man skulle tro: de tar 1 200–1 500 kg av fleksen på 1 907 kg. Fleksen er altså den bufferen planen kaller den. Det koster 12 000–20 000 kr på seks døgn mot å fortsette.
+- **Setter han til fleksen er tatt, er det for sent:** 1 100–2 000 kg inndras likevel, fordi garn fortsatt står ute.
+- **Når fleksen er tatt, er det nesten ingenting igjen å tjene:** 900–2 100 kr på seks døgn, mot 3 700–4 600 kg mer inndratt.
+- Dette er garn på én båt i mars. Årsmålingen er med juksa og svarer ikke på dette.
 
 ## Sett hos spillerne og forklart
 
