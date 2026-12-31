@@ -107,7 +107,7 @@ Linebåten og snøkrabbebåten har turer på flere uker og måles for seg over 4
 
 ## Teinekatamaranen gjennom året
 
-`plandekning.py --navn teinekat-*`: sju spilldøgn i juni, september og november, to frø (mars står i tabellen over alle båtene). Kroner i døgnet, redskapstap ikke trukket fra.
+`plandekning.py --navn teinekat-*`: 14 spilldøgn i juni, september og november, to frø, spillet lukket (mars står i tabellen over alle båtene). Kroner i døgnet, med tapt redskap trukket fra.
 
 | Redskap | Nord (jun / sep / nov) | Midt | Sør |
 |---|---:|---:|---:|
