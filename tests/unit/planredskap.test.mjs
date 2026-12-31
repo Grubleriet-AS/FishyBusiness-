@@ -26,7 +26,7 @@ export default function (t){
       t.ok(d.steps.some(s => s.k === 'sett' && s.pid === 'ny' && s.n === 6), M.name + ': og settes på den nye plassen samme dag');
       // 2. the trip goes to where they stand, and the act names the string
       const T = K.plan2Trip(o, d, 1), w = T && T.wps && T.wps.find(x => x.act && x.act.only === 'haul');
-      t.ok(w && w.act.fid === 'set:g1' && w.act.kind === 'garn' && w.act.final === true && Math.abs(w.x - S.sets[0].a.x) < 1e-9 && Math.abs(w.y - S.sets[0].a.y) < 1e-9, M.name + ': turen går dit de står', w && [w.x, w.y, w.act]);
+      t.ok(w && w.act.old === 'set:g1' && w.act.fid === 'gammel' && w.act.kind === 'garn' && w.act.final === true && Math.abs(w.x - S.sets[0].a.x) < 1e-9 && Math.abs(w.y - S.sets[0].a.y) < 1e-9, M.name + ': turen går dit de står', w && [w.x, w.y, w.act]);
       let hauled = null, reset = null; K.set('startHaul', (id, r) => { hauled = id; reset = r; return null; }); K.gearCycle(w || {x:0, y:0, act:{kind:'garn', only:'haul'}}, 0); t.ok(hauled === 'g1' && !reset, M.name + ': og det er den lenka som trekkes', [hauled, reset]);
       // 3. another gear on the new plan: the old is hauled all the same
       for (const [rig, kind, h] of [['line', 'garn', 30], ['garn', 'line', 12], ['juksa', 'garn', 30]]){ o = mk(M, rig); set(M, 'g2', 'gammel', kind, h); d = day(o); t.ok(hauls(d).includes('set:g2') && d.steps.find(s => s.old === 'set:g2').kind === kind, M.name + ': plan med ' + rig + ', ' + kind + ' i sjøen: trekkes', d.steps.map(s => s.k + ':' + (s.pid || ''))); }
@@ -75,6 +75,19 @@ export default function (t){
       S.t += 20 * 1440; t.ok(/ingen garn om bord/.test(why()), 'et tap for lenge siden er ikke grunnen lenger', why()); S.equip.radar = false; K.storeVessel(K.curVessel()); }
     // 11b. the day is kept in the save: a build from before looks a haul's place up by pid, so pid is a place of the plan for every step
     { const o = mk(M, 'garn'); set(M, 'g13', 'gammel', 'garn', 30); const d = day(o); t.ok(d.steps.some(s => s.old) && d.steps.every(s => s.pid == null || o.places.some(q => q.id === s.pid)), 'dagen i lagringen peker bare på planens egne plasser: forrige utgave leser den også', d.steps); }
+    // 11c. so is the trip under way: the build from before finds a string by its own field id, or the nearest of the kind when it was set by hand
+    { const prev = (a, w) => K.mySets().find(x => a.fid && x.fid === a.fid) || K.mySets().find(x => x.kind === a.kind && K.segDist(w, x.a, x.b) < 0.5 && (!a.fid || !x.fid));
+      for (const [fid, kind, rig, h, x] of [['gammel', 'garn', 'garn', 30], [null, 'garn', 'garn', 70], ['gammel', 'garn', 'line', 30], ['ny', 'garn', 'garn', 40, {found:S.t - 60, a:{x:M.p.x + 9, y:M.p.y}, b:{x:M.p.x + 9.4, y:M.p.y}}]]){ const o = mk(M, rig); set(M, 'g14', fid, kind, h, x || {}); const w = (K.plan2Trip(o, day(o), 1).wps || []).find(z => z.act && z.act.only === 'haul');
+        t.ok(w && (prev(w.act, w) || {}).id === 'g14' && !/^set:/.test(w.act.fid || ''), 'turen i lagringen: forrige utgave finner lenka (' + [fid, kind, rig] + ')', w && w.act); }
+      // (and this build hauls the string itself, not another by it, and none when it is gone)
+      const o = mk(M, 'garn'); set(M, 'g15', null, 'garn', 70); set(M, 'g16', null, 'garn', 80, {a:{x:M.p.x + 5.1, y:M.p.y + 2}, b:{x:M.p.x + 5.5, y:M.p.y + 2}}); const W = K.plan2Trip(o, day(o), 1).wps.filter(z => z.act && z.act.only === 'haul'), got = []; K.set('startHaul', id => { got.push(id); return null; }); for (const w of W) K.gearCycle(w, 0); S.sets = S.sets.filter(z => z.id !== 'g15'); const why = K.gearCycle(W.find(w => w.act.old === 'set:g15'), 0);
+      t.ok(got.slice().sort().join() === 'g15,g16' && why && got.length === 2, 'to lenker tett ved hverandre: hver sin, og ingen når lenka er borte', [got, why]); K.set('startHaul', keep.startHaul); }
+    // 11d. the pots hauled go out again on the plan's field only with bait for them: bought before she leaves, or they stay aboard
+    { const pots = bait => { const o = mk(M, 'teiner'); o.rig = 'teiner'; o.places = [{id:'ny', k:'felt', x:M.p.x + 3, y:M.p.y, n:6, soak:24, sokT:S.t}]; S.equip.teinehaler = true; const pg = S.pgear; for (const k in pg.pots) pg.pots[k] = 0; for (const k of Object.keys(K.baitOf(pg))) K.baitOf(pg)[k] = 0; K.baitOf(pg).makrell = bait; set(M, 'p5', 'gammel', 'teine', 60, {pot:'big'}); return o; }, ks = d => d.steps.map(s => s.k), pb = K.get('GPRICE').potBait;
+      let o = pots(0), d = day(o), k = ks(d); t.ok(k.includes('trekk') && k.includes('sett') && k.indexOf('agn') >= 0 && k.indexOf('agn') < k.indexOf('sett'), 'teinene fra før, uten agn: agnet kjøpes før de settes på den nye plassen', k);
+      o = pots(0); o.M = null; o.land = {mode:'near', port:null, when:'trip'}; d = day(o); t.ok(ks(d).includes('trekk') && !ks(d).includes('sett'), 'ikke noe sted å kjøpe agn: de trekkes, men settes ikke', ks(d));
+      o = pots(3 * pb); o.M = null; d = day(o); const st = d.steps.find(s => s.k === 'sett'); t.ok(st && st.n === 3, 'agn til tre: tre settes', d.steps.map(s => s.k + (s.n || '')));
+      o = pots(40 * pb); d = day(o); k = ks(d); t.ok(d.steps.some(s => s.k === 'sett' && s.n === 6) && (k.indexOf('agn') < 0 || k.indexOf('agn') > k.indexOf('sett')), 'agn nok om bord: ut med en gang', k); }
     // 12. the plan's own strings: the day is laid as before
     { const o = mk(M, 'garn'); set(M, 'g12', 'ny', 'garn', 30, {a:{x:M.p.x + 3, y:M.p.y}, b:{x:M.p.x + 3.4, y:M.p.y}}); const d = day(o); t.eq(hauls(d), ['ny'], 'planens egen lenke er som før'); }
   } finally { for (const n in keep) K.set(n, keep[n]); for (const n of had) delete globalThis[n]; S.ops = null; S.plan = null; S.sets = []; b.type = 'sjark'; K.applyVessel(); }

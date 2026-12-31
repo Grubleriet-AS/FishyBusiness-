@@ -1413,7 +1413,7 @@ The plan's shared parts (Ø12 C, 08.11.2026). The old operations plan (23.10.202
 - **81** a closed place at the hour H (Jonas 23.10.2026); o: {fields, jigs, rig, jig}. (plan2Check asks it; the quota is not the plan's
   - 83 `drRulesWhy(o, H)`
 
-## `src/js/core/06g-plan2.js` (707 linjer)
+## `src/js/core/06g-plan2.js` (709 linjer)
 
 Driftsplan 2: the day is the plan (26.10.2026, docs/planer/driftsplan-2/02-design.md). Part 1: the model, the day and the check.
 
@@ -1453,12 +1453,12 @@ Driftsplan 2: the day is the plan (26.10.2026, docs/planer/driftsplan-2/02-desig
   - 398 `plan2OldAt(id)`
   - 400 `plan2NoGear(o, st, kind)`
   - 409 `planDay(o, H0, st, timing)`
-- **591** the day as text: [[clock, no, en], …], one line a step, the skipped places and the reason last
-  - 592 `planDayText(o, day)`
-- **629** the check: errors keep the plan from being switched on, warnings only inform (as driftCheck; the rhythm's rules from Jonas 26.10.2026)
-  - 633 `plan2WatchWhy(st, aboard, short)`
-  - 650 `p2Kits()`
-  - 651 `plan2Check(o, st)`
+- **593** the day as text: [[clock, no, en], …], one line a step, the skipped places and the reason last
+  - 594 `planDayText(o, day)`
+- **631** the check: errors keep the plan from being switched on, warnings only inform (as driftCheck; the rhythm's rules from Jonas 26.10.2026)
+  - 635 `plan2WatchWhy(st, aboard, short)`
+  - 652 `p2Kits()`
+  - 653 `plan2Check(o, st)`
 
 ## `src/js/core/06h-plan2-engine.js` (911 linjer)
 

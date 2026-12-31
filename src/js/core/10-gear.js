@@ -1035,8 +1035,8 @@ function gearCycle(w, fishAfter){
   // twelve hours where she is keeps her from setting again, 05-vessels.js windLim; H2c)
   let gale = false; if (BOAT.cls === 'hav'){ for (let k = 0; k <= 12; k += 3) if (windAt(H + k, w) > windLim()) gale = true; }
   // the standing plan names its field (a.fid) and what the visit is for (a.only: 'haul' or 'set'); a visit with nothing to do says so and goes on
-  // (a string on no place of the plan is named by its own id, 'set:', plan2OldAt)
-  const s = (a.fid && (mySets().find(x => 'set:' + x.id === a.fid || (x.fid === a.fid && !x.found)) || (a.only !== 'set' && mySets().find(x => x.fid === a.fid)))) || mySets().find(x => x.kind === a.kind && segDist(w, x.a, x.b) < 0.5 && (!a.fid || !x.fid));
+  // (a string on no place of the plan is named by itself, a.old, 'set:' and its id, plan2OldAt)
+  const s = a.old ? mySets().find(x => 'set:' + x.id === a.old) : (a.fid && (mySets().find(x => x.fid === a.fid && !x.found) || (a.only !== 'set' && mySets().find(x => x.fid === a.fid)))) || mySets().find(x => x.kind === a.kind && segDist(w, x.a, x.b) < 0.5 && (!a.fid || !x.fid));
   if (s && a.only === 'set') return [gL('Redskapet står allerede på plassen.', 'The gear already stands at the place.')];
   if (!s && a.only === 'haul') return [gL('Fant ikke redskapet på plassen.', 'Found no gear at the place.')];
   if (s){ b.pos = dist(b.pos, s.a) <= dist(b.pos, s.b) ? {...s.a} : {...s.b}; const why = startHaul(s.id, (a.kind !== 'line' || isAuto(s.lk)) && !gale && !a.final, fishAfter); if (!why && gale) log('Kuling i varselet. Tar redskapet med hjem.', 'A gale in the forecast. Taking the gear home.'); return why; }
