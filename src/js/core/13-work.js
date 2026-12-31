@@ -377,9 +377,11 @@ function workAssign(as){
   // (all worn out: you go, tired or not, as you stand at the rail alone above; your energy has its own rule, and with nobody at the table
   // the stop said «done on deck» and «tub full» every minute while nothing was gutted, tilbakemelding #1099; only the full tub's stop:
   // stopped before leaving the grounds, deckEnd, the worn out leave with it ungutted as before)
+  // (and with you ashore the least tired of the crew goes, one of them: the haul stood half in for good with all of them worn out, for a
+  // break at sea gives no rest, Driftsplan 4 D4-1b no. 1, 31.12.2026)
   const stopGo = p => (p.st === 'pause' || (alone && p.st === 'haling')) && !pRest(p) && (ctx.sloy || ctx.is), stopK = () => ctx.sloy && room('sloy') ? 'sloy' : ctx.is && room('is') && iceOpen() ? 'is' : null;
   if (ctx.stop) for (const p of P) if (stopGo(p) && pTired(p) < 0.85){ const k = stopK(); if (k) put(p, k, 'stop'); }
-  if (ctx.stop && !ctx.deckEnd && !cnt('sloy') && !cnt('is')){ const q = P.find(p => !p.c && stopGo(p)), k = q && stopK(); if (k) put(q, k, 'stop'); }
+  if (ctx.stop && !ctx.deckEnd && !cnt('sloy') && !cnt('is')){ const q = P.filter(stopGo).sort((x, y) => (x.c ? 1 : 0) - (y.c ? 1 : 0) || pTired(x) - pTired(y))[0], k = q && stopK(); if (k) put(q, k, 'stop'); }
   // the reels standing with nobody at them while she jigs (tilbakemelding #900, 08.12.2026, the havsjark with two hands: «står 2 stk og
   // sløyer og ingen og fisker»): the tub fills faster than the table guts, so the hands see to it first, and the reels wait. Measured on
   // 09.12.2026 over 108 runs of ten hours (2 to 8 reels, 1 to 4 hands, with and without you, three catch rates): sending a hand to the
