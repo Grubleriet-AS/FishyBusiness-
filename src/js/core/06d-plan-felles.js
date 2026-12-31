@@ -41,7 +41,7 @@ function drLegPut(o, key, r, a, b){
   const ks = Object.keys(o.legs); if (ks.length > DRP.legsMax){ ks.sort((x, y) => (o.legs[x].t || 0) - (o.legs[y].t || 0)); for (const k of ks.slice(0, ks.length - DRP.legsMax)) delete o.legs[k]; }
 }
 // a way for one boat of the company, begun while she is bound: the search keeps her draught and height, whichever boat is followed
-// (11-route.js leiaSwap)
+// (11-route.js leiaDrive)
 const drRoute = (vid, a, b, ap, bp) => p2On(vid, () => leiaRoute(a, b, ap || null, bp || null));
 // the legs still missing are found in the background, one vessel at a time (the plan waits for them meanwhile)
 const DRBUSY = new Map();
