@@ -169,19 +169,24 @@ def bilde(V, hauger=False):
     A = [a.reshape(V.ny, V.nx) for a, _ in A]; return A if hauger else A[0]
 
 # ---- what is known round a cell
-# the smoothest surface through the known cells (Laplace), from coarse to fine
-def flate(K, V, it=30):
-    n = K.shape[0]
+# the smoothest surface through the known cells (Laplace), from coarse to fine; with 'sjo' it runs through the sea alone, round the
+# headlands and into the voes, and the land says nothing
+def flate(K, V, it=30, sjo=None):
+    n = K.shape[0]; kj = np.array([[0, .25, 0], [.25, 0, .25], [0, .25, 0]], np.float32)
     if n > 40:
         m = n // 2; k = K[:2 * m, :2 * m].reshape(m, 2, m, 2); v = np.where(K, V, 0)[:2 * m, :2 * m].reshape(m, 2, m, 2); c = k.sum((1, 3))
-        U = np.pad(np.kron(flate(c > 0, np.where(c > 0, v.sum((1, 3)) / np.maximum(c, 1), 0).astype(np.float32), it), np.ones((2, 2), np.float32)), ((0, n - 2 * m), (0, n - 2 * m)), mode='edge')
+        U = np.pad(np.kron(flate(c > 0, np.where(c > 0, v.sum((1, 3)) / np.maximum(c, 1), 0).astype(np.float32), it, None if sjo is None else sjo[:2 * m, :2 * m].reshape(m, 2, m, 2).any((1, 3))), np.ones((2, 2), np.float32)), ((0, n - 2 * m), (0, n - 2 * m)), mode='edge')
     else: U = np.full(K.shape, V[K].mean() if K.any() else 0, np.float32); it = 400
-    U = np.where(K, V, U).astype(np.float32); kj = np.array([[0, .25, 0], [.25, 0, .25], [0, .25, 0]], np.float32)
-    for _ in range(it): U = np.where(K, V, ndimage.convolve(U, kj, mode='nearest'))
+    U = np.where(K, V, U).astype(np.float32)
+    if sjo is None:
+        for _ in range(it): U = np.where(K, V, ndimage.convolve(U, kj, mode='nearest'))
+        return U
+    s = sjo.astype(np.float32); w = ndimage.convolve(s, kj, mode='nearest'); m = sjo & ~K & (w > 0); w = np.maximum(w, .25)
+    for _ in range(it): U = np.where(m, ndimage.convolve(U * s, kj, mode='nearest') / w, U)
     return U
 RING = [(0, 1.5), (1.5, 3.1), (3.1, 5.1), (5.1, 8.1), (8.1, 12.1), (12.1, 17.1), (17.1, 24.1), (24.1, 40)]; MIDT = np.array([1, 2.2, 4, 6.5, 10, 14.5, 20.5, 32])   # cells from land
 TREKK = ('to land', 'to a known depth', 'smoothest', 'EMODnet', 'EMODnet 400 m', 'built on', 'to a survey', 'width 1 km', 'width 3 km', 'land 2 km', 'land 6 km', 'height 2 km', 'height 6 km', 'mean height', 'nearest depth',
-         'mean depth', 'share known', 'depth at 300 m', 'depth at 1 km', 'land 10 km', 'shore profile 1 km', 'its weight', 'shore profile 4 km', 'its weight 4', 'width 10 km')
+         'mean depth', 'share known', 'depth at 300 m', 'depth at 1 km', 'land 10 km', 'shore profile 1 km', 'its weight', 'shore profile 4 km', 'its weight 4', 'width 10 km', 'through the sea', 'through the sea, share')
 # land, g the surveyed depth (m, NaN where none), E EMODnet's, bygd what that is built on, h the land's height (200 m cells)
 def trekk(land, g, E, bygd, h):
     n = land.shape[0]; sea = ~land; k = np.isfinite(g) & sea; dl = ndimage.distance_transform_edt(sea).astype(np.float32) if land.any() else np.full((n, n), 999, np.float32); e3 = (bygd == 3) & sea & ~k & (E > 0); kj = k | e3; EE = np.maximum(E, 0)
@@ -199,7 +204,9 @@ def trekk(land, g, E, bygd, h):
     for s in (5, 20):
         M = [kj & (dl > lo) & (dl <= hi) for lo, hi in RING]; A = np.stack([ndimage.gaussian_filter(d4(q * m), s, truncate=2.5) for m in M]); B = np.stack([ndimage.gaussian_filter(d4(m.astype(np.float32)), s, truncate=2.5) for m in M])
         T = A[a, y, x] * (1 - fr) + A[b, y, x] * fr; w = B[a, y, x] * (1 - fr) + B[b, y, x] * fr; ut += [np.where(w > 1e-5, (T / np.maximum(w, 1e-5)) ** 2, -1), np.log10(w + 1e-6)]
-    ut.append(np.kron(ndimage.maximum_filter(dl[::4, ::4], 51), f4)); return np.stack(ut, -1).astype(np.float32), dl
+    ut.append(np.kron(ndimage.maximum_filter(dl[::4, ::4], 51), f4))
+    # the known bottom through the water: its depth, and as a share of what the known cells there are for their distance from land
+    kn = kj | langt; A = flate(kn, np.where(langt, EE, V), sjo=sea) if kn.any() else stor * 0; ref = np.interp(dl, MIDT, np.sqrt(MIDT)); ut += [A, flate(kj, V / np.maximum(ref, 1), sjo=sea) * ref if kj.any() else stor * 0]; return np.stack(ut, -1).astype(np.float32), dl
 
 # ---- everything a tile is made from, and the model
 class Kyst(Vindu):
