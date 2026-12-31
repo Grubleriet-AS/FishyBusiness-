@@ -20,7 +20,7 @@
   function kvote(){ const all = ['mine', 'pris', 'land', 'open', 'stock', 'mkt'], t = all.includes(sub.kvote) ? sub.kvote : 'mine', H = S.t / 60;
     // the tabs: the season of the shared quota and the stocks from the day the player has a quota of their own, the market from blad B; before
     // that they lie under «Mer» on Mine kvoter (and a tab that is open stays a tab)
-    const need = {open:3, stock:3, mkt:2}, tabs = [['mine', 'Mine kvoter', 'My quotas'], ['pris', 'Priser', 'Prices'], ['land', 'Landinger', 'Landings'], ['open', rmTermL('open')[0].replace(/^./, c => c.toUpperCase()).replace(' for småbåter', ''), 'The shared quota'], ['stock', 'Bestand', 'Stock'], ['mkt', 'Marked', 'Market']];
+    const need = {open:3, stock:3, mkt:2}, tabs = [['mine', 'Mine kvoter', 'My quotas'], ['pris', 'Priser', 'Prices'], ['land', 'Landinger', 'Landings'], ['open', rmTermL('open')[0].replace(/^./, c => c.toUpperCase()).replace(' for småbåter', ''), 'The shared quota'], ['stock', 'Bestand', 'Stock'], ['mkt', 'Marked', 'Market']].filter(x => kvNorsk() || !need[x[0]]);
     const top = subs('kvote', tabs.filter(x => !need[x[0]] || stShow(need[x[0]]) || x[0] === t));
     const later = tabs.filter(x => need[x[0]] && !stShow(need[x[0]]) && x[0] !== t);
     if (t === 'pris' || t === 'land') return top + salg(t);
@@ -99,7 +99,7 @@
   // Ø10c: the caps south of 62° N (core/03d-quota.js SORQ): the open group's 3 tonnes of cod in the North Sea and the jig exception's 3 tonnes
   // in the Skagerrak, what is landed on them this year, what is aboard from there and what is left. Shown to the boat that lies south of
   // 62° N or has landed on a cap this year
-  function kvSor(){ let p = null; try { p = ruCtx().p; } catch (e){} const q = quotaState(), south = !!p && LL(p).lat < 62;
+  function kvSor(){ if (!kvNorsk()) return ''; let p = null; try { p = ruCtx().p; } catch (e){} const q = quotaState(), south = !!p && LL(p).lat < 62;
     if (!south && !(q.nsjo > 0) && !(q.skag4 > 0)) return '';
     const kg = v => fmt(Math.round(v), 0) + ' kg', ab = sorAb, acc = sorAcc(), h = [];
     h.push('<div class="ph-card"><h4>' + L('Torsk sør for 62° N', 'Cod south of 62° N') + '</h4><p class="ph-note"><b>' + L('Nordsjøen, ' + rmTerm('open', true), 'The North Sea, ' + rmTerm('open', true)) + '</b> ' + L('(vest for Lindesnes, fjordene også)', '(west of Lindesnes, the fjords too)') + '</p>');

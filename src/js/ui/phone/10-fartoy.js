@@ -165,18 +165,18 @@
     const hav = S.fleet.some(v => cls(v) === 'hav'), past = S.fleet.length > 1 || S.fleet.some(v => cls(v) !== 'open' || vget(v, 'lic'));
     if (!past && !S.boat.gear) steps.push({n:L('Håndjuksa med pilk og markkroker', 'Hand jig with pilk and fly hooks'), need:PRICE.gear, a:'fiske'});
     if (!past && (BOAT.jukseMax || 0) > 0 && (S.equip.jukse || 0) < 1) steps.push({n:L('Første juksamaskin', 'First jigging machine'), need:equipKr('jukse'), a:'utstyrb'});   // (what the shop takes for a reel at the boat's tier, OPP2)
-    if (!hav && !bladB()) steps.push({n:L('Blad B i fiskermanntallet', 'Blad B of the fishermen\'s register'), pc:Math.min(F.n / BLADB.days, F.kr / BLADB.kr, 1), a:'papers',
+    if (kvNorsk() && !hav && !bladB()) steps.push({n:L('Blad B i fiskermanntallet', 'Blad B of the fishermen\'s register'), pc:Math.min(F.n / BLADB.days, F.kr / BLADB.kr, 1), a:'papers',
       txt:fmt(Math.min(F.n, BLADB.days), 0) + ' / ' + BLADB.days + L(' landingsdager med deg om bord · ', ' landing days with you aboard · ') + kr(Math.min(F.kr, BLADB.kr)) + ' / ' + kr(BLADB.kr)});
     const ids = LIC_OFFERS.map(O => O.id).filter((x, i, a) => a.indexOf(x) === i);   // the rights in order (several boats share h10)
     const top = Math.max(-1, ...S.fleet.map(v => vget(v, 'lic')).filter(Boolean).map(l => ids.indexOf(l.id))), O = LIC_OFFERS.find(x => x.id === ids[top + 1]);
-    if (O && !hav){ const pr = VESSELS[O.ves].price + licValue(O), x = deal(pr, tradeIn(), innOK()); steps.push({n:O[S.lang], need:x.eqMin, bank:true, cap:x.why === 'cap', a:'fartoy', price:pr}); }
+    if (O && !hav && kvNorsk()){ const pr = VESSELS[O.ves].price + licValue(O), x = deal(pr, tradeIn(), innOK()); steps.push({n:O[S.lang], need:x.eqMin, bank:true, cap:x.why === 'cap', a:'fartoy', price:pr}); }
     // (steg 148b, T7: the 14.99 m coastal vessel at her hull's price stood here as a step of its own. Without a right she may only take cod,
     // haddock and saithe as bycatch, so the ladder led a newcomer to a boat without access; the rights above reach her with h14)
     // the company (Jonas 09.10.2026): the Rederi app opens with it; after the boats, so the ladder comes first
     if (S.form !== 'AS') steps.push({n:L('Stift Rederi AS', 'Found a limited company'), need:TAX.as.capital + TAX.as.fee, a:'bank', txt:L('Et AS betaler 22 % av overskuddet og fører regnskap. Som ENK betaler du personskatt, som blir høyere når overskuddet vokser. Skattekortet i banken viser begge. Aksjekapital og gebyr: ', 'A company pays 22 % of the profit and keeps books. As ENK you pay personal tax, which grows with the profit. The tax card in the bank shows both. Share capital and fee: ') + kr(TAX.as.capital + TAX.as.fee)});
     // the ocean fleet: the cheapest ocean vessel that can be bought, hull and permit (havPrice, as the buy pays it), for the fleet. It
     // stood as «Havfiske, kommer når kartet utvides vestover» until the autoliner could be bought (Havsteget H2)
-    if (!hav){ const H = S.t / 60, c = Object.keys(VESSELS).filter(k => VESSELS[k].cls === 'hav' && !VESSELS[k].lock).map(k => [k, typeof havPrice === 'function' ? havPrice(k, H) : VESSELS[k].price]).sort((a, b) => a[1] - b[1])[0];
+    if (!hav && kvNorsk()){ const H = S.t / 60, c = Object.keys(VESSELS).filter(k => VESSELS[k].cls === 'hav' && !VESSELS[k].lock).map(k => [k, typeof havPrice === 'function' ? havPrice(k, H) : VESSELS[k].price]).sort((a, b) => a[1] - b[1])[0];
       if (c){ const x = deal(c[1], 0); steps.push({n:VESSELS[c[0]].name[S.lang], need:x.eqMin, bank:true, cap:x.why === 'cap', a:'fartoy', price:c[1]}); } }
     // one tier between the boats (OPP4 of docs/planer/oppgraderinger.md): with one boat in the fleet, the cheapest tier not bought (the
     // knives and the gaff, the deck gear's tiers and the propeller: the ladders marked tier) that costs under a tenth of the next
@@ -361,7 +361,7 @@
     if (atKind('verft')) h.push('<p class="ph-note st-fit">' + (usedN ? L('Brukte båter ved denne kaia: ' + usedN + ' (nederst på siden). Flere hos', 'Used boats at this quay: ' + usedN + ' (at the bottom of the page). More at') : L('Brukte båter fra andre spillere:', 'Used boats from other players:')) + ' <button type="button" class="ic-more" data-pa="open" data-a="nett" data-s="megler">' + L('Kystmegleren ›', 'Kystmegleren ›') + '</button></p>');   // (the way to the broker stays within reach above the list)
     // (steg 152) the tabs in plain words, and the coastal and the ocean fleet under «Mer» until the player has a quota of their own (the
     // coastal fleet) or a coastal vessel (the ocean); a tab that is open stays a tab
-    const tabNeed = {kyst:3, hav:4}, tabAll = [['open', 'Småbåter', 'Small boats'], ['lic', 'Med kvoterett', 'With a quota right'], ['kyst', 'Kystflåten', 'Coastal fleet'], ['hav', 'Havfiske', 'Ocean']], tabLater = tabAll.filter(x => tabNeed[x[0]] && !stShow(tabNeed[x[0]]) && x[0] !== tab);
+    const tabNeed = {kyst:3, hav:4}, tabAll = [['open', 'Småbåter', 'Small boats'], ['lic', 'Med kvoterett', 'With a quota right'], ['kyst', 'Kystflåten', 'Coastal fleet'], ['hav', 'Havfiske', 'Ocean']].filter(x => kvNorsk() || (x[0] !== 'lic' && x[0] !== 'hav')), tabLater = tabAll.filter(x => tabNeed[x[0]] && !stShow(tabNeed[x[0]]) && x[0] !== tab);
     h.push('<div class="ph-sub mk">' + tabAll.filter(x => !tabLater.includes(x)).map(([k, no, en]) => '<button class="' + (tab === k ? 'on' : '') + '" data-pa="mktab" data-s="' + k + '">' + L(no, en) + '</button>').join('') + '</div>' +
       (tabLater.length ? stMer('baater', L('Mer: større båter', 'More: bigger boats'), '<div class="ph-btncol">' + tabLater.map(([k, no, en]) => '<button class="ph-btn alt" data-pa="mktab" data-s="' + k + '">' + L(no, en) + ' ›</button>').join('') + '</div>') : ''));
     const bn = '«' + S.boatName + '»', ti = tradeIn();
@@ -448,7 +448,7 @@
         '<label class="ph-kv"><span>' + L('Navn', 'Name') + '</span><input id="coName" maxlength="28" autocomplete="off" value="' + String(coDraft != null ? coDraft : coDefault()).replace(/"/g, '') + '"></label></div>');
       }   // (the note that the open-group boat loses her place stood here; the card «Dette endrer seg» says it now, steg 151)
     // (an ocean vessel's price is the hull and the permit, havPrice, as the buy itself pays it; the hull alone was shown before, H2e 06.11.2026)
-    else { const A = deal(price, ti, false, ownPick), B = deal(price, 0, false, ownPick), verb = V.isNew ? L('Bestill', 'Order') : L('Kjøp', 'Buy'), openOnly = V.len < 11 && !hasLic();
+    else { const A = deal(price, ti, false, ownPick), B = deal(price, 0, false, ownPick), verb = V.isNew ? L('Bestill', 'Order') : L('Kjøp', 'Buy'), openOnly = kvNorsk() && V.len < 11 && !hasLic();
       const tiO = {kind:'hull', type:k, ti:true, keep:tiKeepOn(), move:tiMoveOn(k)};
       h.push(buyCard(tiO, L('Dette endrer seg med ' + bn + ' i bytte', 'This changes with ' + bn + ' traded in'), payNote(A, 'Mellomlegg med ' + bn + ' i bytte: ', 'To pay with ' + bn + ' traded in: ') + boatBtn('hull:' + k + ':1', 'data-pa="buy" data-ti="1" data-k="' + k + '"', verb + L(' og bytt inn ' + bn, ', trading in ' + bn), A, k, 120, buyBad(tiO) ? '' : ' p', !!yardWhy(A, true), tiO) + whyBox(yardWhy(A, true), yardCtx(A)) + eqDetail(A, price, ti)));
       { const lv = swapLeaves(k); if (lv.length) h.push('<p class="ph-note">' + L('Ved innbytte passer ikke dette utstyret den nye båten. Det følger med ' + bn + ' og betales ikke: ', 'With the trade-in this equipment does not suit the new vessel. It goes with ' + bn + ' and is not paid for: ') + lv.map(q => L(EQUIP[q].name.no, EQUIP[q].name.en)).join(', ') + '.</p>'); }

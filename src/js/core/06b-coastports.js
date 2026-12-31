@@ -110,7 +110,8 @@ onCoast(() => {
       sp:Object.fromEntries(COAST_WF.filter(s => all.some(r => r.sp[s])).map(s => [s, {kg:all.reduce((a, r) => a + ((r.sp[s] || [0])[0] || 0), 0), months:all.reduce((a, r) => a | ((r.sp[s] || [0, 0, 0, 0])[3] || 0), 0)}])), idx:Math.round(idx * 100) / 100};
     // every plant north of 62° N takes Greenland halibut (Jonas 07.10.2026: «Alle mottak skal kunne ta i mot blåkveite»), with what
     // the register says it took in (kg, and in which months; else all year, the direct fishery's period decides): for the orders
-    if (natLL({x:x.p[0], y:x.p[1]}).lat >= 62){ const r = all.map(z => z.sp.blakveite).filter(Boolean); mk.sp.blakveite = {kg:r.reduce((a, v) => a + (v[0] || 0), 0), months:r.length ? r.reduce((a, v) => a | (v[3] || 0), 0) || 4095 : 4095}; }
+    // (on another coast: those the register says took it in)
+    const bk = all.map(z => z.sp.blakveite).filter(Boolean); if (RB.kvote.blakveite({x:x.p[0], y:x.p[1]}, bk.length > 0)){ const r = bk; mk.sp.blakveite = {kg:r.reduce((a, v) => a + (v[0] || 0), 0), months:r.length ? r.reduce((a, v) => a | (v[3] || 0), 0) || 4095 : 4095}; }
     // one of Senja's own harbours: it keeps its quay and unit and takes what the register knows
     const near = own.find(pt => dist(pt.p, {x:x.p[0], y:x.p[1]}) < 2);
     if (near){ if (!near.mk) near.mk = mk; if (UNITS[near.id] && !UNITS[near.id].l && longShips(near)) unitLong(UNITS[near.id]); continue; }
