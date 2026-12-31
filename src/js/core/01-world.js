@@ -38,9 +38,12 @@ const COAST_PACK = {id:'norge',
   fuglefjell:/*@include(data/fuglefjell.json)*/null
 };
 const COAST_KEYS = Object.keys(COAST_PACK), FRAME_KEYS = Object.keys(FRAME_PACK);
+// (true in a page the build has taken the packs' values out of: tools/oppstart/kystdel.mjs)
+const COAST_AWAY = /*@kystborte*/false;
 const COAST_IN = {id:'', d:null, q:[]};   // the coast that is in, its data with the frame's, and the blocks that wait for it
 function onCoast(f){ if (COAST_IN.d) f(COAST_IN.d); else COAST_IN.q.push(f); }
 function coastStart(coast, frame){
+  if (COAST_AWAY && coast === COAST_PACK) return;   // (the page: the packs come in files of their own, ui/11-boot.js coastGet)
   if (COAST_IN.d) throw new Error('coastStart: ' + COAST_IN.id + ' is in already');
   for (const [o, keys] of [[coast, COAST_KEYS], [frame, FRAME_KEYS]]) for (const k of keys) if (!o || o[k] === undefined) throw new Error('coastStart: the pack has no ' + k);
   COAST_IN.id = coast.id; COAST_IN.d = {...frame, ...coast};
