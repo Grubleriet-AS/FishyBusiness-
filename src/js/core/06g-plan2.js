@@ -391,6 +391,11 @@ function plan2Old(o, st, H){
 }
 // a way to or from it that was looked for and not found within the day (the trip must not wait for it, plan2Go; tried again the next day)
 function plan2OldNoWay(o, q){ const c = drCK(q, null); return Object.entries(o.legs || {}).some(([k, L]) => L && L.none && S.t - (L.t || 0) < 1440 && (k.startsWith(c + '>') || k.endsWith('>' + c))); }
+// round the clock as the plan was made, while the four it takes are aboard: with one signed off, ashore or hurt, or you gone to another
+// boat, the watches do not go round and nobody would rest, so the days go as day trips till there are four again (D4-1b no. 6; before,
+// plan2WatchTick took the watches away and the plan went on round the clock). p2LandAs: the landing that goes with it, as plan3Derive sets it
+const p2Watch = o => o.rhythm === 'watch' && (o.v !== DRV3 || p2Hav() || p2Lag() || crewAboard(null, true).length + (meAboard() ? 1 : 0) >= DRP2.watchN);
+const p2LandAs = o => o.rhythm === 'watch' && !p2Watch(o) ? 'trip' : (o.land || {}).when;
 // a place of the plan with no way to it, or none from it in to a harbour, looked for within the day: left out of the day, which says so, and
 // tried again the next (plan2NoWay, 06h-plan2-engine.js). Its gear stands. Only a search that said so (why), not one that failed itself
 function plan2NoWayTo(o, q){
@@ -423,7 +428,7 @@ function planDay(o, H0, st, timing){
   if (p2Auto(o)) return planDayAuto(o, H0, st);   // (the ocean vessel's autoline, H2c)
   // o.fetch (the page's «Hent redskapet», choice 2 A): a day of hauls only, whatever the soak, nothing set again, no jig; the engine switches the plan off when nothing stands in the sea
   const fetch = !!o.fetch, kind = p2Kind(o), jig = p2Jig(o) && !fetch, v = st.v, W = DRP2.work, steps = [], skipped = [], nm = id => (portById(id) || {name:'?'}).name;
-  const fat0 = st.crew.length ? Math.max(...st.crew.map(c => c.fat)) : 0, watch = o.rhythm === 'watch';
+  const fat0 = st.crew.length ? Math.max(...st.crew.map(c => c.fat)) : 0, watch = p2Watch(o);
   // the day's length: 14 h, or shorter so nobody passes 72 and you keep 15 % (dagdrift; the watches take care of it round the clock)
   let dayMax = DRP2.dayMax, why = ['dagen er ' + DRP2.dayMax + ' t', 'the day is ' + DRP2.dayMax + ' h'], meShort = false;   // (meShort: your own energy is what ends the day)
   if (!watch){
@@ -480,7 +485,7 @@ function planDay(o, H0, st, timing){
       go(q); steps.push({t, k:'trekk', ...plan2OldPid(o, q), n:q.n, kind:q.kind, h:w, soakH:t - q.s.tSet / 60, reset:false, due:Math.min(t, q.due)}); t += w; standing.delete(q.s); olds.push(q); if (q.kind === kind && kind !== 'line') oldReady += q.n; } }
   // the jig places before the fields: the day less the fields' work (legs, sets, hauls), the landing and the way home, estimated in list order
   if (jig && preJigs.length){ const fixed = (() => { let h = 0, a = at, ap = atPort; for (const q of o.places){ if (q.k !== 'felt' || cut.has(q)) continue; const s = st.sets.find(x => x.fid === q.id && !x.found); h += legH(a, ap, q, null) + Math.max(1, q.n) * (s ? W.trekk[kind] + (kind !== 'line' ? W.sett[kind] : 0) : W.sett[kind]); a = q; ap = null; }
-      const M = plan2P(o, 'M'); if (M && (o.land || {}).when === 'trip'){ h += legH(a, ap, M, o.M) + DRP2.landH; a = M; ap = o.M; } return h + (watch ? 0 : legH(a, ap, plan2P(o, 'H'), plan2Port(o, 'H'))); })();
+      const M = plan2P(o, 'M'); if (M && p2LandAs(o) === 'trip'){ h += legH(a, ap, M, o.M) + DRP2.landH; a = M; ap = o.M; } return h + (watch ? 0 : legH(a, ap, plan2P(o, 'H'), plan2Port(o, 'H'))); })();
     if (!jigAt(preJigs, t + Math.max(0, endBy - t - fixed))) for (const j of preJigs) skipped.push({id:j.id, no:'ingen tid til juksa før redskapet i dag', en:'no time for the jig before the gear today'}); }
   for (const q of o.places){
     if (cut.has(q)){ skipped.push(Object.assign({id:q.id}, P2_NOWAYT)); continue; }
@@ -508,7 +513,7 @@ function planDay(o, H0, st, timing){
   const dueToday = pending.filter(p => p.due != null && p.due <= endBy).sort((a, b) => a.due - b.due);
   const mustFresh = st.hold > 0.5 && keepF(keepDay(st.fresh) + 1) < DRP2.freshLand, L = o.land || {when:'full'};
   const willFish = steps.some(s => s.k === 'trekk') || (jig && (jigs.length || preJigs.length || dueToday.length)) || dueToday.length > 0;
-  const land = watch ? false : fetch ? (st.sets.length > 0 || st.hold > 0.5) : L.when === 'trip' ? (willFish || st.hold > 0.5) : L.when === 'days' ? (p2LandsToday(o, st.dayIndex) && (willFish || st.hold > 0.5)) || st.hold >= DRP2.full * st.cap || mustFresh : st.hold >= DRP2.full * st.cap || mustFresh;
+  const land = watch ? false : fetch ? (st.sets.length > 0 || st.hold > 0.5) : p2LandAs(o) === 'trip' ? (willFish || st.hold > 0.5) : L.when === 'days' ? (p2LandsToday(o, st.dayIndex) && (willFish || st.hold > 0.5)) || st.hold >= DRP2.full * st.cap || mustFresh : st.hold >= DRP2.full * st.cap || mustFresh;
   const multi = o.rhythm === 'multi', last = multi && p2TripLast(o, st.dayIndex);
   const shed = st.homeShed && !(multi && !last);
   // A stripped tub the player wants to keep bare is never part of an automatic order (#1419).
@@ -694,16 +699,16 @@ function plan2Check(o, st){
     // named, and the page says who is away; tilbakemelding #1500)
     else if (!st.crew.some(c => c.sk) || !st.crew.some(c => c.mate && !c.sk)){ const cw = plan2CrewWhy(o, false); if (cw && cw.k === 'off') Wn.push(no(cw.no, cw.en) + crewBiOff()); else ER(no('Når du ikke er om bord, må både en skipper og en styrmann være utnevnt. Gjør det under mannskapet i Om bord › Mannskap og drift.', 'When you are not aboard, both a skipper and a mate must be appointed. Do it with the crew under Aboard › Crew and plan.'), 'mannskap'); } }
   const aboard = st.crew.length + st.lag + (st.me.aboard ? 1 : 0);
-  if (o.rhythm === 'watch'){ const w = plan2WatchWhy(st, aboard); if (w) ER(String(w), w.k === 'crew' ? 'mannskap' : 'rhythm'); }
+  if (p2Watch(o)){ const w = plan2WatchWhy(st, aboard); if (w) ER(String(w), w.k === 'crew' ? 'mannskap' : 'rhythm'); }
   if (o.rhythm === 'multi' && !(st.bunks > 0)) ER(no('Turer over flere døgn krever køyer om bord.', 'Trips of several days need bunks aboard.'), 'rhythm');
-  if (hp && o.rhythm !== 'watch' && st.crew.length && !st.homeRest) Wn.push(no('Båten har ingen køyer, og ' + hp.name + ' er en vanlig kai. Mannskapet hviler dårlig der.', 'The boat has no bunks, and ' + hp.name + ' is an ordinary quay. The crew rest poorly there.'));
+  if (hp && !p2Watch(o) && st.crew.length && !st.homeRest) Wn.push(no('Båten har ingen køyer, og ' + hp.name + ' er en vanlig kai. Mannskapet hviler dårlig der.', 'The boat has no bunks, and ' + hp.name + ' is an ordinary quay. The crew rest poorly there.'));
   if (o.anchor && (BOAT.len || 0) < DRP.bigLen) ER(no('Bare båter fra ' + DRP.bigLen + ' m kan ligge til ankers hjemme.', 'Only boats from ' + DRP.bigLen + ' m can lie at anchor at home.'), 'home');
   if (o.land && o.land.mode === 'port' && !p2PlantOk(portById(o.land.port))) ER(no('Velg et fiskemottak å levere på' + (BOAT.cls === 'hav' ? ' som tar imot fra havbåten.' : '.'), 'Choose a fish plant to land at' + (BOAT.cls === 'hav' ? ' that takes the ocean vessel.' : '.')), 'land');
   // (the ocean vessel, H2c: the bait for a round of the fields is bought at the plant before she goes, so none aboard is no error)
   if (p2Auto(o) && st.auto && F.length && st.auto.bait < F.reduce((a, f) => a + f.n, 0) * p2AutoH().bait) Wn.push(no('Agnet i frysen (' + fmt(st.auto.bait, 0) + ' kg) rekker ikke en runde på feltene. Planen kjøper agn for turen på mottaket før den går ut.', 'The bait in the freezer (' + fmt(st.auto.bait, 0) + ' kg) is short of a round on the fields. The plan buys bait for the trip at the plant before she goes out.'));
   // Preview the same sequence as the engine, including hauls before sets.
   if (!E.length && o.places.length){
-    const watch = o.rhythm === 'watch', fjord = {total:0, fits:0};
+    const watch = p2Watch(o), fjord = {total:0, fits:0};
     const H = watch ? st.H : Math.max(st.H, plan2NextDep(o, st.H));
     try {
       const d = planDay(o,H,st,{fjord}), seaH = d.home - d.t0;

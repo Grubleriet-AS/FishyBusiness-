@@ -259,6 +259,9 @@ const PLAN2UI = (() => {
     h.push('<div class="ph-card">' + B('p2-reset', L('Slett driftsplanen', 'Delete the plan'), '', 'dr-del') + '</div></div>');
     return h.join('');
   }
+  // the plan made in the background, and the answer given when S is again the boat you follow: the making itself is bound to the plan's own
+  // boat all the way (p2Bound, core/06h-plan2-engine.js), and the page is the followed boat's. No answer for a make that was given up
+  function make3(o, done){ let e, got = false; plan3Make(o, err => { got = true; e = err; }).then(() => { if (got) done(e); }); }
   function start(o){
     const C = check3(o); if (!C.ok){ HJQ.toastHvorfor(C.errors[0], 'drift'); return; }
     // (day trips when the four are no longer aboard; the places, the plant and the legs are the same in both, so a made plan stays made and keeps its gear)
@@ -266,18 +269,18 @@ const PLAN2UI = (() => {
     // (Start gives her to the plan: the helm, a route of your own or a jigging by hand ends first, as «Gi båten tilbake til planen» ends it.
     // Before, the plan was held again the next minute and she lay where she was, tilbakemelding #1921. Not when you follow another boat by
     // the time the plan is made: what you do there is not hers)
-    const vid0 = S.cur, go = () => { if (S.cur === vid0 && (drTook() || plan2HandJig())) plan2Resume(o); plan2Start(o); toast(L('Driftsplanen er på.', 'The plan is on.')); };
+    const vid0 = S.cur, go = () => { if (S.cur === vid0 && (drTook() || plan2HandJig())) plan2Resume(o); p2On(vid0, () => plan2Start(o)); toast(L('Driftsplanen er på.', 'The plan is on.')); };   // (p2On: with another boat followed now, it is her own boat that lies in port or at sea)
     // (an ocean vessel's plan made before DP3-4, on the test edition only: its fields of four lenker and no lay for the snow crab's pattern;
     // made again at the next Start when none of its gear is in the sea, else it goes on with the fields it has)
     const stale = o.v === DRV3 && (p2Auto(o) || p2Sno(o)) && (o.p3v || 0) < 4 && !plan2State(o).sets.length;
     if (plan2Made(o) && o.places.length && !stale){ go(); return; }
     if (stale) redo(o);
-    const mk = busy0 = Date.now(), vid = S.cur; plan3Make(o, err => { if (busy0 !== mk) return; busy0 = 0; if (err){ toast(err); plan2MakeErr(o, vid, err); } else go(); rerender(); });
+    const mk = busy0 = Date.now(), vid = S.cur; make3(o, err => { if (busy0 !== mk) return; busy0 = 0; if (err){ toast(err); plan2MakeErr(o, vid, err); } else go(); rerender(); });
   }
   // the gear in the sea is fetched on one trip while the plan is off (choice 2 A): a day of hauls without setting again, then home
   function fetch(o){
     if (o.v === DRV3 && !o.ring){ toast(L('Velg et sted først.', 'Choose a place first.')); return; }
-    if (!plan2Made(o)){ const mk = busy0 = Date.now(), vid = S.cur; plan3Make(o, err => { if (busy0 !== mk) return; busy0 = 0; if (err){ toast(err); plan2MakeErr(o, vid, err); } else fetch(o); rerender(); }); return; }
+    if (!plan2Made(o)){ const mk = busy0 = Date.now(), vid = S.cur; make3(o, err => { if (busy0 !== mk) return; busy0 = 0; if (err){ toast(err); plan2MakeErr(o, vid, err); } else p2On(vid, () => fetch(o)); rerender(); }); return; }
     plan2Abort(o); o.fetch = true; o.on = true; o.stop = null; o.held = null; o.hold = 0; o.run = null; o.paused = null; toast(L('Båten går ut og henter redskapet.', 'The boat goes out to fetch the gear.'));
   }
   function act(a, d){
