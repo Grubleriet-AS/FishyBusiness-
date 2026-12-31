@@ -1624,6 +1624,8 @@ De kan kortes mer bare ved å vise ledens vei uten å prøve den korte først, o
 
 **Etter den femte kontrollen** (sprangene i dybden, 31.12.2026) koster rettingen heller ingen målbar tid. Målt mot koden før den, annenhver gang på stille maskin og strupet: 157 ruter og avslag på den faste lista, hver rute like lang. De 104 inntil 25 km: den midterste 452 ms mot 422, i forhold tur for tur 1 % mer, i sum 2 % mer, 25 mot 21 over 1 s, og den tregeste 6,4 s mot 7,0. De 23 tregeste havneparene, 71 ruter: hver er like lang, i sum 9 % mindre tid, og tre er over 10 s mot fire (Rennesøy – Finnøy verst, 19,0 mot 17,6 s).
 
+**Den ferdige koden** (de tre hullene ved land, 31.12.2026) mot den forrige, målt på samme måte: de 157 rutene og avslagene er like lange. De 104 inntil 25 km: den midterste 560 ms mot 589, 6 % mindre tur for tur, 28 mot 29 over 1 s, og den tregeste 9,2 s mot 7,9. Seks av de tregeste havneparene, fire ganger hver: 8 % mer tid i sum, og mellom 2 % mindre og 12 % mer for hver av dem. Maskinen var 1,3–1,8 ganger tregere denne morgenen enn natta før med nøyaktig samme kode, så sekundene kan ikke sammenlignes med tabellene over, bare de to mot hverandre.
+
 ### Ingen rute er mistet
 
 - **Den faste lista:** alle turene som hadde en vei før steget, har det nå, i sum 0,9994 av lengden. Etter #1131 er lengdene de samme (0,9997), og bare Sykkylven verft med bunntråleren er falt bort: det er et småbåtverft nå, og tar båter opp til 21 m. 20 er mer enn 2 % og 50 m lengre: de fleste 50–160 m, den verste i prosent 9 % (91 m, Finnøy med tråleren på 75 m), den verste i meter 588 m av 11,8 km (Steinvåg, samme båt). 10 er tilsvarende kortere.
