@@ -327,16 +327,16 @@ export default async function (t){
     // nothing, so she goes beside the bane to starboard while they pass, only where her hull is swept free there, and back on it. East
     // 1500 m, then 28 degrees to port; the ships come the other way along the very same line and turn at the same bend ----
     { const w0 = FARB.w, np0 = K.npcStates, ih0 = K.inHarbour, gs0 = K.gridScale, gc0 = K.groundCheck, lv0 = K.sjvLive, nw0 = K.styrNow, T0 = S.t, BM = K.get('BOAT'), SJV = K.get('SJV'), own0 = SJV.own, A = 28 * Math.PI / 180, L1 = 1500, kn = 0.514444;
-      const way = [[far.x, far.z, 0], [far.x + L1, far.z, 0], [far.x + L1 + 3000 * Math.cos(A), far.z - 3000 * Math.sin(A), 0]], E = way[2];
+      const way = [[far.x, far.z, 0], [far.x + L1, far.z, 0], [far.x + L1 + 6000 * Math.cos(A), far.z - 6000 * Math.sin(A), 0]], E = way[2];
       const seek = async (a, z, ty, o) => { const B = K.baneBuild(way.map(q => q.slice()), Object.assign({}, bb, {end:o.end !== false})); return {bane:B, pts:K.banePts(B), nm:B.len / 1852}; };
       const line = m => m > L1 ? {x:far.x + L1 + (m - L1) * Math.cos(A), z:far.z - (m - L1) * Math.sin(A), hd:Math.PI * 1.5 - A} : {x:far.x + m, z:far.z, hd:Math.PI * 1.5};
       const ship = (id, m0, v, L) => H => { const q = line(m0 - v * kn * (H * 60 - T0) * 60); return {id, name:'Prøve ' + id, p:{x:q.x / 1000, y:q.z / 1000}, hd:q.hd, cog:q.hd, v, cls:'pow', L, B:L / 4}; };
       K.set('sjvFresh', () => {}); K.set('sjvCapV', () => 1e9); K.set('sjvFogCapV', () => 1e9); K.set('inHarbour', () => false); K.set('gridScale', () => 1); K.set('groundCheck', () => null); K.set('sjvLive', () => true); SJV.own = null;
-      const go = async (eng, ships, w) => { FARB.w = w || sea(); S.t = T0; const pl = {wps:[{x:E[0] / 1000, y:E[1] / 1000, port:null, fish:1}], idx:0, speed:8}; S.plan = pl; boatAt(); K.set('npcStates', (H, only) => ships.map(f => f(H)).filter(n => !only || n.id === only)); await K.styrPlan(pl, seek);
+      const go = async (eng, ships, w, most = 9) => { FARB.w = w || sea(); S.t = T0; const pl = {wps:[{x:E[0] / 1000, y:E[1] / 1000, port:null, fish:1}], idx:0, speed:8}; S.plan = pl; boatAt(); K.set('npcStates', (H, only) => ships.map(f => f(H)).filter(n => !only || n.id === only)); await K.styrPlan(pl, seek);
         const g = K.baneLeg(pl), B = K.baneOf(g).B, on = B.P.map(p => p), d = {u:0, v:0, r:0, psi:0, X:far.x, Y:far.z}, R = {near:ships.map(() => 1e9), gap:1e9, off:0, side:0, turn:0, jump:0, at:[], log:S.log.length}; let was = null;
         const see = H => { ships.forEach((f, i) => { const n = f(H); R.near[i] = Math.min(R.near[i], Math.hypot(n.p.x - S.boat.pos.x, n.p.y - S.boat.pos.y) * 1000); R.gap = Math.min(R.gap, K.styrGap({x:S.boat.pos.x * 1000, z:S.boat.pos.y * 1000, hd:S.boat.heading, L:BM.len, B:BM.beam || 3}, {x:n.p.x * 1000, z:n.p.y * 1000, hd:n.hd, L:n.L, B:n.B})); });
           const W = B.vik, q = K.baneAt(B, pl.b2.s); B.vik = null; const q0 = K.baneAt(B, pl.b2.s); B.vik = W; const o = Math.hypot(q.X - q0.X, q.Z - q0.Z); if (o > R.off){ R.off = o; R.side = (q.X - q0.X) * Math.cos(q0.psi) + (q.Z - q0.Z) * Math.sin(q0.psi); } R.last = o; };
-        for (let m = 0; m < 9 && pl.idx < pl.wps.length; m++){
+        for (let m = 0; m < most && pl.idx < pl.wps.length; m++){
           if (eng === 'tick') for (let k = 0; k < 240; k++){ K.set('styrNow', () => (S.t + (k + 1) / 240) / 60); const o = K.styrWatch(pl, S.boat, d); K.baneTick(pl, S.boat, d, 0.25, o); see((S.t + (k + 1) / 240) / 60); if (was){ R.jump = Math.max(R.jump, Math.hypot(d.X - was[0], d.Y - was[1])); R.turn = Math.max(R.turn, Math.abs(K.sjvWrap(d.psi - was[2]))); } was = [d.X, d.Y, d.psi]; if (k === 239) S.t++; }
           else { S.t++; K.baneSail(pl, S.boat, Infinity); see(S.t / 60); } R.at.push(Math.round(pl.b2.s)); }
         R.said = S.log.slice(R.log).filter(e => /gir til styrbord/.test(e.no)).length; return R; };
@@ -362,6 +362,11 @@ export default async function (t){
       // come up with from astern in a harbour, where the other does not turn: beside, and not a stop right ahead of it
       { const up = H => { const m = -900 + 15 * kn * (H * 60 - T0) * 60, q = line(m); return {id:'f', name:'MF Prøve', type:'ferry', p:{x:q.x / 1000, y:q.z / 1000}, hd:q.hd - Math.PI, cog:q.hd - Math.PI, v:15, cls:'pow', L:60, B:12}; };
         K.set('inHarbour', () => true); const R7 = await go('tick', [up]); K.set('inHarbour', () => false); t.ok(R7.near[0] >= 22 && R7.off > 20 && R7.at.every((v, i) => !i || v > R7.at[i - 1] + 60), 'kommer ei ferje opp bakfra i samme lei, går hun til siden for den og stopper ikke foran den', R7); }
+      // one she comes up with herself, a little slower on the very same line (Skjervøy: 12.9 knots behind 11.8): past it to port, with no stop. And where
+      // there is no room beside, she keeps behind it however long that takes: a quarter of an hour's giving way, and she sailed through
+      { const slow = v => H => { const q = line(200 + v * kn * (H * 60 - T0) * 60); return {id:'s', name:'Treg', p:{x:q.x / 1000, y:q.z / 1000}, hd:q.hd - Math.PI, cog:q.hd - Math.PI, v, cls:'pow', L:30, B:8}; };
+        const P = await go('tick', [slow(5)], null, 12); t.ok(P.gap >= 14 && P.side < -20 && P.last < 0.01 && P.at.every((v, i) => !i || i > 9 || v > P.at[i - 1] + 200), 'tar hun igjen en tregere på samme linje, går hun forbi på babord side uten å stoppe, og tilbake', P);
+        const F = await go('tick', [slow(6.5)], land(15, 15), 30); t.ok(F.gap >= 5 && F.off < 0.01 && F.at[F.at.length - 1] > 5800, 'er det ikke plass til å gå forbi, holder hun seg bak, også etter et kvarter', F); }
       // a long ferry up from astern, faster, that turns across her line between two whole minutes (Bodø): where it will be is asked for every
       // twenty seconds, and the two are kept apart hull from hull, not middle from middle
       { const Lf = 112, e = Math.PI / 2, a1 = e - 5 * Math.PI / 180, a2 = e + 33 * Math.PI / 180, gaps = [];

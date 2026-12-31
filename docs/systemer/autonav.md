@@ -647,7 +647,7 @@ Planen: `docs/planer/autonav-2-0.md`, valg 10 og «Sjuende økt». Startmeldinge
 - **Blir det for nært likevel** (under 15 m mellom skrogene), stopper hun der det er bedre (regel 8 e).
 - **Lavere fart hjelper ikke** (den andre ligger og fisker): hun holder farten. Banen er kontrollert fri.
 - **Den andre har vikeplikt, men går rett i henne** (under 15 m mellom skrogene innen tre minutter): hun tar av farten likevel (regel 17 b).
-- Høyst 15 spillminutter for samme fartøy (`GIVE.max`). Husket per plan (`styrMem`), så to båter i flåten ikke deler tellingen.
+- Høyst 15 spillminutter for samme fartøy (`GIVE.max`), unntatt bak et tregere på samme linje (under). Husket per plan (`styrMem`), så to båter i flåten ikke deler tellingen.
 - **Hvorfor:** til da gjaldt utkikkens dom (`SJV.own`, 40 % gjennom hele møtet) bare med spillet åpent. Det ga 2–5 minutter forskjell mellom motorene ved Lindesnes, Vardø, Bokn og Tustna, mest for fartøy som lå og fisket. Utkikken regner som om hun holder rett kurs; på en bane svinger hun.
 - Hun gir ikke eget lydsignal på en bane (`05e-sjovei.js`): signalet sier at hun svinger, og det gjør hun ikke.
 
@@ -657,8 +657,9 @@ Planen: `docs/planer/autonav-2-0.md`, valg 10 og «Sjuende økt». Startmeldinge
 - **Bare der det er kontrollert fritt:** hele veien ved siden av banen sveipes med skroget hver 20 m, med planleggerens margin (`FARB.side`), dybden ved lavvann og stukingen. Er det eksakte kartet ikke inne der (til sjøs), hentes det med en gang den andre er i sikte, tre–fire spillminutter før (`styrVikMap`). Er det ikke plass, blir hun på banen og bruker farten som før.
 - **Skrog mot skrog:** avstanden regnes mellom skrogene sekund for sekund når de er nær (`styrGap`), ikke mellom midtpunktene. Ei ferje på 112 m som svinger over linja, rekker lenger enn midten sin.
 - **Flere etter hverandre:** den nærmeste først. Neste møtes på den samme veien ved siden av, som forlenges. Hun går ikke tilbake på banen før alle hun gikk ut for, er forbi (`styrPast`, `stay`), også når en av dem saktner etterpå. Høyst 15 spillminutter.
+- **Hun er selv den raskeste** (`over`, 31.12.2026): ligger hun rett bak et tregere fartøy på samme linje og er over én knop raskere, går hun forbi, til babord for det først, uten å tape tid. Er det ikke plass, holder hun seg bak så lenge det trengs: de 15 minuttene per fartøy gjelder ikke da (`tail`). Før gikk de ut, og hun seilte gjennom «Kvitøy» ved Skjervøy, 12,9 knop bak 11,8.
 - **I banen:** `B.vik` (`17b-bane.js` `baneBeside`), en jevn forskyvning ut, bort og tilbake. `baneAt` legger den på, så båten, kursen og minuttsteget følger den av seg selv. Den tar ingen tid, og står aldri i lagringen.
-- Dagboka sier det én gang: «Autonav gir til styrbord for «X», som kommer i samme lei.»
+- Dagboka sier det én gang: «Autonav gir til styrbord for «X», som kommer i samme lei», eller «Autonav går forbi «X» til babord».
 
 **Vakta (`styrWatch`, valg 1), bare mens spillet er åpent:**
 - Hører hun et tåkesignal foran, går hun høyst i minste styrefart (`sjvFogCapV`, regel 19 e).
