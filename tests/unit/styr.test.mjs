@@ -242,6 +242,15 @@ export default async function (t){
         t.ok(buoy.b2.s === 0 && S.boat.v === 0, 'venter også ved svingområdet til en bøyefortøyd båt');
         traffic = [{...ship(80), z:far.z+30}]; next(buoy);
         t.ok(buoy.b2.s > 90 && S.boat.v > 0, 'går forbi et fartøy godt utenfor banen', buoy.b2.s);
+        // A ferry of 64 m that has come to her quay beside the player's berth, over the way in: her middle is 40 m from the berth, more than the 1.3 lengths
+        // the planner lets a vessel at the berth be by (planSkip), so the watch must not let her by for how far she reaches either (Dønna utstyrsbutikk
+        // with the 21 m boat, 31.12.2026: sailed through the ferry). One whose middle is within it is the berth's own, for both of them.
+        { S.boat.type = 'kyst21'; const boat = K.farbBoat('kyst21'), q = [[far.x, far.z], [far.x + 300, far.z]], leg = {i0:0, n:1, sea:true, q}, B = {len:300}, at0 = K.get('baneAt'), p2 = {b2:{plot:{}}, wps:[{port:'donna'}]}, own = K.get('BANE').own * boat.L;
+          const ferry = (x, z) => ({t:1, x:far.x + x, z:far.z + z, l:32, w:6, ux:1, uz:0}), look = () => K.styrTraffic(p2, leg, B, boat, 100, 300), skip = o => K.planSkip({what:'båt', id:'f', x:o.x, z:o.z, R:Math.hypot(o.l, o.w), box:[1, 0, o.l, o.w]}, o.x, o.z, q[0], q[1], own, boat.L, null);
+          K.set('baneAt', (b, u) => ({X:far.x + u, Z:far.z, psi:Math.PI / 2}));
+          try { traffic = [ferry(260, 0)]; t.ok(!skip(traffic[0]) && !!look(), 'en ferje som ligger over veien inn til kaia, 40 m fra plassen hennes, stopper henne', [own, look()]);
+            traffic = [ferry(290, 3)]; t.ok(skip(traffic[0]) && !look(), 'og en som ligger i selve plassen, regnes likt av planleggeren og vakta'); }
+          finally { K.set('baneAt', at0); S.boat.type = 'sjark'; } }
         // A persistent obstruction mid-leg calls for a checked alternative. A failed search
         // must not hold the catch-up clock indefinitely or issue a search every minute.
         const orig = K.get('planBane'), blocked = await start(600), leg = K.baneLeg(blocked);

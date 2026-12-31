@@ -333,8 +333,9 @@ function styrTraffic(pl, g, B, boat, start, end){
   const own = BANE.own * boat.L, e0 = g.q[0], e1 = g.q[g.q.length - 1], plot = pl.b2.plot;
   const from = !plot || (!g.sea && (g.i0 ? pl.wps[g.i0 - 1].port : plot.port));
   const to = !plot || pl.wps[g.i0 + g.n - 1].port;
-  const skip = h => h.what !== 'båt' || (from && Math.hypot(h.x - e0[0], h.z - e0[1]) < own + (h.R || 0)) ||
-    (to && Math.hypot(h.x - e1[0], h.z - e1[1]) < own + (h.R || 0));
+  // (which of them is the berth's own: the planner's rule, planSkip. A vessel by her middle; a boat on a buoy by the edge of the circle she swings on. With a
+  // vessel's own reach added, a ferry of 64 m that had come to her quay 40 m from the berth was let by, and sailed through: Dønna, 31.12.2026)
+  const by = (h, e) => Math.hypot(h.x - e[0], h.z - e[1]) < own + (h.box ? 0 : h.R || 0), skip = h => h.what !== 'båt' || (from && by(h, e0)) || (to && by(h, e1));
   // (the margin the planner keeps, less 5 cm for the rounding of the bane's points: a vessel it knew of never stops her, and one that has come since does while there is still room to plan from. With 1 m
   // she stopped 1.6 m off a coaster at the quay in Lindesnes, nearer than any way may begin, and lay there, 30.12.2026)
   const opt = {m:FARB.side - 0.05, boats:true, trafficOnly:true, skip}, step = Math.max(0.5, Math.min(2, boat.L / 2));

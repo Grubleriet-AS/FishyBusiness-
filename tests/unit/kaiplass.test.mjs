@@ -29,4 +29,18 @@ export default function (t){
     { const v2 = JSON.parse(JSON.stringify(K.curVessel())); v2.id = 'v2'; v2.boat = Object.assign({}, S.boat, {type:'ringnot38'}); S.fleet.push(v2); const b = lay('t2'); t.eq(sum(b, 'ringnot38'), 0, 'den store båten rederiet har ute, har sin plass'); const k = K.berthKeep(); K.onVessel(v2, () => t.eq(K.berthKeep(), k, 'og det skiftes ikke fram og tilbake når flåten går gjennom')); S.fleet.length = 1; }
     PLAN.on = false; t.eq(JSON.stringify(lay('t3')), JSON.stringify(v0), 'uten flagget igjen: plassene er nøyaktig som før'); t.eq(K.berthKeep(), 0, 'og versjonen havnene ligger på, er den gamle');
   } finally { PLAN.on = was; for (const n in keep) K.set(n, keep[n]); VEC.ver++; }
+  // An express boat that slackened off for the player's boat is behind the timetable, and is shown where the timetable had her a while ago. What she does there
+  // is from that hour as well: her speed, whether she lies at a quay, and the quay she is bound for. (The bench, 31.12.2026, bru-sorsund with the 75 m boat:
+  // the timetable had her at the quay, so she was shown as moored at 0 knots while she came at 48, through the boat Autonav held still for nothing.)
+  { const np0 = K.npcStates, T0 = 100, run = 36, km = run * K.NM / 60, way = H => { const m = (H - T0) * 60; return m < 10 ? {id:'j1', type:'ferry', name:'MS Prøve', p:{x:500, y:900 - km * m}, hd:0, v:run, L:27, B:9, dock:{x:500, y:900 - km * 10, t:(10 - m) / 60}} : {id:'j1', type:'ferry', name:'MS Prøve', p:{x:500, y:900 - km * 10}, hd:0, v:0, L:27, B:9}; };
+    const E = {id:'j1', side:1, nx:1, ny:0, tgt:0.2, rate:40, t0:T0 + 7 / 60, t1:T0 + 10 / 60, why:'15', slow:true, ease:false, f:0.35, v:run}, at = m => { const H = T0 + m / 60, n = way(H); n.cls = K.colregCls(n); return K.sjvPose(n, E, H); };
+    const seen = m => { const a = at(m), b = at(m + 0.05); return (a.p.y - b.p.y) / (0.05 / 60) / K.NM; };
+    try { K.set('npcStates', H => [way(H)]); PLAN.on = false; const old = at(10.5); PLAN.on = true;
+      const s = at(9), c = at(10.5), e = at(20);
+      t.ok(seen(10.5) > 40 && Math.abs(c.v - seen(10.5)) < 0.5 && c.cls === 'pow', 'ei ferje som henter inn ruta, viser farten hun går i, ikke at hun ligger ved kai', [c.v, seen(10.5), c.cls]);
+      t.ok(Math.abs(s.v - seen(9)) < 0.5, 'og farten mens hun holder igjen', [s.v, seen(9)]);
+      t.ok(c.dock && Math.abs(c.p.y - c.v * K.NM * c.dock.t - c.dock.y) < 0.01, 'med kaia hun er på vei til, og når hun er der med den farten', c.dock);
+      t.ok(e.v === 0 && e.cls === 'moor' && !e.dock, 'når hun er i rute, ligger hun ved kaia', [e.v, e.cls]);
+      t.ok(old.v === 0 && old.cls === 'moor', '(uten flagget som før)', [old.v, old.cls]);
+    } finally { K.set('npcStates', np0); PLAN.on = was; } }
 }

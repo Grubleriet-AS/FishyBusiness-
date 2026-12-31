@@ -291,7 +291,7 @@ const DOCK = (() => {
   }
   function items0(){
     const b = S.boat;
-    if (S.plan && S.plan.depAt) return [I('depnow', 'loss', 'Kast loss', 'Cast off', {act:'depnow', pri:true}), I('depcancel', 'avbryt', 'Avbryt', 'Cancel', {act:'depcancel'}), behItem()];
+    if (S.plan && S.plan.depAt) return [S.plan.b2g ? null : I('depnow', 'loss', 'Kast loss', 'Cast off', {act:'depnow', pri:true}), I('depcancel', 'avbryt', 'Avbryt', 'Cancel', {act:'depcancel'}), behItem()].filter(Boolean);   // (b2g: she casts off by herself when Autonav has the way)
     if (b.status === 'port') return portItems();
     return seaItems();
   }

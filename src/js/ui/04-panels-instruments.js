@@ -21,7 +21,7 @@ $('tabs').addEventListener('click', e => { const bt = e.target.closest('[data-ta
 
 function statusText(){
   const b = S.boat;
-  if (S.plan && S.plan.b2w) return GL('Autonav finner veien', 'Autonav is finding the way');   // (she lies still till it is found, 17d-styr.js)
+  if (S.plan && (S.plan.b2w || S.plan.b2g)) return GL('Autonav finner veien', 'Autonav is finding the way');   // (she lies still till it is found, 17d-styr.js)
   if (S.plan && S.plan.depAt) return t('st_waiting', hm(S.plan.depAt / 60));
   if (b.status === 'aground') return t('st_aground');
   if (b.status === 'port') return t(b.land ? 'st_landing' : b.shift ? 'st_shift' : b.fueling ? 'st_fueling' : 'st_port', portById(b.port).name);
@@ -40,7 +40,7 @@ function statusText(){
 function nextEvent(){
   const b = S.boat, T = S.t, ev = [], L = (no, en) => S.lang === 'no' ? no : en;
   const add = (t, txt) => { if (t != null && Number.isFinite(t) && t >= T) ev.push({t, txt}); };
-  if (S.plan && S.plan.depAt && (b.status === 'port' || b.status === 'idle')) add(S.plan.depAt, L('Avgang', 'Departure'));
+  if (S.plan && S.plan.depAt && !S.plan.b2g && (b.status === 'port' || b.status === 'idle')) add(S.plan.depAt, L('Avgang', 'Departure'));
   if (b.land) add(b.land.until, L('Sluttseddelen', 'The landing note'));
   if (b.fueling) add(b.fueling.until, L('Bunkringen er ferdig', 'Fuelling done'));
   if (b.shift) add(b.shift.until, L('Forhalingen er ferdig', 'Shifting done'));

@@ -94,7 +94,7 @@ async def run(a):
                 except Exception: pass
             pg = await (await br.new_context(viewport={'width': 1280, 'height': 800})).new_page()
             pg.on('pageerror', lambda e: st['errs'].append(str(e)[:200]))
-            await boot(pg, GAME + ('' if 'no3d' in GAME else ',no3d') + (',dybde2' if a.autonav == 'ny' and 'dybde2' not in GAME else ''))   # (the new Autonav has the chart's own depths with it, 01b-mapdata.js sjoOpenHere)
+            await boot(pg, GAME + ('' if 'no3d' in GAME else ',no3d') + (',autonav2' + (',dybde2' if 'dybde2' not in GAME else '') if a.autonav == 'ny' else ''))   # (the new Autonav has the chart's own depths with it, 01b-mapdata.js sjoOpenHere; with its own address, 31.12.2026: the flag was only on while a route was plotted, so what asks for it under way, the vessels at the quays and the ferries, was as without it)
             await pg.evaluate(ns['SETUP'], ['kyst21', 0, True]); await pg.evaluate(obs_js); await pg.evaluate(bk_js)
             await pg.evaluate("([v, l]) => { BK.ny = v; BK.tank = l; }", [a.autonav == 'ny', a.lange])
             if a.hopptid: await pg.evaluate("() => { BK.hopptid = true; }")
