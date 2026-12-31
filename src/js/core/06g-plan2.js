@@ -40,7 +40,7 @@ const DRP2 = {
   // the ocean vessel (H2c of docs/planer/havsteget-h2-autoline.md, 05.11.2026): the autoline's soak (3-8 h in the plan, a warning outside
   // 3 and 12), the hold she turns for the plant at, the trip's longest by default (6-7 weeks, HI report 2024-11), the day's horizon at sea,
   // and the weather she works the gear in (the presets; over BOAT's own lying-to limits, 05-vessels.js windLim/seaLim, she lies to)
-  hav:{soak:[3, 3, 8, 12], soakDef:6, full:0.95, days:42, look:24, endD:1,
+  hav:{soak:[3, 3, 8, 12], soakDef:6, full:0.95, days:42, look:24, endD:1, spare:1.15, slow:1.6, wxD:1, worn:0.5,   // (spare: the fuel for the ending, with a part more for the sea; slow: the hauling against the books' hours, in cold and sea (measured 27 hours for 16, off Ålesund in March); wxD: a day of weather held in hand; worn: the autoline's condition she goes in at when the hooks are used up)
     wx:{safe:{wind:15, hs:4}, normal:{wind:18, hs:5}, tough:{wind:21, hs:6}}}};
 // an hour said from another: «i kveld kl. 21:00», «i natt kl. 01:45», «i morgen kl. 05:51», «om 3 døgn, kl. 07:00» (by the date, not by 24 hours)
 function p2When(H, H0){
@@ -181,7 +181,7 @@ function plan2State(o){
     lost:(S.gearLog || []).filter(e => e.lost && !e.tHaul && e.vid === S.cur).map(e => { const s = (S.sets || []).find(x => x.id === e.id); return {x:e.x, y:e.y, kind:e.kind, n:e.n, t:e.lost, left:s && s.drift ? Math.max(0, GDRIFT.life - (S.t - s.drift.t0) / 60) : null, told:!s}; }), radar:fleetRadar(),
     // the ocean vessel (H2c): her teams (a number, not S.crew), the autoline on the magazines and the bait in the freezer, and at sea what
     // the trip has left (04-crew.js tripLeft: days of fuel after the way to a plant, of provisions, of room) and its days so far
-    lag:p2Lag() ? lagN() : 0, auto:p2Auto(o) ? {n:autoL(pg).n, bait:baitKg(pg)} : null,
+    lag:p2Lag() ? lagN() : 0, auto:p2Auto(o) ? {n:autoL(pg).n, bait:baitKg(pg), hooks:pg.hooks || 0, cond:Math.min(1, ...mySets().filter(x => x.kind === 'line' && isAuto(x.lk) && x.cond != null).map(x => x.cond), ...(autoL(pg).n > 0 ? [autoL(pg).cond] : []))} : null,
     left:BOAT.cls === 'hav' && b.status !== 'port' && typeof tripLeft === 'function' ? tripLeft(b) : null, tripD:(b.trip && b.trip.seaM || 0) / 1440};   // (read only: tripOf makes a trip where none is, and the page reckons this too)
 }
 // the state with the snow crab trip's own (H3c, 06i-plan2-sno.js p2SnoState): the pots, the bait, the tanks, the quota and the season
@@ -216,14 +216,41 @@ function plan2Roles(st){
 // hauls are final, nothing is set, and she goes to the plant. A day that ends at sea is laid again from where she lies (06h-plan2-engine.js
 // plan2Boundary); at the plant with fish aboard, the day is the landing and the bait for the next trip, and the next day goes out from there.
 // Steps as planDay's, and lagvakt {} (the teams' watches, said once) and lever {port, h} with the landing's hours (pallets, 07-harbours.js PALL).
+// What ending an ocean trip takes (D4-1b no. 7, 31.12.2026): the hours to haul what the ending hauls (gear: true for all of it, else the
+// strings that are named) and to sail between them and in to the plan's own plant, o.M. Before, the way in was the straight one to the
+// nearest plant, and the gear standing out was not reckoned at all: a 45-metre autoliner ended her trip with a day's fuel to spare and four
+// lines in the sea, a day and a half of hauling, and ran dry
+function p2HavIn(o, st, gear, haulH){
+  let at = st.at.p, ap = st.at.port, sail = 0, work = 0; const left = gear.map(s => ({p:o.places.find(q => q.id === s.fid) || s.a || s, n:s.n}));
+  while (left.length){ left.sort((a, c) => dist(at, a.p) - dist(at, c.p)); const s = left.shift(); sail += plan2LegH(o, at, ap, s.p, null, st.v); work += haulH(s); at = s.p; ap = null; }
+  const M = plan2P(o, 'M'); sail += M ? plan2LegH(o, at, ap, M, o.M, st.v) : st.left && st.left.home ? st.left.home.days * 24 : 0;
+  work *= DRP2.hav.slow; return {sail, work, h:sail + work};
+}
+// is it time to go in? The fuel and the provisions must last the day that is laid now (its hours ahead and the hauls that run over them,
+// dayH), a day of weather (D.wxD) and then the ending (I), the fuel with a part to spare for the sea. The reason, or null. L: tripLeft (04-crew.js), the fuel left in
+// days after the straight way to the nearest plant (homeL litres of it), at burn litres a day; nmL litres a mile at the speed she goes in
+function p2HavShort(o, st, I, dayH){
+  const L = st.left; if (!L) return null; const D = DRP2.hav, E = Math.max(D.endD, dayH / 24) + D.wxD, M = portById(o.M), to = M ? M.name : null, inD = I.h / 24;
+  const fuel = L.burn > 0 && L.nmL > 0 ? (L.fuel * L.burn + (L.homeL || 0) - (I.sail * st.v * L.nmL + I.work / 24 * L.burn) * D.spare) / L.burn : L.fuel - inD * D.spare + (L.home ? L.home.days : 0);
+  const no = (I.work > 0 ? 'å trekke redskapet og ' : '') + 'å gå inn' + (to ? ' til ' + to : ''), en = (I.work > 0 ? 'to haul the gear and ' : '') + 'to go in' + (to ? ' to ' + to : '');
+  if (fuel < E) return ['drivstoffet trengs snart til ' + no + ' (om lag ' + fmt(inD, 1) + ' døgn)', 'the fuel is soon needed ' + en + ' (about ' + fmt(inD, 1) + ' days)'];
+  if (L.prov != null && L.prov < inD + E) return ['provianten rekker ' + fmt(L.prov, 1) + ' døgn til, og det tar om lag ' + fmt(inD, 1) + ' døgn ' + no, 'the provisions last ' + fmt(L.prov, 1) + ' days more, and it takes about ' + fmt(inD, 1) + ' days ' + en];
+  return null;
+}
+// the autoline worn down with no hooks left to change with (10b-gearcare.js autoFixSpend): in before the lenker break, and not out again until
+// there are hooks for a week. need: the hooks a trip takes
+const p2HookDay = () => (BOAT.autoHooks || 0) * AUTOFIX.day, p2HookNeed = o => Math.ceil(p2HookDay() * ((o.land || {}).when === 'days' ? o.land.days || DRP2.hav.days : DRP2.hav.days) / 1000) * 1000;
+const p2AutoWorn = (o, st) => { const a = st.auto; if (!a || a.cond == null || a.cond >= DRP2.hav.worn || a.hooks >= p2HookDay() * (st.at.port == null ? 1 : 7)) return null; const pc = Math.round(100 * a.cond), n = fmt(p2HookNeed(o), 0);
+  return st.at.port == null ? ['autolina er slitt (' + pc + ' %), og krokene å bytte med er brukt opp', 'the autoline is worn (' + pc + ' %), and the hooks to change with are used up']
+    : ['autolina er slitt (' + pc + ' %), og det er for få kroker om bord å bytte med. Kjøp kroker i utstyrsbutikken: en slik tur bruker rundt ' + n, 'the autoline is worn (' + pc + ' %), and there are too few hooks aboard to change with. Buy hooks in the tackle shop: such a trip takes about ' + n]; };
 // The reason the trip ends, or null: [no, en]
 function p2AutoEnd(o, st){
-  const A = p2AutoH(), F = o.places.filter(q => q.k === 'felt'), round = F.reduce((a, q) => a + q.n, 0) * A.bait, L = st.left, E = DRP2.hav.endD;
+  const A = p2AutoH(), F = o.places.filter(q => q.k === 'felt'), round = F.reduce((a, q) => a + q.n, 0) * A.bait;
   if (o.fetch) return ['redskapet hentes', 'the gear is fetched'];
   if (st.hold >= DRP2.hav.full * st.cap) return ['lasten er ' + Math.round(100 * st.hold / st.cap) + ' % full', 'the hold is ' + Math.round(100 * st.hold / st.cap) + ' % full'];
   if (st.auto && round > 0 && st.auto.bait < round - 1e-6 && st.at.port == null) return ['agnet i frysen rekker ikke en runde til (' + fmt(st.auto.bait, 0) + ' kg)', 'the bait in the freezer is short of another round (' + fmt(st.auto.bait, 0) + ' kg)'];
-  if (L && L.fuel < E) return ['drivstoffet rekker ' + (L.fuel < 0.5 ? 'under et halvt døgn' : 'om lag ' + fmt(L.fuel, 1) + ' døgn') + ' til før det trengs for å gå inn', 'the fuel lasts ' + (L.fuel < 0.5 ? 'under half a day' : 'about ' + fmt(L.fuel, 1) + ' days') + ' more before it is needed to go in'];
-  if (L && L.prov != null && L.prov < (L.home ? L.home.days : 0) + E) return ['provianten rekker ' + fmt(L.prov, 1) + ' døgn til', 'the provisions last ' + fmt(L.prov, 1) + ' days more'];
+  { const w = p2AutoWorn(o, st); if (w) return w; }
+  { const out = st.sets.filter(x => x.kind === 'line'), I = p2HavIn(o, st, out, x => x.n * A.haul), w = p2HavShort(o, st, I, DRP2.hav.look + I.h + out.reduce((a, x) => a + x.n * A.set, 0)); if (w) return w; }
   if ((o.land || {}).when === 'days' && st.tripD >= (o.land.days || DRP2.hav.days)) return ['turen har vart ' + Math.floor(st.tripD) + ' døgn', 'the trip has lasted ' + Math.floor(st.tripD) + ' days'];
   return null;
 }
@@ -238,7 +265,7 @@ function planDayAuto(o, H0, st){
   // at the plant with fish aboard: the landing, the bait for the next trip, and the day ends at the quay (the next goes out empty)
   if (atPort && atPort === o.M && st.hold > 0.5 && !(o.landFail && S.t - o.landFail < 360)){   // (a landing the plant refused is not tried again for 6 hours)
     const h = Math.max(DRP2.landH, st.hold / 1000 * hp); steps.push({t, k:'lever', port:o.M, h}); t += h;
-    if (!o.fetch && bait < tripBait()){ steps.push({t, k:'agn', port:o.M, kg:Math.ceil(tripBait() - bait)}); t += DRP2.stockH; }
+    if (!o.fetch && bait < tripBait() && !p2AutoWorn(o, st)){ steps.push({t, k:'agn', port:o.M, kg:Math.ceil(tripBait() - bait)}); t += DRP2.stockH; }
     if (o.fetch && o.home !== o.M){ go(plan2P(o, 'H'), plan2Port(o, 'H')); steps.push({t, k:'hjem', port:o.home, anchor:!!o.homeA}); }
     else steps.push({t, k:'ut'});
     return {t0:H0, steps, end:t, home:null, why:['leverer og gjør klar til neste tur', 'lands and makes ready for the next trip'], skipped, dayMax:24, auto:true};
@@ -713,6 +740,8 @@ function plan2Check(o, st){
   if (o.anchor && (BOAT.len || 0) < DRP.bigLen) ER(no('Bare båter fra ' + DRP.bigLen + ' m kan ligge til ankers hjemme.', 'Only boats from ' + DRP.bigLen + ' m can lie at anchor at home.'), 'home');
   if (o.land && o.land.mode === 'port' && !p2PlantOk(portById(o.land.port))) ER(no('Velg et fiskemottak å levere på' + (BOAT.cls === 'hav' ? ' som tar imot fra havbåten.' : '.'), 'Choose a fish plant to land at' + (BOAT.cls === 'hav' ? ' that takes the ocean vessel.' : '.')), 'land');
   // (the ocean vessel, H2c: the bait for a round of the fields is bought at the plant before she goes, so none aboard is no error)
+  // (the hooks to change with are the player's to buy: said before a trip of weeks, not after the line is worn down)
+  if (p2Auto(o) && st.auto && F.length && st.auto.hooks != null && st.auto.hooks < p2HookNeed(o)) Wn.push(no('Kroker til krokbyttet: ' + fmt(st.auto.hooks, 0) + ' om bord, og en slik tur bruker rundt ' + fmt(p2HookNeed(o), 0) + '. Kjøp i utstyrsbutikken. Når de er brukt opp og lina er slitt, går båten inn.', 'Hooks for the hook change: ' + fmt(st.auto.hooks, 0) + ' aboard, and such a trip takes about ' + fmt(p2HookNeed(o), 0) + '. Buy them in the tackle shop. When they are used up and the line is worn, she goes in.'));
   if (p2Auto(o) && st.auto && F.length && st.auto.bait < F.reduce((a, f) => a + f.n, 0) * p2AutoH().bait) Wn.push(no('Agnet i frysen (' + fmt(st.auto.bait, 0) + ' kg) rekker ikke en runde på feltene. Planen kjøper agn for turen på mottaket før den går ut.', 'The bait in the freezer (' + fmt(st.auto.bait, 0) + ' kg) is short of a round on the fields. The plan buys bait for the trip at the plant before she goes out.'));
   // Preview the same sequence as the engine, including hauls before sets.
   if (!E.length && o.places.length){
