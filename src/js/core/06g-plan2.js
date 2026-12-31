@@ -252,6 +252,7 @@ function p2AutoEnd(o, st){
   if (st.auto && round > 0 && st.auto.bait < round - 1e-6 && st.at.port == null) return ['agnet i frysen rekker ikke en runde til (' + fmt(st.auto.bait, 0) + ' kg)', 'the bait in the freezer is short of another round (' + fmt(st.auto.bait, 0) + ' kg)'];
   { const w = p2AutoWorn(o, st); if (w) return w; }
   { const out = st.sets.filter(x => x.kind === 'line'), I = p2HavIn(o, st, out, x => x.n * A.haul), w = p2HavShort(o, st, I, DRP2.hav.look + I.h + out.reduce((a, x) => a + x.n * A.set, 0)); if (w) return w; }
+  { const w = p2Shut(o)({soak:DRP2.hav.look}, S.t / 60); if (w) return w; }   // (a field closes: in with it all, and the wait is at the quay)
   if ((o.land || {}).when === 'days' && st.tripD >= (o.land.days || DRP2.hav.days)) return ['turen har vart ' + Math.floor(st.tripD) + ' døgn', 'the trip has lasted ' + Math.floor(st.tripD) + ' days'];
   return null;
 }
@@ -426,6 +427,11 @@ const p2LegUsed = (o, a, b) => { const port = k => k.startsWith('p:'), own = k =
 // at the field and sailed home, 21 times in 14 days
 const P2BRF = ['breiflabb kan ikke fiskes med garn nord for 62° N fra 20. desember til og med 20. mai', 'monkfish may not be fished with nets north of 62° N from 20 December to 20 May'];
 const p2BrfShut = (q, H) => brfClosed(q, H) || brfClosed(q, H + (q.soak || DRP2.soakDef.garn));
+// the same for every field closed by the rules of the place (Borgundfjorden from 1 March to 31 May): nothing is set that would still stand when
+// the plan closes, so she hauls the last of it and waits with all of it aboard. Until 31.12.2026 the strings stood in the closed field until
+// it opened, or drifted off. A test of (field, hour) for one day's planning; the rules go by the date, asked for once a date
+function p2Shut(o){ const D = {}, at = H => { const d = Math.floor(H / 24); if (!(d in D)){ let w = null; try { w = plan2AreaWhy(o, H); } catch (e){ w = null; } D[d] = w; } return D[d]; };
+  return (q, H) => { const w0 = at(H), w = w0 || at(H + (q.soak || DRP2.soakDef[p2Kind(o)] || 24)); return !w ? null : w0 ? ['felt ' + w.n + ' er stengt: ' + w.why, 'field ' + w.n + ' is closed: ' + w.why] : ['felt ' + w.n + ' stenger før ståtida er ute: ' + w.why, 'field ' + w.n + ' closes before the soak is up: ' + w.why]; }; }
 // the kind of nets each field has or gets, in the plan's order, as the setting takes them (cycleNet): the string that stands there, else
 // one of those aboard (more: those hauled today)
 // (with other nets aboard besides, those go out while the monkfish is closed: the same choice in the day, in the fjord's count and at the field, gearCycle)
@@ -537,7 +543,7 @@ function planDay(o, H0, st, timing){
   if (jig && preJigs.length){ const fixed = (() => { let h = 0, a = at, ap = atPort; for (const q of o.places){ if (q.k !== 'felt' || cut.has(q)) continue; const s = st.sets.find(x => x.fid === q.id && !x.found); h += legH(a, ap, q, null) + Math.max(1, q.n) * (s ? W.trekk[kind] + (kind !== 'line' ? W.sett[kind] : 0) : W.sett[kind]); a = q; ap = null; }
       const M = plan2P(o, 'M'); if (M && p2LandAs(o) === 'trip'){ h += legH(a, ap, M, o.M) + DRP2.landH; a = M; ap = o.M; } return h + (watch ? 0 : legH(a, ap, plan2P(o, 'H'), plan2Port(o, 'H'))); })();
     if (!jigAt(preJigs, t + Math.max(0, endBy - t - fixed))) for (const j of preJigs) skipped.push({id:j.id, no:'ingen tid til juksa før redskapet i dag', en:'no time for the jig before the gear today'}); }
-  const tys = kind === 'garn' ? p2NetTys(o, st.sets, H0, olds.filter(q => q.kind === 'garn').map(q => ({ty:q.s.ty, mesh:q.s.mesh, n:q.n}))) : {}, brf = (q, H) => tys[q.id] === 'breiflabb' && p2BrfShut(q, H);
+  const tys = kind === 'garn' ? p2NetTys(o, st.sets, H0, olds.filter(q => q.kind === 'garn').map(q => ({ty:q.s.ty, mesh:q.s.mesh, n:q.n}))) : {}, area = p2Shut(o), shut = (q, H) => tys[q.id] === 'breiflabb' && p2BrfShut(q, H) ? P2BRF : area(q, H);
   for (const q of o.places){
     if (cut.has(q)){ skipped.push(Object.assign({id:q.id}, P2_NOWAYT)); continue; }
     if (q.k === 'juks'){ if (gear3){ let why = null; try { why = ruBlockMsg({p:q, len:BOAT.len, gear:'juksa', sp:null, hand:!(S.equip && S.equip.jukse > 0), H:t}); } catch (e){ why = null; } if (why){ skipped.push({id:q.id, no:'stengt for juksa: ' + why, en:'closed to the jig: ' + why}); continue; } }   // (plan2RulesWhy does not stop the plan for it)
@@ -551,7 +557,7 @@ function planDay(o, H0, st, timing){
         pending.push({q, s, due:null, hauled:true}); }
       else pending.push({q, due, s});
     } else if (fetch) skipped.push({id:q.id, no:'ingenting står her', en:'nothing stands here'});
-    else if (brf(q, t)) skipped.push({id:q.id, no:P2BRF[0], en:P2BRF[1]});
+    else if (shut(q, t)){ const w = shut(q, t); skipped.push({id:q.id, no:w[0], en:w[1]}); }
     else {
       // (the nets or pots just hauled go out here the same day, at a place already searched)
       const readyN = Math.min(q.n, readyOf(q) + (o.v !== DRV3 || q.sokT != null ? oldReady : 0), kind === 'teine' ? Math.max(0, Math.floor(st.aboard.bait / GPRICE.potBait + 1e-9) - setToday) : Infinity), n = reserve(q,readyN);
@@ -565,8 +571,11 @@ function planDay(o, H0, st, timing){
   const dueToday = pending.filter(p => p.due != null && p.due <= endBy).sort((a, b) => a.due - b.due);
   const mustFresh = st.hold > 0.5 && keepF(keepDay(st.fresh) + 1) < DRP2.freshLand, L = o.land || {when:'full'};
   const willFish = steps.some(s => s.k === 'trekk') || (jig && (jigs.length || preJigs.length || dueToday.length)) || dueToday.length > 0;
-  const land = watch ? false : fetch ? (st.sets.length > 0 || st.hold > 0.5) : p2LandAs(o) === 'trip' ? (willFish || st.hold > 0.5) : L.when === 'days' ? (p2LandsToday(o, st.dayIndex) && (willFish || st.hold > 0.5)) || st.hold >= DRP2.full * st.cap || mustFresh : st.hold >= DRP2.full * st.cap || mustFresh;
-  const multi = o.rhythm === 'multi', last = multi && p2TripLast(o, st.dayIndex);
+  // (nothing can be set any more before the plan closes: what is hauled is landed the same day, and a trip of several days ends today, so she
+  // waits for the opening at home with an empty hold)
+  const fs = kind && !fetch ? o.places.filter(q => q.k === 'felt') : [], closing = fs.some(q => shut(q, H0)) && fs.every(q => shut(q, H0) || (kind === 'garn' && !tys[q.id]));
+  const land = watch ? false : fetch ? (st.sets.length > 0 || st.hold > 0.5) : closing || p2LandAs(o) === 'trip' ? (willFish || st.hold > 0.5) : L.when === 'days' ? (p2LandsToday(o, st.dayIndex) && (willFish || st.hold > 0.5)) || st.hold >= DRP2.full * st.cap || mustFresh : st.hold >= DRP2.full * st.cap || mustFresh;
+  const multi = o.rhythm === 'multi', last = multi && (closing || p2TripLast(o, st.dayIndex));
   const shed = st.homeShed && !(multi && !last);
   // A stripped tub the player wants to keep bare is never part of an automatic order (#1419).
   let lineUn = 0, lnK = 0;
@@ -608,7 +617,7 @@ function planDay(o, H0, st, timing){
     const n = p.s ? p.s.n : p.setToday ? p.n : Math.min(p.q.n, kind === 'line' ? readyOf(p.q) : ready); const soakH = p.s ? t - p.s.tSet / 60 : p.q.soak, wait = t - tArr;   // (a string set today is hauled whole: its units, not the tubs left aboard)
     if (kind === 'line' && p.s) standing.delete(p.s);
     // (with fewer baited tubs aboard than the string had, those go out: m)
-    let reset = kind !== 'line' && !brf(p.q, t + n * W.trekk[kind]), m = n; if (kind === 'line'){ m = Math.min(n, readyOf(p.q)); reset = m >= 1 && t + n * W.trekk.line + p.q.soak + n * W.trekk.line + DRP2.landH + 2 <= endBy && reserve(p.q,m,true) === m; }
+    const open = !shut(p.q, t + n * W.trekk[kind]); let reset = kind !== 'line' && open, m = n; if (kind === 'line' && open){ m = Math.min(n, readyOf(p.q)); reset = m >= 1 && t + n * W.trekk.line + p.q.soak + n * W.trekk.line + DRP2.landH + 2 <= endBy && reserve(p.q,m,true) === m; }
     steps.push({t, k:'trekk', pid:p.q.id, n, kind, h:n * W.trekk[kind], soakH, reset, wait, due:p.due}); t += n * W.trekk[kind];
     if (reset){ steps.push({t, k:'sett', pid:p.q.id, n:m, kind, lk:p.q.lk || null, h:m * W.sett[kind]}); t += m * W.sett[kind]; if (kind === 'line'){ setToday += m; setTodayK[p.q.lk || 'hyse'] = (setTodayK[p.q.lk || 'hyse'] || 0) + m; } }
     p.done = true;

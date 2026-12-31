@@ -5,9 +5,9 @@
 export default function (t){
   const K = t.K; K.set('S', K.newState()); K.ensureFleet(); const S = K.get('S'), b = S.boat, keep = {}, had = ['fmt'].filter(n => !(n in globalThis));
   if (had.length) globalThis.fmt = (x, d) => (+x).toFixed(d || 0).replace('.', ',');
-  for (const n of ['isLand', 'depthF', 'hsAt', 'hsWork', 'windAt', 'plan2RulesWhy', 'seaIceAt', 'plan2Note']) keep[n] = K.get(n);
+  for (const n of ['isLand', 'depthF', 'hsAt', 'hsWork', 'windAt', 'plan2RulesWhy', 'plan2AreaWhy', 'seaIceAt', 'plan2Note']) keep[n] = K.get(n);
   try {
-    S.lang = 'no'; S.tut = 0; S.cash = 1e7; S.t = 60 * 24 * 40 + 300; K.set('isLand', () => false); K.set('depthF', () => 300); K.set('hsAt', () => 0.4); K.set('hsWork', () => 0.4); K.set('windAt', () => 3); K.set('plan2RulesWhy', () => null); K.set('seaIceAt', () => 0);
+    S.lang = 'no'; S.tut = 0; S.cash = 1e7; S.t = 60 * 24 * 40 + 300; K.set('isLand', () => false); K.set('depthF', () => 300); K.set('hsAt', () => 0.4); K.set('hsWork', () => 0.4); K.set('windAt', () => 3); K.set('plan2RulesWhy', () => null); K.set('plan2AreaWhy', () => null); K.set('seaIceAt', () => 0);
     const PL = K.PORTS.filter(p => p.mottak && !p.rorbu && !K.portGoWhy(p, 'autoliner')).sort((a, c) => a.p.y - c.p.y), pick = [PL[3], PL[PL.length >> 1], PL[PL.length - 4]], H = () => S.t / 60, D = K.get('DRP2'), day = o => K.planDay(o, H(), K.plan2StateOf(o));
     // the vessel at sea 60 km off the nearest plant, her own plant M `far` km the other way, `n` strings standing round her
     const mk = (type, M, far, n, x = {}) => { b.type = type; K.applyVessel(); S.crew = []; S.me = 'x'; S.sets = []; S.hold = []; S.jobs = []; S.gearLog = []; S.plan = null; S.pgear = K.newPGear(); const pg = S.pgear, A = {x:M.p.x - far, y:M.p.y}; K.careInit(pg);

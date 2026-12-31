@@ -35,6 +35,9 @@ export default function (t){
   // the trip's end: the reasons, in order, and at port none for the bait (it is bought at the plant)
   { const e = (ov, oo) => p2AutoEnd(o(oo), st(ov));
     t.ok(e() === null, 'alt i orden: turen går videre');
+    // (a field closed by the rules within the day: in with all the gear and the fish, before 31.12.2026 she lay out there with it until it opened)
+    { const rb = K.get('ruBlockMsg'), T = K.get('S').t; K.get('S').t = H0 * 60; try { K.set('ruBlockMsg', q => q.H > H0 + 20 ? 'stengt fra i kveld.' : null); const sets = [0, 1].map(i => ({id:'s' + i, fid:F[i].id, kind:'line', n:4, tSet:(H0 - 5) * 60})), d = planDayAuto(o({M:'m'}), H0, st({sets, auto:{n:0, bait:30000}})), w = e();
+      t.ok(/stenger før ståtida er ute/.test((w || [''])[0]) && ks(d).filter(x => x === 'trekk').length === 2 && !ks(d).some(x => /sett|trekkr/.test(x)), 'feltet stenger i kveld: lenkene trekkes, ingenting settes, og turen er over', [w, ks(d)]); } finally { K.set('ruBlockMsg', rb); K.get('S').t = T; } }
     t.ok(/95 % full/.test((e({hold:380000}) || [''])[0]), 'lasten 95 % full: turen er over (' + (e({hold:380000}) || [''])[0] + ')');
     t.ok(e({hold:370000}) === null, 'lasten 92 %: videre');
     t.ok(/agnet/.test((e({auto:{n:0, bait:600}}) || [''])[0]), 'agn til mindre enn en runde (8 lenker × 85 kg) ute på havet: turen er over');
