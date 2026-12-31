@@ -37,7 +37,7 @@ for Jonas (CLAUDE.md).
 
 It never merges and never pushes: who moves `main` stands in tools/plan/RUTINE.md («Slippet») and docs/systemer/publisering.md.
 """
-import argparse, datetime, json, os, re, subprocess, sys, tempfile, urllib.error, urllib.request
+import argparse, datetime, json, os, re, shutil, subprocess, sys, tempfile, urllib.error, urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 REPO = 'Grubleriet-AS/FishyBusiness-'
@@ -73,6 +73,27 @@ def git(*a, ok=True):
 
 def has(ref):
     return subprocess.run(['git', 'rev-parse', '--verify', '-q', ref + '^{commit}'], cwd=ROOT, capture_output=True).returncode == 0
+
+
+DEEPEN, DEEPEN_MAX = 200, 20                         # commits fetched at a time where the clone's history is cut, and how many times
+
+
+def cuts(base, head):
+    """The commits between the two where this clone's history is cut; [] in a whole clone. A cloud session's clone is shallow, and git
+    shows a cut commit as if it added every file there is, and nothing of what lies behind it: 31.12.2026 the release's pull request said
+    «ekte penger» of three harmless commits, and 36 of its 183 were missing."""
+    if git('rev-parse', '--is-shallow-repository').strip() != 'true': return []
+    return git('rev-list', '--max-parents=0', base + '...' + head).split()
+
+
+def whole(base, head, fetch=True):
+    """Fetches the history between the two until none of it is cut. '' when it is whole, else why not: then nothing is worked out."""
+    for i in range(DEEPEN_MAX + 1):
+        c = cuts(base, head)
+        if not c: return ''
+        if not fetch or i == DEEPEN_MAX or subprocess.run(['git', 'fetch', '-q', '--deepen=%d' % DEEPEN, 'origin', PROD, WORK], cwd=ROOT).returncode: break
+    return ('Klonen har avkortet historikk inne i slippet (%s): endringer ville manglet, og ufarlige sett ut som ekte penger. Slippet regnes ikke ut. %s'
+            % (', '.join(h[:8] for h in c[:3]), 'Resten lot seg ikke hente fra origin.' if fetch else 'Kjør uten --no-fetch, så hentes resten.'))
 
 
 def patch_ids(ref):
@@ -478,6 +499,8 @@ def main():
         mig_new = sorted({f for c in cs for f in c['files'] if f.startswith('supabase/migrations/')}); mig_chg = []
     else:
         if not has(a.base): sys.exit('Finner ikke %s (git fetch origin %s)' % (a.base, PROD))
+        cut = whole(a.since if a.since and has(a.since) else a.base, head, not a.no_fetch)
+        if cut: print(cut); return 1                  # (on stdout: dagsmelding.py reads only that, and says it as an error)
         if subprocess.run(['git', 'merge-base', '--is-ancestor', a.head, a.base], cwd=ROOT).returncode == 0:
             if a.staar: print('SLIPPET STÅR IKKE'); return 0
             print('Ingenting å slippe: %s har alt som står på %s.' % (a.base, a.head))
@@ -790,7 +813,7 @@ def selftest():
             oppsett.record, oppsett.shown, oppsett.after = old
         chk([e['navn'] for e in srv_wait(None, 'HEAD', ['tools/server/setup.sh', 'tools/server/rt/server.mjs', 'tools/server/vhf/server.mjs', 'src/x.js'], True)] == ['server']
             and srv_wait(None, 'HEAD', ['tools/server/rt/server.mjs', 'tools/server/kanari.json'], True) == [], 'srv_wait: without a base (--last N) a setup\'s file waits, as before; the relays and the numbers do not', '')
-        run = lambda b, h, *x: subprocess.run([sys.executable, os.path.abspath(__file__), '--no-fetch', '--offline', '--base', b, '--head', h, '--auto', '--dry', '--json'] + list(x), cwd=ROOT, capture_output=True, text=True)
+        run = lambda b, h, *x: subprocess.run([sys.executable, os.path.abspath(__file__), '--offline', '--base', b, '--head', h, '--auto', '--dry', '--json'] + list(x), cwd=ROOT, capture_output=True, text=True)
         ja = json.loads(run('0d78a93^', '0d78a93').stdout.strip().splitlines()[-1])
         chk(ja.get('oppsett') == [] and not [x for x in ja['stop'] if 'setup.sh' in x or 'oppsett' in x], 'the whole script on steg 226 (kanari.json only): no stop for the server', [x[:60] for x in ja['stop']])
         jb = json.loads(run('259bcf1^', '259bcf1').stdout.strip().splitlines()[-1])
@@ -888,16 +911,59 @@ def selftest():
     finally: builtins.__import__ = real_import
     chk(o.utcoffset() in (datetime.timedelta(hours=1), datetime.timedelta(hours=2)) and abs(o.timestamp() - datetime.datetime.now(datetime.timezone.utc).timestamp()) < 5,
         'oslo_now without the tz database: Norway\'s offset, and the same moment', (str(o.utcoffset()),))
-    # the whole script, without the net: --staar says only its own lines, and --auto that says no ends with 1 and the JSON last
+    # the whole script, without asking the two sites (it may fetch: an old release can lie across the cut of this clone): --staar says only its own lines, and --auto that says no ends with 1 and the JSON last
     if has('4c4576e4') and has('a7ed626c'):
-        run = lambda *x: subprocess.run([sys.executable, os.path.abspath(__file__), '--no-fetch', '--offline', '--base', '4c4576e4', '--head', 'a7ed626c'] + list(x), cwd=ROOT, capture_output=True, text=True)
+        run = lambda *x: subprocess.run([sys.executable, os.path.abspath(__file__), '--offline', '--base', '4c4576e4', '--head', 'a7ed626c'] + list(x), cwd=ROOT, capture_output=True, text=True)
         r1 = run('--staar'); l1 = r1.stdout.strip().splitlines()
         chk(r1.returncode == 0 and l1 and re.match(r'SLIPPET STÅR: \d+ endringer venter på spillerne, den eldste i ', l1[0]) and len(l1) == 3 and 'shop-checkout' in l1[1], '--staar on the release of 07.12.2026: three lines, the first SLIPPET STÅR (how many commits depends on how deep the clone is), the function named', l1[:1])
         r2 = run('--auto', '--dry', '--json'); j2 = json.loads(r2.stdout.strip().splitlines()[-1])
         chk(r2.returncode == 1 and j2['fn_wait'] == ['shop-checkout'] and 'jonas' in j2['kinds'] and j2['money'] and j2['migrations'], '--auto --dry on it: says no with 1, the JSON on the last line with what waits', (r2.returncode, j2['fn_wait']))
     else: print('--   the whole script: the commits are not in this clone, not checked')
+    cut_selftest(chk)
     chk(fn_live('push-send') is True and fn_live('finnes-ikke-' + str(os.getpid())) is False, 'fn_live: a deployed function answers, one that is not there does not', '')
     print('%s slipp.py --selftest' % ('OK  ' if not bad else 'FEIL')); return 1 if bad else 0
+
+
+def cut_selftest(chk):
+    """A clone with cut history (31.12.2026), on a small repository of its own: the whole script run in it as a session runs it."""
+    d = tempfile.mkdtemp(prefix='slipp-selftest-'); o = os.path.join(d, 'o')
+    env = dict(os.environ, GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_SYSTEM=os.devnull)
+    for k in ('AUTHOR', 'COMMITTER'): env['GIT_%s_NAME' % k] = 'selftest'; env['GIT_%s_EMAIL' % k] = 'selftest@example.invalid'
+    def g(*a, cwd=o): return subprocess.run(['git'] + list(a), cwd=cwd, env=env, capture_output=True, text=True, check=True).stdout.strip()
+    def put(f, text, msg=None):
+        os.makedirs(os.path.dirname(os.path.join(o, f)), exist_ok=True)
+        with open(os.path.join(o, f), 'w', encoding='utf-8') as x: x.write(text)
+        if msg: g('add', '-A'); g('commit', '-q', '-m', msg); return g('rev-parse', 'HEAD')
+    def clone(name, *a): g('clone', '-q', *a, 'file://' + o, os.path.join(d, name), cwd=d); return name
+    def run(name, *a):
+        r = subprocess.run([sys.executable, os.path.join(d, name, 'tools', 'release', 'slipp.py'), '--dry', '--json', '--offline'] + list(a), cwd=os.path.join(d, name), env=env, capture_output=True, text=True)
+        try: j = json.loads(r.stdout.strip().splitlines()[-1])
+        except Exception: j = {}
+        return r, j, (j.get('commits'), j.get('money'), len(j.get('marked') or []))
+    shop = 'src/js/ui/10i-shop.js'
+    try:
+        os.makedirs(o); g('init', '-q', '-b', WORK)
+        for m in ('release', 'ci'): shutil.copytree(os.path.join(ROOT, 'tools', m), os.path.join(o, 'tools', m), ignore=shutil.ignore_patterns('__pycache__'))
+        put(shop, 'let price = 1;\n'); put('src/js/core/a.js', '0\n', 'the game')
+        # a release of twelve harmless commits: a branch that started before main and came in by a merge, and the working branch's own
+        g('checkout', '-q', '-b', 'side'); g('checkout', '-q', WORK); g('branch', PROD, put('src/js/core/a.js', 'main\n', 'the last release'))
+        g('checkout', '-q', 'side')
+        for i in range(6): put('src/js/core/b.js', '%d\n' % i, 'side %d' % i)
+        g('checkout', '-q', WORK); g('merge', '-q', '--no-ff', '-m', 'merge', 'side'); side = g('rev-parse', 'side'); g('branch', '-q', '-D', 'side')   # (gone, as after a merged pull request: a clone does not get its history by name)
+        for i in range(6): put('src/js/core/a.js', '%d\n' % i, 'work %d' % i)
+        hel = run(clone('hel'))[2]
+        chk(hel == (12, False, 0), 'a whole clone: twelve commits, no real money', hel)
+        n = clone('kort', '--depth', '8', '--no-single-branch'); r = run(n)
+        chk(r[2] == hel, 'a clone cut inside the release: the same answer as the whole clone', (r[2], r[0].stderr[-200:]))
+        n = clone('nett', '--depth', '8', '--no-single-branch'); r = run(n, '--no-fetch')
+        chk(r[0].returncode != 0 and not r[1] and 'avkortet historikk' in r[0].stdout and len(r[0].stdout.strip().splitlines()) == 1, 'cut and not allowed to fetch: no answer, and one line says why', (r[0].returncode, r[2], r[0].stdout[-200:]))
+        # real money changed and changed back behind the cut: the trees are alike, so only the whole history shows it
+        g('checkout', '-q', '--detach', side); put(shop, 'let price = 2;\n', 'price up'); put(shop, 'let price = 1;\n', 'price back')
+        for i in range(6): put('src/js/core/b.js', 'x%d\n' % i, 'side again %d' % i)
+        side = g('rev-parse', 'HEAD'); g('checkout', '-q', WORK); g('merge', '-q', '--no-ff', '-m', 'merge again', side)
+        n = clone('penger', '--depth', '3', '--no-single-branch'); r = run(n)
+        chk(r[2] == (20, True, 2), 'real money changed and changed back behind the cut: found, and only those two are marked', (r[2], r[0].stderr[-200:]))
+    finally: shutil.rmtree(d, ignore_errors=True)
 
 
 if __name__ == '__main__':
