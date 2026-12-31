@@ -4,7 +4,7 @@ const GL = (no, en) => S.lang === 'no' ? no : en;
 // like the net card's meshes, not a tip (spilltest 3, U8; Jonas 05.11.2026, V4 A; 20.10.2026: «Ikke vis hint»)
 // (and the brown crab in the same pots from Nordland south since MK2, 01.12.2026: the card said «Ingen i Troms og sørover» alone, and a player
 // south of Troms asked on Discord 09.12.2026 whether the pot takes brown crab at all)
-const KC_WHERE = () => GL('Kongekrabbe i Finnmark: litt fra Sørøya, mest fra Nordkapp og østover. Taskekrabbe fra Nordland og sørover. Ingen krabbe i Troms.', 'King crab in Finnmark: a little from Sørøya, most from the North Cape eastwards. Brown crab from Nordland south. No crab in Troms.');
+const KC_WHERE = () => !kvNorsk() ? '' : GL('Kongekrabbe i Finnmark: litt fra Sørøya, mest fra Nordkapp og østover. Taskekrabbe fra Nordland og sørover. Ingen krabbe i Troms.', 'King crab in Finnmark: a little from Sørøya, most from the North Cape eastwards. Brown crab from Nordland south. No crab in Troms.');
 const SETCOL = {garn:'#e8792b', line:'#e3b52b', teine:'#d2453a'};
 // how a set is doing: pots want 20 hours, line is best within a day, nets should come up daily
 function setState(s){

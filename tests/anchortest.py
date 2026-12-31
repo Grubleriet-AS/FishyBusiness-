@@ -33,7 +33,13 @@ JS = """(async () => {
     try { F0 = anchorForce(b.type, {x:q.x, y:q.y}, Hs); } finally { window.curAt = realC; } R.curRead = F0.Fc === 0 && Fs.Fc > 0; }
   window.windAt = () => BOAT.risk[2] * 1.25; window.hsAt = () => BOAT.risk[0] * 1.1; S.settings.autoOn = false; b.windArm = false;
   S.crew = [Object.assign(genCrew(), {bi:false, off:false})];
-  let drags = 0; for (let i = 0; i < 40 * 60 && b.anch; i++){ step(); drags = b.anch ? b.anch.drags : drags; } R.dragged = drags > 0;
+  // (played hour by hour from the same spot on ten fixed series of draws, and counted against the risk the anchor itself reckons with: until
+  // 31.12.2026 it was one series of 40 hours that had to drag once, and it was red by bad luck, on the code before as well)
+  { const rnd = Math.random, on = () => { b.status = 'idle'; b.port = null; S.plan = null; b.pos = {x:spot.x, y:spot.y}; b.anch = null; return dropAnchor(); }; let n = 0, exp = 0, most = 0;
+    try { for (let k = 1; k <= 10; k++){ let z = k * 7919; Math.random = () => (z = z * 16807 % 2147483647) / 2147483647;
+      for (let h = 0; h < 40; h++){ if (!on()) continue; const a = b.anch, load = anchorLoad(BOAT.risk[2] * 1.25, BOAT.risk[0] * 1.1, a.expo), deep = 1 + Math.max(0, a.depth - 20) / 40, scope = clamp(4 / Math.max(1, (a.rode || 4 * a.depth) / Math.max(1, a.depth)), 0.8, 1.5);
+        exp += (load - ANCH.hold) * ANCH.rate * deep * scope; for (let i = 0; i < 60 && b.anch; i++) step(); const d = b.anch ? b.anch.drags : 1; n += d; most = Math.max(most, d); } } } finally { Math.random = rnd; }
+    on(); R.drags = [n, Math.round(exp * 10) / 10, most]; R.dragged = exp > 5 && n > exp * 0.6 && n < exp * 1.5; }
   // a gale: the awake boat weighs and heads for a quay
   window.windAt = () => BOAT.risk[3] * 1.2; window.hsAt = () => BOAT.risk[1] * 1.2; b.status = 'idle'; b.port = null; b.pos = {x:spot.x, y:spot.y}; S.plan = null; b.anch = null; dropAnchor();
   // (the minutes are played as catch-up plays them, with the manoeuvring model off: in a loop of steps it would only move her in real time)
@@ -59,7 +65,7 @@ async def main():
         print(ok(r.get('landNo')), 'ikke ankring på land')
         print(ok(r.get('dropped') and r.get('calmHeld')), 'i stille vær holder ankeret i 12 timer')
         print(ok(r.get('curRead') and r.get('curSaltOk')), 'ankeret leser strømmen (curAt): i Saltstraumen på flo er strømmens trykk mange ganger det ved Husøy', r.get('curSalt'))
-        print(ok(r.get('dragged')), 'i vær over båtens grenser slepper ankeret')
+        print(ok(r.get('dragged')), 'i vær over båtens grenser slepper ankeret, så ofte som risikoen sier (slep, ventet, flest i én time)', r.get('drags'))
         print(ok(r.get('gale')), 'i kuling hiver båten og går til kai')
         print(ok(r.get('alarmRang')), 'ankeralarmen ringer ved slep')
         print(ok(r.get('rorbuRest') and r.get('rorbuRested')), 'ankomst til rorbu starter hvilen av seg selv (ikke når du er uthvilt)')

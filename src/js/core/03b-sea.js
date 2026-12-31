@@ -118,12 +118,13 @@ function hsParts(p, H){
   const U = weAt(H, p), d = wdAt(H, p), F = fetchHere(p, d - gridGamma(p)), S = swellOpen(H, p);
   return {w:hsWind(U, F), sw:S.hs * swellFactor(p), tp:tpWind(U, F), F, U, dir:d, swDir:S.dir, swTp:S.tp};
 }
-let HS_MEMO = {x:NaN, y:NaN, H:NaN, v:0};
-function hsAt(p, H){
-  if (p.x === HS_MEMO.x && p.y === HS_MEMO.y && H === HS_MEMO.H && !WX_FORCE) return HS_MEMO.v;
-  const q = hsParts(p, H), v = Math.max(0.05, Math.hypot(q.w, q.sw));
-  HS_MEMO = {x:p.x, y:p.y, H, v}; return v;
+let HS_MEMO = {x:NaN, y:NaN, H:NaN, v:0, q:null};
+// (the last place and hour asked about, to the letter: what the minute step reckons with must not go by who asked near by before it)
+function hsPartsAt(p, H){
+  if (p.x === HS_MEMO.x && p.y === HS_MEMO.y && H === HS_MEMO.H && !WX_FORCE) return HS_MEMO.q;
+  const q = hsParts(p, H); HS_MEMO = {x:p.x, y:p.y, H, v:Math.max(0.05, Math.hypot(q.w, q.sw)), q}; return q;
 }
+function hsAt(p, H){ hsPartsAt(p, H); return HS_MEMO.v; }
 function hsOpen(H, p){ return Math.max(0.05, Math.hypot(hsWMO(weAt(H, p)), swellOpen(H, p).hs)); }
 // forecasts: the forecast wind (with its error) through the same sea; the swell forecast has its own error
 function fcHsOpen(H, now, p){ return hsOpen(H, p) * (1 + fcErr(H, now, 5900)); }
@@ -187,12 +188,13 @@ function seaDirOf(rel){
   for (let i = 1; i < SEA_DIRF.length; i++) if (a <= SEA_DIRF[i][0]){ const [a0, f0] = SEA_DIRF[i - 1], [a1, f1] = SEA_DIRF[i]; return f0 + (f1 - f0) * (a - a0) / (a1 - a0); }
   return SEA_DIRF[SEA_DIRF.length - 1][1];
 }
-// the sea's parts near p (kept per 100 m and game hour: the model asks every tick)
+// the sea's parts near p (kept per 100 m and game hour, the first place asked about in it: for the manoeuvring model only, which asks every
+// tick. The minute step asks hsPartsAt: with this one her drift by the gear went by who had asked near by before her, F4, 31.12.2026)
 let SEAP_MEMO = {k:'', v:null};
 function seaPartsNear(p, H){ const k = H + '|' + Math.round(p.x * 10) + '|' + Math.round(p.y * 10); if (SEAP_MEMO.k === k && !WX_FORCE) return SEAP_MEMO.v; const v = hsParts(p, H); SEAP_MEMO = {k, v}; return v; }
 // the share of the loss on the heading head (grid, radians, clockwise from north)
-function seaDirF(p, H, head){
-  const q = seaPartsNear(p, H), g = gridGamma(p), e = q.w * q.w + q.sw * q.sw; if (!(e > 1e-4) || !isFinite(head)) return 1;
+function seaDirF(p, H, head, q0){   // (q0: the sea's parts there, when they are at hand)
+  const q = q0 || hsPartsAt(p, H), g = gridGamma(p), e = q.w * q.w + q.sw * q.sw; if (!(e > 1e-4) || !isFinite(head)) return 1;
   const rel = from => { let d = ((from - g) * Math.PI / 180 - head) % (2 * Math.PI); if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; return d; };
   return (q.w * q.w * seaDirOf(rel(q.dir)) + q.sw * q.sw * seaDirOf(rel(q.swDir))) / e;
 }
