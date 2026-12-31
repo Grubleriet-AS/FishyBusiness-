@@ -1,6 +1,6 @@
 # Driftsplan 4: skipperen driver båten, du driver rederiet (plan 30.12.2026)
 
-Status: **D4-1a (målingen) pågår.** Jonas sa ja 30.12.2026, med A på V1–V5. D4-1b og resten venter på hans ja når tallene er vist. Ingenting i spillet er endret. Sjuende utgave 31.12.2026, etter åtte runder med innspill fra Codex (videresendt av Jonas), prøvd mot koden og tallene.
+Status: **D4-1a (målingen) er ferdig 31.12.2026** og venter på at Jonas ser tallene (`driftsplan-4-maaling.md`; forslaget delt i tre står etter D4-1). Han sa ja til 1a 30.12.2026, med A på V1–V5. **D4-1b og resten venter på hans ja.** Ingenting i spillet er endret. Åttende utgave, etter innspill fra Codex (videresendt av Jonas), prøvd mot koden og tallene.
 
 ## 1. Hva Jonas ba om
 
@@ -178,11 +178,12 @@ Hver fase er én økt om ikke annet står, og hver er nyttig alene. **Alle fasen
 | Nr. | Feilen | Hva den koster i dag |
 |---:|---|---|
 | 1 | Fullt bløggekar og utslitt mannskap | hurtigsjarken med line låser seg i 17 av 18 uker, og én av fem linebåter i ti-båts-rederiet |
-| 2 | Hvilen du ikke kan få | trebåten med garn i sør i 4 av 6 uker; trolig to av fire trebåter i årsprøven |
+| 2 | Hvilen du ikke kan få | trebåten med garn i sør i 4 av 6 uker; trolig to av fire trebåter i årsprøven. 1 235 av 2 045 lagringer har trebåten, så denne kan treffe flest |
 | 3 | Redskap som aldri trekkes, og feil melding når det driver eller er tapt | 16 lenker tapt for godt og 12 på drift i 234 uker |
 | 4 | Feil på én båt stopper båtene etter henne og kan trekke penger flere ganger | gjenskapt; sjelden hos spillerne |
 | 5 | «Finner veien …» i dagevis | 16 døgn med over ti timer hos spillerne på en uke |
 | 6 | Planen lages med feil båts redskap, og båten står når skipperen eller styrmannen slutter | gjenskapt på flere båter |
+| 7 | Autolineren slutter å fiske etter første tur (kroker og drivstoff) | alle tre stedene, men bare 2 lagringer har båten |
 
 Med følger steg 267, #1054, #1176, #1149 og meldingene om stengt sesong og båt uten kvoterett.
 
@@ -396,3 +397,4 @@ Målene er mine startverdier. I tillegg leses av (Codex' liste): hvor mange som 
 - 30.12.2026, femte utgave: Codex' fjerde runde. Nytt: båten som feiler, legges i ro, regnskapssjekken i hvert tilfelle, netto i kroner og fortegn, og terskelen for båt nummer to regnet med spillets regler. Rettet: 850 000 kr på konto var feil mål.
 - 30.12.2026, sjette utgave: Codex' femte runde. Nytt: båten legges i ro ved første feil når penger, fangst eller kvote er rørt, sjekken av regnskap og kvote etter spillets regler, og lønnsomheten ved å gå fra én til to båter.
 - 31.12.2026, sjuende utgave: Codex' tre runder under målingen. Nytt: grunnregelen, skipperens melding om dårlig drift, de tre stedene som skal si fra om kvoterett, én retting om gangen, og kvoten delt i tre perioder. Måleskriptene rettet: samme mannskap og samme lagring i alle frø, sluppet fisk per båt, begge/én/ingen leverer, og trebåten som manglet ved kaia.
+- 31.12.2026, åttende utgave: målingen ferdig. Nytt: forslaget delt i feilrettinger, balanse og det som bør vente; de to som låser båten for godt; roller når noen slutter; bekreftelse før drivende redskap meldes tapt; designmålet (foreslått); V6 og V7 med anbefaling etter tallene; fiskeriåret høyere opp. Rettet: raden for havsjark og plastsjark i nord (båten sto stille 261 døgn), og mars-tabellen med tapt redskap trukket fra.

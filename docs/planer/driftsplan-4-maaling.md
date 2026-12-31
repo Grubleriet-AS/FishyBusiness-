@@ -32,7 +32,7 @@ Status 31.12.2026: **pågår.** Hører til `driftsplan-4.md`. Spillet er ikke en
 | autoliner |  | måles for seg |  |  |
 | snokrabbe |  |  |  | måles for seg |
 
-Linebåten og snøkrabbebåten har turer på flere uker og måles for seg over 42 døgn.
+Linebåten og snøkrabbebåten har turer på flere uker og er målt for seg (under).
 
 **Det tallene sier:**
 
@@ -63,11 +63,14 @@ Linebåten og snøkrabbebåten har turer på flere uker og måles for seg over 4
 | Snøkrabbebåten | Nord | 1 | 47 tonn | 49 tonn | 0 |
 | Autolineren | Nord | 0 | 0 | 95 tonn | 111 av 111 |
 | Autolineren | Sør | 1 | 22 tonn | 41 tonn | 119 av 119 |
-| Autolineren | Midt | avbrutt av skriptets tidsgrense | | | |
+| Autolineren | Midt | avbrutt av skriptets tidsgrense, målt over 120 døgn | | | |
 
 - **Begge går hele tiden** (17–19 timer fiske i døgnet), og regnskapet, fisken og drivstoffet stemmer. Snøkrabbebåten tjente 25 900 kr i døgnet med 49 tonn uleverte om bord.
-- **Autolineren kan ikke bedømmes på 42 døgn.** Rommet tar 400 tonn, så en tur varer i måneder, og alt er utgifter til hun leverer. Hun spilles 120 døgn (`auto120`).
-- **Hvert eneste linetrekk er for sent,** 22 timer i snitt. Ventingen på været står for 5 % av timene. Det er samme mønster som 21-metringen med garn: planen setter mer enn mannskapet rekker å hente i tide.
+- **Autolineren over 120 døgn (`auto120`, ett frø) leverer én tur og blir så borte, alle tre stedene:**
+  - **Nord og midt:** reservekrokene tar slutt etter 15 døgn. Spillet sier fra 64–75 ganger, men planen avslutter ikke turen. Lina slites fra 96 til 16 %, alle åtte lenkene ryker (døgn 41–52), båten ligger på feltet uten redskap til drivstoffet tvinger henne inn (døgn 63–64), leverer 115 og 168 tonn og ligger ved kai resten av tiden. Meldingen er «ingen lenker igjen på magasinene». Målingen ga henne 30 000 kroker i reserve; en standardtur på 42 døgn trenger rundt 84 000. Spilleren må kjøpe dem selv, og planen sier ikke hvor mange.
+  - **Sør:** hun går tom for drivstoff på døgn 64 og driver i 55 døgn uten at planen sier noe. Turen avsluttes når det er ett døgns drivstoff igjen utover veien hjem, men da står fire liner ute, og de tar lengre tid enn det å hente.
+  - Økonomien kan derfor ikke leses av disse tallene (−10 800 til −14 700 kr i døgnet).
+- **Nesten hvert linetrekk på autolineren er for sent,** 22 timer i snitt, og været står for 5 % av timene. Planen regner med 6 timers ståtid, men en runde med alle åtte lenkene tar 28–37 timer.
 - **«Planen har stått i ro i 3 timer: lossingen blir ikke ferdig»** kom på snøkrabbebåten mens hun losset 47 tonn. Lossingen ble ferdig; varselet tar ikke hensyn til hvor mye som skal i land.
 
 ## Hvor lenge du må vente når du kommer tilbake
@@ -231,6 +234,8 @@ Egne penger er kjøpet med redskapet. ¹ Nord er snittet av to nye år med hvert
 
 Alle hører til D4-1b. Ingen er rettet.
 
+**Hvem de treffer** (lagringer oppdatert siste 14 dager, 2 045 med båtliste, lest 31.12.2026): trebåten 1 235, havsjarken 350, plastsjarken 114, 21-metringen 106, snekka 105, hurtigsjarken 68, teinekatamaranen 67, 15-metringen 28, snøkrabbebåten 5 og autolineren 2. Hvilefeilen sitter altså på båten flest har, og garnmengden på en av de vanligste store båtene.
+
 | Feil | Hva som skjer | Hvor | Sett hos spillere |
 |---|---|---|---|
 | Fullt bløggekar og utslitt mannskap | Uten deg om bord går ingen til bordet når alle er over 85 % slitne (`workAssign`). Karet blir aldri tømt, trekket aldri ferdig, og mannskapet får aldri hvile. Gjenskapt på seks båter, med line og med garn (Codex) | `13-work.js`, `05-vessels.js` (`fish`), `04-crew.js` | 3 av 540 spillere hadde tre eller flere døgn på rad på sjøen uten fangst siste 30 dager. Ikke sikkert at alle har denne årsaken |
@@ -244,6 +249,7 @@ Alle hører til D4-1b. Ingen er rettet.
 | Båten venter for alltid på at du skal bli uthvilt | Du er om bord på en båt uten køyer. Hun snur for sjøen og legger seg ved nærmeste lille kai, der du ikke har noe sted å sove. Mannskapet blir uthvilt, men energien din står stille, og avgangen flyttes en halvtime fram hver halvtime. Teksten sier «Mannskapet hviler». Regelen som skal sende henne hjem for at du skal få sove, gjelder ikke når hun ligger ved kai. Prøvd over 14 døgn: ett av fire frø sto de siste ti døgnene med fisk om bord og garna 178 timer på overtid. Samme venting oppstår i ei hjemhavn uten hvile for deg og ved en rorbu du ikke har råd til (lest i koden, ikke sett i mars-kjøringene). #1054 gjør det sjeldnere (hun går ikke ut og snur gang på gang), men retter ikke dette | `06h-plan2-engine.js` (`plan2WxHome`, `plan2Boundary`, `plan2MeRest`) | Ikke undersøkt |
 | Skipperen eller styrmannen slutter, og båten står til du kommer | Også når flere er igjen om bord. Prøvd: havsjarken med to igjen og 15-metringen med fire igjen stoppet begge ved kai etter 26 timer med «må både en skipper og en styrmann være utnevnt». Planen utnevner dem selv når den lages, men ikke når en slutter. I årsmålingen lå plastsjarken i nord 261 spilldøgn (43 ekte døgn) slik; hun hadde bare én igjen, så **der hadde en ny styrmann fra planen ikke hjulpet:** du må ansette, og meldingen sier i stedet at du skal utnevne noen du ikke har. Fri og skader er slått av i målingen, så i spillet skjer det trolig oftere | `06h-plan2-engine.js:629` (`plan2CrewWhy`), `06k-plan3.js` (`plan3Roles`) |Ikke sjekket |
 | Feil forklaring når redskapet er på drift eller tapt | Dreggene slipper i uvær, og redskapet driver i 48 spilltimer (åtte timer på klokka) før det er tapt for godt. En av rederiets båter med radar kan finne det så lenge. Planen sier «ingen garn om bord» hele uka i stedet: den leter bare innen 0,5 km fra feltets midte, og de tapte lenkene i målingen sto 0,65 og 2,07 km unna. Teksten den har for tapt, sier dessuten «meld det» også mens det fortsatt kan finnes | `06g-plan2.js` (`planDay`), `10-gear.js` (`gearAdrift`, `GDRIFT`) | «Ingen garn om bord» dag etter dag |
+| Autolineren slutter å fiske etter første tur | Planen avslutter ikke turen når krokene er brukt opp, og regner ikke med tiden det tar å hente redskapet når drivstoffet er lavt | `06g-plan2.js` (`p2AutoEnd`), `04-crew.js` (`tripLeft` vet alt om krokene) | Ikke sjekket; 2 lagringer har båten |
 | Båt uten rett fisker for ingenting | Prøven på 14 døgn: 137 timer fiske, 23 tonn sluppet ut, 19 kg beholdt. Advarselen kommer når planen lages, ikke under drift | `06g-plan2.js` (`plan2Check`) | Ukjent |
 
 **Dette holdt:** årsskiftet, spillet lukket midt i setting, trekking og lossing, motorstopp på én av ti (båten går videre etterpå, og de andre merker det ikke), og to like båter med ulikt redskap. Kjørt på nytt med de rettede skriptene. I motorprøven sto en annen båt fast i 72 timer: det er linebåten med fullt bløggekar, og hun gjør det uansett motorstoppet.
