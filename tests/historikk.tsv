@@ -9789,3 +9789,23 @@
 2026-12-31 11:14	claude/beautiful-brahmagupta-o9lo5m	0e8f69592	driftsplan2kyst	OK	80	lite	samtidig	
 2026-12-31 11:18	claude/beautiful-brahmagupta-o9lo5m	0e8f69592	driftsplan2test	FEIL	189	lite	alene	FEIL S19 without the money for the rorbu the plan waits and says why, it does not stop ['Finner veien til Finnsnes …', True, None]
 2026-12-31 11:24	claude/beautiful-brahmagupta-o9lo5m	0e8f69592+	driftsplan2test	OK	161	lite	alene	
+2026-12-31 14:58	claude/magical-gates-8dihbf	82c8a44	trip2	OK	51	lite	samtidig	
+2026-12-31 15:00	claude/magical-gates-8dihbf	82c8a44	docktest	OK	185	lite	samtidig	
+2026-12-31 15:00	claude/magical-gates-8dihbf	82c8a44	turtest	OK	73	lite	samtidig	
+2026-12-31 15:00	claude/magical-gates-8dihbf	82c8a44	npctest	OK	52	lite	samtidig	
+2026-12-31 15:12	claude/magical-gates-8dihbf	82c8a44	colregtest	OK	755	lite	samtidig	
+2026-12-31 15:12	claude/magical-gates-8dihbf	82c8a44	towtest	FEIL	34	lite	samtidig	FEIL it musters for 10 min, comes at 25 knots, makes fast in 5 min and tows at 6 knots {'muster': 9, 'come': 2, 'hook': 5, 'tow': 11} 25 6
+2026-12-31 15:12	claude/magical-gates-8dihbf	82c8a44	opsowntest	FEIL	78	lite	samtidig	avsluttet med kode 1
+2026-12-31 15:12	claude/magical-gates-8dihbf	82c8a44	fleet3test	OK	32	lite	samtidig	
+2026-12-31 15:12	claude/magical-gates-8dihbf	82c8a44	havntest	OK	52	lite	samtidig	
+2026-12-31 15:12	claude/magical-gates-8dihbf	82c8a44	autonavtest	FEIL	149	lite	samtidig	FEIL 10. over åpent hav: Tromsø–Longyearbyen (Isfjorden) (tida her, ingen etappe på grunn eller i isen, høyst 1,15 ganger luftlinja)  {'ms': 11924, 'n': 10, 'nm
+2026-12-31 15:12	claude/magical-gates-8dihbf	82c8a44	starttest	FEIL	147	lite	samtidig	avsluttet med kode 1
+2026-12-31 15:14	claude/magical-gates-8dihbf	82c8a44	hudtest	OK	376	lite	samtidig	
+2026-12-31 15:17	claude/magical-gates-8dihbf	82c8a44	routetest	OK	167	lite	alene	
+2026-12-31 15:21	claude/magical-gates-8dihbf	82c8a44	driftsplan2test	FEIL	213	lite	alene	avsluttet med kode 1
+2026-12-31 15:30	claude/magical-gates-8dihbf	82c8a44	towtest	OK	12	lite	samtidig	
+2026-12-31 15:30	claude/magical-gates-8dihbf	82c8a44	opsowntest	FEIL	28	lite	samtidig	avsluttet med kode 1
+2026-12-31 15:31	claude/magical-gates-8dihbf	82c8a44	autonavtest	OK	43	lite	samtidig	
+2026-12-31 15:32	claude/magical-gates-8dihbf	82c8a44	starttest	OK	96	lite	samtidig	
+2026-12-31 15:49	claude/magical-gates-8dihbf	82c8a44+	hudtest	OK	141	lite	alene	
+2026-12-31 15:50	claude/magical-gates-8dihbf	82c8a44+	routetest	OK	65	lite	alene	

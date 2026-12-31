@@ -280,7 +280,7 @@ async def main():
             d = S1L['stats']['days']; sm = S1L['stats']['sum']
             print(ok(len(d) >= 3 and sum(x['kg'] for x in d) == sm['kg'] and sum(x['trips'] for x in d) == sm['trips'] and all(x['sp'] and x['port'] for x in d[:3])), 'S14 three days with kg, kr, species and plant, and the sum adds up', [(x['d'], x['kg'], x['kr'], list(x['sp'].items())[:3], x['port']) for x in d[:3]])
             r = await pg.evaluate("""(async () => { D2.reset(29); const home = D2.boat('sjark', 2, true); const o = S.ops = plan3New({x:portById(home).p.x, y:portById(home).p.y - 3}, 'juksa', {tackle:'mark'}); o.home = home; o.stats.days.push({d:'2028-03-06', trips:1, kg:216, kr:3875, lott:2087, cost:761, conf:0, sp:{torsk:120}, port:{botnhamn:216}}); o.stats.sum.kg = 216; save(); return S.ops.stats.sum.kg; })()""")
-            await pg.reload(); await pg.wait_for_timeout(2500)
+            await pg.reload(); await pg.wait_for_function("typeof S !== 'undefined' && !!S", timeout=60000); await pg.wait_for_timeout(500)   # (till the game is up, not a guess at how long that takes)
             # (a v5 plan since DP3-3: a v4 plan is switched off when the game starts with DRIFT3 on, which is what it should do now)
             r2 = await pg.evaluate("S.ops && S.ops.v === 5 && S.ops.stats && S.ops.stats.days.length === 1 && S.ops.stats.days[0].kg === 216 && S.ops.stats.sum.kg === 216")
             print(ok(r == 216 and r2), 'S14 the statistics survive a save and a reload', [r, r2])
