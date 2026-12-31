@@ -536,8 +536,8 @@ function plan2Boundary(o, H){
   if (r && r.day && !r.replan && r.closed !== r.t0){ r.closed = r.t0; plan2CostDay(o, r); }
   if (r && !r.day && !r.replan && r.wait && r.wait.k === 'wx' && H < (r.wait.until || 0) - 1 / 60) return;
   // the gear fetched (o.fetch, the page): the plan is off when nothing stands in the sea, else another day of hauls, from now
-  // (what she cannot haul, plan2Old, is no reason to go on: said, and off)
-  if (o.fetch && mySets().length && holdTotal() < 0.5 && !mySets().some(s => o.places.some(q => q.id === s.fid))){ const L = plan2Old(o, plan2State(o), H); if (!L.some(q => !q.no)){ const n = mySets().map(s => s.n + ' ' + unitName(s.kind, s.n)).join(', '), w = [...new Set(L.map(q => q.no))].join('; '), we = [...new Set(L.map(q => q.en))].join('; ');
+  // (what she cannot haul, plan2Old, is no reason to go on: said, and off; the snow crab strings, a field q.id#k each, are all its own day's, planDaySno)
+  if (o.fetch && !p2Sno(o) && mySets().length && holdTotal() < 0.5 && !mySets().some(s => o.places.some(q => q.id === s.fid))){ const L = plan2Old(o, plan2State(o), H); if (!L.some(q => !q.no)){ const n = mySets().map(s => s.n + ' ' + unitName(s.kind, s.n)).join(', '), w = [...new Set(L.map(q => q.no))].join('; '), we = [...new Set(L.map(q => q.en))].join('; ');
     o.on = false; o.fetch = null; o.run = null; plan2Say(o, 'Planen kan ikke hente det som står igjen (' + n + ')' + (w ? ': ' + w : '') + '. Driftsplanen er av.', 'The plan cannot fetch what is left (' + n + ')' + (we ? ': ' + we : '') + '. The plan is off.'); return; } }
   if (o.fetch){ if (!mySets().length && holdTotal() < 0.5){ o.on = false; o.fetch = null; o.run = null; if (!o.retire) plan2Say(o, 'Redskapet er hentet. Driftsplanen er av.', 'The gear is fetched. The plan is off.'); return; } return plan2NewDay(o, H); }
   if (o.rhythm === 'watch') return plan2NewDay(o, H);
