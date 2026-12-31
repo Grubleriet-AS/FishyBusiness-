@@ -1,0 +1,59 @@
+# A 3D test measured several ways on one machine (tools/ci/tegnemaal.py): SwiftShader against Mesa (#405), or an older copy of a test
+# against a newer (#704). By hand only: it reads the repo, writes artifacts and nothing else (no issue, no label, no push), and the
+# regression and the gate do not know of it. Each entry of the plan is one machine: {"test", "varianter", "runder"}; «test»
+# may be several with a space between, one after the other.
+name: Tegnemåten målt
+on:
+  workflow_dispatch:
+    inputs:
+      plan:
+        description: 'JSON: [{"test":"gfxtest","runder":3}, …]; «varianter» er valgfri (standard swiftshader og mesa)'
+        type: string
+        default: '[{"test":"gfxtest","runder":3},{"test":"pikseltest","runder":3},{"test":"sunshot","runder":3}]'
+permissions:
+  contents: read
+jobs:
+  maal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    env:
+      KYST_TIDSFAKTOR: '2'   # (as the regression: every test's time limit in tests/run.py twice as long)
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix:
+        del: ${{ fromJSON(inputs.plan) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # (a variant may take the test from an older commit)
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Playwright, Mesa, the whole coast and the build (as regresjon.yml)
+        run: |
+          pip install -r tests/krav.txt
+          python3 -m playwright install chromium
+          for i in 1 2 3; do
+            if timeout 180 python3 -m playwright install-deps chromium && sudo timeout 120 apt-get install -yq --no-install-recommends libegl1 libegl-mesa0; then break; fi
+            if [ "$i" = 3 ]; then echo "::error::Mesa could not be installed"; exit 1; else sleep 15; fi
+          done
+          python3 tools/map/game.py
+          node build.mjs
+      - name: The rounds
+        env:
+          TEST: ${{ matrix.del.test }}
+          VARIANTER: ${{ matrix.del.varianter || 'swiftshader=swiftshader,mesa=mesa' }}
+          RUNDER: ${{ matrix.del.runder || 3 }}
+        run: |
+          python3 tools/ci/tegnemaal.py --selftest
+          for t in $TEST; do python3 tools/ci/tegnemaal.py maal "$t" --varianter "$VARIANTER" --runder "$RUNDER" --ut maal; done
+          python3 tools/ci/tegnemaal.py rapport maal | tee -a "$GITHUB_STEP_SUMMARY"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: maal-${{ strategy.job-index }}
+          path: maal/
