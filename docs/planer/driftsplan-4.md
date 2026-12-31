@@ -114,7 +114,7 @@ Hver fase er én økt om ikke annet står, og hver er nyttig alene. **Alle fasen
 **D4-1b, rettingene,** med de samme tallene etterpå. Ingen bevisste endringer i balansen; nettoen vises i prosent og kroner. Endres den med mer enn 10 % for en båt og et redskap, eller går hun fra underskudd til overskudd eller omvendt, vises det Jonas for seg.
 
 - **Én retting om gangen,** hver med sin egen PR og før- og ettertall for båtene den gjelder, så det synes hvilken som endret fangst eller økonomi (Codex 31.12.2026).
-- **Bemanningen vurderes på nytt når den endres** (Codex 31.12.2026): båtbytte, ansatt eller sluttet, syk eller fri, og flyttet mellom båtene. Holder ikke folkene til døgndrift lenger, trekker og leverer skipperen det hun har, går over til dagdrift og sier fra. Målt 31.12.2026: havsjarken tjener 10 000–157 000 kr mindre på 30 spilldøgn med dagturer enn når hun beholder døgndriften på tre mann, så rettingen koster spilleren inntekt, og Jonas ser tallene før den går ut. Får hun folk nok, går hun ikke over til døgndrift av seg selv før ved neste havn.
+- **Bemanningen vurderes på nytt når den endres** (Codex 31.12.2026): båtbytte, ansatt eller sluttet, syk eller fri, og flyttet mellom båtene. Holder ikke folkene til døgndrift lenger, trekker og leverer skipperen det hun har, går over til dagdrift og sier fra. Målt 31.12.2026: havsjarken tjener 10 000–157 000 kr mindre på 30 spilldøgn med dagturer enn når hun beholder døgndriften på tre mann, så rettingen koster spilleren inntekt, og Jonas ser tallene før den går ut. **Advarselen ved båtbytte kommer i samme PR** (Codex; flyttet hit fra D4-2): se punktet «Båtbyttet sier hva det koster» der. Får hun folk nok, går hun ikke over til døgndrift av seg selv før ved neste havn.
 - **Juksa, teiner og de andre balanseres ikke her.** Når feilene er rettet, måles et lite utvalg båter på nytt i mars, juni, september og desember, også sjøkreps og juksa mellom trekkingene.
 
 - **Først steg 267** (klart i køen, valgene tatt 16.12.2026): lik fangst åpent og lukket. I et konstruert forsøk der hvert veisøk svarte 25 sekunder for sent, mistet båten en hel tur (429 mot 1 535 kg, `docs/planer/fangst-lik.md`, `lukketvt`). Punkt 1 av 5 er ferdig.
@@ -146,7 +146,8 @@ Hver fase er én økt om ikke annet står, og hver er nyttig alene. **Alle fasen
   | ligger bi i uvær (`b.hove`) | overtar ikke; ruta di fortsetter når det løyer |
   | fikk ruta avbrutt (grunn, motor, slep) | overtar ikke; varselet sier hva som er galt |
   | fisker eller arbeider ved kai | nedtellingen har ikke begynt |
-- **Båtbyttet sier hva det koster før du går:** «Går du om bord i «Nordlys», kan «Sjøbris» bare levere torsk, hyse og sei som bifangst», med «Gå om bord» og «Bli her».
+- **Båtbyttet sier hva det koster før du går (bygges i D4-1b, sammen med bemanningen).** Trykker du «Ta roret», og bytte koster noe, kommer én dialog med det som gjelder: «Når du går fra «Sjøbris», er det tre om bord. Døgndrift krever fire, så skipperen går over til dagturer.» og «Uten deg om bord kan «Sjøbris» bare levere torsk, hyse og sei som bifangst.» Det samme for båten du går til (breisjarken med fire leide har ikke køye til deg i døgndrift). Knappene er «Følg «Nordlys»» som hovedknapp og «Ta roret». Koster byttet ingenting, kommer ingen dialog.
+  - «Følg» er alt hovedknappen på båtkortet når en av båtene er ute; «Ta roret» er det når begge ligger i havn (`11-rederi.js`, 06.11.2026). Det endres ikke, siden dialogen tar tilfellene der det betyr noe.
 - **Tre ordre når redskap står ute:** «Trekk og flytt», «Trekk, lever og stopp» og «Pause nå». Å trekke og sette på nytt er det planen gjør til vanlig.
 - Filer: `core/06h` (`plan2Resume`), `ui/05d-plan2.js`, `ui/phone/14-act.js` (`vboard`). Prøves på båter i åpen og lukket gruppe.
 
@@ -154,7 +155,7 @@ Hver fase er én økt om ikke annet står, og hver er nyttig alene. **Alle fasen
 
 - Hver rad under «Planen valgte» får «Endre»: **mottak, ståtid, levering, avgang, rytme og sjøgrense**. En rad du ikke rører, velger planen som før. En rad du har endret, er merket «Din ordre» og kan gis tilbake.
 - **Mottaket har to grader:** «Helst her» (skipperen tar et annet når dette ikke går, og sier fra) og «Bare her» (han venter og varsler). De andre ordrene har én grad, ellers blir det for mye å holde styr på.
-- **Når kvoten er tatt:** fortsett som nå, lever og vent på ny ordre, eller bytt til et redskap eller sted du har valgt på forhånd (det siste etter D4-6). «Tatt» er **årets ordinære kvote**, landet og om bord. Skipperen slutter da å sette, trekker det som står og leverer. Det som kommer over, går på kvotefleksen (10 %, bare båter i lukket gruppe og havbåtene, `codFlexHas`), som altså er en buffer og ikke et mål. **Valget heter det det gjør** (Codex 31.12.2026), for «Bruk også neste års kvote: av» ville lovet noe garnene i sjøen ikke holder: «Når skal skipperen slutte å sette garn?» med «Når den ordinære kvoten er tatt», «Når kvotefleksen er brukt opp» (bare båter som har den) og «Ikke slutt». Under står: «Skipperen trekker alltid det som står i sjøen. Fangst over årets kvote trekkes fra neste års kvote, og inndras når fleksen er brukt opp.» **Kvoten sjekkes før hver setting,** også når et garn settes rett etter trekking, med fangsten om bord regnet med; ikke bare når dagen legges. Prøven: 500 kg igjen, fire lenker i dagens plan, og den første gir 600 kg: de tre neste trekkes, og ingen settes. Målt med garn (`driftsplan-4-maaling.md`): nesten all inndragningen kommer av garn som settes etter at kvoten er tatt, så «sett ikke mer, trekk det som står» holder. Å sette færre garn når kvoten nærmer seg slutten, etter tidligere fangst per garn (Codex), er en mulig forbedring senere. Ordren gjelder målarten: en tatt torskekvote stopper ikke et kveitefiske.
+- **Når kvoten er tatt:** fortsett som nå, lever og vent på ny ordre, eller bytt til et redskap eller sted du har valgt på forhånd (det siste etter D4-6). «Tatt» er **årets ordinære kvote**, landet og om bord. Skipperen slutter da å sette, trekker det som står og leverer. Det som kommer over, går på kvotefleksen (10 %, bare båter i lukket gruppe og havbåtene, `codFlexHas`), som altså er en buffer og ikke et mål. **Valget heter det det gjør** (Codex 31.12.2026), for «Bruk også neste års kvote: av» ville lovet noe garnene i sjøen ikke holder: «Når skal skipperen slutte å sette garn?» med «Når den ordinære kvoten er tatt», «Når kvotefleksen er brukt opp» (bare båter som har den) og «Fortsett å sette garn». Under står: «Skipperen trekker alltid det som står i sjøen. Fangst over årets kvote trekkes fra neste års kvote, og inndras når fleksen er brukt opp.» **Kvoten sjekkes før hver setting,** også når et garn settes rett etter trekking, med fangsten om bord regnet med; ikke bare når dagen legges. Prøven: 500 kg igjen, fire lenker i dagens plan, og den første gir 600 kg: de tre neste trekkes, og ingen settes. Målt med garn (`driftsplan-4-maaling.md`): nesten all inndragningen kommer av garn som settes etter at kvoten er tatt, så «sett ikke mer, trekk det som står» holder. Å sette færre garn når kvoten nærmer seg slutten, etter tidligere fangst per garn (Codex), er en mulig forbedring senere. Ordren gjelder målarten: en tatt torskekvote stopper ikke et kveitefiske.
 - **Uten egen ordre fisker hun videre** og sier fra når den ordinære kvoten er tatt, og når driften går med tap over flere døgn. (Foreløpig; årsmålingen i D4-1a avgjør.)
 - **Virker mens planen går.** Ståtid, levering, avgang og sjøgrense gjelder fra neste gang det betyr noe; nytt mottak når leia dit er funnet.
 - **Sjøgrensen kan settes per båt,** høyst fem prosent under det Vær-appen viser rødt for båten. **Standarden på 2,5 m endres ikke her** (Codex' innvending): i uka 23.–30.12. ville 3,8 m på 21-metringen tatt bort 83 av 128 værventinger, og 3,3 m på 15-metringen 20 av 36. Virkningen på inntekt, skader og balanse måles for seg før noen standard flyttes.
@@ -249,6 +250,22 @@ A er et nytt unntak fra «ingen kjøp fra planen» (i dag bare agn, is og diesel
 **V7. Skal en leid skipper kunne gå alene i en båt med plass til én? Avgjøres etter D4-1**
 - Det gir gamle småbåter en ny verdi, men virkningen alene er mindre enn den ser ut til: uten egen kvoterett kan en båt med leid skipper bare ta torsk, hyse og sei som bifangst, og en rett under 7 m koster rundt 2,6 mill. «Ti billige trebåter» er derfor ikke billige. Teiner og andre arter uten kvoterett må regnes på.
 - Rammene (Codex): hvile som andre, ingen døgndrift alene, garn krever fortsatt to, ordinær lott, og båtens egne værgrenser. Regelverket sjekkes mot kildene først.
+
+**V8. Skal båten kunne ha en mann til når du ikke er om bord? Avgjøres etter D4-1b** (Codex 31.12.2026, sjekket i `VESSELS` og `plan2WatchWhy`)
+
+| Båt | Leide, høyst | Køyer | Døgndrift uten deg | Døgndrift med deg og fullt mannskap |
+|---|---:|---:|---|---|
+| Plastsjark, brukt hurtigsjark | 2 | 2 | nei | nei |
+| Havsjark, juksebåt, garnsjark, ny hurtigsjark, snurrevadbåt 11 m | 3 | 4 | **nei** | ja |
+| Breisjark | 4 | 4 | ja | **nei**, fem om bord og fire køyer |
+| Kystbåt 15 m, snurrevadbåt 15 m | 5 | 6 | ja | ja |
+| Kystbåt 21 m | 6 | 8 | ja | ja |
+
+- 106 rederier var innom siste uka. De har 98 av 261 båter i rad to, og 19 av dem har minst to slike, så minst én går uten eieren. Hvor mange av dem som har døgndrift, er ikke målt.
+- A: Begrensningen står. Større båter får en fordel, men mannskapslista «3/3» må si «dagturer uten deg».
+- **B (anbefalt, etter D4-1b): en avløser i plassen din.** Han er om bord bare når du ikke er det, og går i land når du tar roret. Det løser også breisjarken. Han har lott som de andre.
+- Verdien er ulik, så det blir et valg og ikke en selvfølge: havsjarken tjente 10 000 kr (nord, juksa), 35 000 (sør, juksa), 106 000 (sør, line) og 157 000 (nord, line) mer på 30 spilldøgn med døgndrift, før lotten til en fjerde mann. Med juksa i nord er det kvoten som stopper henne.
+- Det er en balanseendring og måles for seg.
 
 ## 6. Hva spilleren får å gjøre
 
