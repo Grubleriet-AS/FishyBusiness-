@@ -943,6 +943,8 @@ for _f in ('src/js/core/01b-mapdata.js', 'src/js/core/07-harbours.js', 'src/js/c
     COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['dybde2test']))
 LITE += ['snurrevadtest']; COVER['tests/snurrevadtest.py'] = ['snurrevadtest']   # (steg 279, 23.12.2026: a cast with the game closed, and its save; the numbers are in tests/unit/snurrevad.test.mjs)
 COVER['src/js/core/10g-snurrevad.js'] = ['boottest', 'rulestest', 'snurrevadtest']
+# The coast's law (steg 343): which rulebook is in force, asked by every rule function; the unit test holds it with a coast made for it
+COVER['src/js/core/01f-land.js'] = ['boottest', 'rulestest', 'trip2']
 # the chart's names in a pack of their own, read by the search in the chart plotter (issue #1082)
 for _f in ('src/js/ui/03f-search.js', 'tools/map/navnpakke.mjs', 'build.mjs', 'tests/navnsok.py'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['navnsok']))
 # (25.12.2026, from the ocean fleet's session, #1021: the mooring's bollards and the bunker quay of a harbour found after the start, and the fleet's own model scripts)

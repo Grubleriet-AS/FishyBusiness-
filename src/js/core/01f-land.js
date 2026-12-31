@@ -3,15 +3,17 @@
 // belong to the coast that is in (COAST_IN, 01-world.js) and not to the game. A coast has a country (KYST_LAND), a country a rulebook
 // (REGELVERK, made with regelverk() last in the files that write it out: Norway's in 02-species-gear.js, 03e-rules.js and
 // 09j-kystvakt.js), and the game asks the one in force through the functions it has always asked: rulesAt, ruByc, fjordLimits, ruMinSize,
-// ruShort (03e-rules.js), min47Cm, minKgAt, letGo, hummerOpen, lepOpen, lepWhen (02-species-gear.js) and kvCheck (09j-kystvakt.js).
+// ruShort (03e-rules.js), min47Cm, minKgAt, letGo, hummerOpen, lepOpen, lepWhen (02-species-gear.js), kveiteClosed, uerOpen
+// (03-simulation.js), snvRopeMax (10g-snurrevad.js) and kvCheck (09j-kystvakt.js).
 // A coast without a country, a country without a rulebook and a rulebook that lacks an answer each stop the start: a player on a new
 // coast is never judged by Norway's rules without anyone having said so. tests/unit/land.test.mjs holds it with a coast made for the test.
 //   at(q) the rules at a place for a boat, gear and species · byc(q) the bycatch rule a haul comes under · fjord(p, H) the limits on gear
 //   minMaal(sp, p), minCm(sp, p), minKg(sp, p) the minimum size · minArter the species it is set for · slipp(sp, w, p, H) must it go back
-//   sesong(sp, p, H) is the species' season open · sesongNar(sp, p, H) when it opens · kontroll(b) the coast guard's findings
-//   kort the reasons' short labels
+//   sesong(sp, p, H) may the species be fished for now (p null: anywhere on the coast) · sesongNar(sp, p, H) when it opens
+//   tau(p, q) the most rope a Danish seine may have out on each side (nm) · begrens(p) must the seine have a catch limiter there
+//   kontroll(b) the coast guard's findings · kort the reasons' short labels
 const KYST_LAND = {norge:'no'}, REGELVERK = {};
-const RB_SVAR = ['at', 'byc', 'fjord', 'minMaal', 'minCm', 'minKg', 'minArter', 'slipp', 'sesong', 'sesongNar', 'kontroll', 'kort'];
+const RB_SVAR = ['at', 'byc', 'fjord', 'minMaal', 'minCm', 'minKg', 'minArter', 'slipp', 'sesong', 'sesongNar', 'tau', 'begrens', 'kontroll', 'kort'];
 let RB = null;   // the rulebook in force
 function regelverk(land, bok){
   const m = RB_SVAR.filter(k => bok[k] == null); if (m.length) throw new Error('regelverk: ' + land + ' mangler ' + m.join(', '));
