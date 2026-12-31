@@ -5,12 +5,14 @@ a level per 20 s; the windows (5 s under 50 before a trial, 8 s per level) hold;
 tapping Auto again does not stop a trial, choosing a level does; a crash in a trial counts from where it started; ultra goes back
 under 50. Two strikes (Magnus 16.12.2026): one miss holds for the session, two within 7 days for the device and its next start. The
 player is told when auto keeps a lower level, and the toast's button opens Innstillinger, Grafikk, where the card says auto chose it
-(not that 3D failed); «Prøv full grafikk igjen» forgets the trials. No 3D frame is drawn. Prints OK or FEIL per check."""
-import asyncio, json, time
+(not that 3D failed); «Prøv full grafikk igjen» forgets the trials. With KYST_LITE no 3D frame is drawn. Prints OK or FEIL per check."""
+import asyncio, json, os, time
 from playwright.async_api import async_playwright
 from _env import *
 
 AUTO = BASE + 'index.html' + ('#seed=' + SEED if SEED != '0' else '') + '#notut,ro0,bw0'   # (no #qfix: the level is auto's; bw0: no Christmas calendar over the start, tests/_env.py)
+# Drawing real frames while feeding synthetic frame rates can trigger the hang limiter on a software renderer.
+if 'no3d' in GAME: AUTO += ',no3d'
 
 
 def check(c, what, extra=''): print(('OK  ' if c else 'FEIL') + ' ' + what + (('  ' + json.dumps(extra, ensure_ascii=False)) if extra != '' else ''))
@@ -41,6 +43,8 @@ async def page(b, errs, store=None):
 
 
 async def main():
+    check(('no3d' in AUTO) == (os.environ.get('KYST_LITE') == '1') and 'qfix' not in AUTO,
+          'the quality trial follows the requested drawing mode and never fixes quality', AUTO.split('index.html')[-1])
     async with async_playwright() as p:
         b = await p.chromium.launch(args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
         errs = []
