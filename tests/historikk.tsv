@@ -9875,3 +9875,12 @@
 2026-12-31 19:47	claude/magical-gates-8dihbf	00aa96c0	starttest	OK	106	lite	alene	
 2026-12-31 19:59	claude/magical-gates-8dihbf	00aa96c0	colregtest	OK	860	lite	alene	
 2026-12-31 20:31	claude/magical-gates-8dihbf	6a6485f5+	autonav2	OK	50	lite	alene	
+2026-12-31 22:01	claude/magical-gates-8dihbf	c4abc7e5+	colregtest	OK	740	lite	samtidig	
+2026-12-31 22:01	claude/magical-gates-8dihbf	c4abc7e5+	npctest	OK	22	lite	samtidig	
+2026-12-31 22:01	claude/magical-gates-8dihbf	c4abc7e5+	radartest	FEIL	455	lite	samtidig	FEIL med regnet i bildet koster radarbildet fortsatt lite (median under 4 ms, under 16 ms med CPU ×4)  ({'median': 1.7, 'p90': 2.7, 'max': 3.8}, {'median': 23.1
+2026-12-31 22:03	claude/magical-gates-8dihbf	c4abc7e5+	farttest	OK	393	lite	samtidig	
+2026-12-31 22:03	claude/magical-gates-8dihbf	c4abc7e5+	lanterntest	OK	10	lite	samtidig	
+2026-12-31 22:11	claude/magical-gates-8dihbf	c4abc7e5+	radartest	FEIL	451	lite	alene	FEIL med regnet i bildet koster radarbildet fortsatt lite (median under 4 ms, under 16 ms med CPU ×4)  ({'median': 1.6, 'p90': 2.6, 'max': 2.6}, {'median': 43.4
+2026-12-31 22:27	claude/magical-gates-8dihbf	c4abc7e5+	radartest	FEIL	450	lite	alene	FEIL med regnet i bildet koster radarbildet fortsatt lite (median under 4 ms, under 16 ms med CPU ×4)  ({'median': 1.5, 'p90': 2, 'max': 3}, {'median': 28.7, 'p
+2026-12-31 22:30	claude/magical-gates-8dihbf	c4abc7e5+	hulltest	FEIL	69	lite	alene	FEIL 7a. by hand into the ferry: the contact in the manoeuvring model's steps, damage to your hull, and to hers when her blow is a knot or more  [{"id": "ferje"
+2026-12-31 22:31	claude/magical-gates-8dihbf	c4abc7e5+	hulltest	FEIL	69	lite	alene	FEIL 7a. by hand into the ferry: the contact in the manoeuvring model's steps, damage to your hull, and to hers when her blow is a knot or more  [{"id": "ferje"

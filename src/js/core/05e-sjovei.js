@@ -210,9 +210,8 @@ function sjvLagAt(E, H){
 // One behind her course (n as the clock has her now, q as it had her when she was where she is shown, k the part of that speed she
 // goes at): her speed, what she is doing and the quay she is bound for are q's, that quay k times as near in time. With the clock's own
 // an express boat that had slackened off was «moored» at 0 knots, by a timetable that had her at the quay, while she made up the time
-// at 48, and Autonav held still in her way (the bench, 31.12.2026, Sørsundet). Behind #autonav2 till it is let out to all
+// at 48, and Autonav held still in her way (the bench, 31.12.2026, Sørsundet)
 function sjvThen(n, q, k){
-  if (!planOn()) return n;
   const m = Object.assign({}, n, {v:q.v, st:q.st, dock:q.dock && {x:q.dock.x, y:q.dock.y, t:q.dock.t / k}, cls:q.cls});
   m.cls = colregCls(m); return m;
 }
