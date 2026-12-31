@@ -369,10 +369,12 @@ const P2_BEDMAP = new Map();   // (rorbu id: when its map was last asked for; no
 // how far she gets on the way to a bed (km): what is in the tank and what the pump here can add for the money left when the bed is paid
 // (keep), at the full speed she goes home in
 const plan2BedKm = keep => { const b = S.boat, pt = b.status === 'port' ? portById(b.port) : null, v = Math.max(1, BOAT.vmax || 7), buy = pt && pt.fuel ? Math.max(0, spendable() - keep) / Math.max(0.1, fuelPrice()) : 0; return Math.min(BOAT.fuelCap || 0, (b.fuel || 0) + buy) / Math.max(0.2, fuelLph(v, 6)) * v * NM; };
+// how far the tank must take her to get there (km): the way when it is known, with some to spare, else the straight line and four tenths. Asked
+// of a bed and of the plant before it (plan2BedSell): never sent out on what does not take her there
+const plan2BedNeed = (o, here, id, p) => { const L = o.legs && o.legs[drLK(here.p, here.port, p, id)]; return L && !L.none && L.d != null ? L.d * 1.15 : kmTrue(here.p, p) * 1.4; };
 function plan2Bed(o, here = plan2Here(o)){
   const b = S.boat, R0 = DRP2.bedKm, got = [], credit = rorbuPoor(), R1 = credit ? Math.max(R0, DRP2.bedKmPoor) : R0, km = p => kmTrue(here.p, p), far0 = plan2BedKm(0), far1 = plan2BedKm(credit ? 0 : RORBU.kr); let dry = false, miss = 0;
-  // (the tank: the way there when it is known, else the straight line and four tenths; never sent out on what does not take her there)
-  const lasts = (id, p, far) => { const L = o.legs && o.legs[drLK(here.p, here.port, p, id)], ok = (L && !L.none && L.d != null ? L.d * 1.15 : km(p) * 1.4) <= far; if (!ok) dry = true; return ok; };
+  const lasts = (id, p, far) => { const ok = plan2BedNeed(o, here, id, p) <= far; if (!ok) dry = true; return ok; };
   const noWay = (id, p) => { const L = o.legs && o.legs[drLK(here.p, here.port, p, id)]; if (!(L && L.none && S.t - (L.t || 0) < 60)) return false; miss++; return true; };   // (no way there was found: the next nearest, tried again after an hour)
   for (const id of new Set([S.home || HOME0, o.home])){ const p = portById(id); if (p && id !== here.port && !isRorbu(id) && p2MeRate(id, false) > 0 && km(p.p) <= R1 && !noWay(id, p.p) && lasts(id, p.p, far0)) got.push({id, p:p.p, name:p.name, d:km(p.p)}); }
   got.sort((a, q) => a.d - q.d); const near = got[0] || null, less = d => !near || d + DRP3.homeKm.rorbu < near.d;
@@ -392,7 +394,7 @@ function plan2BedMap(o, R, H){
 // fish aboard and no money for the bed (or not for the fuel there): the plan's plant, landed first, so the night is paid and not owed; null
 // when there is nothing to land, when she lies at a plant (landed there, plan2BedGo), the tank does not last to it or no way there was found
 const plan2BedShort = B => (B.to ? !!B.to.credit : B.dry) && holdTotal() >= 0.5;
-function plan2BedSell(o, B, here){ const M = plan2BedShort(B) && portById(o.M) || null; return M && o.M !== here.port && !(here.port && plantFor(portById(here.port), S.boat.type)) && kmTrue(here.p, M.p) * 1.4 <= plan2BedKm(0) && !plan2Dead(o, {a:here.p, ap:here.port, b:M.p, bp:o.M}) ? {id:o.M, p:M.p, name:M.name, sell:true} : null; }
+function plan2BedSell(o, B, here){ const M = plan2BedShort(B) && portById(o.M) || null; return M && o.M !== here.port && !(here.port && plantFor(portById(here.port), S.boat.type)) && plan2BedNeed(o, here, o.M, M.p) <= plan2BedKm(0) && !plan2Dead(o, {a:here.p, ap:here.port, b:M.p, bp:o.M}) ? {id:o.M, p:M.p, name:M.name, sell:true} : null; }
 const plan2NoBed = port => !!port && BOAT.cls !== 'hav' && meAboard() && S.energy != null && !energyOff() && !skipOn() && !(p2MeRate(port) > 0);   // (you aboard, and this quay gives you no rest)
 const plan2StockKr = pt => { const b = S.boat; return (pt.fuel ? Math.max(0, BOAT.fuelCap - b.fuel) * fuelPrice() : 0) + (pt.ice ? Math.max(0, BOAT.iceCap - b.ice) * PRICE.ice : 0) + (b.gear ? 0 : PRICE.gear); };   // (what autoRestock buys here when the money lasts)
 // off to that bed. True when she is on her way, or waits for the way, the weather or the money and says so; false when the quay she lies

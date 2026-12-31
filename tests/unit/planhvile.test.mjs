@@ -64,6 +64,17 @@ export default function (t){
     { const o = sea(q.F, q.far.id, 10, 0); o.M = K.PORTS.find(p => !p.rorbu && p.mottak && p.id !== q.far.id && K.kmTrue(p.p, q.F) < 60).id; S.hold = [{sp:'torsk', kg:80, t:S.t}]; o.legs = {}; const M = K.portById(o.M); K.drLegPut(o, K.drLK(q.F, null, M.p, M.id), {why:['Fant ingen rute dit.', 'Found no route there.']}, q.F, M.p); K.plan2Boundary(o, H());
       t.ok(end() && end().port === q.R.id && /kreditt/.test(no(o)), 'uten penger, med fisk, og ingen vei til mottaket: rorbua på kreditt', no(o)); S.hold = []; }
 
+    // no money, fish aboard, and the way to the plant far longer than the straight line (round a headland): the tank is held against the way
+    // when it is known, as for the beds, at sea and at a quay with no rest. Too long for it: the bed on credit; long enough: the plant first
+    // (the cross-check of #1203, 31.12.2026: four tenths over the straight line was all it asked, and she would have run dry on the way)
+    for (const z of pick) for (const quay of [false, true]) for (const [what, share, plant] of [['tanken holder ikke hele veien', 0.7, false], ['tanken holder', 1.5, true]]){
+      const o = sea(z.F, z.far.id, 10, 0), Q = quay ? K.PORTS.filter(p => !p.rorbu && !p.fuel && !K.plantFor(p, b.type) && nearR(p.p)[0] && nearR(p.p)[0].d > 0.5).sort((c, d) => K.kmTrue(c.p, z.F) - K.kmTrue(d.p, z.F))[0] : null, at0 = Q ? Q.p : z.F, ap = Q ? Q.id : null, R = nearR(at0)[0].R;
+      if (Q){ b.status = 'port'; b.port = Q.id; b.pos = {x:Q.p.x, y:Q.p.y}; o.home = Q.id; o.made = {key:K.plan2Key(o)}; }
+      const M = K.PORTS.filter(p => !p.rorbu && p.mottak && p.id !== z.far.id && p.id !== ap && K.kmTrue(p.p, at0) > K.kmTrue(R.p, at0) + 1).sort((c, d) => K.kmTrue(c.p, at0) - K.kmTrue(d.p, at0))[0], line = K.kmTrue(M.p, at0), way = line * 6;
+      o.M = M.id; S.hold = [{sp:'torsk', kg:80, t:S.t}]; o.legs = {[K.drLK(at0, ap, M.p, M.id)]:{w:[[+(at0.x + 1).toFixed(4), +at0.y.toFixed(4)]], d:way, t:S.t}}; b.fuel = K.get('BOAT').fuelCap; b.fuel *= way * 1.15 * share / K.plan2BedKm(0);
+      const far = K.plan2BedKm(0); K.set('startLanding', () => false); K.plan2Boundary(o, H()); K.set('startLanding', keep.startLanding);
+      t.ok(far > line * 1.4 && far > K.kmTrue(R.p, at0) * 1.4 && end() && end().port === (plant ? M.id : R.id) && (plant ? /leverer fisken først/ : /kreditt/).test(no(o)), z.R.name + (Q ? ', ved kai i ' + Q.name : ', ute') + ': ' + line.toFixed(1) + ' km til ' + M.name + ' i luftlinje, ' + way.toFixed(0) + ' km å seile, ' + what + ': ' + (plant ? 'mottaket først' : 'rorbua på kreditt'), {far, end:end() && end().port, no:no(o)}); S.hold = []; }
+
     // ---- 2. the night on credit
     const at = (pid, en, money) => { S.rest = null; S.restBack = null; S.sleep = null; S.energy = en; S.cash = money; S.plan = null; S.ops = null; const p = K.portById(pid); b.status = 'port'; b.port = pid; b.pos = {x:p.p.x, y:p.p.y}; b.anch = null; };
     at(q.R.id, 20, 0); let why = K.restStart(); t.ok(why === null && S.rest && S.rest.w === 'rorbu' && S.cash === -NB.kr, 'uten en krone på rorbua: du får natta, og kontoen går 150 kr i minus', [why, S.cash]);
