@@ -68,15 +68,16 @@ def show(res):
     """A line a way, per 30 game days, the mean of the seeds: net = after the shares, running costs and interest, before tax and instalments. Then
     each boat's days by the cod: before the year's ordinary quota, on the 10 % of the next year's, after both, or without a right to it."""
     res = [r for r in res if 'v' in r and not r.get('left')]
-    # (the interest is booked with no boat named, so on the one you follow: it is the company's, and stands for itself. The company's net has it)
-    own = lambda v: v['net'] - v['book'].get('renter', 0)
+    # (the interest is booked with no boat named, so on the one you follow: it is the company's, and stands for itself. The company's net has it.
+    # The prize from the skrei festival in March, 3 000-15 000 kr, 'annet', is luck once a year, and is in neither)
+    com = lambda v: v['net'] - v['book'].get('annet', 0); own = lambda v: com(v) - sum(v['book'].get(k, 0) for k in ('renter', 'rente', 'regnskap'))
     print('\nkr per 30 spilldøgn                                                     netto (spenn)         per båt            lott    renter  mot én båt   egne penger, redskap, lån')
     for s, r in sorted({(x['sted'], x['rig']) for x in res}):
         N = {}
         for k, w in WAYS.items():
             X = [x for x in res if (x['sted'], x['rig'], x['key']) == (s, r, k)]
             if not X: continue
-            D = X[0]['days']; f = 30 / D; net = [sum(v['net'] for v in x['v']) * f for x in X]; N[k] = m = st.mean(net); b = X[0]['buy']; base = N.get(k[0] + '0'); av = lambda q: st.mean(x['sum'].get(q, 0) for x in X) * f
+            D = X[0]['days']; f = 30 / D; net = [sum(com(v) for v in x['v']) * f for x in X]; N[k] = m = st.mean(net); b = X[0]['buy']; base = N.get(k[0] + '0'); av = lambda q: st.mean(x['sum'].get(q, 0) for x in X) * f
             per = '/'.join(f"{st.mean(own(x['v'][i]) for x in X) * f / 1000:.0f}" for i in range(len(X[0]['v'])))
             print(f"{s:5}{r:6} {k} {w[0]:50} {m:9.0f} ({min(net):.0f}–{max(net):.0f})  {per:12} {av('mannskap'):10.0f} {av('renter'):8.0f} {'' if base is None or k[1] == '0' else f'{m - base:+10.0f}':>10}   {'' if not b else f'{b["own"]:.0f}, {X[0]["gearKr"]}, {b["loan"]} (avdrag og renter {b["pay"]}/mnd)'}")
             for i in range(len(X[0]['v'])):

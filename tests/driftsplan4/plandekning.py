@@ -89,6 +89,8 @@ def show(res):
     """One line a boat, gear and place: closed (the mean of the seeds), and the difference open against closed."""
     print('\nbåt         redskap  sted  tak   kr/døgn  åpent  tur  kg levert  fiske t/d  seil t/d  liter/d  trekk sene(maks)  sluppet kg  om bord  uten framgang t  stille t/d og hvorfor')
     order = lambda r: (list(PLACES).index(r['sted']), r['t'], r['rig'], r.get('crew') or 0)
+    # (the prize from the skrei festival in March, 'annet', is luck, not the plan's)
+    res = [{**x, 'perDay':(x['net'] - x['book'].get('annet', 0)) / x['days']} if 'perDay' in x and x.get('book') else x for x in res]
     seen = []
     for r in sorted(res, key=order):
         k = (r['t'], r['rig'], r['sted']); f = r.get('crew')

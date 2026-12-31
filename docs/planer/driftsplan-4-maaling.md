@@ -11,34 +11,34 @@ Status 31.12.2026: **pågår.** Hører til `driftsplan-4.md`. Spillet er ikke en
 
 ## Lønner båt nummer to seg?
 
-`planreder.py --navn reder2`: 80 kjøringer, 30 spilldøgn i mars, to frø, samme mannskap i begge. Netto etter lott, drift og renter, før skatt og avdrag. Alle båtene går med samme redskap. (Breiflabbraden er fra første runde, `--navn reder`.)
+`planreder.py --navn reder2`: 80 kjøringer, 30 spilldøgn i mars, to frø, samme mannskap i begge. Netto etter lott, drift og renter, før skatt, avdrag og premier (Skreifestivalen i mars ga 3 000–15 000 kr i noen av kjøringene i nord; den er flaks og er tatt ut 31.12.2026). Alle båtene går med samme redskap. (Breiflabbraden er fra første runde, `--navn reder`.)
 
 | Fra én båt til | Nord, juksa | Nord, line | Sør, juksa | Sør, line |
 |---|---:|---:|---:|---:|
 | **Trebåten alene** | 378 000 | 81 000 | 187 000 | 44 000 |
-| + plastsjark med rett (leid mannskap) | −175 000 | +36 000 | +35 000 | −55 000 |
+| + plastsjark med rett (leid mannskap) | −179 000 | +36 000 | +35 000 | −55 000 |
 | + plastsjark med rett (du på henne, trebåten ved kai) | +35 000 | +199 000 | +335 000 | +47 000 |
-| Trebåten byttet i plastsjark med rett | +38 000 | +188 000 | +323 000 | +58 000 |
-| **Havsjarken med rett alene** | 638 000 | 484 000 | 633 000 | 246 000 |
-| + plastsjark uten rett (leid mannskap) | −10 000 | −239 000 | −42 000 | −121 000 |
+| Trebåten byttet i plastsjark med rett | +35 000 | +188 000 | +323 000 | +58 000 |
+| **Havsjarken med rett alene** | 635 000 | 483 000 | 633 000 | 246 000 |
+| + plastsjark uten rett (leid mannskap) | −17 000 | −237 000 | −42 000 | −121 000 |
 | + plastsjark uten rett, breiflabbgarn | – | – | −13 000 | −34 000 |
-| + plastsjark uten rett (du på henne, planen laget etterpå: dagturer) | −279 000 | −499 000 | −212 000 | −265 000 |
-| + plastsjark uten rett (du på henne, planen laget før: døgndrift sitter igjen) | −269 000 | −330 000 | −185 000 | −158 000 |
-| + plastsjark med egen rett | +183 000 | +92 000 | +3 000 | −16 000 |
-| Havsjarken byttet i garnsjark, retten med | −67 000 | −27 000 | −205 000 | −28 000 |
+| + plastsjark uten rett (du på henne, planen laget etterpå: dagturer) | −275 000 | −497 000 | −212 000 | −265 000 |
+| + plastsjark uten rett (du på henne, planen laget før: døgndrift sitter igjen) | −265 000 | −336 000 | −185 000 | −158 000 |
+| + plastsjark med egen rett | +179 000 | +90 000 | +3 000 | −16 000 |
+| Havsjarken byttet i garnsjark, retten med | −63 000 | −25 000 | −205 000 | −28 000 |
 
 **Breiflabbraden er usikker:** det ene av de to forsøkene sto 556 av 720 timer på «Finner veien …». Det andre gikk omtrent i null (−2 700 og −1 400 kr på båten).
 
 Avdrag kommer i tillegg. Avdrag og renter til sammen er 44 700 kr i måneden for plastsjarken med rett som første båt med kvoterett (247 000 kr selv, Kystfondet), 35 400 kr med rett som båt nummer to (990 000 kr selv) og 7 900 kr uten rett (170 000 kr selv).
 
-**Etter avdrag** er endringen med plastsjark med egen rett +170 000, +80 000, −10 000 og −28 000 kr. Med rett ved siden av trebåten: −191 000, +19 000, +18 000 og −72 000. Byttet: +22 000, +172 000, +307 000 og +41 000.
+**Etter avdrag** er endringen med plastsjark med egen rett +167 000, +77 000, −10 000 og −28 000 kr. Med rett ved siden av trebåten: −195 000, +19 000, +18 000 og −72 000. Byttet: +18 000, +172 000, +307 000 og +41 000.
 
 **Det tallene sier:**
 
 - **En båt til uten egen kvoterett taper i alle fire når hun fisker som en torskebåt.** Hun kan bare ha bifangst. Med juksa slippes nesten alt ut, med line inndras en del. Hva hun kan tjene på arter hun har lov til å lande, måles for seg (`plandekning.py --uten`: breiflabb, kveite, krabbe og sjøkreps, fire årstider).
 - **For trebåten er det bedre å bytte enn å legge til en båt med leid mannskap.** Kjøpes en båt med rett ved siden av, mister trebåten plassen i åpen gruppe og går med tap i tre av fire. Ligger hun ved kai mens du kjører den nye, er resultatet det samme som å bytte: forskjellen er 3 000–12 000 kr og går begge veier. (I første runde var det litt bedre å beholde henne i alle fire.)
 - **Havsjark og plastsjark med hver sin rett lønner seg i nord.** I sør er forskjellen mindre enn spennet mellom to frø.
-- **Å gå over på båt nummer to koster mest på båten du forlater.** Havsjarken med tre leide og dagturer tjener 192 000–383 000 kr mindre enn med deg om bord. Beholder hun døgndriften, tjener hun 10 000–157 000 kr mer enn med dagturer. **Rettet:** feilen med døgndrift er altså ikke grunnen til at raden er dårlig, slik det sto her før.
+- **Å gå over på båt nummer to koster mest på båten du forlater.** Havsjarken med tre leide og dagturer tjener 188 000–379 000 kr mindre enn med deg om bord. Beholder hun døgndriften, tjener hun 10 000–149 000 kr mer enn med dagturer. **Rettet:** feilen med døgndrift er altså ikke grunnen til at raden er dårlig, slik det sto her før.
 - **Kvoten setter taket.** Med juksa i nord er hele torskekvoten med fleksen tatt etter 6–12 spilldøgn, også for båt nummer to. Havsjarken går da fra 66 000 til 5 000 kr i døgnet. En måned sier derfor lite om et år; årsmålingen svarer på det.
 - Plastsjarken med leid mannskap i «sør, line» fisker 14–17 timer i døgnet og leverer bare 300–350 kg. Det ligner feilen med fullt bløggekar, så den kolonnen har trolig en feil i seg.
 
@@ -80,8 +80,10 @@ Avdrag kommer i tillegg. Avdrag og renter til sammen er 44 700 kr i måneden for
   | Havsjarken og plastsjarken på samme sted | 53 600 kg | 24,60 kr |
   | Plastsjarken alene | 14 000 kg | 24,50 kr |
 
-  To båter tok nesten ikke mer fisk enn én. Prisen falt med rundt 1 %. Mottaket kan bety mer med større båter og i det ekte spillet, der andre spilleres leveranser teller med; de er ikke med i målingen.
-- **Artene deler felt.** Torsk, hyse, sei, lyr, lange, brosme, uer, kveite og breiflabb trekkes fra den samme lokale bestanden (`S.stock`). Blåkveite, snøkrabbe og leppefisk har hver sin, og kongekrabbe, taskekrabbe, sjøkreps og hummer har en felles (`takeStock`). Makrell trekkes ikke ned. En båt med teiner tar altså ikke fisken fra de andre, men en breiflabbåt gjør det.
+  To båter tok nesten ikke mer fisk enn én, 1,7 %. Prisen falt med rundt 1 %, i kroner 16 000 på hele fangsten (Codex). Snittprisen følger også arten, størrelsen og kvaliteten, så dette er et grovt tall; prøvene etter 1b regner prisfallet direkte ved hver levering.
+
+  **Hvor de 42 000 kronene ble av:** fisken var verdt 9 000 kr mer, men lotten steg med 40 000, drivstoffet med 6 000 og rentene med 4 000 kr. Den samme fisken ble flyttet fra en båt der mannskapet får 49 % (du er med selv), til en der de får 74 % (leid skipper). Båt nummer to tjente penger for seg, mens rederiet tjente mindre. Mottaket kan bety mer med større båter og i det ekte spillet, der andre spilleres leveranser teller med; de er ikke med i målingen.
+- **Artene deler felt.** Torsk, hyse, sei, lyr, lange, brosme, uer, kveite og breiflabb trekkes fra den samme lokale bestanden (`S.stock`). Blåkveite, snøkrabbe og leppefisk har hver sin, og kongekrabbe, taskekrabbe, sjøkreps og hummer har en felles (`takeStock`). Makrell trekkes ikke ned. En breiflabbåt tar altså av den samme fisken som torskebåten. Teinene får også litt torsk og brosme (Codex; `SELQ.teine`): målt 5 kg på en uke med 12 teiner ved Hammerfest, mot 10 500 kg med juksa på samme båt og sted. Det betyr ingenting for de andre båtene.
 - **Tapene i «Lønner båt nummer to seg?» gjelder altså to båter som gjør det samme på samme sted.**
 - Krabbe og sjøkreps med teiner måles for seg (teinekatamaranen).
 - **Kontrollene:** regnskapet, fisken, drivstoffet og framgangen holder i alle 192. Kontrollen «samme lagring ved starten» slo ut i 48 av 96 par, men bare på telleren for antall lagringer og på hvilke merker spilleren alt hadde fått (båten, mannskapet og utstyret). Ingen av dem rører fangst eller penger, og skriptet ser bort fra dem fra neste kjøring.
