@@ -11,34 +11,36 @@ Status 31.12.2026: **pågår.** Hører til `driftsplan-4.md`. Spillet er ikke en
 
 ## Lønner båt nummer to seg?
 
-`planreder.py --navn reder`: 76 kjøringer, 30 spilldøgn i mars, to frø. Netto etter lott, drift og renter, før skatt og avdrag. Alle båtene går med samme redskap.
+`planreder.py --navn reder2`: 80 kjøringer, 30 spilldøgn i mars, to frø, samme mannskap i begge. Netto etter lott, drift og renter, før skatt og avdrag. Alle båtene går med samme redskap. (Breiflabbraden er fra første runde, `--navn reder`.)
 
 | Fra én båt til | Nord, juksa | Nord, line | Sør, juksa | Sør, line |
 |---|---:|---:|---:|---:|
-| **Trebåten alene** | 391 000 | 124 000 | 186 000 | 45 000 |
-| + plastsjark med rett (leid mannskap) | −183 000 | −58 000 | +51 000 | −85 000 |
-| + plastsjark med rett (du på henne, trebåten ved kai) | +20 000 | +141 000 | +298 000 | +61 000 |
-| Trebåten byttet i plastsjark med rett | +16 000 | +114 000 | +285 000 | +57 000 |
-| **Havsjarken med rett alene** | 639 000 | 490 000 | 589 000 | 272 000 |
-| + plastsjark uten rett (leid mannskap) | −22 000 | −249 000 | −3 000 | −155 000 |
+| **Trebåten alene** | 378 000 | 81 000 | 187 000 | 44 000 |
+| + plastsjark med rett (leid mannskap) | −175 000 | +36 000 | +35 000 | −55 000 |
+| + plastsjark med rett (du på henne, trebåten ved kai) | +35 000 | +199 000 | +335 000 | +47 000 |
+| Trebåten byttet i plastsjark med rett | +38 000 | +188 000 | +323 000 | +58 000 |
+| **Havsjarken med rett alene** | 638 000 | 484 000 | 633 000 | 246 000 |
+| + plastsjark uten rett (leid mannskap) | −10 000 | −239 000 | −42 000 | −121 000 |
 | + plastsjark uten rett, breiflabbgarn | – | – | −13 000 | −34 000 |
-| + plastsjark uten rett (du om bord på henne) | −260 000 | −310 000 | −157 000 | −192 000 |
-| + plastsjark med egen rett | +186 000 | +58 000 | +9 000 | −27 000 |
-| Havsjarken byttet i garnsjark, retten med | −66 000 | −111 000 | −181 000 | −50 000 |
+| + plastsjark uten rett (du på henne, planen laget etterpå: dagturer) | −279 000 | −499 000 | −212 000 | −265 000 |
+| + plastsjark uten rett (du på henne, planen laget før: døgndrift sitter igjen) | −269 000 | −330 000 | −185 000 | −158 000 |
+| + plastsjark med egen rett | +183 000 | +92 000 | +3 000 | −16 000 |
+| Havsjarken byttet i garnsjark, retten med | −67 000 | −27 000 | −205 000 | −28 000 |
 
-**To rader er ikke til å stole på ennå** og kjøres på nytt: «du om bord på henne» er rammet av feilen med døgndrift (under), og i breiflabbraden sto det ene av de to forsøkene 556 av 720 timer på «Finner veien …». Det andre gikk omtrent i null (−2 700 og −1 400 kr på båten): 1,2–1,4 tonn levert, der lotten tok tre fjerdedeler av inntekten. Mannskapet ble også trukket på nytt mellom de to frøene (rettet 31.12.2026, funnet av Codex); i den nye kjøringen er det det samme.
+**Breiflabbraden er usikker:** det ene av de to forsøkene sto 556 av 720 timer på «Finner veien …». Det andre gikk omtrent i null (−2 700 og −1 400 kr på båten).
 
 Avdrag kommer i tillegg. Avdrag og renter til sammen er 44 700 kr i måneden for plastsjarken med rett som første båt med kvoterett (247 000 kr selv, Kystfondet), 35 400 kr med rett som båt nummer to (990 000 kr selv) og 7 900 kr uten rett (170 000 kr selv).
 
-**Etter avdrag** er endringen med plastsjark med egen rett +174 000, +46 000, −4 000 og −40 000 kr (Codex fikk det samme). Med rett ved siden av trebåten: −200 000, −74 000, +35 000 og −101 000. Byttet: 0, +98 000, +269 000 og +41 000.
+**Etter avdrag** er endringen med plastsjark med egen rett +170 000, +80 000, −10 000 og −28 000 kr. Med rett ved siden av trebåten: −191 000, +19 000, +18 000 og −72 000. Byttet: +22 000, +172 000, +307 000 og +41 000.
 
 **Det tallene sier:**
 
 - **En båt til uten egen kvoterett taper i alle fire når hun fisker som en torskebåt.** Hun kan bare ha bifangst. Med juksa slippes nesten alt ut, med line inndras en del. Hva hun kan tjene på arter hun har lov til å lande, måles for seg (`plandekning.py --uten`: breiflabb, kveite, krabbe og sjøkreps, fire årstider).
-- **For trebåten er det bedre å bytte enn å legge til.** Kjøpes en båt med rett ved siden av, mister trebåten plassen i åpen gruppe og går fra 13 000 til under null kroner i døgnet.
-- **Havsjark og plastsjark med hver sin rett lønner seg klart bare med juksa i nord.** I sør er forskjellen mindre enn spennet mellom to frø.
-- **Kvoten setter taket.** Med juksa i nord er hele torskekvoten med fleksen tatt etter 9–12 spilldøgn, også for båt nummer to. Havsjarken går da fra 58 000 til 4 000 kr i døgnet. En måned sier derfor lite om et år; årsmålingen svarer på det.
-- Plastsjarken i «sør, line» står fast på sjøen med fullt bløggekar og utslitt mannskap (20 timer fiske i døgnet, 86 kg levert), så den kolonnen har en feil i seg.
+- **For trebåten er det bedre å bytte enn å legge til en båt med leid mannskap.** Kjøpes en båt med rett ved siden av, mister trebåten plassen i åpen gruppe og går med tap i tre av fire. Ligger hun ved kai mens du kjører den nye, er resultatet det samme som å bytte: forskjellen er 3 000–12 000 kr og går begge veier. (I første runde var det litt bedre å beholde henne i alle fire.)
+- **Havsjark og plastsjark med hver sin rett lønner seg i nord.** I sør er forskjellen mindre enn spennet mellom to frø.
+- **Å gå over på båt nummer to koster mest på båten du forlater.** Havsjarken med tre leide og dagturer tjener 192 000–383 000 kr mindre enn med deg om bord. Beholder hun døgndriften, tjener hun 10 000–157 000 kr mer enn med dagturer. **Rettet:** feilen med døgndrift er altså ikke grunnen til at raden er dårlig, slik det sto her før.
+- **Kvoten setter taket.** Med juksa i nord er hele torskekvoten med fleksen tatt etter 6–12 spilldøgn, også for båt nummer to. Havsjarken går da fra 66 000 til 5 000 kr i døgnet. En måned sier derfor lite om et år; årsmålingen svarer på det.
+- Plastsjarken med leid mannskap i «sør, line» fisker 14–17 timer i døgnet og leverer bare 300–350 kg. Det ligner feilen med fullt bløggekar, så den kolonnen har trolig en feil i seg.
 
 ## Feilene målingen har funnet
 
@@ -88,9 +90,11 @@ Med to leide og full last line står hurtigsjarkene og 15-metringen fast i alle 
 |  | henter med en gang | 1 254 kg | 200 kg | 992 kg | 5 900 kr |
 
 - **Nesten all inndragningen kommer av garn som settes etter at kvoten er tatt.**
-- **Slutter skipperen å sette når den ordinære kvoten er tatt, blir ingenting inndratt.** Garnene som står ute da, er større enn man skulle tro: de tar 1 200–1 500 kg av fleksen på 1 907 kg. Fleksen er altså den bufferen planen kaller den. Det koster 12 000–20 000 kr på seks døgn mot å fortsette.
+- **Slutter skipperen å sette når den ordinære kvoten er tatt, blir ingenting inndratt.** De fire lenkene som sto ute da kvoten var tatt, tok alene 1 233 kg av fleksen på 1 907 kg. Fleksen er altså den bufferen planen kaller den.
 - **Setter han til fleksen er tatt, er det for sent:** 1 100–2 000 kg inndras likevel, fordi garn fortsatt står ute.
 - **Når fleksen er tatt, er det nesten ingenting igjen å tjene:** 900–2 100 kr på seks døgn, mot 3 700–4 600 kg mer inndratt.
+- **Prøven stopper litt for sent (funnet av Codex, bekreftet i koden).** Den ser på kvoten når dagen legges (`planDay`), ikke før hver setting, så lenker som alt ligger i dagen, settes selv om kvoten blir full underveis. De 1 474 kiloene i raden «setter til ordinær kvote er tatt» er derfor et høyt anslag, og «setter til fleksen er tatt» kan også ha blitt dårligere enn den måtte. Radene «setter ikke mer» og «henter» er ikke rammet.
+- **Det koster mindre å stoppe enn nettoen viser.** Stoppet gir 12 000–20 000 kr mindre på seks døgn, men sparer 433–674 kg av neste års kvote. Mot «setter til fleksen er tatt» i første utgangspunkt er det 12 200 kr for 433 kg, altså 28 kr per kilo (Codex). De samme garnene tjente rundt 17 kr netto per landet kilo i prøven. Fisker båten opp kvoten sin også neste år, er det som står igjen, grovt 3 000–9 000 kr.
 - Dette er garn på én båt i mars. Årsmålingen er med juksa og svarer ikke på dette.
 
 ## Sett hos spillerne og forklart
