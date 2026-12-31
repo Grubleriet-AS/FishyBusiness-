@@ -87,6 +87,32 @@ Avdrag kommer i tillegg. Avdrag og renter til sammen er 44 700 kr i måneden for
 - **Kvoten setter taket.** Med juksa i nord er hele torskekvoten med fleksen tatt etter 6–12 spilldøgn, også for båt nummer to. Havsjarken går da fra 66 000 til 5 000 kr i døgnet. En måned sier derfor lite om et år; årsmålingen svarer på det.
 - Plastsjarken med leid mannskap i «sør, line» fisker 14–17 timer i døgnet og leverer bare 300–350 kg. Det ligner feilen med fullt bløggekar, så den kolonnen har trolig en feil i seg.
 
+### Et helt fiskeår med juksa
+
+`planreder.py --navn aar`: 360 spilldøgn fra 2. januar (60 ekte døgn), ett frø, bare juksa, begge båtene ved samme mottak. Tusen kroner på året, etter lott, drift, renter og avdrag, før skatt.
+
+| | Nord | Mot én båt | Sør | Mot én båt | Egne penger inn |
+|---|---:|---:|---:|---:|---:|
+| **Trebåten alene** | 2 040 | | 2 433 | | |
+| + plastsjark med rett (leid mannskap) | 2 113 | +72 | 3 305 | +872 | 395 |
+| + plastsjark med rett (du på henne, trebåten ved kai) | 4 167 | +2 126 | 7 077 | +4 644 | 395 |
+| Trebåten byttet i plastsjark med rett | 4 193 | +2 153 | 6 840 | +4 407 | 364 |
+| **Havsjarken med rett alene** | 6 786 | | 9 341 | | |
+| + plastsjark uten rett (leid mannskap) | 6 545 | −241 | 8 372 | −969 | 306 |
+| + plastsjark med egen rett (leid mannskap) | 6 708 ¹ | −78 ¹ | 8 572 | −769 | 1 173 |
+| Havsjarken byttet i garnsjark, retten med | 4 879 | −1 907 | 6 334 | −3 007 | 68 |
+
+Egne penger er kjøpet med redskapet. ¹ Plastsjarken stoppet på døgn 99 og sto resten av året (under), så raden er for lav. Trebåten alene i nord sto de siste 26 døgnene, og trebåten ved siden av plastsjarken i sør de siste 49.
+
+**Det året sier:**
+
+- **Å bytte opp lønner seg klart, å legge til en båt gjør det ikke.** En større båt med kvoterett som du kjører selv, dobler til tredobler inntekten. Båt nummer to med leid mannskap gir lite ved siden av trebåten og trekker ned ved siden av havsjarken.
+- **I sør taper den første båten mer enn den andre tjener.** Plastsjarken med egen rett tjener 1 648 000 kr før renter, men havsjarken går fra 9 341 000 til 7 087 000 på samme sted. De fisker på den samme bestanden. **Om båt nummer to lønner seg på et annet felt, er ikke målt over et år,** og det er det viktigste åpne spørsmålet om rederiet.
+- **I nord er torskekvoten med fleksen tatt etter 19–41 spilldøgn** (3–7 ekte døgn), for båt nummer to etter 27–33. Båtene ligger ikke stille etterpå; de fisker videre 320–342 døgn, men inntekten faller til en tredjedel eller halvparten.
+- **Etter det går det meste av fisken ut igjen.** Havsjarken i nord leverer 499 tonn og slipper 1 557 tonn (torsk og sei over kvoten). Planen går ikke over til noe den har lov til å lande, og sier det ikke.
+- **I sør tar juksa aldri torskekvoten;** der leveres det jevnt hele året.
+- **Båten uten rett** leverer 10 tonn i nord og 58 i sør, og slipper 627 og 433.
+
 ## Hva en båt uten kvoterett kan tjene
 
 `plandekning.py --uten`: 192 kjøringer på 14 spilldøgn, leid mannskap, to frø, fire årstider. Netto regnet om til 30 spilldøgn, etter lott og drift, før renter, avdrag og skatt. Plastsjark / havsjark, i kroner. **Hun er alene om ringen.**
