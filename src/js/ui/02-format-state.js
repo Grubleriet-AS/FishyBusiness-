@@ -330,7 +330,10 @@ async function codeRead(code, manual = false){
     throw e;
   }
   let o = null; try { o = JSON.parse(raw); } catch (e){ throw fail(e); }
-  if (!o || o.v !== 2 || !(o.boat || (o.fleet && o.fleet.length)) || manual && saveFremmed(o)) throw fail(new Error('not a game of this version'));
+  // (steg 345: the account's game may be one this page cannot open, of a later kind or on a coast that is not in it. It is whole, and comes to the
+  // device as it is: the start after it stops on it and says so, load(). Told as unreadable, the failed start offered the save before it, which goes
+  // over the account's. A code pasted in would take the place of the game here, so it is refused)
+  if (!o || !(o.v > 2 || o.v === 2 && (o.boat || o.fleet && o.fleet.length)) || manual && saveFremmed(o)) throw fail(new Error('not a game of this version'));
   return {raw, o};
 }
 // the game on this device before another was loaded over it (cloud pulls, a code, a game taken back), so it can be had again
