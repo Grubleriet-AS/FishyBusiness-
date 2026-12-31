@@ -1,5 +1,5 @@
 {
- "what": "The coasts of the map and the Overture release each is built from (VK1, 29.12.2026, docs/planer/verden.md). Read by tools/map/ov.py. Overture deletes a release after about two months, so a coast is built from its own archive ('arkiv': a release of ours made by .github/workflows/overture.yml), and the coasts can be on different releases. Norway's release is deleted and has no archive: Norway is kart-31 in kart-release.json until it is built again on purpose.",
+ "what": "The coasts of the map and the Overture release each is built from (VK1, 29.12.2026, docs/planer/verden.md). Read by tools/map/ov.py. Overture deletes a release after about two months, so a coast is built from its own archive ('arkiv': a release of ours made by .github/workflows/overture.yml), and the coasts can be on different releases. 'dybde' is the release its depth surveys come from (tools/map/ukflis.py), 'navn' the languages a place's name is taken in before the place's own (tools/map/chart.py), 'osm' the extract its sea marks come from (tools/map/kystmerker.py). Norway's release is deleted and has no archive: Norway is kart-31 in kart-release.json until it is built again on purpose.",
  "kyster": {
   "norge": {
    "overture": "2026-09-23.1",
@@ -8,6 +8,9 @@
   "skottland": {
    "overture": "2026-12-16.0",
    "arkiv": "overture-2",
+   "dybde": "ukdybde-3",
+   "navn": ["en"],
+   "osm": "europe/united-kingdom/scotland",
    "region": [
     "GB",
     "GB-SCT"

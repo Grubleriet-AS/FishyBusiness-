@@ -1,0 +1,5 @@
+{
+  "what": "Which coast of kyster.json gets its sea marks from OpenStreetMap (tools/map/kystmerker.py), made by .github/workflows/kystmerker.yml when this file changes; on the working branch they are kept as a release sjomerker-<coast>-<run number>, which kyster.json names in 'sjomerker'",
+  "kyst": "skottland",
+  "run": 1
+}
