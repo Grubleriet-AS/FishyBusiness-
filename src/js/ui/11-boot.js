@@ -355,15 +355,17 @@ function catchText(ms, pct, en){
 function catchTick(){
   const ld = document.getElementById('loader'), left = typeof CATCH_LEFT !== 'undefined' ? CATCH_LEFT : 0;
   // (no minute played for 30 s, the waters of a boat that do not come: the screen goes and the game shows, as before, so it never stands
-  // for good; longer than Autonav's own wait, 20 s, sailWaiting. A page out of sight plays nothing, so that time does not count)
+  // for good; longer than Autonav's own wait, 20 s, sailWaiting. A page out of sight plays nothing, so that time does not count; nor does
+  // the search for a plan's way, which has its own end, drWaiting)
   if (left !== CATCHS.last || document.hidden){ CATCHS.last = left; CATCHS.moved = performance.now(); }
-  if (!ld || !left || performance.now() - CATCHS.moved > 30000){ if (left) CATCHS.quit = true; clearInterval(CATCHS.timer); CATCHS.timer = 0; if (!CATCHS.on) return; CATCHS.on = false;
+  const still = performance.now() - CATCHS.moved, way = still > 3000 && typeof drWaiting === 'function' && drWaiting();
+  if (!ld || !left || (still > 30000 && !way)){ if (left) CATCHS.quit = true; clearInterval(CATCHS.timer); CATCHS.timer = 0; if (!CATCHS.on) return; CATCHS.on = false;
     const then = CATCHS.then; CATCHS.then = null; if (then) then(); else if (!OWNW.on) ld.classList.add('gone'); if (OWNW.on) ldCover(true); return; }
   const f = Math.min(1, Math.max(0, 1 - left / CATCHS.left0)), pct = Math.round(f * 100), now = performance.now();
   // (at the start the bar is near its end already and only goes forward: the last 5 %; a tab that woke has the whole bar)
   const p = CATCHS.boot ? Math.max(LDBAR.p, 95 + 5 * f) : Math.max(4, 100 * f); if (CATCHS.boot) LDBAR.p = p;
   ld.style.setProperty('--ldp', p.toFixed(1) + '%');
-  const s = ld.querySelector('.ld-s'), tx = typeof simAreaReady === 'function' && !simAreaReady() ? (ldEn() ? 'Loading the map round the boat …' : 'Laster kartet rundt båten …') : catchText(CATCHS.away, pct, ldEn());
+  const s = ld.querySelector('.ld-s'), tx = typeof simAreaReady === 'function' && !simAreaReady() ? (ldEn() ? 'Loading the map round the boat …' : 'Laster kartet rundt båten …') : way ? (ldEn() ? 'Finding the way for your boats …' : 'Finner veien for båtene dine …') : catchText(CATCHS.away, pct, ldEn());
   if (s && s.textContent !== tx) s.textContent = tx;
   if (LDBAR.tips) ldTip(ld, now);
 }
