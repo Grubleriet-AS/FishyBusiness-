@@ -154,6 +154,9 @@ function play(t){
   // The limit is 80 cod nets; a monkfish string is not counted, whatever other nets are aboard. The plan has to look at the string
   // that goes out (cycleSpec), not at everything aboard.
   const were0 = pg.nets, str = (ty,n) => ({id:ty+n,mesh:ty === 'bunn' ? 156 : 360,ty,n,cond:1,max:0.95});
+  // (the fields lie north of 62° N in March, when no nets for monkfish may be set, § 39: the plan leaves them aboard then (plansesong.test.mjs).
+  // Here it is the 80 that is asked about, with the water's rules off as above, so the season is open)
+  const brf0 = K.get('brfClosed'); t.eq(K.brfClosed(fields[0], r.t0), true, 'feltene ligger der breiflabbgarn er stengt i mars'); K.set('brfClosed',()=>false);
   const netSets = (list,ns) => { pg.nets = list; const sum = list.reduce((a,l)=>a+l.n,0);
     return setsFor({...netPlan,places:ns.map((n,i)=>({...field,id:'g'+i,n,soak:24}))},{...st,sets:[],aboard:{...st.aboard,garn:sum}}); };
   t.eq(netSets([str('breiflabb',100),str('bunn',1)],[100]),[100],'100 breiflabbgarn settes selv om det ligger ett torskegarn om bord');
@@ -162,6 +165,8 @@ function play(t){
   t.eq(netSets([str('breiflabb',60),str('bunn',50),str('bunn',50)],[50,60,50]),[50,60,30],'to torskelenker deler grensen, breiflabblenka mellom dem teller ikke');
   t.eq(pg.nets.map(l=>l.n),[60,50,50],'planleggingen deler ingen lenke');
   t.eq(netSets([str('bunn',100),str('breiflabb',90),str('bunn',70)],[100,70]),[80,70],'80 av et ønske om 100 tas av breiflabblenka, som settingen gjør, og bruker ikke av grensen');
+  K.set('brfClosed',brf0);
+  t.eq(netSets([str('breiflabb',100),str('bunn',100)],[100]),[80],'og når det er stengt, går torskegarnene ut i stedet, opp til grensen');
   pg.nets = were0;
 
   // Full during the first haul, with another one still scheduled. The
