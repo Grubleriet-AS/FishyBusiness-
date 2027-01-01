@@ -84,6 +84,7 @@ Linebåten og snøkrabbebåten har turer på flere uker og er målt for seg (und
 | 5 | 31 s | 1 min 13 s | 3 min 3 s |
 | 10 | 1 min 3 s | 2 min 41 s | **6 min 41 s** |
 
+- **Etter rettingene i 1b er ventetiden den samme** (01.01.2027, begge byggene på samme maskin: `start/D4-1b.md`, «Ventetiden etter fravær»).
 - **Regnetiden følger antall båter nesten rett opp:** 2,0–2,2 sekunder per båt og spilldøgn med fem og ti båter. Rundt 80 % av ventingen er ren regning.
 - **Etter en natt borte er det greit til og med to båter.** Med fem er det et halvt minutt, med ti over ett. Etter en helg er det minutter fra fem båter og oppover.
 - **V6 (anbefaling):** taket på 56 timer heves ikke før avspillingen er raskere. Regningen per båt må ned først. Å heve taket nå gjør ventingen lengre for dem med flest båter. Hvor mange som rammes, er ikke slått opp her.
