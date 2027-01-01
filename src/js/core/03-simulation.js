@@ -20,7 +20,7 @@ function eachVessel(fn){ for (const v of S.fleet.slice()) if (!vHalted(v)) onVes
 // more try, and at rest if that fails too. The map round her not being in is no fault of hers: she waits for it. At rest (S.boat.halt, in the
 // save, so also after the game is closed) she is not played at all until the player starts her (vesselWake: Rederi, the plan's Start or a
 // departure). The fault goes to the error list once, with the boat type and what she was doing. soft: a fault that changed nothing is only told,
-// for the one who asks has another way to carry her (16b-dyn.js dynTry)
+// for the one who asks has another way to carry her (dynTry)
 const VFAIL = new Map(), VFAIL_TOLD = new Set();   // (a boat's last fault that changed nothing, S.t; what the list has been told: neither saved)
 const vHalted = v => { const b = vget(v, 'boat'); return !!(b && b.halt); };
 function vesselTally(){ let kg = 0, q = 0; for (const x of S.hold || []) kg += x.kg || 0; const Q = S.quota; if (Q) for (const k in Q) if (typeof Q[k] === 'number') q += Q[k]; return [S.cash, kg, q, (S.sales || []).length]; }
@@ -40,7 +40,7 @@ function vesselTell(vid, e, moved){
 }
 function vesselHalt(){
   const b = S.boat; b.halt = {t:S.t};   // (in the save, kystfiske_v2: she is still at rest when the game is opened again)
-  // (no way on, in the boat model either, 16b-dyn.js dynCan; the boat you follow lets go of your wheel, and taking it again starts her)
+  // (no way on, in the boat model either, dynTry; the boat you follow lets go of your wheel, and taking it again starts her)
   b.v = 0; if (b.dyn) b.dyn.u = b.dyn.v = b.dyn.r = 0; if (S.cur === (VFOL || S.cur) && S.helm && S.helm.on) helmOff();
   const no = 'Noe gikk galt om bord på «' + S.boatName + '». Båten ligger i ro til du starter den igjen under Rederi. Feilen er meldt inn av seg selv.', en = 'Something went wrong aboard the «' + S.boatName + '». The boat lies at rest until you start it again under Company. The fault has been reported by itself.';
   const o = S.ops; try { if (o && o.on && typeof plan2Stop === 'function'){ plan2Stop(o, 'halt', no, en); return; } } catch (e){ if (o) o.on = false; }
@@ -48,6 +48,13 @@ function vesselHalt(){
 }
 // the player starts her again (the bound vessel): she plays from the next minute, and has her one more try anew
 function vesselWake(){ const b = S.boat; if (!b || !b.halt) return false; delete b.halt; VFAIL.delete(S.cur); return true; }
+// The boat you follow is moved between the minutes too, by the boat model (16b-dyn.js dynTick), and the game's tick asks for it here
+// (ui/08-actions.js): at rest it has her not, and a fault in it never stops the clock all the boats go by. On a route the minute step carries
+// her instead, with the model off till the next tick; by hand nothing else moves her, so she is laid at rest as for her minute
+function dynTry(dt){
+  if (!S.boat.halt && vesselTry(() => { dynTick(dt); return true; }, !helmOn())) return;
+  DYN.on = false; DYN.b = null; DYN.hold = false; HELM.pace = null;
+}
 // the parts of the minute that are the player's or the followed boat's own (05-vessels.js step): a fault there stops none of the boats
 function stepPart(fn){ try { return fn(); } catch (e){ vesselTell('step', e, false); } }
 // a vessel's own field; the bound vessel's live values are in S
