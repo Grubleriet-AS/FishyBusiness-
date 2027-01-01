@@ -19,10 +19,21 @@ export default function (t){
             const v = Math.abs(va - vb) / m; if (v > worst){ worst = v; hva = `${sp} i måned ${mnd + 1}`; } } } }
       t.ok(n > 1000 && uten > 20 && worst < 0.05, `${navn}: fisken hopper høyst ${(worst * 100).toFixed(1)} % over en rutekant (${hva}; ${n} sammenligninger, ${uten} av kantene mellom to lokasjoner)`);
     }
+    // a gap between the locations (two cells of none in the Vestfjord, 68° N): the step had moved from the cell's side to the line through
+    // its middle, where the others' weight runs out. Every kilometre line round it, along and across. Seen red against 1d7ceace
+    { const c = K.P(68, 14.5), X = Math.floor(c.x / 2) * 2, Y = Math.floor(c.y / 2) * 2, H = (Date.UTC(2027, 1, 15, 12) - K.EPOCH) / 3.6e6; let hull = 0, n = 0, worst = 0, hva = '';
+      for (let k = -4; k <= 4; k++) for (let j = -4; j <= 4; j++) if (K.lokOfCell({x:X + k * 2 + 1, y:Y + j * 2 + 1}).l < 0) hull++;
+      for (let k = -8; k <= 8; k++) for (let j = -16; j < 16; j++) for (const ax of [0, 1]){ const o = (ax ? X : Y) + j / 2 + 0.3, L = (ax ? Y : X) + k, a = ax ? {x:o, y:L - 0.002} : {x:L - 0.002, y:o}, b = ax ? {x:o, y:L + 0.002} : {x:L + 0.002, y:o};
+        for (const sp of sps){ const va = K.density(sp, a, H), vb = K.density(sp, b, H), m = Math.max(va, vb); if (!(m > 0.02)) continue; n++; const v = Math.abs(va - vb) / m; if (v > worst){ worst = v; hva = sp; } } }
+      t.ok(hull > 0 && n > 1000 && worst < 0.05, `Vestfjorden: fisken hopper høyst ${(worst * 100).toFixed(1)} % ved et hull mellom lokasjonene (${hva}; ${hull} ruter uten lokasjon, ${n} sammenligninger)`); }
     // the Greenland halibut: along 17° E over the line at 70.5° N, no step of note in 20 m
     const H = 4000, egga = K.get('eggaArea'); let w = 0, lo = 9, hi = 0, p = null;
     for (let i = -400; i <= 400; i++){ const q = K.P(70.5, 17), v = egga({x:q.x, y:q.y + i / 50}, 600, H, 1); if (p !== null) w = Math.max(w, Math.abs(v - p)); p = v; lo = Math.min(lo, v); hi = Math.max(hi, v); }
     t.ok(w < 0.05 && lo < 0.5 * hi, `blåkveita: grensa ved 70,5° N er myk (høyst ${w.toFixed(3)} på 20 m), og nivåene på hver side står (${lo.toFixed(2)} og ${hi.toFixed(2)})`);
+    // and in January along 13° E over 70° N, where the winter moves the fish north (0.55 south of it, 1.3 north of it): seen red against 1d7ceace (0.750)
+    const Hj = (Date.UTC(2027, 0, 10, 12) - K.EPOCH) / 3.6e6; w = 0; lo = 9; hi = 0; p = null;
+    for (let i = -400; i <= 400; i++){ const q = K.P(70, 13), v = egga({x:q.x, y:q.y + i / 50}, 600, Hj, 1); if (p !== null) w = Math.max(w, Math.abs(v - p)); p = v; lo = Math.min(lo, v); hi = Math.max(hi, v); }
+    t.ok(w < 0.05 && lo < 0.5 * hi, `blåkveita i januar: grensa ved 70° N er myk (høyst ${w.toFixed(3)} på 20 m), og nivåene på hver side står (${lo.toFixed(2)} og ${hi.toFixed(2)})`);
     // the Fiskeguide reads the season at the boat with denAv on a copy of the place, the skrei at its mean spot (hereAv in ui/06f-fishguide.js): the same
     // four cells as the sea, no step at a border (found 01.01.2027 in the kontroll: saithe 0.64 in the guide against 2.06 in the sea). And
     // the sea is smoothed once: its sum is the four cells' own, by their weights. Seen red against 47acf396, where denAv read one cell

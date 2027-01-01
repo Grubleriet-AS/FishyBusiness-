@@ -833,13 +833,12 @@ function eggaArea(p, d, H, E){
   const win = sstep(280, 400, d) * (1 - sstep(1000, 1150, d)); if (win <= 0) return 0;
   const ll = natLL(p), lat = ll.lat, lon = ll.lon; if (lat < 62) return 0;
   let a = 0.15 + 0.85 * sstep(67.6, 68.8, lat);
+  const wi = seasonal([1, 0.8, 0.4, 0.1, 0, 0, 0, 0, 0.1, 0.4, 0.8, 1], H);
   let m = 0; for (const [c, w] of lokOfCell.near(p))                        // (by the four cells, so the lines are no hard edges on the sounder, discord:54)
-    m += w * (c.lat > (c.lon < 16 ? 71 : c.lon < 18 ? 70.5 : c.lon < 19.5 ? 70 : 69.25) ? c.lon > 25.9 ? 0.6 : 0.4 : 1)
+    m += w * (c.lat < 70 ? 1 - 0.45 * wi : 1 + 0.3 * wi) * (c.lat > (c.lon < 16 ? 71 : c.lon < 18 ? 70.5 : c.lon < 19.5 ? 70 : 69.25) ? c.lon > 25.9 ? 0.6 : 0.4 : 1)
       * (c.lat > 67.4 && c.lat < 68.4 && c.lon > 13.6 && c.lon < 16.5 ? 0.15 : 1);      // Vestfjorden, inside the Lofoten wall
   a *= m;
   if (E < 0.4 && lat > 68.8) a *= 0.12;                                     // the sheltered fjord basins
-  const w = seasonal([1, 0.8, 0.4, 0.1, 0, 0, 0, 0, 0.1, 0.4, 0.8, 1], H);
-  a *= lat < 70 ? 1 - 0.45 * w : 1 + 0.3 * w;
   return a * win;
 }
 // the Norway lobster (S6): none shallower than about 20 m (HI: «Arten lever på 20–800 meters dyp»); half at 20 m, all from 25 m

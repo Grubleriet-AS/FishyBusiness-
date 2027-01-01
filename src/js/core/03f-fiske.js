@@ -68,10 +68,13 @@ function lokOfCell(p){
   const ll = natLL({x:cx, y:cy}); c = {l, lat:ll.lat, lon:ll.lon, cx, cy}; LOKC.set(key, c); return c;
 }
 // the four cells round a point and their weights, as the stock is read (stockW), so what a location gives has no hard edge at a cell's
-// side (discord:54); a cell outside the locations (land) counts only where all four are
+// side (discord:54); a cell outside the locations (land, a gap between two of them) counts less and less as the others take over, and
+// not at all from where they have half the weight
 lokOfCell.near = p => {
-  const a = stockW(p).map(([k, w]) => [lokOfCell({x:(gridKeyX(k) + 0.5) * 2, y:(gridKeyY(k) + 0.5) * 2}), w]), b = a.filter(q => q[0].l >= 0);
-  let s = 0; for (const q of b) s += q[1]; if (b.length === 4 || !(s > 0)) return a; for (const q of b) q[1] /= s; return b;
+  const a = stockW(p).map(([k, w]) => [lokOfCell({x:(gridKeyX(k) + 0.5) * 2, y:(gridKeyY(k) + 0.5) * 2}), w]);
+  let s = 0; for (const q of a) if (q[0].l >= 0) s += q[1];
+  const f = sstep(0, 0.5, s); for (const q of a) q[1] *= q[0].l >= 0 ? f / (s || 1) : s < 1 ? (1 - f) / (1 - s) : 0;
+  return a.filter(q => q[1] > 0);
 };
 
 // ---- the migrations (MIG): HI's descriptions, as curves of time and place ----
