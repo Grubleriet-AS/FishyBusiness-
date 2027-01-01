@@ -26,6 +26,11 @@ export default function (t){
     // nothing changed: one more try
     { let k = 0; reset(); fault = () => { if (k++ < 1) throw new Error('en gang'); }; try { run(10); } catch (e){} t.ok(!halted() && n[bad.id] === 9, 'ingenting endret, og neste minutt går bra: hun fortsetter', n[bad.id]); }
     { let k = 0; S.t += 600; reset(); fault = () => { k++; throw new Error('hver gang'); }; try { run(10); } catch (e){} t.ok(halted() && k === 2, 'feiler det igjen: i ro etter to forsøk', k); fault = null; if (typeof K.vesselWake === 'function') K.withVessel(bad, () => K.vesselWake()); }
+    // the tries are counted for each of the minute's jobs: one that went well in between is a new start for that job, and for that job only
+    { const A = m => K.eachVessel(() => { if (S.cur === bad.id && m) throw new Error('jobb A, ' + m); }), B = m => K.eachVessel(() => { if (S.cur === bad.id && m) throw new Error('jobb B, ' + m); }), day = () => { S.t += 600; };
+      day(); A('først'); S.t++; A(); S.t++; A('siden'); t.ok(!halted(), 'feil, så bra, så en ny feil: hun får sitt ene forsøk til igjen'); S.t++; A('siden'); t.ok(halted(), 'og feiler det to ganger på rad: i ro'); K.withVessel(bad, () => K.vesselWake());
+      day(); A('a'); B('b'); t.ok(!halted(), 'to jobber som feiler hver sin gang: ikke to forsøk på det samme'); day(); A(); B(); A('a'); B(); S.t++; A('a'); t.ok(halted(), 'en annen jobb som går bra, nullstiller ikke en som feiler hver gang'); K.withVessel(bad, () => K.vesselWake());
+      A('a'); t.ok(!halted(), 'startet igjen: ett nytt forsøk'); A(); }
     // the map is on its way: no fault of hers
     { let k = 0; S.t += 600; reset(); fault = () => { if (k++ < 8) throw Object.assign(new Error('map: x is not loaded'), {pk:{}}); }; try { run(12); } catch (e){} t.ok(!halted() && n[bad.id] === 4, 'kartet er ikke lastet: hun venter og går videre når det er inne', n[bad.id]); }
     // the plan stops with her, and Start wakes her

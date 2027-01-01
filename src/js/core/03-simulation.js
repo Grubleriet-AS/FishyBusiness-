@@ -21,17 +21,17 @@ function eachVessel(fn){ for (const v of S.fleet.slice()) if (!vHalted(v)) onVes
 // save, so also after the game is closed) she is not played at all until the player starts her (vesselWake: Rederi, the plan's Start or a
 // departure). The fault goes to the error list once, with the boat type and what she was doing. soft: a fault that changed nothing is only told,
 // for the one who asks has another way to carry her (dynTry)
-const VFAIL = new Map(), VFAIL_TOLD = new Set();   // (a boat's last fault that changed nothing, S.t; what the list has been told: neither saved)
+const VFAIL = new Map(), VFAIL_TOLD = new Set();   // (the boat and the job, its fault that changed nothing, S.t, till that job goes well; what the list has been told: neither saved)
 const vHalted = v => { const b = vget(v, 'boat'); return !!(b && b.halt); };
 function vesselTally(){ let kg = 0, q = 0; for (const x of S.hold || []) kg += x.kg || 0; const Q = S.quota; if (Q) for (const k in Q) if (typeof Q[k] === 'number') q += Q[k]; return [S.cash, kg, q, (S.sales || []).length]; }
 function vesselTry(fn, soft){
-  const vid = S.cur, was = vesselTally();
-  try { return fn(); } catch (e){
-    const now = vesselTally(), moved = was.some((x, i) => Math.abs((now[i] || 0) - (x || 0)) > 1e-6), F = VFAIL.get(vid), again = F != null && S.t - F >= 0 && S.t - F <= 120;
+  const vid = S.cur, was = vesselTally(), job = () => vid + '|' + (fn.name || fn);   // (the job: its name, or its own text, the same each minute)
+  try { const r = fn(); if (VFAIL.size) VFAIL.delete(job()); return r; } catch (e){
+    const now = vesselTally(), moved = was.some((x, i) => Math.abs((now[i] || 0) - (x || 0)) > 1e-6), F = VFAIL.get(job()), again = F != null && S.t - F >= 0 && S.t - F <= 120;
     vesselTell(vid, e, moved);
     if (!moved && (soft || e && e.pk)) return;   // (e.pk: rcell, 01b-mapdata.js, the pack is on its way)
-    if (!moved && !again){ VFAIL.set(vid, S.t); return; }
-    VFAIL.delete(vid); vesselHalt();
+    if (!moved && !again){ VFAIL.set(job(), S.t); return; }
+    VFAIL.delete(job()); vesselHalt();
   }
 }
 function vesselTell(vid, e, moved){
@@ -47,7 +47,7 @@ function vesselHalt(){
   try { msg(gL('Rederiet', 'The company'), no, en); } catch (e){}
 }
 // the player starts her again (the bound vessel): she plays from the next minute, and has her one more try anew
-function vesselWake(){ const b = S.boat; if (!b || !b.halt) return false; delete b.halt; VFAIL.delete(S.cur); return true; }
+function vesselWake(){ const b = S.boat; if (!b || !b.halt) return false; delete b.halt; for (const k of [...VFAIL.keys()]) if (k.startsWith(S.cur + '|')) VFAIL.delete(k); return true; }
 // The boat you follow is moved between the minutes too, by the boat model (16b-dyn.js dynTick), and the game's tick asks for it here
 // (ui/08-actions.js): at rest it has her not, and a fault in it never stops the clock all the boats go by. On a route the minute step carries
 // her instead, with the model off till the next tick; by hand nothing else moves her, so she is laid at rest as for her minute
