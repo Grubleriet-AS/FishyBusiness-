@@ -505,8 +505,13 @@ function plan3Search(o, ids, H, opt){
     const bad = q.move ? (q.at || q) : null, mine = q.k === 'juks' ? o.places.filter(x => x.k === 'juks' && x !== q).map(x => x.at || x) : put;
     const ok = (K.reach[q.id] || []).filter(i => Rn[i] != null && !(bad && kmTrue(bad, P(i)) < DRP3.spaceKm));
     // (the best by the reading that the gear will lie at: the string with its middle there, plan3Lay; opt.lay false in the unit test, no map)
-    let best = -1, lay = null; for (const g of [gap, DRP3.spaceKm, 0]){ const L = ok.filter(i => mine.every(z2 => kmTrue(z2, P(i)) >= g - 1e-9)).sort((a, b) => Rn[b] - Rn[a] || a - b);
-      for (const i of L){ const y = q.k === 'juks' || opt.lay === false ? {st:P(i), e:P(i), hdg:null} : p2Sno(o) ? (!K.lay || (K.lay[q.id] && K.lay[q.id][i]) ? {st:P(i), e:P(i), hdg:null} : null) : K.lay ? (K.lay[q.id] && K.lay[q.id][i] ? plan3Lay(o, q, P(i), segs, K.lay[q.id][i]) : null) : plan3Lay(o, q, P(i), segs); if (y){ best = i; lay = y; break; } } if (best >= 0) break; }
+    // (a string no longer than the ring's radius lies with both ends inside the ring where it can, so the spots on the edge with half the
+    // string outside come last; a longer one goes out with its ends, its middle where the fish stood, DP3-2. discord:123)
+    const short = q.k !== 'juks' && opt.lay !== false && !p2Sno(o) && plan3StrKm(o, q) <= o.ring.r;
+    const inn = (i, h) => { const E = plan3Ends(o, q, P(i), h); return Math.max(dist(E.st, o.ring), dist(E.e, o.ring)) <= o.ring.r + 1e-6; };
+    const heads = (i, all) => { const hs = K.lay ? (K.lay[q.id] || {})[i] || [] : plan3Heads(o, q, P(i)); return all ? hs : hs.filter(h => inn(i, h)); };
+    let best = -1, lay = null; for (const [g, all] of short ? [[gap, 0], [DRP3.spaceKm, 0], [gap, 1], [DRP3.spaceKm, 1], [0, 1]] : [[gap, 1], [DRP3.spaceKm, 1], [0, 1]]){ const L = ok.filter(i => mine.every(z2 => kmTrue(z2, P(i)) >= g - 1e-9)).sort((a, b) => Rn[b] - Rn[a] || a - b);
+      for (const i of L){ const y = q.k === 'juks' || opt.lay === false ? {st:P(i), e:P(i), hdg:null} : p2Sno(o) ? (!K.lay || (K.lay[q.id] && K.lay[q.id][i]) ? {st:P(i), e:P(i), hdg:null} : null) : plan3Lay(o, q, P(i), segs, heads(i, all)); if (y){ best = i; lay = y; break; } } if (best >= 0) break; }
     q.at = best >= 0 ? P(best) : null; q.st = lay && lay.hdg != null ? {x:lay.st.x, y:lay.st.y} : null; q.hdg = lay && lay.hdg != null ? lay.hdg : null; q.move = false; q.q1 = null; q.sokT = S.t; q.sokN = n;
     if (q.k !== 'juks'){ put.push(q.at || q); if (lay) segs.push(lay); }
     out.push({id, i:best, v:best >= 0 ? Rn[best] : null, at:q.at});
