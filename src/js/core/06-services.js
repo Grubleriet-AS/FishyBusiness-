@@ -235,6 +235,7 @@ function autoRestock(){
   if (!b.gear && PRICE.gear <= spendable()){ b.gear = true; book('redskap', -PRICE.gear, 'Håndjuksa', 'Hand jig'); tripAdd(b, 'jigKr', PRICE.gear); }
 }
 function depart(){
+  vesselWake();   // (at rest after a fault, 03-simulation.js vesselTry: the engine never comes here with her, so it is the player)
   const b = S.boat;
   // put out for sale at Kystmegleren (B1, core/09k-market.js): she lies at the yard until the sale is over
   // (KM3: with her right or a structure quota out in the quota market she lies in port the same way, b.sale.km)
