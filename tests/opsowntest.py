@@ -29,7 +29,7 @@ TRIP = """(async (alone)=>{
     if (left && b.status === 'port' && !b.land && S.lastSale && S.lastSale.t >= S.t - 600) break;
     if (i % 120 === 0) await new Promise(r => setTimeout(r, 0)); }
   const q = quotaState(), ms = S.msgs.slice(m0), L = S.lastSale || {};
-  const R = {err, day:dayStr(t0), left, back:b.status, owner:S.tripOwner, acc:L.acc, confKg:Math.round((L.confKg || 0) * 10) / 10, torsk:Math.round(q.torsk || 0), target, stop:o.stop, wait:o.run && o.run.wait,
+  const R = {err, day:dayStr(t0), left, back:b.status, owner:S.tripOwner, acc:L.acc, confKg:Math.round((L.confKg || 0) * 10) / 10, kg:Math.round((L.lines || []).reduce((a, x) => a + x.kg, 0) * 10) / 10, tre:Math.round((L.lines || []).filter(x => /^(torsk|hyse|sei)$/.test(x.sp)).reduce((a, x) => a + x.kg, 0) * 10) / 10, torsk:Math.round(q.torsk || 0), target, stop:o.stop, wait:o.run && o.run.wait,
     conf:ms.filter(m => /inndratt/.test(m.no || m.text || '')).length, bonus:((L.ls || {}).per || []).some(p => p.sk && p.x > 0), report:ms.filter(m => /Driftsrapport|Blir på land/.test(m.no || '')).map(m => m.no.slice(0, 90))};
   S.me = S.cur; S.ops = null; return R; })"""
 
@@ -60,7 +60,8 @@ async def main():
         print(ok(own['acc'] == 'open' and own['confKg'] == 0 and own['conf'] == 0 and own['torsk'] == 100), 'with you aboard: cod on your quota in the open group, nothing confiscated')
         print(ok(own['target'] == 'mix' and not own['bonus']), 'with you aboard: the plan does not switch you to halibut, and the skipper gets no bonus')
         print(ok(abs(eff['onPlan'] - eff['own']) < 1e-9 and eff['skip'] != eff['own']), 'with you aboard the fishing effort counts you, as on your own trips')
-        print(ok(alone['left'] and alone['owner'] is False and alone['acc'] == 'none' and alone['confKg'] >= 150 and alone['target'] == 'kveite' and alone['bonus']), 'the skipper alone: no access, the 150 kg of cod, haddock and saithe confiscated (and what he caught), halibut, and his skipper\'s extra in the shares')
+        # (10 % of the whole landing: until 31.12.2026 the check asked for 150 kg or more, and was red the night he caught 10 kg of ling, #1187)
+        print(ok(alone['left'] and alone['owner'] is False and alone['acc'] == 'none' and alone['tre'] >= 200 and abs(alone['confKg'] - (alone['tre'] - 0.1 * alone['kg'])) <= 1 and alone['target'] == 'kveite' and alone['bonus']), 'the skipper alone: no access, the cod, haddock and saithe over 10 % of the landing confiscated to the kilo, halibut, and his skipper\'s extra in the shares', [alone['confKg'], alone['tre'], alone['kg']])
         print(ok(mig['owner'] is True and mig['ops']), 'a saved plan trip with you aboard becomes yours when the game loads')
         print('errors:', errs[:4]); await b.close()
 asyncio.run(main())
