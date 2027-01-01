@@ -1711,7 +1711,7 @@ Alle stedene i spillet som spurte den gamle Autonav (`leiaRoute`), hva svaret br
 
 Første runde hadde tre berøringer, alle av ferjer, og ingen av land, bunn, kai eller bru. Tre ting lå bak:
 
-1. **Ferja som så ut til å ligge fortøyd (Bru–Sørsundet, pelagisk tråler).** Et av spillets fartøy som har veket, henter inn ruta etterpå. Mens hun gjør det, vises hun der rutetabellen hadde henne litt før, men farten og det hun gjorde, kom fra klokka nå. En hurtigbåt i 48 knop sto derfor som fortøyd med 0 knop, og Autonav stoppet i veien for henne. Nå følger farten, det hun gjør og kaia hun skal til, stedet hun vises på (`sjvThen` i `core/05e-sjovei.js`).
+1. **Ferja som så ut til å ligge fortøyd (Bru–Sørsundet, pelagisk tråler).** Et av spillets fartøy som har veket, henter inn ruta etterpå. Mens hun gjør det, vises hun der rutetabellen hadde henne litt før, men farten og det hun gjorde, kom fra klokka nå. En hurtigbåt i 48 knop sto derfor som fortøyd med 0 knop, og Autonav stoppet i veien for henne. Nå følger farten, det hun gjør og kaia hun skal til, stedet hun vises på (`sjvThen` i `core/05e-sjovei.js`). Feilen var også hos spillerne og er rettet for alle, ikke bare bak flagget.
 2. **Ferja ved siden av kaiplassen (Dønna, kystbåten).** Vakta lot et fartøy nær endene være i fred når det rakk inn i ringen rundt hennes egen plass, og la til hele rekkevidden til fartøyet. Ei ferje på 64 m som la til 40 m unna, ble dermed seilt gjennom. Nå gjelder planleggerens regel: bare et fartøy med midten i hennes egen plass.
 3. **Benken selv.** Flagget var bare på mens ruta ble lagt, så kaiplassene og ferjene var som uten flagget under seilasen. Nå er det på hele turen (`benk.py`). Tallene for trafikken fra før 31.12.2026 er målt uten.
 

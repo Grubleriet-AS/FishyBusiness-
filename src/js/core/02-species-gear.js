@@ -524,6 +524,21 @@ const FWD = {};
 function fuelWeek(w){ if (FWD[w] != null) return FWD[w]; let v = 0; for (let k = w - 16; k <= w; k++) v = 0.7 * v + 0.05 * gauss(h2(k * 13 + 5911, 811), h2(k * 17 + 5911, 812)); return FWD[w] = clamp(v, -0.12, 0.12); }
 const fuelPortF = pid => pid ? (hashStr(pid) % 1000 / 1000 - 0.5) * 0.08 : 0;
 function fuelPrice(H = S.t / 60, pid = S.boat && S.boat.port, diesel = BOAT.diesel){ return Math.round((diesel ? PRICE.diesel : PRICE.fuel) * (1 + fuelWeek(weekOfH(H))) * (1 + fuelPortF(pid)) * 100) / 100; }
+// ---- fuel on credit (Jonas 31.12.2026: yes to «Skal drivstoff også kunne tas på kreditt når både kassa og tanken er tomme?») ----
+// With neither the money nor the tank for a trip, the pump gives what the trip takes and no more; the account goes below zero, and the next
+// landing covers it, as with the night at a rorbu (rorbuTab, 15-energy.js). nm: a trip out and in for the button at the quay; the plan knows
+// how far its own is (plan2FuelNm, 06h-plan2-engine.js). A tank that lasts gets none, so the debt grows only by fuel that has been burnt.
+// Not the ocean vessels: their trips take tonnes
+const FUELTAB = {nm:30, spare:1.25, more:5, low:0.1};   // (the button's trip; the plan's: a quarter more than the way, and five miles; low: what the tank must lack of it)
+// the litres nm sea miles take at the full speed the plan goes in, at most a full tank
+const fuelTripL = nm => { const v = Math.max(1, BOAT.vmax || 7); return Math.min(BOAT.fuelCap || 0, Math.max(0, nm) / v * fuelLph(v, 6)); };
+// the litres the tank lacks for that trip, when the money does not last to them; else 0 (and 0 for a few litres: a heavier or fouler boat takes
+// a little more for the same trip, and what she has is not to grow short while she lies there)
+function fuelTabL(nm = FUELTAB.nm, low = FUELTAB.low){ if (BOAT.cls === 'hav' || !(nm > 0)) return 0; const L = fuelTripL(nm), lack = L - S.boat.fuel; return lack > (low ? Math.max(0.5, low * L) : 0.01) && lack > Math.max(0, spendable()) / fuelPrice() + 0.01 ? lack : 0; }
+// the trip a filling is for: the plan's own (ops, plan2TabNm in 06h-plan2-engine.js), or the button's
+const fuelTabNm = ops => ops ? plan2TabNm() : FUELTAB.nm;
+// is the pump at it for more than the money lasts to? The pump asks each minute, and so do the texts: there is no mark for it in the save
+const fuelOnTab = (f = S.boat.fueling) => !!f && f.done < f.liters && fuelTabL(fuelTabNm(f.ops), 0) > 0;
 const EQUIP = {
   // a bridge navigational watch alarm for a small boat (start price): it goes off when you doze at the wheel (core/15-energy.js)
   antigro:{price:18000, name:{no:'Antigro-belegg', en:'Antifouling coat'}, desc:{no:'Bunnstoff som holder groe og rur unna skroget. Båten gror til tre ganger så sakte, og holder farten og forbruket lenger.', en:'Bottom paint that keeps weed and barnacles off the hull. The boat fouls three times as slowly and keeps her speed and fuel use longer.'}},

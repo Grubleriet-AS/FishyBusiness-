@@ -282,7 +282,7 @@ const DOCK = (() => {
     else if (port && (b.shift || b.fueling)) o.on = quayText(true)[0];   // to the bunker quay, the pump running
     // in harbour: the rorbu's price, or where she lies («Ved naustet», «Ved kaia · Finnsnes»; 07-harbours.js berthKind)
     if (port && !resting()){ const pt = portById(b.port), k = berthKind(b);
-      o.place = restWhere(b) === 'rorbu' ? L('Rorbu · ' + kr(RORBU.kr) + ' natta', 'Rorbu · ' + kr(RORBU.kr) + ' a night') : k === 'naust' ? L('Ved naustet', 'At the boathouse') : L('Ved ' + (k === 'bunker' ? 'bunkerskaia' : 'kaia'), 'At the ' + (k === 'bunker' ? 'bunker quay' : 'quay')) + (pt ? ' · ' + pt.name : ''); }
+      o.place = restWhere(b) === 'rorbu' ? L('Rorbu · ' + kr(RORBU.kr) + ' natta' + (rorbuTab() ? ' på kreditt' : ''), 'Rorbu · ' + kr(RORBU.kr) + ' a night' + (rorbuTab() ? ' on credit' : '')) : k === 'naust' ? L('Ved naustet', 'At the boathouse') : L('Ved ' + (k === 'bunker' ? 'bunkerskaia' : 'kaia'), 'At the ' + (k === 'bunker' ? 'bunker quay' : 'quay')) + (pt ? ' · ' + pt.name : ''); }
     // too few hands for the reels (tilbakemelding #64): the hands at the rail tend three each, as in fishEffort (core/03-simulation.js)
     if (b.status === 'fishing' && b.fishUntil != null && !b.deckEnd && !gopAfter(b)){ const own = S.equip ? S.equip.jukse || 0 : 0, jk = own > 0 && !(S.target === 'kveite' && b.kgear && !kveiteClosed(S.t / 60)) ? Math.min(own, workTeam('fiske', 'juksa', 'fishing').n * JIG.perPerson) : 0;
       if (jk > 0 && jk < own) o.reels = L(jk + ' av ' + own + ' maskiner', jk + ' of ' + own + ' reels'); }
