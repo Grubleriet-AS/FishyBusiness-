@@ -928,6 +928,11 @@ window.addEventListener('resize', () => { if (!S) return; applyView(); scheduleS
 for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(ev, e => e.preventDefault(), {passive:false});
 function unzoom(){ const vv = window.visualViewport, m = document.querySelector('meta[name=viewport]'); if (!vv || !m || vv.scale <= 1.01) return;
   const c = m.getAttribute('content'); m.setAttribute('content', c + ', minimum-scale=1'); setTimeout(() => m.setAttribute('content', c), 50); }
+// a browser set to force zoom (Samsung Internet, Chrome on Android) pinches the page whatever the viewport and `touch-action` say, and
+// unzoom() cannot set it back: two fingers on the chart or in 3D are kept from it (tilbakemelding #2179). A page zoomed already keeps the
+// browser's pinch, which is the only way back out.
+for (const id of ['map', 'gl']) for (const ev of ['touchstart', 'touchmove']) $(id).addEventListener(ev, e => {
+  const vv = window.visualViewport; if (e.touches.length > 1 && e.cancelable && !(vv && vv.scale > 1.01)) e.preventDefault(); }, {passive:false});
 window.addEventListener('orientationchange', () => { unzoom(); setTimeout(() => window.dispatchEvent(new Event('resize')), 350); });
 if (window.visualViewport) visualViewport.addEventListener('resize', () => { if (visualViewport.scale > 1.01) unzoom(); });
 
