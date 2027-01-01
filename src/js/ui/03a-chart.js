@@ -18,18 +18,21 @@ function vReader(b){
 // with tol (units) for a view whose pixel is coarser than the data: a point nearer than tol to the last one kept is left out, and so is
 // a ring smaller than tol (the vertices made the coast seconds to draw at the whole country and the region, 03.10.2026)
 // keep (optional): a ring is taken only when keep(its box in units) says so
+// The rings go in a small path (s) that is put into the whole one (p) every 2000 points: in Chrome each closePath goes through all the
+// points its path has, and the national coast's 15 800 rings in one path took 1.6 s, 6.8 s with the CPU slowed (klynge:5d89f553, hengzoom.py)
 function vecPath(v, sc, tol, keep){
-  const r = vReader(v.b), n = r.u(), p = new Path2D(), q = [];
+  const r = vReader(v.b), n = r.u(), p = new Path2D(), q = []; let s = new Path2D(), c = 0;
+  const shut = m => { s.closePath(); if ((c += m) > 2000){ p.addPath(s); s = new Path2D(); c = 0; } };
   if (keep && !tol) tol = 1e-9;
   for (let k = 0; k < n; k++){
     r.u(); const m = r.u(); let x = 0, y = 0;
-    if (!tol){ for (let j = 0; j < m; j++){ x += r.z(); y += r.z(); j ? p.lineTo(x * sc, y * sc) : p.moveTo(x * sc, y * sc); } p.closePath(); continue; }
+    if (!tol){ for (let j = 0; j < m; j++){ x += r.z(); y += r.z(); j ? s.lineTo(x * sc, y * sc) : s.moveTo(x * sc, y * sc); } shut(m); continue; }
     q.length = 0; let lx = 0, ly = 0, ax = Infinity, ay = Infinity, bx = -Infinity, by = -Infinity;
     for (let j = 0; j < m; j++){ x += r.z(); y += r.z(); if (x < ax) ax = x; if (x > bx) bx = x; if (y < ay) ay = y; if (y > by) by = y; if (!j || Math.abs(x - lx) + Math.abs(y - ly) >= tol){ q.push(x, y); lx = x; ly = y; } }
     if (bx - ax < tol && by - ay < tol || keep && !keep(ax, ay, bx, by)) continue;
-    for (let j = 0; j < q.length; j += 2) j ? p.lineTo(q[j] * sc, q[j + 1] * sc) : p.moveTo(q[j] * sc, q[j + 1] * sc); p.closePath();
+    for (let j = 0; j < q.length; j += 2) j ? s.lineTo(q[j] * sc, q[j + 1] * sc) : s.moveTo(q[j] * sc, q[j + 1] * sc); shut(q.length / 2);
   }
-  return p;
+  p.addPath(s); return p;
 }
 // the step (a power of two of the data's own, 0 for all of it) that suits a pixel of px km
 const pathStep = (px, base) => Math.max(0, Math.floor(Math.log2(0.7 * px / base)));
