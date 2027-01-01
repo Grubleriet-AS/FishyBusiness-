@@ -13,7 +13,7 @@ function onVessel(v, fn){ const was = VTAG, wf = VFOL; if (!VTAG) VFOL = S.cur; 
 // works on that vessel (VFOL, the vessel bound when the loop began; steg 162, kontrollen 05.12.2026: the fleet loop sets VTAG for every
 // vessel, so `!VTAG` kept these words off the screen for your own boat too), and not while the time away is played (LANDQ.away)
 const vSeen = () => (!VTAG || S.cur === VFOL) && !(typeof LANDQ !== 'undefined' && LANDQ.away);
-function eachVessel(fn){ for (const v of S.fleet.slice()) if (!vHalted(v)) onVessel(v, () => vesselTry(fn)); }
+function eachVessel(fn){ const was = S.cur; for (const v of S.fleet.slice()) if (!vHalted(v)) try { onVessel(v, () => vesselTry(fn)); } catch (e){ vesselLost(v, was, e); } }
 // A fault on one boat never stops the others (Driftsplan 4 D4-1b no. 4; before, a minute that threw took the minute of every boat after her in
 // the list, minute after minute, and a payment made just before the fault was made again each time). The cash, the catch and the quota are noted
 // before each boat's part. It fails with one of them changed: she is laid at rest at once, so nothing is paid twice. Nothing changed: one
@@ -23,7 +23,8 @@ function eachVessel(fn){ for (const v of S.fleet.slice()) if (!vHalted(v)) onVes
 // for the one who asks has another way to carry her (dynTry)
 const VFAIL = new Map(), VFAIL_TOLD = new Set();   // (the boat and the job, its fault that changed nothing, S.t, till that job goes well; what the list has been told: neither saved)
 const vHalted = v => { const b = vget(v, 'boat'); return !!(b && b.halt); };
-function vesselTally(){ let kg = 0, q = 0; for (const x of S.hold || []) kg += x.kg || 0; const Q = S.quota; if (Q) for (const k in Q) if (typeof Q[k] === 'number') q += Q[k]; return [S.cash, kg, q, (S.sales || []).length]; }
+// (it bears a broken save: a hold that is no list, a box that is gone)
+function vesselTally(){ let kg = 0, q = 0; for (const x of Array.isArray(S.hold) ? S.hold : []) kg += (x && x.kg) || 0; const Q = S.quota; if (Q) for (const k in Q) if (typeof Q[k] === 'number') q += Q[k]; return [S.cash, kg, q, (S.sales || []).length]; }
 function vesselTry(fn, soft){
   const vid = S.cur, was = vesselTally(), job = () => vid + '|' + (fn.name || fn);   // (the job: its name, or its own text, the same each minute)
   try { const r = fn(); if (VFAIL.size) VFAIL.delete(job()); return r; } catch (e){
@@ -34,17 +35,27 @@ function vesselTry(fn, soft){
     VFAIL.delete(job()); vesselHalt();
   }
 }
-function vesselTell(vid, e, moved){
-  const b = S.boat || {}, m = 'Båtens minutt feilet (' + [b.type, b.status, S.plan && S.plan.opsK, b.gop && b.gop.op, moved ? 'tall endret' : null].filter(Boolean).join(', ') + '):', k = vid + m + (e && e.message);
-  if (VFAIL_TOLD.has(k)) return; if (VFAIL_TOLD.size > 200) VFAIL_TOLD.clear(); VFAIL_TOLD.add(k); console.error(m, e);
+function vesselTell(vid, e, moved, b = S.boat || {}){
+  const m = 'Båtens minutt feilet (' + [b.type, b.status, b === S.boat && S.plan && S.plan.opsK, b.gop && b.gop.op, moved ? 'tall endret' : null].filter(Boolean).join(', ') + '):', k = vid + m + (e && e.message);
+  if (VFAIL_TOLD.has(k)) return false; if (VFAIL_TOLD.size > 200) VFAIL_TOLD.clear(); VFAIL_TOLD.add(k); console.error(m, e); return true;
 }
+const haltSays = name => ['Noe gikk galt om bord på «' + name + '». Båten ligger i ro til du starter den igjen under Rederi. Feilen er meldt inn av seg selv.',
+  'Something went wrong aboard the «' + name + '». The boat lies at rest until you start it again under Company. The fault has been reported by itself.'];
 function vesselHalt(){
   const b = S.boat; b.halt = {t:S.t};   // (in the save, kystfiske_v2: she is still at rest when the game is opened again)
   // (no way on, in the boat model either, dynTry; the boat you follow lets go of your wheel, and taking it again starts her)
   b.v = 0; if (b.dyn) b.dyn.u = b.dyn.v = b.dyn.r = 0; if (S.cur === (VFOL || S.cur) && S.helm && S.helm.on) helmOff();
-  const no = 'Noe gikk galt om bord på «' + S.boatName + '». Båten ligger i ro til du starter den igjen under Rederi. Feilen er meldt inn av seg selv.', en = 'Something went wrong aboard the «' + S.boatName + '». The boat lies at rest until you start it again under Company. The fault has been reported by itself.';
+  const [no, en] = haltSays(S.boatName);
   const o = S.ops; try { if (o && o.on && typeof plan2Stop === 'function'){ plan2Stop(o, 'halt', no, en); return; } } catch (e){ if (o) o.on = false; }
   try { msg(gL('Rederiet', 'The company'), no, en); } catch (e){}
+}
+// She could not be taken up at all, or the guard itself failed (a save with a part of her gone): the boat you follow is bound again, and she is
+// laid at rest where she lies in the fleet, her plan too
+function vesselLost(v, was, e){
+  if (S.cur !== was) try { bindVessel(vesselById(was)); } catch (x){}
+  const b = vget(v, 'boat'), o = vget(v, 'ops'), [no, en] = haltSays(vget(v, 'boatName')), first = vesselTell(v.id, e, false, b || {});
+  if (b) b.halt = {t:S.t}; if (o && o.on){ o.on = false; o.stop = {t:S.t, k:'halt', no, en, fix:null}; }
+  if (b || first) try { msg(gL('Rederiet', 'The company'), no, en); } catch (x){}
 }
 // the player starts her again (the bound vessel): she plays from the next minute, and has her one more try anew
 function vesselWake(){ const b = S.boat; if (!b || !b.halt) return false; delete b.halt; for (const k of [...VFAIL.keys()]) if (k.startsWith(S.cur + '|')) VFAIL.delete(k); return true; }

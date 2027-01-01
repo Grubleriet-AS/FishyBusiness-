@@ -31,6 +31,13 @@ export default function (t){
       day(); A('først'); S.t++; A(); S.t++; A('siden'); t.ok(!halted(), 'feil, så bra, så en ny feil: hun får sitt ene forsøk til igjen'); S.t++; A('siden'); t.ok(halted(), 'og feiler det to ganger på rad: i ro'); K.withVessel(bad, () => K.vesselWake());
       day(); A('a'); B('b'); t.ok(!halted(), 'to jobber som feiler hver sin gang: ikke to forsøk på det samme'); day(); A(); B(); A('a'); B(); S.t++; A('a'); t.ok(halted(), 'en annen jobb som går bra, nullstiller ikke en som feiler hver gang'); K.withVessel(bad, () => K.vesselWake());
       A('a'); t.ok(!halted(), 'startet igjen: ett nytt forsøk'); A(); }
+    // her own state is broken (a save with a part of her gone): the guard's own count and its halt must bear it, and so must taking her up
+    { const ten = () => { reset(); S.msgs = []; let out = 0; try { run(10); } catch (e){ out = 1; } return [out, others(), halted(), S.cur === S.fleet[0].id && S.boatName]; }, want = [0, [10, 10, 10, 10], true, 'B1'], fix = f => { bad.boat.halt = null; f(); S.t += 600; };
+      S.t += 600; bad.hold = [null]; fault = () => { for (const x of S.hold) x.fresh--; }; t.eq(ten(), want, 'lasta er ødelagt før minuttet: de andre går, hun ligger i ro, og du følger samme båt');
+      fix(() => { bad.hold = []; }); fault = () => { S.hold.push(null); throw new Error('med ødelagt last'); }; t.eq(ten(), want, 'lasta blir ødelagt av det som feiler: det samme');
+      fix(() => { bad.hold = {}; }); fault = () => { S.hold.push({}); }; t.eq(ten(), want, 'lasta er ikke en liste: det samme');
+      const tp = bad.boat.type; fix(() => { bad.hold = []; bad.boat.type = 'finnes-ikke'; }); fault = null; t.eq(ten(), want, 'båten lar seg ikke ta fram: det samme'); t.ok(err.length === 1 && /finnes-ikke/.test(err[0]), 'og det meldes én gang', err); t.eq(S.msgs.filter(m => /B3.*ligger i ro/.test(JSON.stringify(m))).length, 1, 'og spilleren får beskjed, én gang');
+      fix(() => { bad.boat.type = tp; }); delete bad.boat.halt; reset(); run(3); t.eq(n[bad.id], 3, 'hel igjen: hun går'); }
     // the map is on its way: no fault of hers
     { let k = 0; S.t += 600; reset(); fault = () => { if (k++ < 8) throw Object.assign(new Error('map: x is not loaded'), {pk:{}}); }; try { run(12); } catch (e){} t.ok(!halted() && n[bad.id] === 4, 'kartet er ikke lastet: hun venter og går videre når det er inne', n[bad.id]); }
     // the plan stops with her, and Start wakes her
