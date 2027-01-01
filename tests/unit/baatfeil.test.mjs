@@ -31,7 +31,27 @@ export default function (t){
     // the plan stops with her, and Start wakes her
     { fault = null; const o = K.withVessel(bad, () => { S.ops = K.plan2New({v:K.get('DRV3'), home:K.get('HOME0'), rig:'juksa', jig:true, places:[{id:'a', k:'juks', x:500, y:300}], dep:5}); S.ops.on = true; return S.ops; });
       S.t += 600; fault = () => { S.cash -= 1; throw new Error('med plan'); }; try { run(3); } catch (e){} t.ok(!o.on && o.stop && o.stop.k === 'halt', 'planen hennes stopper og sier hvorfor', o.stop); fault = null; K.withVessel(bad, () => K.plan2Start(o)); t.ok(!halted() && o.on, 'og Start på planen setter henne i gang'); }
+    // the boat model moves the boat you follow between the minutes (dynTick, outside the fleet's loop): at rest she lies still, whoever had her
+    { const b = S.boat; let moved = 0; globalThis.SIMREADY = true;
+      put('simAreaReady', () => true); put('styrTick', () => false); put('anvTick', () => {}); put('dynAuto', d => { moved++; d.X += 10; b.pos = {x:d.X / 1000, y:b.pos.y}; b.v = 8; });
+      const under = () => { delete b.halt; Object.assign(b, {status:'sailing', port:null, anch:null, hopHold:null, v:8, heading:0, pos:{x:500, y:300}}); b.dyn = null; S.plan = {wps:[{x:520, y:300}], idx:0, speed:8}; moved = 0; }, go = typeof K.dynTry === 'function' ? K.dynTry : K.dynTick;
+      under(); go(1); t.ok(moved === 1, 'under vei: båtmodellen flytter henne', moved);
+      S.t += 600; fault = null; const first = S.fleet[0]; let armed = true; K.eachVessel(() => { if (S.cur === first.id && armed){ armed = false; S.cash -= 10; throw new Error('under vei'); } });
+      const x0 = b.pos.x; moved = 0; for (let i = 0; i < 20; i++) go(1); t.eq([!!b.halt, moved, b.pos.x === x0, b.v], [true, 0, true, 0], 'i ro under vei: hun flytter seg ikke mellom minuttene heller, og farten er null');
+      K.vesselWake && K.vesselWake(); go(1); t.ok(moved === 1, 'startet igjen: hun seiler videre på ruta', moved); t.ok(S.plan && S.plan.idx === 0, 'og ruta er den samme');
+      // a fault in the model's own tick never comes out to the clock all the boats go by: on a route the minute step has her meanwhile
+      let out = 0; const five = () => { for (let i = 0; i < 5; i++) try { go(1); } catch (e){ out++; } };
+      S.t += 600; under(); err.length = 0; put('dynAuto', () => { throw new Error('i modellen'); }); five(); t.eq([out, !!b.halt, K.dynLive(), err.length], [0, false, false, 1], 'feil i båtmodellen på en rute: klokka går for alle, minuttet fører henne videre, og feilen meldes én gang');
+      S.t += 600; under(); put('dynAuto', () => { S.cash -= 10; throw new Error('etter en betaling i modellen'); }); S.cash = 1000; five(); t.eq([out, !!b.halt, S.cash], [0, true, 990], 'feil i modellen etter en betaling: i ro med en gang, og trukket én gang');
+      S.t += 600; under(); { let k = 0; put('dynAuto', () => { if (k++ < 1) throw new Error('en gang i modellen'); moved++; }); } five(); t.eq([out, !!b.halt, moved], [0, false, 4], 'feiler modellen bare én gang, har den henne igjen på neste');
+      S.t += 600; under(); S.plan = null; S.settings = Object.assign({}, S.settings, {manual:true}); S.helm = {on:true, thr:0.8, rud:0, v:8, yaw:0}; put('helmRun', () => { throw new Error('i modellen ved roret'); }); five(); t.eq([out, !!b.halt, K.helmOn()], [0, true, false], 'feil i modellen ved roret: i ro, for ingenting annet flytter henne');
+      // by hand: the helm lets go, and the hand on it again starts her
+      S.t += 600; under(); S.plan = null; S.settings = Object.assign({}, S.settings, {manual:true}); S.helm = {on:true, thr:0.8, rud:0.2, v:8, yaw:0.1}; armed = true; K.eachVessel(() => { if (S.cur === first.id && armed){ armed = false; S.cash -= 10; throw new Error('ved roret'); } });
+      t.eq([!!b.halt, K.helmOn(), S.helm.thr, b.v], [true, false, 0, 0], 'ved roret: rattet slippes, og motoren går i fri'); t.ok(K.helmTake() && !b.halt && K.helmOn(), 'og tar du roret igjen, er hun i gang');
+      // another boat's fault never takes the wheel out of your hand
+      S.helm.thr = 0.5; S.t += 600; fault = () => { S.cash -= 1; throw new Error('en annen båt'); }; run(3); t.ok(halted() && K.helmOn() && S.helm.thr === 0.5, 'feil på en annen båt: roret ditt er urørt', S.helm); fault = null; K.withVessel(bad, () => K.vesselWake());
+      K.helmOff(); b.status = 'port'; b.port = K.get('HOME0'); S.plan = null; b.dyn = null; }
     // the bound vessel is still the one followed, whatever failed
     t.eq(S.cur, S.fleet[0].id, 'spilleren følger samme båt');
-  } finally { console.error = ce; for (const k in keep) K.set(k, keep[k]); }
+  } finally { console.error = ce; delete globalThis.SIMREADY; for (const k in keep) K.set(k, keep[k]); }
 }

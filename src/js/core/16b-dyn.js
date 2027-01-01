@@ -600,7 +600,7 @@ function dynWrite(b, d){
 }
 // the model has the boat: the tick runs it, the minute step leaves her be (sail), the chart and the 3D view draw its pose
 function dynCan(){
-  const b = S.boat; if (!DYN.on || typeof SIMREADY === 'undefined' || !SIMREADY || simRate() > 12 || b.status !== 'sailing' || b.anch) return false;   // (at anchor she lies to it until it is up: 06e-anchor.js)
+  const b = S.boat; if (b.halt || !DYN.on || typeof SIMREADY === 'undefined' || !SIMREADY || simRate() > 12 || b.status !== 'sailing' || b.anch) return false;   // (at rest after a fault, 03-simulation.js vesselHalt; at anchor she lies to it until it is up: 06e-anchor.js)
   if (b.hopHold && hopHeld(b)) return false;   // (held for a hop, core/06j-hopp.js: she does not move)
   if (helmOn()) return !sleepAlone();
   return !!(S.plan && S.plan.wps.length > S.plan.idx);
@@ -624,6 +624,9 @@ function dynLivePose(frac){ const q = dynPose(); return {p:{x:q.x, y:q.y}, hd:q.
 // «Stopp»: how far ahead (km) she needs to come to a gentle stop from the way she has
 function dynHaltNeed(){ const b = S.boat; if (!dynLive()) return 0; return (dynEaseDist(dynCalOf(b), Math.max(0, b.dyn.u)) + 5) / 1000; }
 // ---- the tick ----
+// The game's tick asks here (ui/08-actions.js): a fault in the model never stops the clock all the boats go by. On a route the minute step
+// carries her instead, with the model off till the next tick; by hand nothing else moves her, so she is laid at rest as for her minute
+function dynTry(dt){ if (!vesselTry(() => { dynTick(dt); return true; }, !helmOn())){ DYN.on = false; DYN.b = null; DYN.hold = false; HELM.pace = null; } }
 function dynTick(dt){
   const b = S.boat; DYN.on = true;
   if (typeof anvTick === 'function') anvTick();   // (what the players' boats touch, 16e-anvtreff.js)

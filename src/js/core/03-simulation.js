@@ -19,16 +19,17 @@ function eachVessel(fn){ for (const v of S.fleet.slice()) if (!vHalted(v)) onVes
 // before each boat's part. It fails with one of them changed: she is laid at rest at once, so nothing is paid twice. Nothing changed: one
 // more try, and at rest if that fails too. The map round her not being in is no fault of hers: she waits for it. At rest (S.boat.halt, in the
 // save, so also after the game is closed) she is not played at all until the player starts her (vesselWake: Rederi, the plan's Start or a
-// departure). The fault goes to the error list once, with the boat type and what she was doing
+// departure). The fault goes to the error list once, with the boat type and what she was doing. soft: a fault that changed nothing is only told,
+// for the one who asks has another way to carry her (16b-dyn.js dynTry)
 const VFAIL = new Map(), VFAIL_TOLD = new Set();   // (a boat's last fault that changed nothing, S.t; what the list has been told: neither saved)
 const vHalted = v => { const b = vget(v, 'boat'); return !!(b && b.halt); };
 function vesselTally(){ let kg = 0, q = 0; for (const x of S.hold || []) kg += x.kg || 0; const Q = S.quota; if (Q) for (const k in Q) if (typeof Q[k] === 'number') q += Q[k]; return [S.cash, kg, q, (S.sales || []).length]; }
-function vesselTry(fn){
+function vesselTry(fn, soft){
   const vid = S.cur, was = vesselTally();
   try { return fn(); } catch (e){
     const now = vesselTally(), moved = was.some((x, i) => Math.abs((now[i] || 0) - (x || 0)) > 1e-6), F = VFAIL.get(vid), again = F != null && S.t - F >= 0 && S.t - F <= 120;
     vesselTell(vid, e, moved);
-    if (!moved && e && e.pk) return;   // (rcell, 01b-mapdata.js: the pack is on its way)
+    if (!moved && (soft || e && e.pk)) return;   // (e.pk: rcell, 01b-mapdata.js, the pack is on its way)
     if (!moved && !again){ VFAIL.set(vid, S.t); return; }
     VFAIL.delete(vid); vesselHalt();
   }
@@ -38,7 +39,9 @@ function vesselTell(vid, e, moved){
   if (VFAIL_TOLD.has(k)) return; if (VFAIL_TOLD.size > 200) VFAIL_TOLD.clear(); VFAIL_TOLD.add(k); console.error(m, e);
 }
 function vesselHalt(){
-  S.boat.halt = {t:S.t};   // (in the save, kystfiske_v2: she is still at rest when the game is opened again)
+  const b = S.boat; b.halt = {t:S.t};   // (in the save, kystfiske_v2: she is still at rest when the game is opened again)
+  // (no way on, in the boat model either, 16b-dyn.js dynCan; the boat you follow lets go of your wheel, and taking it again starts her)
+  b.v = 0; if (b.dyn) b.dyn.u = b.dyn.v = b.dyn.r = 0; if (S.cur === (VFOL || S.cur) && S.helm && S.helm.on) helmOff();
   const no = 'Noe gikk galt om bord på «' + S.boatName + '». Båten ligger i ro til du starter den igjen under Rederi. Feilen er meldt inn av seg selv.', en = 'Something went wrong aboard the «' + S.boatName + '». The boat lies at rest until you start it again under Company. The fault has been reported by itself.';
   const o = S.ops; try { if (o && o.on && typeof plan2Stop === 'function'){ plan2Stop(o, 'halt', no, en); return; } } catch (e){ if (o) o.on = false; }
   try { msg(gL('Rederiet', 'The company'), no, en); } catch (e){}

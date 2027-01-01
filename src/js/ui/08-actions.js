@@ -537,8 +537,8 @@ function tick(){
       // the lever is in neutral then, and a boat held for her map makes it up herself, DYN.hold: as before)
       let miss = (gap - acc) * 60 / GAME_RATE;
       if (miss > 20 && S.boat.status === 'sailing' && !helmOn() && !DYN.hold){
-        for (let s = (1 - acc) * 60 / GAME_RATE; miss > 0 && !DYN.hold; miss -= s, s = 60 / GAME_RATE){ dynTick(Math.min(s, miss)); if (S.t + 1 <= wf && simAreaReady()){ step(); n++; } }
-      } else dynTick(dt);   // (jul: Santa's parcels on the way she went, the model's metres too)
+        for (let s = (1 - acc) * 60 / GAME_RATE; miss > 0 && !DYN.hold; miss -= s, s = 60 / GAME_RATE){ dynTry(Math.min(s, miss)); if (S.t + 1 <= wf && simAreaReady()){ step(); n++; } }
+      } else dynTry(dt);   // (jul: Santa's parcels on the way she went, the model's metres too)
       if (gap >= 0){ while (S.t + 1 <= wf && n < 3000 && simAreaReady()){ step(); n++; } acc = clamp(wf - S.t, 0, 0.999); }
       else { acc += dt * GAME_RATE / 120; while (acc >= 1 && n < 3000 && simAreaReady()){ step(); acc -= 1; n++; } }
       JULUI.minutt(jul, 0); if (n) panelDirty = true; }
@@ -546,7 +546,7 @@ function tick(){
   // (as on the world's clock: a real stall of more than ten game minutes is caught up with the kinematic minute step; a shorter one is
   // stepped as usual, with the model moving her through it, so no game time is lost and she is not moved under the 3D view; the admin
   // tempo, S.mult, makes a tick worth many minutes and is stepped, never caught up: catchUp counts real time at the base rate)
-  else if (dt > 6 && dt * simRate() / 60 > 10){ DYN.on = false; catchUp(dt * 1000, 250); acc += (dt * simRate() / 60) % 1; } else { const jul = JULUI.fra(); dynTick(dt); acc += dt * simRate() / 60; let n = 0; while (acc >= 1 && n < 3000 && simAreaReady()){ step(); acc -= 1; n++; } JULUI.minutt(jul, 0); } }
+  else if (dt > 6 && dt * simRate() / 60 > 10){ DYN.on = false; catchUp(dt * 1000, 250); acc += (dt * simRate() / 60) % 1; } else { const jul = JULUI.fra(); dynTry(dt); acc += dt * simRate() / 60; let n = 0; while (acc >= 1 && n < 3000 && simAreaReady()){ step(); acc -= 1; n++; } JULUI.minutt(jul, 0); } }
   if (WAKE_BACK && !CATCH_LEFT){ WAKE_BACK = false; if (asleep()) wakeEarly(true); }
   heatTick();
   if (!G3.isActive()){ renderDyn(); if (AISSEL) renderAisCard(); heatPaint(); } renderHud(); renderClock(); renderActs(); DOCK.tick(); showroomTick(); HUI.tick(); OWNEYES.tick(); energyUi(); turFotoUi(); lopUi(); hopUi(); INSTR.renderGPS(); renderRouteTools(); tutUpdate(); PHONE.status(); PHONE.tickHome();
