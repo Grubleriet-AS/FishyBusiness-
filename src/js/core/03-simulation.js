@@ -759,8 +759,9 @@ function denPlace(p){
   if (isLand(p)) return null;
   const d = depthF(p), E = exposure(p);
   // c: the 2 km cell's location (03f-fiske.js); fl: the fishing grounds whose shape reaches the point (03j-felt.js, Ø14 F2);
-  // h: the harbour basin (inBasin, below) holds a tenth of the fish (Ø8b S3)
-  return {p, d, E, edge:sstep(1.5, 12, slopeAt(p)), skr:-1, c:lokOfCell(p), fl:feltAt(p), h:inBasin(p) ? HARBF : 1};
+  // h: the harbour basin (inBasin, below) holds a tenth of the fish (Ø8b S3); n: the four cells round the point and their weights
+  // (stockW), those with a location if any has one: what hangs on the location is read between them (denSp, discord:54)
+  return {p, d, E, edge:sstep(1.5, 12, slopeAt(p)), skr:-1, c:lokOfCell(p), n:lokOfCell.near(p), fl:feltAt(p), h:inBasin(p) ? HARBF : 1};
 }
 // Little fish stands inside a harbour (Ø8b S3, docs/planer/spillbarhet-fangst.md V5 B, 09.11.2026): measured in ten basins along the
 // coast (tests/havnmaal.py), the basin gave 15-160 % of the nearest fishing ground's fish (median 51 %) and over 20 % in 17 of 19
@@ -806,12 +807,14 @@ function denSp(sp, q, H, T){
   const s = SPECIES[sp], p = q.p;
   // the fishing grounds in their season lift the good spots (03j-felt.js, Ø14 F2), and the location's mean lift is divided out, so the
   // location has the fish it had and only where in it they stand moves (Senja's six grounds had a circle of their own here until then)
-  let v = s.base * (s.prod + (1 - s.prod) * q.E) * (0.6 + 0.4 * q.edge) * hotspot(sp, p, H, feltLiftP(sp, q, H, T)) / feltWl(q.c, sp, T) * 0.95;
+  let v = s.base * (s.prod + (1 - s.prod) * q.E) * (0.6 + 0.4 * q.edge) * hotspot(sp, p, H, feltLiftP(sp, q, H, T)) * 0.95;
   const day = 0.75 + 0.5 * vn(H / 24 + p.x * 0.05, 300 + ALLSP.indexOf(sp));
-  const av = denAv(sp, q, H, T);
+  // the location's level, its mean lift and the warmth, between the four cells: read from the one cell, the fish changed by up to three
+  // times across a 2 km line where two locations meet, and the sounder showed hard squares and steps (discord:54, north of Andøya)
+  let av = 0, tk = 0; const c0 = q.c; for (const [c, w] of q.n || [[c0, 1]]){ q.c = c; av += w * denAv(sp, q, H, T) / feltWl(c, sp, T); tk += w * tempDepthK(sp, c, H); } q.c = c0;
   if (sp === 'krabbe') v *= kingArea(p); else if (!s.shell) v *= school(sp, p, H);   // (the brown crab's place is the notes', taskeAv, MK2)
   if (s.area) v *= AREAS[s.area](p, q.d, H, q.E);
-  return 1.6 * s.k * v * day * av * depthFactor(sp, q.d, tempDepthK(sp, q.c, H)) * stockAt(p, sp, H) * (q.h || 1) + tutBonus(sp, p);   // k: calibration to 2025 catches per boat in Lofoten–Tromsø
+  return 1.6 * s.k * v * day * av * depthFactor(sp, q.d, tk) * stockAt(p, sp, H) * (q.h || 1) + tutBonus(sp, p);   // k: calibration to 2025 catches per boat in Lofoten–Tromsø
 }
 function density(sp, p, H){ const q = denPlace(p); return q ? denSp(sp, q, H, denTime(H)) : 0; }
 // Where the Greenland halibut is (07.10.2026, docs/plan-blakveite.md 1-2): the shelf edge between 300 and 1100 m (none shallower, none
@@ -827,8 +830,10 @@ function eggaArea(p, d, H, E){
   const win = sstep(280, 400, d) * (1 - sstep(1000, 1150, d)); if (win <= 0) return 0;
   const ll = natLL(p), lat = ll.lat, lon = ll.lon; if (lat < 62) return 0;
   let a = 0.15 + 0.85 * sstep(67.6, 68.8, lat);
-  if (lat > (lon < 16 ? 71 : lon < 18 ? 70.5 : lon < 19.5 ? 70 : 69.25)) a *= lon > 25.9 ? 0.6 : 0.4;
-  if (lat > 67.4 && lat < 68.4 && lon > 13.6 && lon < 16.5) a *= 0.15;      // Vestfjorden, inside the Lofoten wall
+  let m = 0; for (const [c, w] of lokOfCell.near(p))                        // (by the four cells, so the lines are no hard edges on the sounder, discord:54)
+    m += w * (c.lat > (c.lon < 16 ? 71 : c.lon < 18 ? 70.5 : c.lon < 19.5 ? 70 : 69.25) ? c.lon > 25.9 ? 0.6 : 0.4 : 1)
+      * (c.lat > 67.4 && c.lat < 68.4 && c.lon > 13.6 && c.lon < 16.5 ? 0.15 : 1);      // Vestfjorden, inside the Lofoten wall
+  a *= m;
   if (E < 0.4 && lat > 68.8) a *= 0.12;                                     // the sheltered fjord basins
   const w = seasonal([1, 0.8, 0.4, 0.1, 0, 0, 0, 0, 0.1, 0.4, 0.8, 1], H);
   a *= lat < 70 ? 1 - 0.45 * w : 1 + 0.3 * w;
