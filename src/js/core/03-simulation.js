@@ -796,7 +796,10 @@ function denTime(H){
 }
 // How much of a species a place has at this time of year, before the spot, the depth, the schools and the stock in it. The sea
 // (denSp) and the Fiskeguide (ui/06f-fishguide.js) ask the same, so the guide cannot promise a month the sea does not have (#358)
-function denAv(sp, q, H, T){
+// (at a place with its four cells, q.n of denPlace, it is read between them, so the guide has no step at a location's border either,
+// discord:54; one: the cell q.c alone, for denSp, which weighs the cells itself with their lift)
+function denAv(sp, q, H, T, one){
+  if (q.n && !one){ const c0 = q.c; let v = 0; for (const [c, w] of q.n){ q.c = c; v += w * denAv(sp, q, H, T, true); } q.c = c0; return v; }
   // the season and the place from the landing notes and the migrations (areaF, 03f-fiske.js), where the one table av and the skrei
   // pulse were the same from Lindesnes to Vardø until B2 (01.11.2026); the Greenland halibut and the king crab keep their own areas
   let av = FK_SP[sp] ? fkAvail(sp, q, T) : sp === 'taskekrabbe' ? T[sp].av * taskeAv(q.c, H, T.fk) : sp === 'sjokreps' ? T[sp].av * krepsAv(q.c, H, T.fk) : sp === 'hummer' ? T[sp].av * hummerAv(q.c, H, T.fk) : sp === 'breiflabb' ? T[sp].av * breiflabbAv(q.c, H, T.fk) : sp === 'leppefisk' ? T[sp].av * lepAv(q.c, H, T.fk) : T[sp].av;   // (the brown crab, the Norway lobster, the lobster and the anglerfish by main area from the notes, MK2, S6, S4, steg 192)
@@ -811,7 +814,7 @@ function denSp(sp, q, H, T){
   const day = 0.75 + 0.5 * vn(H / 24 + p.x * 0.05, 300 + ALLSP.indexOf(sp));
   // the location's level, its mean lift and the warmth, between the four cells: read from the one cell, the fish changed by up to three
   // times across a 2 km line where two locations meet, and the sounder showed hard squares and steps (discord:54, north of Andøya)
-  let av = 0, tk = 0; const c0 = q.c; for (const [c, w] of q.n || [[c0, 1]]){ q.c = c; av += w * denAv(sp, q, H, T) / feltWl(c, sp, T); tk += w * tempDepthK(sp, c, H); } q.c = c0;
+  let av = 0, tk = 0; const c0 = q.c; for (const [c, w] of q.n || [[c0, 1]]){ q.c = c; av += w * denAv(sp, q, H, T, true) / feltWl(c, sp, T); tk += w * tempDepthK(sp, c, H); } q.c = c0;
   if (sp === 'krabbe') v *= kingArea(p); else if (!s.shell) v *= school(sp, p, H);   // (the brown crab's place is the notes', taskeAv, MK2)
   if (s.area) v *= AREAS[s.area](p, q.d, H, q.E);
   return 1.6 * s.k * v * day * av * depthFactor(sp, q.d, tk) * stockAt(p, sp, H) * (q.h || 1) + tutBonus(sp, p);   // k: calibration to 2025 catches per boat in Lofoten–Tromsø
