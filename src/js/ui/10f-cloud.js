@@ -1715,9 +1715,10 @@ async function transferResolve(cs, decoded, raw){
 }
 async function cloudReceive(live, now){
   const startup = CLOUD.starting;
-  let strict = live || transferRevision() != null || !!passState();
+  let strict = live || transferRevision() != null || !!passState(), own = false;
   for (;;){
     if (!tabMine()) return new Promise(() => {});
+    const rv0 = TAB.rv;
     let claiming = true;
     if (strict) cloudGateShow('<p>' + cloudL('Henter spillet ditt …', 'Fetching your game …') + '</p>');
     try {
@@ -1744,7 +1745,8 @@ async function cloudReceive(live, now){
       const decoded = await codeRead(cs.data);
       await transferHead(cs.rev);
       const missing = cs.rev === waiting;
-      const protect = passState() === '2' || (missing && !live && saveRaw() != null && !CLOUD.forceNext);
+      // (own: the account has exactly what this page sent during the take, and the game here goes on from it: nothing to choose between)
+      const protect = !(own && !missing && cs.rev === TAB.rv) && passState() === '2' || (missing && !live && saveRaw() != null && !CLOUD.forceNext);
       const local = protect ? saveRaw() : null;
       const compare = local != null && local !== decoded.raw;
       if (missing){
@@ -1802,6 +1804,13 @@ async function cloudReceive(live, now){
       // (funn 2: the other device's late handoff landing while the warning shows is an expected race, not a fault: no SAVE_FETCH_FAILED
       // for the error list, and the card says what happened)
       const race = !!e && (e.message === 'save_head changed' || e.message === 'transfer changed');
+      // (klynge:ec3115b7, 01.01.2027: this page's own save was on its way as it woke, and the claim let it through after the account's game
+      // was read: that answer is one revision behind our own, no fault and no other device. Once the save is answered, ask again)
+      if (live && (race || e && e.message === 'save_get invalid')){
+        while (CLOUD.saving && tabMine()) await cloudSleep(100);
+        if (!tabMine()) return new Promise(() => {});
+        if (TAB.rv !== rv0){ own = true; continue; }
+      }
       // Transport outages keep the gate shut. Report malformed replies and unexpected failures.
       if (!race && !['nett', 'tid', 'server'].includes(cloudWhy(e))) errOp(e, 'SAVE_FETCH_FAILED: spillet kunne ikke hentes fra kontoen', 'cloud', 'fetch', 'skipped', 'failed');
       await transferChoice(cloudL('Fikk ikke hentet spillet', 'Could not get your game'),
