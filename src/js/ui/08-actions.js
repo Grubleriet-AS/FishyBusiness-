@@ -137,7 +137,10 @@ function doAct(el, checkedPlot){
     toast(L('Autonav til ' + q.name + ', ' + fmt(dist(b.pos, q.p) / NM, 1) + ' nm. Trykk «Kast loss» når ruta ligger.', 'Autonav to ' + q.name + ', ' + fmt(dist(b.pos, q.p) / NM, 1) + ' nm. Tap «Cast off» once the route is there.'), 8000); setTimeout(() => leiaTo({x:q.p.x, y:q.p.y}), 450); return; }
   else if (act === 'rest'){ const why = restStart(); if (why){ toast(L(why[0], why[1])); return; } }
   else if (act === 'restend') restEnd();
-  else if (act === 'fuel'){ if (spendable() <= 0){ toast(t('no_cash')); return; } if (berthKind(b) === 'naust'){ toast(L(NAUST_SAIL[0], NAUST_SAIL[1])); return; } startFueling(false); }
+  else if (act === 'fuel'){ if (berthKind(b) === 'naust'){ toast(L(NAUST_SAIL[0], NAUST_SAIL[1])); return; }
+    // (no money and too little in the tank for a trip out and in: that much on credit, fuelTabL in core/02-species-gear.js)
+    const tab = fuelTabL(); if (!tab && spendable() <= 0){ toast(BOAT.cls === 'hav' ? t('no_cash') : L('Ikke nok penger, men tanken holder til en kort tur. Lever fisk først.', 'Not enough money, but the tank lasts for a short trip. Land some fish first.')); return; }
+    if (startFueling(false) && tab) toast(L('Du får ' + fmt(tab, 0) + ' L, nok til en tur ut og inn. Det pengene ikke rekker til, er på kreditt, og neste levering dekker det.', 'You get ' + fmt(tab, 0) + ' L, enough for a trip out and in. What the money does not last to is on credit, and the next landing covers it.'), 7000); }
   else if (act === 'ice'){ const why = shopBuy('ice', +el.dataset.kg || 50); if (why){ toast(L(why[0], why[1])); return; } }
   else if (act === 'gear' || act === 'kgear'){ PHONE.open('fiske'); return; }
   else if (act === 'reset'){ if (confirm(t('reset_q'))){ const lang = S.lang; S = newState(); S.lang = lang; S.op = 0; S.draft = []; draftForget(true); ensureFleet(); LETTER.read = true; save(); refreshAll(); if (typeof PHONE !== 'undefined' && PHONE.show) PHONE.show(false); showIntro(); } return; }

@@ -22,7 +22,7 @@ export default function (t){
         S.ops = K.plan2New({v:K.get('DRV3'), home:id, M:id, rig:'line', jig:false, places:[{id:'f1', k:'felt', x:F.x, y:F.y, n:4, soak:12, lk:'bank'}], dep:5, rhythm:'day', wx:{wind:99, hs:9}, land:{mode:'near', port:null, when:'full'}});
         S.sets = [{vid:S.cur, kind:'line', lk:'bank', n:4, hooks:1200, fid:'f1', id:'w1', a:{x:F.x, y:F.y}, b:{x:F.x + 0.3, y:F.y}, tSet:S.t - 14 * 60}];
         const o = K.plan2Ops(); o.rhythm = rhythm; o.on = true; o.made = {key:K.plan2Key(o)}; o.run = {day:null, i:0, trip:null, wait:null, replan:true};
-        b.status = 'idle'; b.port = null; b.shift = null; b.fueling = null; b.after = null; b.anch = null; b.gop = null; b.hove = null; b.fishUntil = null; b.pos = {x:F.x, y:F.y}; return o; };
+        b.status = 'idle'; b.port = null; b.shift = null; b.fueling = null; b.after = null; b.anch = null; b.gop = null; b.hove = null; b.fishUntil = null; b.pos = {x:F.x, y:F.y}; b.fuel = K.get('BOAT').fuelCap; return o; };   // (a full tank: this is about the rest; the tank out there has its own in drivstoffkreditt.test.mjs)
       const night = () => { for (let i = 0; i < 480 && !S.plan; i++){ K.energyMinute(); K.plan2Step(S.t / 60); S.t++; } };
       const home1 = () => !!(S.plan && S.plan.returning && S.plan.wps[S.plan.wps.length - 1].port === id);
 

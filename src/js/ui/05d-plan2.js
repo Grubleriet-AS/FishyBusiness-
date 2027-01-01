@@ -38,10 +38,11 @@ const PLAN2UI = (() => {
     const b = S.boat, pl = S.plan, r = o.run, M = nm(o.M), stepTxt = s => { const t = planDayText(o, {steps:[s], skipped:[], why:['', ''], sno:!!(r && r.day && r.day.sno)})[0]; return L(t[1], t[2]); };
     if (b.land) return [L('Leverer i ', 'Landing at ') + nm(b.land.pid), ''];
     if (b.hove) return [L('Ligger bi i uværet siden kl. ', 'Lying to in the storm since ') + ck(b.hove.since / 60) + L('. Planen går videre når det løyer.', '. The plan goes on when it eases.'), 'wait'];   // (an ocean vessel, H2c)
+    if (b.status === 'port' && fuelOnTab()) return [L('Fyller drivstoff til turen på kreditt. Neste levering dekker det', 'Filling fuel for the trip on credit. The next landing covers it'), ''];
     if (b.status === 'port' && (b.shift || b.fueling || portBusy(b))) return [L('Gjør båten klar: is, drivstoff og agn', 'Getting the boat ready: ice, fuel and bait'), ''];
     if (b.status === 'unmooring') return [L('Kaster loss', 'Casting off'), ''];
     if (pl && pl.ops){
-      if (pl.returning && r && r.wait && r.wait.k === 'mehome') return [L(r.wait.no, r.wait.en), 'wait'];   // (in, you alone aboard and tired or asleep: the reason, not «i ly»)
+      if (pl.returning && r && r.wait && (r.wait.k === 'mehome' || r.wait.k === 'fuel')) return [L(r.wait.no, r.wait.en), 'wait'];   // (in, you alone aboard and tired or asleep: the reason, not «i ly»)
       if (pl.opsK === 'ly') return [L('Går i ly til ', 'Going to shelter at ') + nm(pl.wps[pl.wps.length - 1].port), 'wait'];
       if (pl.opsK === 'home') return [L('På vei hjem til ', 'On the way home to ') + nm(o.home), ''];
       if (pl.opsK === 'land') return [L('På vei til ', 'On the way to ') + M + L(' for å levere', ' to land'), ''];
