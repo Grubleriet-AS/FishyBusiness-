@@ -384,6 +384,10 @@ function groundCheck(a, c, sq = 0){
   let sealed = null, nf; const qEnd = Math.max(0.012, (BOAT.len || 10) * 1.5 / 1000); let uA = onUnitGround(a), iA = n;
   const nearNaust = q => { if (nf === undefined){ nf = null; try { const f = typeof quayFace === 'function' && quayFace(S.home || HOME0, 'naust'); if (f) nf = {x:f.x / 1000, y:f.z / 1000}; } catch (e){} }
     return !!nf && dist(q, nf) < NAUST_FREE; };
+  // (the foreshore that stands dry, as the 3D view draws it: 6 m and more out from the coast's line, so an islet of a few metres is seen
+  // 15 m wide. Only the line itself stopped her, and a pot catamaran drawing half a metre went through what was seen, Åkrehamn,
+  // tilbakemelding #2205. farbDepth has the ramp, and not in a berth's pit or where the chart has its own depths. Where she starts on it, she may leave it)
+  const shoreDry = p => { if (!MAPD.man || !mapSimAt(p)) return false; const m = coastDistM(p, 12); return m >= 0 && m < 12 && farbDepth(p.x * 1000, p.y * 1000) + tideCD(S.t / 60, p) < 0; }; let offDry = false;
   for (let i = 1; i <= n; i++){ const p = {x:a.x + (c.x - a.x) * i / n, y:a.y + (c.y - a.y) * i / n};
     // (and a harbour unit's quay and fill, onUnitGround, but not within a length and a half of the leg's ends, where her berth is: she
     // left the plant's quay at Myre straight into the quay ahead, unseen, tilbakemelding #138 and #103, 17.11.2026)
@@ -395,6 +399,7 @@ function groundCheck(a, c, sq = 0){
       if (((i & 3) === 0 || i === n) && depthNav(p) + tl < BOAT.draft + sq) return p;
       continue; }
     if (isLand(p) || ((i & 3) === 0 || i === n) && depthF(p) + tl < BOAT.draft + sq) return p;
+    if (!shoreDry(p)) offDry = true; else if (offDry || !shoreDry(a)) return {x:p.x, y:p.y, shore:true};
     if (iceOn && (i % 10 === 0 || i === n)){ const ic = seaIceAt(p); if (ic >= iceL && ic > ic0 + 0.01) return {x:p.x, y:p.y, ice:true}; ic0 = ic; } }
   if (!inHarbour(c) && coastSegHit(a, c)) return c;   // a breakwater or a skerry thinner than the 20 m steps (01d-coast.js)
   // (a rock behind her, or abeam where the leg begins, is not ahead: the leg goes away from it, u0 <= 0; the leg before this one had it
