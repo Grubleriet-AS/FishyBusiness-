@@ -680,7 +680,7 @@ Planen: `docs/planer/autonav-2-0.md`, valg 10 og «Sjuende økt». Startmeldinge
 
 **Ingen vei, eller ikke noe svar (`autoVei`, 31.12.2026):** driftsplanen drar en båt ut på dypt vann når det ikke finnes noen vei videre (`plan2NoWay`). `autoVei` sier derfor `unsure` når søket ikke kunne svare: kartet var ikke hentet, søket ble for stort, eller et fartøy lå i veien. Bare land, grunne, bru og for trangt regnes som «ingen vei» (`drLegPut`).
 
-**«Hopp» på banen (steg 145, egen PR som Jonas fletter):** tida og prisen regnes langs banen (`hopBane` i `core/06j-hopp.js`, se 4.12n). Har et fartøy lagt seg på et stopp i sjøen, settes hun ned på sin egen vei nærmest stoppet, klar av det, høyst 95 m unna (`hopFree`, `HOP.near`; kjøpet regner alt innen 100 m som samme stopp). Finnes det ingen ledig plass der, settes hun på selve stoppet som før: et betalt hopp leveres alltid. Satsene, kjøpet og leveringen er urørt.
+**«Hopp» på banen (steg 145, PR #1225, flettet 02.01.2027):** tida og prisen regnes langs banen (`hopBane` i `core/06j-hopp.js`, se 4.12n). Har et fartøy lagt seg på et stopp i sjøen, settes hun ned på sin egen vei nærmest stoppet, klar av det, høyst 95 m unna (`hopFree`, `HOP.near`; kjøpet regner alt innen 100 m som samme stopp). Finnes det ingen ledig plass der, settes hun på selve stoppet som før: et betalt hopp leveres alltid. Satsene, kjøpet og leveringen er urørt.
 
 ### Ut fra en kai i en lomme (01.12.2026)
 

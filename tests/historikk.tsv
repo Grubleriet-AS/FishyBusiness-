@@ -9919,3 +9919,18 @@
 2026-12-31 22:13	claude/uvaersnu-179823588514143	8ab041ed8	hvorfortest	OK	86	lite	samtidig	
 2026-12-31 22:13	claude/uvaersnu-179823588514143	8ab041ed8	fleet2test	OK	18	lite	samtidig	
 2026-12-31 22:13	claude/uvaersnu-179823588514143	8ab041ed8	sleeptest	OK	9	lite	samtidig	
+2026-12-31 22:01	claude/magical-gates-8dihbf	c4abc7e5+	colregtest	OK	740	lite	samtidig	
+2026-12-31 22:01	claude/magical-gates-8dihbf	c4abc7e5+	npctest	OK	22	lite	samtidig	
+2026-12-31 22:01	claude/magical-gates-8dihbf	c4abc7e5+	radartest	FEIL	455	lite	samtidig	FEIL med regnet i bildet koster radarbildet fortsatt lite (median under 4 ms, under 16 ms med CPU ×4)  ({'median': 1.7, 'p90': 2.7, 'max': 3.8}, {'median': 23.1
+2026-12-31 22:03	claude/magical-gates-8dihbf	c4abc7e5+	farttest	OK	393	lite	samtidig	
+2026-12-31 22:03	claude/magical-gates-8dihbf	c4abc7e5+	lanterntest	OK	10	lite	samtidig	
+2026-12-31 22:11	claude/magical-gates-8dihbf	c4abc7e5+	radartest	FEIL	451	lite	alene	FEIL med regnet i bildet koster radarbildet fortsatt lite (median under 4 ms, under 16 ms med CPU ×4)  ({'median': 1.6, 'p90': 2.6, 'max': 2.6}, {'median': 43.4
+2026-12-31 22:27	claude/magical-gates-8dihbf	c4abc7e5+	radartest	FEIL	450	lite	alene	FEIL med regnet i bildet koster radarbildet fortsatt lite (median under 4 ms, under 16 ms med CPU ×4)  ({'median': 1.5, 'p90': 2, 'max': 3}, {'median': 28.7, 'p
+2026-12-31 22:30	claude/magical-gates-8dihbf	c4abc7e5+	hulltest	FEIL	69	lite	alene	FEIL 7a. by hand into the ferry: the contact in the manoeuvring model's steps, damage to your hull, and to hers when her blow is a knot or more  [{"id": "ferje"
+2026-12-31 22:31	claude/magical-gates-8dihbf	c4abc7e5+	hulltest	FEIL	69	lite	alene	FEIL 7a. by hand into the ferry: the contact in the manoeuvring model's steps, damage to your hull, and to hers when her blow is a knot or more  [{"id": "ferje"
+2026-12-31 22:51	claude/magical-gates-8dihbf	f10a2749+	hopptest	OK	26	lite	samtidig	
+2026-12-31 22:52	claude/magical-gates-8dihbf	f10a2749+	hoppskytest	OK	99	lite	samtidig	
+2026-12-31 22:52	claude/magical-gates-8dihbf	f10a2749+	autonav2	OK	82	lite	samtidig	
+2027-01-02 01:43	claude/magical-gates-8dihbf	925568ef4	hopptest	OK	8	lite	alene	
+2027-01-02 01:44	claude/magical-gates-8dihbf	925568ef4	hoppskytest	OK	36	lite	alene	
+2027-01-02 01:45	claude/magical-gates-8dihbf	925568ef4	autonav2	OK	28	lite	alene	
