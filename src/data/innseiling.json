@@ -979,8 +979,7 @@
   },
   "sv439132_1485554": {
    "pelagisk": "kai",
-   "snokrabbe": "kai",
-   "bunntral": "trangt"
+   "snokrabbe": "kai"
   },
   "sv443667_978429": {
    "pelagisk": "kai",
@@ -1537,9 +1536,9 @@
    "snurrevad15": 4
   },
   "sv229576_1455294": {
-   "snokrabbe": -1,
-   "bunntral": 3,
-   "autoliner": -2
+   "snokrabbe": 7,
+   "bunntral": 13,
+   "autoliner": 5
   },
   "sv256224_1113043": {
    "teinekat": 1
@@ -1568,11 +1567,11 @@
    "snurrevad15": 3
   },
   "sv422503_1010231": {
-   "ringnot38": 5,
-   "autoliner": 9
+   "ringnot38": 8,
+   "autoliner": 13
   },
   "sv439132_1485554": {
-   "bunntral": 8
+   "bunntral": 12
   },
   "sv485695_1447372": {
    "kyst21": -11,
@@ -1746,21 +1745,21 @@
    "bunntral": 8
   },
   "sv891000_297728": {
-   "kyst21": -14,
-   "kyst15": -10,
-   "snurrevad15": -10,
-   "sjarkny": -8,
-   "breisjark": -8,
-   "snurrevad11": -8,
-   "garnsjark": -8,
-   "hurtigsjark": -8,
-   "sjark": -8,
-   "plastsjark": -7,
-   "snekke": -7,
-   "juksebat": -8,
-   "trebat": 4,
-   "skiff": 4,
-   "teinekat": 4
+   "kyst21": -15,
+   "kyst15": -12,
+   "snurrevad15": -12,
+   "sjarkny": -10,
+   "breisjark": -10,
+   "snurrevad11": -10,
+   "garnsjark": -10,
+   "hurtigsjark": -10,
+   "sjark": -10,
+   "plastsjark": -9,
+   "snekke": -8,
+   "juksebat": -9,
+   "trebat": 5,
+   "skiff": 5,
+   "teinekat": -9
   }
  },
  "plassOm": "By the chart's own depths: how far along the face (m) from the middle a boat lies where the middle is too shallow for her, the nearest place with half a metre under her keel (07-harbours.js berthSlide; tools/autonav/grenser.py --dybde). Not edited by hand.",

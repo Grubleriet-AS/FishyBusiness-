@@ -77,19 +77,23 @@ DYBDE = r"""async (id) => { const I = typeof INNSEILING !== 'undefined' && INNSE
   globalThis.fixBoats = () => [];   /* (a vessel that happens to lie still in the way at this hour is no limit of the place, as in data()) */
   const E = await BK.end({port:id}); if (E.skip) return {skip:E.skip}; await farbNeed([E.p], 1.6); const Z = await BK.end({sea:id}), out = {}, V = VESSELS, t0 = performance.now(); let n = 0;
   const T = Object.keys(V).filter(t => !BK.takes(E, t)).sort((a, b) => V[b].draft - V[a].draft || V[b].len - V[a].len);
-  const bed = b => { let m = Infinity, on = 0; const c = Math.cos(b.hd), s = Math.sin(b.hd); for (let i = 0; i <= 6; i++) for (let j = 0; j <= 2; j++){ const a = (i / 6 - 0.5) * b.Lb, w = (j / 2 - 0.5) * b.Bb, q = {x:b.x + (a * s + w * c) / 1000, y:b.y + (-a * c + w * s) / 1000}; const d = depthNav(q); if (d <= 0 && !(depthFine(q) || {k:1}).k) on++; else m = Math.min(m, d === 0 ? -9 : d); } return on > 2 || m === Infinity ? -9 : m; };
+  const bed = (b, tol = 2) => { let m = Infinity, on = 0; const c = Math.cos(b.hd), s = Math.sin(b.hd); for (let i = 0; i <= 6; i++) for (let j = 0; j <= 2; j++){ const a = (i / 6 - 0.5) * b.Lb, w = (j / 2 - 0.5) * b.Bb, q = {x:b.x + (a * s + w * c) / 1000, y:b.y + (-a * c + w * s) / 1000}; const d = depthNav(q); if (d <= 0 && !(depthFine(q) || {k:1}).k) on++; else m = Math.min(m, d === 0 ? -9 : d); } return on > tol || m === Infinity ? -9 : m; };
   // (the game's own depths: over the chart's own quay the water just outside it, 07-harbours.js quayFoot. A corner of her on the chart's land, two of the 21 points, is its 5 m cells; with more of her there she cannot lie)
   for (const t of T){ const v = V[t]; let bp = null; for (let k = 0; k < 40; k++){ bp = berthPose(id, t, 'main'); if (Object.keys(BERTHPOSE).some(q => q.startsWith(id + '|' + t + '|main'))) break; await sleep(100); }
     let d = bp ? +bed(bp).toFixed(1) : null;
-    /* (too shallow at the middle of a unit's own face: the nearest place along it with water enough, 07-harbours.js berthSlide. Her whole hull within the face, and no nearer its ends than unitAlong lets her) */
-    if (bp && d < v.draft + 0.5 - 0.05 && UNITS[id] && bp.face.unit){ const U = UNITS[id], g = ugeo(U), lx = g.berth.main[0] + (bp.a || 0), r = g.E - v.len / 2 - UNIT_END; let at = 0;
-      for (let k = 1; k <= 2 * g.E && !at; k++) for (const h of [k, -k]){ if (Math.abs(lx + h) > r) continue; const q = Object.assign({}, bp, {x:bp.x + U.u[0] * h / 1000, y:bp.y + U.u[1] * h / 1000}), e = +bed(q).toFixed(1); if (e >= v.draft + 0.5 - 0.05){ at = h; d = e; break; } }
-      if (at){ (I.plass[id] || (I.plass[id] = {}))[t] = at; for (const q in BERTHPOSE) if (q.startsWith(id + '|' + t + '|')) delete BERTHPOSE[q]; (out.plass || (out.plass = {}))[t] = at; } }
+    /* (too shallow at the middle of a unit's own face: the nearest place along it with water enough, 07-harbours.js berthSlide. Her whole hull within the face, and no nearer its ends than unitAlong lets her. First one with no corner of her on the chart's land: with one there she has no way off it, Lesund with the boat of 45 m) */
+    const slots = [], wet = (h, tol) => { const U = UNITS[id]; return +bed(Object.assign({}, bp, {x:bp.x + U.u[0] * h / 1000, y:bp.y + U.u[1] * h / 1000}), tol).toFixed(1); };
+    const put = ([h, e]) => { (I.plass[id] || (I.plass[id] = {}))[t] = h; d = e; for (const q in BERTHPOSE) if (q.startsWith(id + '|' + t + '|')) delete BERTHPOSE[q]; (out.plass || (out.plass = {}))[t] = h; };
+    if (bp && d < v.draft + 0.5 - 0.05 && UNITS[id] && bp.face.unit){ const U = UNITS[id], g = ugeo(U), lx = g.berth.main[0] + (bp.a || 0), r = g.E - v.len / 2 - UNIT_END;
+      for (const tol of [0, 2]) for (let k = 1; k <= 2 * g.E && !slots.length; k++) for (const h of [k, -k]){ if (Math.abs(lx + h) > r) continue; const e = wet(h, tol); if (e >= v.draft + 0.5 - 0.05){ slots.push([h, e]); for (let n = 1; n <= 4; n++){ const f = h + n * Math.sign(h), q = Math.abs(lx + f) > r ? -9 : wet(f, tol); if (q >= v.draft + 0.5 - 0.05) slots.push([f, q]); } break; } }
+      if (slots.length) put(slots.shift()); }
     if (!bp){ out[t] = ['kai', null, 'no berth']; continue; } if (d < v.draft + 0.5 - 0.05){ out[t] = ['kai', d, '']; continue; }
     if (Z.skip){ out[t] = ['trangt', d, Z.skip]; continue; }
-    BK.cond([t, 3, 225, 0]); let bad = null;
-    for (const [A, B] of [[E, Z], [Z, E]]){ BK.A = A; BK.Z = B; BK.from = BK.put(A); await BK.vecReady([BK.from, B.p]); const q = await BK.route(A, B, BK.from); n++; if (!q.r){ const w = String(q.cause || '') + ' ' + q.why; bad = [/bru/.test(w) ? 'bru' : /grunt|grunn|land|strand/.test(w) ? 'grunt' : 'trangt', d, (A === E ? 'ut: ' : 'inn: ') + q.why + (q.cause ? ' (' + q.cause + ')' : '')]; break; } }
-    out[t] = bad; }
+    /* (no way from the nearest of them: one of the next 4 m along may have one) */
+    BK.cond([t, 3, 225, 0]); let bad = null, was = slots.length ? [I.plass[id][t], d] : null;
+    for (;;){ bad = null; for (const [A, B] of [[E, Z], [Z, E]]){ BK.A = A; BK.Z = B; BK.from = BK.put(A); await BK.vecReady([BK.from, B.p]); const q = await BK.route(A, B, BK.from); n++; if (!q.r){ const w = String(q.cause || '') + ' ' + q.why; bad = [/bru/.test(w) ? 'bru' : /grunt|grunn|land|strand/.test(w) ? 'grunt' : 'trangt', d, (A === E ? 'ut: ' : 'inn: ') + q.why + (q.cause ? ' (' + q.cause + ')' : '')]; break; } }
+      if (!bad || !slots.length) break; put(slots.shift()); }
+    if (bad && was) put(was); out[t] = bad; }
   const plass = out.plass; delete out.plass; return {plass, navn:E.pt.name, slag:E.pt.mottak || E.pt.havOnly ? 'mottak' : E.pt.sted || 'annet', lat:+natLL(E.pt.p).lat.toFixed(3), p:[+E.pt.p.x.toFixed(3), +E.pt.p.y.toFixed(3)], bat:out, n, s:Math.round((performance.now() - t0) / 100) / 10}; }"""
 
 
@@ -195,9 +199,11 @@ def dtabell(R):
             if d[0] > REKK.get(r['slag'], 1e9): print('- %s, %s, %s: %.0f km til %s' % (r['navn'], r['slag'], t, d[0], d[1]))
 
 
-def ddata(R):
-    J = json.load(open(OUT, encoding='utf-8')); D = {k: {t: w[0] for t, w in r['bat'].items() if w} for k, r in sorted(R.items()) if not r.get('skip')}
-    flett(J, {k: v for k, v in D.items() if v}, J.get('naboer', {})); J['plass'] = {k: r['plass'] for k, r in sorted(R.items()) if r.get('plass')}; J['plassOm'] = "By the chart's own depths: how far along the face (m) from the middle a boat lies where the middle is too shallow for her, the nearest place with half a metre under her keel (07-harbours.js berthSlide; tools/autonav/grenser.py --dybde). Not edited by hand."
+def ddata(R, only=()):
+    """only: these places alone are measured again (--bare), the rest of the file stays as it is"""
+    J = json.load(open(OUT, encoding='utf-8')); R = {k: r for k, r in R.items() if not only or k in only}; D = {k: {t: w[0] for t, w in r['bat'].items() if w} for k, r in sorted(R.items()) if not r.get('skip')}; kept = J.get('plass', {}) if only else {}
+    if only: D = {**{k: v for k, v in alene(J).items() if k not in D}, **D}
+    flett(J, {k: v for k, v in D.items() if v}, J.get('naboer', {})); plass = {**{k: v for k, v in kept.items() if k not in R}, **{k: r['plass'] for k, r in R.items() if r.get('plass')}}; J['plass'] = {k: plass[k] for k in sorted(plass)}; J['plassOm'] = "By the chart's own depths: how far along the face (m) from the middle a boat lies where the middle is too shallow for her, the nearest place with half a metre under her keel (07-harbours.js berthSlide; tools/autonav/grenser.py --dybde). Not edited by hand."
     J['dybdeOm'] = "By the chart's own depths (#dybde2): every boat type a place is shut to, and why: kai (under half a metre of water under her keel by the quay), grunt, trangt, bru (tools/autonav/grenser.py --dybde). Not edited by hand."
     json.dump(J, open(OUT, 'w', encoding='utf-8'), ensure_ascii=False, indent=1); print('skrev', OUT, len(J['dybde']))
 
@@ -355,7 +361,7 @@ if __name__ == '__main__':
     elif a.ligger: asyncio.run(dybde(a.ligger, a.dele, [x for x in a.bare.split(',') if x], LIGGER))
     elif a.ligger_data: ligger(dlest(a.ligger_data))
     elif a.dybde_tabell: dtabell(dlest(a.dybde_tabell))
-    elif a.dybde_data: ddata(dlest(a.dybde_data))
+    elif a.dybde_data: ddata(dlest(a.dybde_data), {x for x in a.bare.split(',') if x})
     elif a.naboer: naboer(a.naboer)
     elif a.tabell: tabell(les(a.tabell[0], a.tabell[1:]))
     elif a.data: data(les(a.data[0], a.data[1:]), {x for x in a.bare.split(',') if x})
