@@ -31,7 +31,23 @@ const PTOW = (() => {
   // ended there after LIE_MS; at sea the line is let go after PTOW_WAIT (tilbakemelding #1416: left off the plant's quay for a day)
   const LIE_KM = 0.5, LIE_MS = 2 * 60000;
   // the other boat among the players' boats (core/05-vessels.js peerStates), the nearest to where she is said to be: for the line in 3D
-  const peerAt = (x, y) => { let best = null, bd = 0.5; for (const n of peerStates()){ const d = dist(n.p, {x, y}); if (d < bd){ bd = d; best = n.id; } } return best; };
+  const peersHeard = peerStates, peerAt = (x, y) => { let best = null, bd = 0.5; for (const n of peersHeard()){ const d = dist(n.p, {x, y}); if (d < bd){ bd = d; best = n.id; } } return best; };
+  // The boat in your tow whose player has closed the game: the server gives a player's boat for two minutes after her last report
+  // (pos_world2), so she and the line were gone from the 3D view and the chart for the rest of the tow (tilbakemelding #2241). Until she
+  // is heard again she is kept here among the players' boats, astern of yours (drawNPC lays her on the line, as it does one heard), as she
+  // last looked; never heard in this session, she is the boat type peerStates falls back on. hidden: no traffic to the rules of the road
+  // and Autonav (05e-sjovei.js sjvSkip), which would steer for the boat on her own line; the chart and the 3D view show her. NOPID: the tow was made with her not heard
+  const NOPID = 'pslep'; let look = null;
+  peerStates = function(){
+    const out = peersHeard(); if (!ptowTowing()) return out;
+    const H = S.ptowH, b = S.boat; if (!H.pid) H.pid = NOPID;
+    const on = out.find(n => n.id === H.pid); if (on){ look = on; return out; }
+    const o = look && look.id === H.pid ? look : {type:'sjark', vtype:'trebat', L:VESSELS.trebat.len, B:VESSELS.trebat.beam, liv:'', lk:'', ck:'', fs:0};
+    const hd = b.heading || 0, back = 0.03 + (o.L + (BOAT.len || 7)) / 2000;
+    out.push(Object.assign({}, o, {id:H.pid, name:peerBoat(H.boat), user:H.user ? peerName(H.user).slice(0, 20) : '', player:true, st:'out', hidden:true,
+      p:{x:b.pos.x - Math.sin(hd) * back, y:b.pos.y + Math.cos(hd) * back}, hd, cog:hd, v:b.status === 'sailing' ? b.v || 0 : 0}));
+    return out;
+  };
   const nm = o => o && o.user ? peerName(o.user) : L('en spiller', 'a player'), bt = o => o && o.boat ? '«' + peerName(o.boat) + '»' : '';
   function rpc(fn, a){ return cloudRpc(fn, a).catch(e => { if (/ 404$/.test(e.message)) P.off = true; throw e; }); }
   // ---- the one who needs help
@@ -121,7 +137,7 @@ const PTOW = (() => {
   }
   function onMineH(m){
     const H = S.ptowH; if (!m || m.role !== 'helper' || m.id !== H.id){ if (!m || m.id === H.id){ S.ptowH = null; msg('Slep', 'Slepet ble avlyst.', 'The tow was called off.'); } return; }
-    if (m.other && m.other.x != null && (m.other.age || 0) < 180){ H.x = m.other.x; H.y = m.other.y; if (H.st === 'tow' && !H.pid) H.pid = peerAt(H.x, H.y); }
+    if (m.other && m.other.x != null && (m.other.age || 0) < 180){ H.x = m.other.x; H.y = m.other.y; if (H.st === 'tow' && (!H.pid || H.pid === NOPID)) H.pid = peerAt(H.x, H.y) || H.pid; }
     // moored with the tow on and her tow_done lost (no connection, or moored on the shared clock before the cloud was up): sent again (#1416)
     if (H.st === 'tow' && S.boat.status === 'port' && S.boat.port) docked(S.boat.port);
   }
