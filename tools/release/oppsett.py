@@ -58,7 +58,7 @@ SETS = {
 # what needs no setup: the two relays (the roll-out uploads them and the server swaps them in itself), the canary's numbers (read by the
 # workflows from the checkout), and the tools run by hand
 FREE_DIRS = ('rt/', 'vhf/')
-FREE_FILES = ('kanari.json', 'status.sh', 'flytt.sh', 'rt-roll-test.sh')
+FREE_FILES = ('kanari.json', 'status.sh', 'flytt.sh', 'rt-roll-test.sh', 'dblast.sql')   # (dblast.sql: a read-only query run by hand)
 LOOSE_GJOR = 'en fil under tools/server/ som tools/release/oppsett.py ikke kjenner: legg den i en av listene der (en PR), eller si «slipp nå» når den er på plass'
 FP = re.compile(r'^[0-9a-f]{32}$')
 

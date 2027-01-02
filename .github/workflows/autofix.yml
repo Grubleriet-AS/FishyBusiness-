@@ -605,7 +605,7 @@ jobs:
           fi
           gh pr edit "$PR" --remove-label venter-pa-jonas 2>/dev/null || true   # (set by an earlier run, before the check had answered)
           gh pr edit "$PR" --remove-label autofix-stoppet 2>/dev/null || true   # (steg 228: set by an earlier run that this one has answered otherwise)
-          { echo "Porten slapp rettingen ut: $(sed -n 's/^SLIPPES UT: //p' svar/gate.txt | head -1)."; echo; echo '```'; grep -v '^AVGJORT ' svar/gate.txt | tail -n 3; echo '```'; echo; echo "Flettes inn og rulles ut til testutgaven (test.detstorebla.no) nå; så slippes rettingen alene til spillerne på detstorebla.no når den holder mot deres versjon."; echo; echo "---"; echo "_Automatisk retting (.github/workflows/autofix.yml)_"; } > body.md
+          { echo "Porten slapp rettingen ut: $(sed -n 's/^SLIPPES UT: //p' svar/gate.txt | head -1)."; echo; echo '```'; grep -v '^AVGJORT ' svar/gate.txt | tail -n 3; echo '```'; echo; echo "$(if grep -q '^testretting: ' svar/gate.txt; then echo "En rettet test: flettes inn nå. Spillet er ikke endret, så ingenting slippes til spillerne."; else echo "Flettes inn og rulles ut til testutgaven (test.detstorebla.no) nå; så slippes rettingen alene til spillerne på detstorebla.no når den holder mot deres versjon."; fi)"; echo; echo "---"; echo "_Automatisk retting (.github/workflows/autofix.yml)_"; } > body.md
           gh pr comment "$PR" --body-file body.md
           # (steg 231: GitHub merges only when the PR's head still is the commit the gate tested; a commit pushed between the check
           # above and this line makes the merge fail, and the run for that commit tests it)
@@ -646,6 +646,8 @@ jobs:
         run: |
           sha=$(gh pr view "$PR" --json state,mergeCommit -q 'select(.state == "MERGED") | .mergeCommit.oid')
           [ -n "$sha" ] || { echo "PR-en ble ikke flettet i denne kjøringen; ingenting å slippe."; exit 0; }
+          # (28.12.2026) a fix of a test (gate.py, 10) changes nothing of the game: merged, and there is nothing to release
+          if [ "$KO" != true ] && grep -q '^testretting: ' svar/gate.txt 2>/dev/null; then echo "En rettet test: flettet, ingenting å slippe til spillerne."; exit 0; fi
           say(){ { echo "$1"; echo; echo "---"; echo "_Automatisk retting (.github/workflows/autofix.yml)_"; } > slipp-body.md; gh pr comment "$PR" --body-file slipp-body.md; }
           # the canary (steg 222, G4 of docs/planer/grunnmuren.md; tools/release/kanari.py): with the switch on, this fix goes out through
           # «Slipp» and «Appen på Hetzner» as before, and the server gives it to a share of the players first and decides it by its own

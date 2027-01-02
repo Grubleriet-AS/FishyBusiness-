@@ -1,0 +1,64 @@
+# The chart in Safari on a simulated iPhone (28.12.2026; tools/safari/prove.py says what it measures and what a simulator cannot show).
+# No model and no secret; nothing is written anywhere but the run's own artifact and summary. The repository is public, so the Mac is free.
+# Every Monday night, by hand, and on a pull request that changes the chart, the test or this file.
+name: Safari på iPhone
+on:
+  schedule:
+    - cron: '41 2 * * 1'
+  workflow_dispatch:
+    inputs:
+      minutter:
+        description: 'Minutter med zoom og dra i kartet'
+        default: '5'
+  pull_request:
+    paths: ['.github/workflows/safari.yml', 'tools/safari/**', 'src/js/ui/03-map.js']
+permissions:
+  contents: read
+concurrency:
+  group: safari-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  kart:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: The build and the simulator
+        run: |
+          python3 tools/safari/prove.py --selftest
+          node build.mjs
+          # (the newest iOS on the machine, and an ordinary iPhone of it)
+          udid=$(xcrun simctl list devices available --json | python3 -c '
+          import json, re, sys
+          d = json.load(sys.stdin)["devices"]
+          v = lambda k: tuple(int(x) for x in re.findall(r"\d+", k.split("iOS")[-1]))
+          c = [(v(k), "Pro" not in x["name"] and "Plus" not in x["name"], x["name"], x["udid"]) for k, xs in d.items() if "iOS" in k for x in xs if x["name"].startswith("iPhone")]
+          c.sort(); print(c[-1][3]); print(c[-1][:3], file=sys.stderr)')
+          echo "UDID=$udid" >> "$GITHUB_ENV"
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
+      - name: The chart, zoomed and dragged
+        env:
+          MINUTTER: ${{ inputs.minutter || '3' }}
+        run: |
+          set +e
+          python3 tools/safari/prove.py --dist dist --udid "$UDID" --minutter "$MINUTTER" --out ut > svar.txt 2>&1
+          k=$?
+          cat svar.txt
+          { echo '## Kartet i Safari på iPhone (simulator)'; echo '```'; cat svar.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit $k
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: safari
+          path: ut/
+          retention-days: 30
+          if-no-files-found: warn

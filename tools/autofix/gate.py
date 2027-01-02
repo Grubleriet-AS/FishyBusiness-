@@ -55,6 +55,13 @@ plain; .github/workflows/autofix.yml runs this on it, and merges and deploys whe
 9. The builds the gate tests have the whole coast's map packs (--kyst, kyst_til), each tree its own; a build that did not take them
    is a fault, not a quiet test on Senja alone.
 
+10. A fix of a test that is wrong itself (testretting, 28.12.2026; Jonas: «Bygg alt som bør bygges»): 46 of the 132 issues that waited
+   for him were red tests where the game was right. Such a fix may change one test that was there before, and lines may go, but only
+   when nothing of the game changes with it (exactly tests/<name>.py and its proof tests/bevis/<name>.diff), the proof holds (the
+   .diff puts a fault into the game on the working branch's build; the changed test must be red there from a check of its own, with
+   the boot test green, and green on the game as it is), and both checks have said yes for the commit: kontroll-ok and Codex. The
+   doubt (kontroll-tvil) never carries one. It is merged and goes no further: there is nothing in it for the players.
+
 The gate runs as one command (the default: the step «Slipper rettingen til spillerne» against main, and by hand), or in parts on
 several of GitHub's machines (.github/workflows/autofix.yml, 20.11.2026):
 
@@ -350,6 +357,54 @@ def risk_of(rk, lines, nfiles, kontroll=None, middels=True):
     if not kontroll or kontroll.get('ok') is not True:
         return ['risiko middels (%s), innenfor budsjettet, men uten ja fra den uavhengige kontrollen: %s' % (why, (kontroll or {}).get('why') or 'merkelappen %s er ikke sjekket' % KONTROLL)]
     return []
+
+
+BEVIS_MAPPE = 'tests/bevis/'
+BEVIS_FIL = re.compile(r'^src/(?:js/[A-Za-z0-9_./-]+\.js|styles\.css)$')
+BEVIS_MAX = 20         # changed lines in the fault a proof puts in: it is one fault, not a rewrite
+SJEKK_ROD = re.compile(r'^\s*(?:FEIL|FAIL)(?:\s|:|$)', re.M)
+
+
+def bevis_feil(text):
+    """What is wrong with a proof's .diff (a list): a plain change of files of the game that are there already, small, and nothing
+    else. `git apply` itself refuses a path out of the tree."""
+    out = []; n = 0
+    filer = re.findall(r'^diff --git a/(\S+) b/(\S+)$', text, re.M); hoder = re.findall(r'^(?:---|\+\+\+) (\S+)', text, re.M)
+    if not filer: out.append('ingen fil i den (lag den med git diff)')
+    for a, b in filer:
+        if a != b or not BEVIS_FIL.match(a) or '..' in a: out.append('den endrer %s, og bare filer i src/js/ og stilarket kan være med' % vask(b, 80))
+    if sorted(hoder) != sorted(x for a, b in filer for x in ('a/' + a, 'b/' + b)): out.append('den lager, sletter eller flytter en fil')
+    if re.search(r'^(?:new file|deleted file|old mode|new mode|rename|copy|similarity|GIT binary)', text, re.M): out.append('den gjør mer enn å endre linjer')
+    hode = True
+    for l in text.split('\n'):
+        if l.startswith('diff --git '): hode = True
+        elif l.startswith('@@'): hode = False
+        elif not hode and l[:1] in ('+', '-'): n += 1
+    if not n: out.append('ingen endrede linjer')
+    if n > BEVIS_MAX: out.append('%d endrede linjer, grensen er %d' % (n, BEVIS_MAX))
+    return out
+
+
+def testretting(status, tekst_av):
+    """{test, bevis} when the change is a fix of one test that was there before and nothing else, else None. status: {path: git's
+    letter}; tekst_av(path): the file's text in the fix. None leaves every rule as it is for the rest: a test that loses lines is a
+    fault. `feil` in the answer is what is wrong with the proof."""
+    t = [f for f, s in status.items() if s == 'M' and re.fullmatch(r'tests/[A-Za-z0-9]\w*\.py', f) and f != 'tests/run.py']
+    if len(t) != 1: return None
+    navn = os.path.basename(t[0])[:-3]; b = '%s%s.diff' % (BEVIS_MAPPE, navn)
+    if set(status) != {t[0], b} or status[b] not in ('A', 'M'): return None
+    try: feil = bevis_feil(tekst_av(b))
+    except (subprocess.CalledProcessError, OSError, UnicodeError) as e: feil = ['den kan ikke leses (%s)' % type(e).__name__]
+    return {'test': navn, 'bevis': b, 'feil': feil}
+
+
+def test_kontroll(K, codex=None):
+    """The checks' yes for a fix of a test: the independent check's own yes, never its doubt, and Codex' as well. With the switch
+    CODEX_KONTROLL off nobody but the family of the model that wrote it has read it, and it waits for Jonas."""
+    if not K or K.get('ok') is not True: return K
+    if K.get('tvil'): return dict(K, ok=False, why='kontrollen var i tvil, og en endret test slipper bare med %s' % KONTROLL)
+    if not (codex_on() if codex is None else codex): return dict(K, ok=False, why='en endret test trenger også ja fra den andre kontrollen, og bryteren CODEX_KONTROLL står ikke på')
+    return K
 
 
 def oppfrisk(R, K, middels):
@@ -766,6 +821,13 @@ def check(base, kontroll=None, pr=None):
     R['files'] = files
     # 0. the risk (tools/ci/risiko.py): only `lav` goes out by itself; `middels` and `hoy` wait for Jonas' click
     rk = risiko.from_git(base, 'HEAD', REPO, SHOT); R['risiko'] = rk
+    # (10) a fix of a test that is wrong itself: never lav, whatever its lines, so both checks are always asked
+    st = dict(reversed(l.split('\t')) for l in git('diff', '--name-status', '--no-renames', mb, 'HEAD').split('\n') if l.count('\t') == 1)
+    TR = R['testretting'] = testretting(st, lambda f: subprocess.run(['git', 'show', 'HEAD:' + f], cwd=REPO, capture_output=True, check=True).stdout.decode('utf-8'))
+    if TR:
+        R['why'] += ['beviset %s: %s' % (TR['bevis'], w) for w in TR['feil']]
+        if rk['klasse'] == risiko.LAV: rk['klasse'] = risiko.MIDDELS; rk['grunner'] = [{'fil': 'tests/%s.py' % TR['test'], 'klasse': risiko.MIDDELS, 'hvorfor': 'en test som fantes fra før, er endret'}]
+        rk['css_tekst'] = False
     # 1. the files
     for f in files:
         if not ALLOW.match(f) or DENY.match(f): R['risk'].append('filen %s er ikke en automatisk retting får endre' % f)
@@ -786,11 +848,12 @@ def check(base, kontroll=None, pr=None):
     # (a test may be added to, never cut: a fix that makes a test green by taking a check out is not a fix)
     for l in git('diff', '--numstat', '--no-renames', '--diff-filter=MD', mb, 'HEAD', '--', 'tests/').split('\n'):
         p = l.split('\t')
-        if len(p) == 3 and p[1] != '0': R['why'].append('testen %s har fått linjer fjernet (%s)' % (p[2], p[1]))
+        if len(p) == 3 and p[1] != '0' and not TR: R['why'].append('testen %s har fått linjer fjernet (%s)' % (p[2], p[1]))
     # the risk class with the size: lav and small, or middels within its budget with the check's yes (G2); GitHub is asked only when
     # the answer hangs on it
     if rk['klasse'] == risiko.MIDDELS and kontroll is None and pr and middels_on() and rk['budsjett']['ok']:
         kontroll = annen_commit(hent_kontroll(pr), git('rev-parse', 'HEAD').strip())
+    if TR: kontroll = test_kontroll(kontroll)
     R['kontroll'] = kontroll
     R['risk'] = risk_of(rk, R['lines'], len(files), kontroll, middels_on()) + R['risk']
     # the FAQ follows the mechanics (G3): read from the gate's own tree (ROOT), the diff from the tree under test
@@ -824,6 +887,7 @@ def check(base, kontroll=None, pr=None):
     names, d3_ute = uten_3d(names, own_names, rk['klasse'], set(RUN.D3))
     names = [n for n in dekk_igjen(files, RUN.COVER, names) if os.path.exists(os.path.join(REPO, 'tests', n + '.py'))]
     R['tests'] = {'names': names, 'own': own, 'own_names': own_names, 'unit_own': unit_own_any(files), 'd3_ute': d3_ute}
+    if TR: R['tests']['mutasjon'] = TR['bevis']
     return R
 
 
@@ -954,9 +1018,10 @@ def mangler(R, L):
 
 
 class Base:
-    """The working branch's tree in a worktree, with the fix's own test files copied in, built once when first asked for."""
-    def __init__(self, base, own):
-        self.base, self.own, self.dir, self.err = base, own, None, ''
+    """The working branch's tree in a worktree, with the fix's own test files copied in, built once when first asked for. mut: the
+    proof of a fix of a test (10): the fault it puts into the game there, before the build."""
+    def __init__(self, base, own, mut=None):
+        self.base, self.own, self.mut, self.dir, self.err = base, own, mut, None, ''
 
     def ready(self):
         if self.dir is None:
@@ -966,12 +1031,21 @@ class Base:
             for f in self.own:
                 os.makedirs(os.path.dirname(os.path.join(self.dir, f)), exist_ok=True)
                 with open(os.path.join(REPO, f), 'rb') as src, open(os.path.join(self.dir, f), 'wb') as dst: dst.write(src.read())
-            self.err = build(self.dir)
+            if self.mut:
+                p = subprocess.run(['git', 'apply', '--whitespace=nowarn', os.path.join(REPO, self.mut)], cwd=self.dir, capture_output=True, text=True)
+                if p.returncode: self.err = 'beviset lar seg ikke legge på: ' + p.stderr.strip()[-200:]
+            self.err = self.err or build(self.dir)
         return not self.err
 
     def run(self, names):
         if not self.ready(): return {}
-        return run_tests(self.dir, [n for n in names if os.path.exists(os.path.join(self.dir, 'tests', n + '.py'))])[0]
+        names = [n for n in names if os.path.exists(os.path.join(self.dir, 'tests', n + '.py'))]
+        if not self.mut: return run_tests(self.dir, names)[0]
+        res = run_tests(self.dir, names + ['boottest'])[0]
+        def logg(n):
+            try: return open(os.path.join(self.dir, 'tests', 'out', 'logs', n + '.txt'), encoding='utf-8', errors='replace').read()
+            except OSError: return ''
+        return mutert(res, names, logg)
 
     def unit(self):
         return unit(self.dir)[0] if self.ready() else None
@@ -987,6 +1061,13 @@ class Base:
                 with open(f, 'rb') as src, open(os.path.join(out, 'base-' + os.path.basename(f)), 'wb') as dst: dst.write(src.read())
             except OSError: pass
         subprocess.run(['git', 'worktree', 'remove', '--force', self.dir], cwd=REPO, capture_output=True)
+
+
+def mutert(res, names, logg):
+    """The answers from the build with the proof's fault in it. Red counts only when a check of the test said so and the game still
+    starts: a fault that stops the whole game makes any test red and proves nothing about what the test looks at."""
+    if res.get('boottest') not in GREEN: return {}
+    return {n: res[n] for n in names if n in res and (res[n] != 'FEIL' or SJEKK_ROD.search(logg(n)))}
 
 
 def les_deler(R, d):
@@ -1026,7 +1107,7 @@ def forbered(R, d, base_ref, alt=False):
     out = {'siste': True, 'pr': {}, 'base': {}, 'igjen': {}}
     if R['why']: return out
     t = R['tests']; mine, base, ub, errs, pre, u, sh = les_deler(R, d)
-    B = Base(base_ref, t['own']); built = {'pr': False, 'err': ''}; rec = out['igjen']
+    B = Base(base_ref, t['own'], t.get('mutasjon')); built = {'pr': False, 'err': ''}; rec = out['igjen']
     def bygg():
         if not built['pr']: built['pr'] = True; built['err'] = build(REPO)
         if built['err']: out['bygg'] = built['err']
@@ -1132,7 +1213,7 @@ def decide(R, mine, base, run_pr, run_base, unit_ok, unit_base=None, cost=None):
     if t.get('unit_own') and unit_ok[0] and unit_base is False: proof.append('unit')
     t['bevis'] = proof
     if not R['why'] and not proof and not R['risiko'].get('css_tekst'):
-        R['risk'].append('ingen test rettingen skrev, er rød uten rettingen og grønn med den («rød test først»; bare ren CSS og tekst slipper)')
+        R['risk'].append('testen er ikke rød i en egen sjekk når feilen i beviset er lagt inn, så ingenting viser at den fortsatt fanger noe' if t.get('mutasjon') else 'ingen test rettingen skrev, er rød uten rettingen og grønn med den («rød test først»; bare ren CSS og tekst slipper)')
 
 
 def finish(R, out, no_tests=False):
@@ -1147,11 +1228,13 @@ def finish(R, out, no_tests=False):
     except (subprocess.CalledProcessError, OSError): sha = ''
     R['avgjort'] = {'sha': sha, 'kjoring': os.environ.get('GITHUB_RUN_ID') or '', 'kode': kode}
     if out: skriv_json(R, out)
-    if R['ok'] and R['risiko']['klasse'] == risiko.MIDDELS: print('SLIPPES UT: middels risiko innenfor budsjettet, med ja fra kontrollen etter siste commit; filene, koden og testene holder')
+    if R['ok'] and R.get('testretting'): print('SLIPPES UT: en rettet test, med beviset og ja fra begge kontrollene etter siste commit; spillet er ikke endret')
+    elif R['ok'] and R['risiko']['klasse'] == risiko.MIDDELS: print('SLIPPES UT: middels risiko innenfor budsjettet, med ja fra kontrollen etter siste commit; filene, koden og testene holder')
     elif R['ok']: print('SLIPPES UT: risikoen, filene, størrelsen, koden og testene holder')
     elif R['klar']: print('KLAR, VENTER PÅ JONAS: %s (%s)' % ('; '.join(R['risk']), 'testene ikke kjørt' if no_tests else 'filene, koden og testene holder'))
     else: print('STOPPET: ' + '; '.join(R['why'] + R['risk']))
     print('risiko: %s' % R['risiko']['klasse'])
+    if R.get('testretting'): print('testretting: ' + R['testretting']['test'])   # (autofix.yml «køen» reads this line: merged, never released)
     for m in R.get('merk') or []: print('merk: ' + m)
     t = R['tests']
     # (here, so it is within what the workflow's comment shows of a fix that is stopped or waits; and last, below, for a merged one)
@@ -1190,7 +1273,7 @@ def _to_jobber(names, own, mine, base_known, pr_again, base_more, unit_ok, unit_
         if forst['pr']: forst['pr'] = False; return {x: mine[x] for x in ns if x in mine}, ''
         return {x: (pa[x].pop(0) if pa.get(x) else 'FEIL') for x in ns}, ''
     class F_Base:
-        def __init__(self, base, own): self.err = ''
+        def __init__(self, base, own, mut=None): self.err = ''
         def run(self, ns):
             if forst['base']: forst['base'] = False; return {x: base_known[x] for x in ns if x in base_known}
             return {x: base_more.get(x, 'OK') for x in ns}
@@ -2352,6 +2435,40 @@ def selftest():
     chk('flettesteget: etter en fletting som holdt, kommer utrullingen, og ingen merkelapp for en nektet fletting', (fl2.count('gh pr merge'), fl2.count('--add-label venter-pa-jonas'), fl2.rstrip().split('\n')[-1].strip().startswith('gh workflow run deploy.yml'), fl2.count('flett-body.md')), (1, 2, True, 2))
     chk('check() leser testkoden også', 'skann(' in inspect.getsource(check), True)
     chk('skann leser tests/', "f.startswith('tests/')" in inspect.getsource(skann), True)
+    # 10: a fix of a test that is wrong itself (28.12.2026)
+    D = 'diff --git a/src/js/core/x.js b/src/js/core/x.js\nindex 1..2 100644\n--- a/src/js/core/x.js\n+++ b/src/js/core/x.js\n@@ -1 +1 @@\n-const a = 1;\n+const a = 2;\n'
+    chk('beviset: en liten endring i spillet holder', bevis_feil(D), [])
+    chk('beviset: andre filer, nye filer, for mye og tomt stoppes', [bool(bevis_feil(x)) for x in (D.replace('src/js/core/x.js', 'tests/run.py'), D.replace('src/js/core/x.js', 'src/js/../../x.js'), D.replace('--- a/src/js/core/x.js', 'new file mode 100644\n--- /dev/null'),
+        D + '+const b = 1;\n' * 30, '', D.replace('+++ b/src/js/core/x.js', '+++ b/tests/_env.py'), D.split('@@')[0])], [True] * 7)
+    TS = lambda st, t=D: testretting(st, lambda f: t)
+    chk('en rettet test: én test som fantes, og beviset dens, ingenting annet', [bool(TS(s)) for s in ({'tests/a.py': 'M', 'tests/bevis/a.diff': 'A'}, {'tests/a.py': 'M'}, {'tests/a.py': 'A', 'tests/bevis/a.diff': 'A'},
+        {'tests/a.py': 'D', 'tests/bevis/a.diff': 'A'}, {'tests/a.py': 'M', 'tests/bevis/b.diff': 'A'}, {'tests/a.py': 'M', 'tests/bevis/a.diff': 'A', 'src/js/core/x.js': 'M'}, {'tests/a.py': 'M', 'tests/b.py': 'M', 'tests/bevis/a.diff': 'A'},
+        {'tests/_env.py': 'M', 'tests/bevis/_env.diff': 'A'}, {'tests/run.py': 'M', 'tests/bevis/run.diff': 'A'})], [True] + [False] * 8)
+    chk('en rettet test trenger begge kontrollene, aldri tvilen', [bool((test_kontroll(k, c) or {}).get('ok')) for k, c in (({'ok': True}, True), ({'ok': True}, False), ({'ok': True, 'tvil': True}, True), ({'ok': False, 'why': 'x'}, True), (None, True))], [True] + [False] * 4)
+    L10 = {'a': 'OK   en\nFEIL to  3', 'b': 'Traceback\nTimeoutError', 'c': 'OK'}
+    chk('med feilen inne: bare rød i en egen sjekk teller, og bare når spillet starter', [mutert(dict({'a': 'FEIL', 'b': 'FEIL', 'c': 'OK'}, boottest=b), ['a', 'b', 'c'], L10.get) for b in ('OK', 'FEIL', None)], [{'a': 'FEIL', 'c': 'OK'}, {}, {}])
+    def prove10(filer, codex='on'):
+        """check() on a small repository of its own with these files changed: (why, risk, klasse, tests, mutasjon)."""
+        global REPO
+        gammel, miljo = REPO, os.environ.get('CODEX_KONTROLL'); d = tempfile.mkdtemp(prefix='gate-test-')
+        def g(*a): subprocess.run(['git', '-c', 'user.name=t', '-c', 'user.email=t@example.com', '-c', 'commit.gpgsign=false'] + list(a), cwd=d, check=True, capture_output=True)
+        def skr(fs):
+            for f, t in fs.items(): os.makedirs(os.path.dirname(os.path.join(d, f)), exist_ok=True); open(os.path.join(d, f), 'w', encoding='utf-8').write(t)
+        try:
+            g('init', '-q'); skr({'src/js/core/x.js': 'const a = 1;\n', 'tests/a.py': "print('OK a')\nprint('OK b')\n"}); g('add', '-A'); g('commit', '-qm', 'a'); g('tag', 'grunn')
+            skr(filer); g('add', '-A'); g('commit', '-qm', 'b'); REPO = d; os.environ['CODEX_KONTROLL'] = codex
+            R = check('grunn', {'ok': True, 'why': ''}); return bool(R['why']), bool(R['risk']), R['risiko']['klasse'], R['tests']['names'], R['tests'].get('mutasjon')
+        finally:
+            REPO = gammel; shutil.rmtree(d, ignore_errors=True)
+            if miljo is None: os.environ.pop('CODEX_KONTROLL', None)
+            else: os.environ['CODEX_KONTROLL'] = miljo
+    T10 = {'tests/a.py': "print('OK a')\n", 'tests/bevis/a.diff': D}
+    chk('hele veien: en rettet test med bevis', prove10(T10), (False, False, risiko.MIDDELS, ['a'], 'tests/bevis/a.diff'))
+    chk('hele veien: bare nye linjer i testen krever kontrollene likevel', prove10(dict(T10, **{'tests/a.py': "print('OK a')\nprint('OK b')\nprint('OK c')\n"}))[2], risiko.MIDDELS)
+    chk('hele veien: uten Codex venter den', prove10(T10, 'off')[:2], (False, True))
+    chk('hele veien: uten bevis, eller med spillkode ved siden av, er det en feil som før', [prove10(f)[0] for f in ({'tests/a.py': "print('OK a')\n"}, dict(T10, **{'src/js/core/x.js': 'const a = 3;\n'}))], [True, True])
+    wf10 = open(os.path.join(ROOT, '.github', 'workflows', 'autofix.yml'), encoding='utf-8').read()
+    chk('workflowen slipper ikke en rettet test til spillerne', "grep -q '^testretting: ' svar/gate.txt" in wf10, True)
     print('OK gate selftest (%d tilfeller)' % n[0] if not bad else '%d FEIL\n' % len(bad) + '\n'.join(bad))
     return 1 if bad else 0
 
@@ -2398,7 +2515,7 @@ def main():
         try: return git('rev-parse', a.base).strip()
         except subprocess.CalledProcessError: return ''
     if a.kjor_base:   # the fix's own tests on the working branch's build
-        P = json.load(open(a.plan)); t = P['tests']; B = Base(a.base, t['own'])
+        P = json.load(open(a.plan)); t = P['tests']; B = Base(a.base, t['own'], t.get('mutasjon'))
         try:
             res = B.run(t['own_names']); ub = B.unit() if t['unit_own'] else None
         finally: B.close()
@@ -2414,7 +2531,7 @@ def main():
         print('Røde på PR-en, kjøres igjen på egne maskiner:', ', '.join(reds) or 'ingen')
         json.dump(out, open(a.out, 'w'), ensure_ascii=False); return
     if a.igjen:   # one red test: on the working branch (an old test) and again on the PR, igjen_one
-        R = json.load(open(a.plan)); t = R['tests']; n = a.igjen; B = Base(a.base, t['own']); built = {'pr': ''}
+        R = json.load(open(a.plan)); t = R['tests']; n = a.igjen; B = Base(a.base, t['own'], t.get('mutasjon')); built = {'pr': ''}
         L = R.get('lagret') or {}; q = list((L.get('retry') or {}).get(n) or [])   # (7b: the kept runs again on the PR first)
         def run_pr(ns):
             if q: return {ns[0]: q.pop(0)}
@@ -2445,7 +2562,7 @@ def main():
             mine, base, ub, errs, pre = parts(R, a.dir)
             if errs: R['why'].append('bygget feiler: ' + errs[0])
             # (the working branch's build failing is not the fix's fault: its own tests then have no answer there, and no proof)
-            B = Base(a.base, R['tests']['own']); built = {'pr': False}; kjort = {'pr': [], 'base': [], 'unit': False}
+            B = Base(a.base, R['tests']['own'], R['tests'].get('mutasjon')); built = {'pr': False}; kjort = {'pr': [], 'base': [], 'unit': False}
             L = R.get('lagret') or {}
             # (7b: the kept runs again on the PR of the same commit; a machine's own of this run go over them)
             q = {n: list(v) for n, v in (L.get('retry') or {}).items()}
@@ -2484,7 +2601,7 @@ def main():
     if a.oppfrisk_kontroll:   # after the tests: kontroll-ok may have been set while they ran
         R = json.load(open(a.plan))
         if not R.get('why') and R['risiko']['klasse'] == risiko.MIDDELS and (R.get('kontroll') or {}).get('ok') is not True and a.pr and middels_on() and (R['risiko'].get('budsjett') or {}).get('ok'):
-            R = oppfrisk(R, hent_kontroll(a.pr), middels_on())
+            K = hent_kontroll(a.pr); R = oppfrisk(R, test_kontroll(K) if R.get('testretting') else K, middels_on())
         finish(R, a.out, 'pr' not in R['tests'])
     if a.sjekk_kontroll:   # before the merge (the workflow's «utfall»): a middels fix still has the check's yes, for the commit the gate tested
         R = json.load(open(a.plan))
@@ -2493,6 +2610,7 @@ def main():
         if R['risiko']['klasse'] == risiko.LAV: print('OK: risiko %s, ingen kontroll kreves' % R['risiko']['klasse']); return
         if R['risiko']['klasse'] != risiko.MIDDELS: print('STOPPET: risiko %s flettes aldri av seg selv' % vask(R['risiko']['klasse'], 40)); sys.exit(3)
         K = hent_kontroll(a.pr); was = (R.get('kontroll') or {}).get('sha')
+        if R.get('testretting'): K = test_kontroll(K)
         if K['ok'] and was and K['sha'] != was: K['ok'], K['why'] = False, 'PR-en har fått en ny commit (%s) etter den porten testet (%s)' % (K['sha'], was)
         print(('OK: %s står, satt etter siste commit' % (TVIL + ' (med den andre kontrollens ja)' if K.get('tvil') else KONTROLL)) if K['ok'] else 'STOPPET: ' + K['why']); sys.exit(0 if K['ok'] else 3)
     R = check(a.base, les_kontroll(), a.pr)
@@ -2518,7 +2636,7 @@ def main():
         if err: R['why'].append('bygget feiler: ' + err)
         else:
             mine, log = run_tests(REPO, t['names'])
-            B = Base(a.base, t['own'])
+            B = Base(a.base, t['own'], t.get('mutasjon'))
             try:
                 base = B.run(t['own_names']); ub = B.unit() if t['unit_own'] else None
                 decide(R, mine, base, lambda ns: run_tests(REPO, ns)[0], B.run, unit(REPO), ub, cost_fn())

@@ -227,6 +227,14 @@ Jonas 14.12.2026, etter at #611 (PR #616) la røde sirkler over hver 2 km-rute u
 - Jonas 18.12.2026: «Tester som fantes fra før må jo kunne endres for å forbedres, eller hva mener du? Jeg er ganske sikker på at mange av testene våre ikke er gode nok. Codex har kjørt endel økter på test-regimet og funnet mye rart.» Han valgte «Smalere: bevist forbedring»: forbudet står for Driftens automatiske rettinger, og ellers kan en test endres når PR-en viser før og etter.
 - **Det regelen verner:** en test blir aldri svakere i det stille. Beviset er det samme som `/kontroll` og `#808`/`#812` alt bruker: en feil den gamle testen ikke fanget og den nye fanger, og ingen sjekk tatt bort uten en strengere i stedet. Å slå av en test, hoppe over den eller gjøre den svakere krever fortsatt Jonas (CLAUDE.md, «Kronisk røde tester»). `tools/ci/risiko.py` gjør fortsatt en test med fjernede linjer til `middels`, så endringen alltid går gjennom kontrollen.
 
+## Driften retter tester som selv er feil, og rydder i sakene (28.12.2026)
+
+- **Bakgrunnen.** 27.12.2026 ventet 132 saker `trenger-jonas` på Jonas. 46 av dem var røde tester, og i de fleste skrev agenten at spillet var riktig og testen feil (utdatert sjekk, for kort ventetid på GitHubs maskiner), men den hadde ikke lov til å røre testen. 61 var rapporter fra spillere som stort sett ikke lot seg gjenskape. En sak om et kjøp for ekte penger (#583) hadde ligget der siden 12.12 uten at noe løftet den fram.
+- Jonas 27.12.2026: «Vi må i gang dette igjen på en god måte. Kan noe gjøres for å forbedre systemet for mer automatisert drift?», og til forslaget i fem punkter: «Bygg alt som bør bygges, gjerne alle fra 1 t.o.m 5».
+- **Det gamle forbudet vernet mot** at en retting gjør en rød test grønn ved å endre testen i stedet for koden, uten at noen leser det. Vernet er nå tre ting i stedet for et forbud: rettingen kan ikke ha spillkode i seg, testen må bevise at den fortsatt fanger en feil, og to modeller av hver sin familie må si ja. Kontrollens tvil (`kontroll-tvil`) slipper aldri en slik retting.
+- **Det beviset ikke viser:** at testen fanger alt den gamle fanget. Den ene feilen er valgt av den som rettet testen. Derfor er det kontrollenes jobb å lese hver sjekk som er borte.
+- **Triagen leste bare de 100 nyeste sakene.** Da det ble 132, falt de eldste ut, og #1109 kom tilbake i køen. Nå leses alle sidene (`gh_alle` i `klynge.py`), og en liste som ikke tar slutt, er en feil.
+
 ## Den andre kontrollen: en modell av en annen familie (15.12.2026)
 
 - Jonas 15.12.2026: «Dette systemet fungerer ikke godt nok, og jeg blir hele tiden nødt til å gå inn på github å endre merkelapp på PRer til jonas-har-sett eller flette selv.» Og: «Jeg sitter egentlig bare å endrer merkelapper til jonas-har-sett og eller sier til claude helt ukritisk "flett, du har lov" fordi arbeidsmengden er så stor og går så fort at jeg ikke har mulighet til å lese gjennom alle endringer som gjøres.»

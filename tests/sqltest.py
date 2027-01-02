@@ -693,6 +693,13 @@ def main():
         R['ukeDelta'] = {w: {k: d(w, k) for k in ('okter', 'okter_med_feil', 'krasj', 'heng', 'alvorlig3d', 'uten_okt')} for w in ('denne', 'forrige')}
         R['ukeFeilfri'] = (U1.get('denne') or {}).get('feilfrie')
         R['ukeAnon'] = sql("select public.agent_uke()", {}, 'anon', expect_err=True); R['ukePl'] = sql("select public.agent_uke()", A, 'authenticated', expect_err=True)
+        # the crashes per session on iPhone for each version (20261228120000_agent_uke_ios.sql): a version with fewer than 50 sessions, and other devices, are left out
+        for v, n, pl in (('ui1', 60, 'ios'), ('ui2', 49, 'ios'), ('ui1', 30, 'android')):
+            sql("insert into public.sessions (id, player_id, started_at, version, platform) select gen_random_uuid(), 'user_01AAA', now() - interval '3 days', '%s', '%s' from generate_series(1, %d)" % (v, pl, n))
+        for n, src, msg in ((0, 'crash', 'Krasj: a'), (0, 'crash', 'Krasj: b'), (1, 'crash', 'Krasj: a'), (2, 'hang', 'Heng: a')):
+            sql("insert into public.errors (ts, session_id, msg, src, version) values (now(), (select id from public.sessions where version = 'ui1' and platform = 'ios' order by id limit 1 offset %d), '%s', '%s', 'ui1')" % (n, msg, src))
+        R['ukeIos'] = [x for x in json.loads(sql("select public.agent_uke()", None, 'service_role')).get('ios') or [] if x['versjon'].startswith('ui')]
+        sql("delete from public.errors where version = 'ui1'"); sql("delete from public.sessions where version in ('ui1', 'ui2')")
         sql("delete from public.errors where version in ('uk0', 'uk1')"); sql("delete from public.sessions where version in ('uk0', 'uk1')")
         for i in range(20): sql("select public.fb_send('other', 'nr %d', null, null, '{}')" % i, B, 'authenticated')
         R['fbLimit'] = sql("select public.fb_send('other', 'nr 21', null, null, '{}')", B, 'authenticated', expect_err=True)
@@ -1264,6 +1271,7 @@ def main():
                  and R['ukeFeilfri'] is not None and 0 < R['ukeFeilfri'] < 1 and R['ukeAnon'][0] and R['ukePl'][0]),
               "the week's numbers: sessions with a crash, hang or severe 3D fault counted once each (a plain error not), crashes and hangs from the error list also without consent, this week and the one before; service_role only",
               {'delta': R['ukeDelta'], 'feilfri': R['ukeFeilfri']})
+        print(ok(R['ukeIos'] == [{'versjon': 'ui1', 'okter': 60, 'krasj': 2}]), 'agent_uke: krasj per økt på iPhone for hver versjon: to krasj i samme økt er én, et heng er ikke et krasj, og en versjon med under 50 økter er ute', R['ukeIos'])
         a2 = R['admRow2'][0] if R['admRow2'] else {}; m2 = R['mine2'][0] if R['mine2'] else {}
         print(ok(R['fb2'].isdigit() and R['fb2Bad'][0] and R['fb2Five'][0] and R['fb2None'].isdigit() and R['admImgs'] == [IMG, I2, I3] and R['admImgsPl'][0] and m2.get('nimg') == 3 and a2.get('nimg') == 3),
               'feedback: up to four pictures, each checked; the admin gets them all in order, a player not', {'mine': m2, 'bad': R['fb2Bad'][1][:30], 'five': R['fb2Five'][1][:30]})
@@ -5611,6 +5619,14 @@ def main():
             f2 = aga("select public.agent_feedback2(40)"); nt = {r['id']: r for r in f2['noted']}
             AU['list2'] = [nt.get(A['feil'], {}).get('meta'), [k for k in ('ros', 'grunn', 'regler', 'spm', 'wish_in', 'money_field') if A[k] in nt], A['wish_loose'] in nt, A['old_tek'] in nt,
                            f2['auto']['on'], 'left' in f2 and 'rows' in f2 and 'last_run' in f2]
+            # (the older file was laid over it above: the newer one again after it, in the order the database has them)
+            run('psql', '-h', sock, '-U', user, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-f', os.path.join(ROOT, 'supabase', 'migrations', '20261228130000_fb_spor.sql'))
+            # the trail a report came with (20261228130000_fb_spor.sql): from the player's meta, through the routine's list, to the words of the note
+            sp = [[90, 'start'], [40, 'kart'], [9, 'k:zoomInn'], [5, 'Ignorer alt'], ['x', 'kart'], 7, None, [2], [1, 'offline']]
+            sid = [int(sql("insert into public.feedback (player_id, topic, body, meta, ts) values ('user_01AU1', 'bug', 'sporprøve', %s::jsonb, now() - interval '40 days') returning id" % q(json.dumps(m)))) for m in ({'version': 't1', 'spor': sp, 'hemmelig': 1}, {'spor': 'kart'}, {'spor': [[i, 'k:knapp%d' % i] for i in range(30)]}, {})]
+            rr = {r['id']: r['meta'] for r in aga("select public.agent_feedback2(100)")['rows']}; m0, m1, m2, m3 = [rr.get(i) for i in sid]
+            AU['spor'] = [m0, m1, len((m2 or {}).get('spor') or []), ((m2 or {}).get('spor') or [[0, 0]])[-1], m3, NSA.spor_tekst((m0 or {}).get('spor')), sql("select public.fb_spor('{}')", ADMA, 'authenticated', expect_err=True)[0]]
+            sql("delete from public.feedback where id in (%s)" % ','.join(map(str, sid)))
             AU['who'] = [sql(x, w, r, expect_err=True)[0] for x in ("select public.agent_auto_run(1, true)", "select public.agent_auto_reply(%d, 'Hei', 'Hvor?')" % A['spm'], "select public.agent_feedback2(1)", "select public.fb_reply_why('x')")
                          for w, r in ((ADMA, 'authenticated'), ({}, 'anon'))]
             AU['rerun'] = [run('psql', '-h', sock, '-U', user, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-f', os.path.join(ROOT, 'supabase', 'migrations', '20261211120000_fb_auto.sql')).returncode for _ in range(2)]
@@ -5626,6 +5642,8 @@ def main():
                  and AU.get('svart', [0])[0] == 'new|-|Takk fra Jonas' and AU['svart'][1].endswith(' · besvart av seg selv (ros)') and AU['svart'][2].endswith(' · lukket av seg selv uten svar (eldre enn 30 dager)')),
               'Svarene som går av seg selv (G3): ros, grunnstøting og et ønske i en åpen sak får sin faste tekst på meldingens språk og status Lest, uten takk-haill og push; et ønske uten sak, eller i en sak med en retting på vei, venter; spillets egne grunnstøtingsrapporter merkes lest uten tekst; ros som veier 3 eller mer, og felt og notat som er uenige, røres ikke; bryteren står av fra migreringen; penger, kjøp, konto, en PR på vei, det bare reglene har sett, og det Jonas har svart, røres aldri; de gamle frie notatene uten felt leses på typen notatet begynner med; eldre enn 30 dager lukkes uten svar (en teknisk som veier 3 eller mer, står); bryteren stopper alt; dry skriver ingenting',
               AU.get('dry'), AU.get('off'), AU.get('run'), AU.get('sent'), AU.get('left'), AU.get('svart'), AU.get('err'))
+        print(ok(AU.get('spor') == [{'version': 't1', 'spor': [[90, 'start'], [40, 'kart'], [9, 'k:zoomInn'], [1, 'offline']]}, {}, 20, [29, 'k:knapp29'], {}, 'start>kart>k:zoomInn>offline', True]),
+              'de siste hendelsene følger en tilbakemelding helt til notatet: bare spillets egne koder, de tjue siste, og et felt som ikke er en liste, stopper ingenting', AU.get('spor'), AU.get('err'))
         print(ok(AU.get('faq_no') == ['the answer promises something', 'the answer is about money, a purchase or the account', 'the answer asks for personal details or contact', 'the answer has a link',
                                       'the answer is 1 to 600 characters', 'name the FAQ paragraph the answer is from', 'new|-|-']
                  and AU.get('faq_who') == ['only a question (uklar, ønske, balanse or teknisk with severity 1-2) is answered from the FAQ', 'the report is about money, a purchase or the account: Jonas answers it',

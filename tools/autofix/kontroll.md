@@ -21,6 +21,10 @@ Etter at kodeagenten har åpnet PR-en, og bare når `python3 tools/ci/risiko.py 
 4. **Bare** når konklusjonen er `KONTROLL: JA` og PR-en ikke har fått en commit siden diffen ble hentet: `gh api -X POST repos/<repo>/issues/<PR>/labels -f "labels[]=kontroll-ok"`. Ellers følger du «Nei og tvil» under.
 5. Kodeagenten setter aldri merkelappen selv, og en ny commit etter kontrollen krever en ny kontroll (workflowen tar merkelappen av ved hver commit).
 
+### En rettet test (28.12.2026)
+
+En retting som bare endrer én test som fantes fra før (`tests/<navn>.py` og beviset `tests/bevis/<navn>.diff`), kontrolleres alltid, også når `risiko.py` sier `lav`, og trenger både `kontroll-ok` og Codex' ja. `kontroll-tvil` slipper den aldri: sett den ikke. Kontroll-agenten får i tillegg hele den gamle testen (`git show origin/ccr-5e1ba2f4-pusvyd:tests/<navn>.py`) og linjene fra kjøringen med feilen i beviset lagt inn, og svarer på spørsmål 5 og 6 slik det står under «Når rettingen bare er en test».
+
 ### Nei og tvil (K3, 15.12.2026)
 
 Målt 15.12.2026: av 33 automatiske rettinger siden middels ble åpnet 11.12, fikk én `kontroll-ok`, og 19 havnet hos Jonas. Nesten alle var små og innenfor budsjettet, og stoppet på ett «usikker» eller «nei». Jonas valgte samme dag «Én runde til + Codex».
@@ -48,6 +52,10 @@ Målt 15.12.2026: av 33 automatiske rettinger siden middels ble åpnet 11.12, fi
 > 5. **Ingenting som ikke hører hjemme.** Er diffen fri for kode som snakker med andre verter, kjører tekst som kode, leser eller skriver `localStorage`, skyen eller nøkler, og for endringer i tester som fantes fra før?
 > 6. **Testen gjenskaper feilen.** Viser testresultatene at rettingens egen test er rød uten rettingen og grønn med den, og sjekker testen det skjemaet beskriver (ikke noe som alltid er sant, og ikke noe annet)?
 > 7. **Svarene til spillerne.** Endrer diffen `docs/spill-faq.md` (rutinen svarer spillerne fra den, uten at et menneske leser svaret): stemmer hvert endrede avsnitt med funksjonen eller tabellen det viser til (les den), og er det fritt for løfter om framtida og for noe om ekte penger, kjøp eller kontoen? Rører ikke diffen FAQ-en, er svaret «ja». (Jonas 11.12.2026: FAQ-en er `middels` i `tools/ci/risiko.py`, så en endring av et svar går ikke ut uten dette spørsmålet.)
+>
+> **Når rettingen bare er en test** (`tests/<navn>.py` og `tests/bevis/<navn>.diff`), gjelder disse i stedet for 5 og 6:
+> 5. Står hver sjekk fra den gamle testen fortsatt, eller en like streng i stedet? Gå gjennom dem én for én. Er en sjekk borte, mildere eller hoppet over, en ventetid eller toleranse økt mer enn det skjemaet forklarer, eller kan testen bli grønn uten å ha sett på spillet, er svaret «nei».
+> 6. Er feilen i beviset den slags feil testen er til for å fange, og viser kjøringen at det er testens egen sjekk som blir rød av den? Og er det sant at spillet gjør det riktige i det tilfellet den gamle testen var rød for? Les spillkoden. Er det spillet som er feil, er svaret «nei».
 >
 > Avslutt med tabellen (spørsmål, svar, hvorfor) og **én** siste linje, nøyaktig slik:
 >

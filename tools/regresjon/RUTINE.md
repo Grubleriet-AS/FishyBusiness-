@@ -28,7 +28,7 @@ Regresjonen er workflowen `.github/workflows/regresjon.yml`, uten modell. De to 
 - **Grønn:** en test som er grønn, lukker saken sin med en kommentar.
 - **Ikke kjørt i natt** (3D og tidsmålingene mellom mandagene): saken står urørt.
 - **Triagen.** `tools/triage/klynge.py` sender `avhengighet`, `testmiljo` og `treg` utenom Opus-køen, også når saken er `kronisk`. `tools/triage/dagsmelding.py` viser sakene med merkelapp og lenke. Andre åpne `regresjon`-saker, også `fantes-for`, blir tekniske klynger med risiko etter filene testen dekker og vekt 3 (`kronisk` 4). Driften tar dem etter spillernes feil, innenfor Opus-taket. En PR som nevner `klynge:<id>` eller en sak med `trenger-jonas` gjør at klyngen hoppes over.
-- **Ingen retter testen for å få den grønn:** koden rettes. Å endre eller slå av en sjekk krever Jonas (CLAUDE.md).
+- **Er spillet feil, rettes koden, aldri testen.** Er det testen som er feil, retter Driften den etter «En test som er feil» i `tools/feilretting/RUTINE.md` (28.12.2026). Å slå av en sjekk eller gjøre den svakere krever Jonas (CLAUDE.md).
 
 ## Balansen
 

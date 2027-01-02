@@ -382,6 +382,7 @@ def classify_feedback(row, cls):
 
 # ---------- what is handled, and the thank-you ----------
 GIVEN_UP = 'trenger-jonas'
+STILLE = 'stille'     # an issue tools/triage/ventende.py closed because nobody had reported it again: its report is not handed out again
 REG_LABEL = 'regresjon'   # the regression's red tests, one issue each (tools/regresjon/saker.py, live-drift fase 5)
 
 
@@ -561,12 +562,16 @@ def reward_candidates(noted, pr_state, released):
 
 
 def given_up(issues):
-    """The cluster ids, and the feedback ids and Discord findings together, of the open `trenger-jonas` issues."""
+    """The cluster ids, and the feedback ids and Discord findings together, of the open `trenger-jonas` issues. Of an issue closed with
+    the label `stille` only the reports count: a report is one message and would come straight back in the queue, while a cluster is
+    handed out again when the error comes back, which is the point of closing it."""
     cl, fb = set(), set()
     for i in issues or []:
-        if i.get('state') != 'open': continue
+        stille = STILLE in [l['name'] if isinstance(l, dict) else l for l in i.get('labels') or []]
+        if i.get('state') != 'open' and not stille: continue
         text = (i.get('title') or '') + '\n' + (i.get('body') or '')
-        cl |= set(KLYNGE_REF.findall(text)); fb |= {int(x) for x in FB_REF.findall(text)} | {dc_name(x) for x in DC_REF.findall(text)}
+        if i.get('state') == 'open': cl |= set(KLYNGE_REF.findall(text))
+        fb |= {int(x) for x in FB_REF.findall(text)} | {dc_name(x) for x in DC_REF.findall(text)}
     return cl, fb
 
 
@@ -574,7 +579,7 @@ REG_MARK = re.compile(r'<!-- regresjon (\{.*?\}) -->')
 REG_ALVOR, REG_KRONISK = 3, 4   # a test red twice with the same seed weighs as a thrown error; three nights in a row a little more
 
 
-def reg_clusters(reg_issues, cover):
+def reg_clusters(reg_issues, cover, alle=False):
     """The open `regresjon` issues (tools/regresjon/saker.py, live-drift fase 5) as technical clusters: one per red test, its id the
     issue's (`klynge:<id>`), the files the test covers (cover(test)) as what a fix may touch, and the risk the highest of theirs. They
     are «new» while the issue is open (the test is red each night), so a PR naming the id or a `trenger-jonas` issue is what handles one.
@@ -590,7 +595,7 @@ def reg_clusters(reg_issues, cover):
         t = d.get('test'); cid = d.get('id')
         if not t or not cid or not re.fullmatch(r'[0-9a-f]{8}', cid): continue
         labels = [l['name'] if isinstance(l, dict) else l for l in i.get('labels') or []]
-        if miljo_merke(labels): continue
+        if miljo_merke(labels) and not alle: continue   # (alle: every open issue, for ventende.py: an environment label is still a red test)
         files = cover(t) if cover else []
         alvor = REG_KRONISK if 'kronisk' in labels else REG_ALVOR
         out.append({'id': cid, 'sig': 'regresjon ' + t, 'msg': 'Regresjon: %s er rød: %s' % (t, (d.get('sjekk') or '')[:120]), 'file': files[0] if files else '',
@@ -858,6 +863,19 @@ def gh(path):
     return json.loads(p.stdout)
 
 
+def gh_alle(path, hent=None, maks=20):
+    """Every page of a GitHub list. Until 27.12.2026 only the first 100 open `trenger-jonas` issues were read; with 132 open the oldest
+    were no longer «given up», and their ids came back in the queue. A list that does not end within maks pages is a fault, never a
+    list cut short in silence."""
+    out = []
+    for page in range(1, maks + 1):
+        got = (hent or gh)('%s%sper_page=100&page=%d' % (path, '&' if '?' in path else '?', page))
+        if not isinstance(got, list): raise RuntimeError('%s: svaret er ikke en liste' % path)
+        out += got
+        if len(got) < 100: return out
+    raise RuntimeError('%s: flere enn %d sider' % (path, maks))
+
+
 def git(*a):
     return subprocess.run(['git'] + list(a), cwd=ROOT, capture_output=True, text=True)
 
@@ -915,10 +933,10 @@ def real_run(a):
     why = []
     try: prs = gh('repos/%s/pulls?state=all&sort=updated&direction=desc&per_page=100' % REPO)   # (100: «prøvd» looks PROVD_DAGER back for a PR naming the id)
     except Exception as e: prs = None; why.append(str(e))
-    try: issues = gh('repos/%s/issues?state=open&labels=%s&per_page=100' % (REPO, GIVEN_UP))
+    try: issues = gh_alle('repos/%s/issues?state=open&labels=%s' % (REPO, GIVEN_UP)) + gh_alle('repos/%s/issues?state=closed&labels=%s' % (REPO, STILLE))
     except Exception as e: issues = None; why.append(str(e))
     if issues is None: prs = None   # without the issues it is not known what was given up: never wake Opus blind
-    try: reg = gh('repos/%s/issues?state=open&labels=%s&per_page=100' % (REPO, REG_LABEL))
+    try: reg = gh_alle('repos/%s/issues?state=open&labels=%s' % (REPO, REG_LABEL))
     except Exception as e: reg = []; why.append(str(e))   # (without them the regression's red waits; the players' errors go on)
     for p in prs or []:   # the files of the PRs that wait for Jonas: a middels fix on one of them waits (prlaas.allows)
         if prlaas.ours(p) and prlaas.klasse(p) in ('middels', 'hoy'):
@@ -1282,6 +1300,13 @@ def selftest():
     s = summary(decide([R[1], R[2]], [], [], [], iso(1), now, open_lock), [], 0)
     eq('ønske og balanse: ingen Opus, men triage', (s['ingenting'], s['trenger_opus'], s['onsker_og_balanse']), (False, False, 2))
     eq('ønsker i utkastet', '## Til Jonas: ønsker og balanse' in draft(decide([R[1]], [], [], [], iso(1), now, open_lock), s) and '#12 ønske' in draft(decide([R[1]], [], [], [], iso(1), now, open_lock), s), True)
+    # every page of a list (27.12.2026: with 132 open issues only 100 were read, and #1109 came back in the queue)
+    sider = lambda n: (lambda path: [{'number': i} for i in range(n)][(int(path.rsplit('=', 1)[1]) - 1) * 100:][:100])
+    eq('gh_alle leser alle sidene', [len(gh_alle('x?a=b', sider(n))) for n in (0, 99, 100, 132, 250)], [0, 99, 100, 132, 250])
+    try: gh_alle('x', sider(500), 3); eq('gh_alle kutter aldri en liste i det stille', 'ingen feil', 'feil')
+    except RuntimeError: pass
+    st = [{'state': 'closed', 'title': 'Trenger Jonas: tilbakemelding #40', 'body': 'klynge:0123abcd', 'labels': [{'name': STILLE}]}, {'state': 'closed', 'title': 'Trenger Jonas: tilbakemelding #41', 'labels': []}]
+    eq('en sak lukket som stille holder rapporten ute, ikke klyngen', given_up(st), (set(), {40}))
     # given up: an open issue trenger-jonas skips the cluster, the next one is taken; a closed one lets it be tried again
     krasj_id = krasj['id']
     iss = [{'number': 90, 'state': 'open', 'title': 'Trenger Jonas: klynge:%s' % krasj_id, 'body': '- klynge:%s' % krasj_id, 'labels': [{'name': 'trenger-jonas'}]}]
@@ -1810,6 +1835,7 @@ def task(key, triage, fbd):
         if isinstance(mm.get('gjentakbar'), bool): f['gjentakbar'] = mm['gjentakbar']
         if n and n.get('note'):
             fn = NS.fields_of_note(n['note']); f['kort'] = fn['kort']
+            if fn.get('spor'): f['spor'] = fn['spor']
             if fn['type']: f['type'] = fn['type']
         f['versjon'] = safe(t.get('version') or ((row or {}).get('meta') or {}).get('version')); f['plattform'] = safe(t.get('platform') or ((row or {}).get('meta') or {}).get('platform'))
         return NS.own_words(f, (row or {}).get('body'))
