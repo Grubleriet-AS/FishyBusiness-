@@ -245,7 +245,11 @@ export default async function (t){
     { const g = (x, keel) => ({what:'grunn', id:'1,2', x, z:0, keel}), zb = {side:2, a:{r:own, n0:0.2, k0:0}, b:null}, na = {side:2, a:{r:own, n0:0.2, k0:-1.2}, b:null}, E = a;   // (a at 1000: her berth; steg 146, Lesund)
       t.eq([g(E[0] + 1, 0.2), g(E[0] + 1, -0.05), g(E[0] + own - 1, -5.9), g(E[0] + own + 1, 0.2)].map(h => !!K.planSkip(h, h.x, 0, a, b, own, L, zb)), [true, false, false, false], 'ved kaiplassen kan hun ha mindre vann enn margen, men aldri ta bunnen');
       t.eq([g(E[0] + 1, -1.1), g(E[0] + 1, -1.3)].map(h => !!K.planSkip(h, h.x, 0, a, b, own, L, na)), [true, false], 'der plassen selv er tørr (naustets opptrekk), slipper det som er som der hun ligger');
-      t.eq([g(E[0] + 1, 0.2), g(E[0] + 1, -2)].map(h => !!K.planSkip(h, h.x, 0, a, a, own, L, zb)), [true, false], 'manøverens søk spør om én plass i begge ender: regelen er den samme'); }
+      t.eq([g(E[0] + 1, 0.2), g(E[0] + 1, -2)].map(h => !!K.planSkip(h, h.x, 0, a, a, own, L, zb)), [true, false], 'manøverens søk spør om én plass i begge ender: regelen er den samme');
+      // (a rorbu, where her side lies over the edge of the shore: the dry ground is let pass under her hull as she lies and nowhere else in the zone; Kvalvik in Lyngen, steg 146 02.01.2027)
+      const rb = {side:2, a:{r:own, n0:0.2, k0:-2, kn:0, lie:{x:E[0], z:E[1], hd:Math.PI / 2, L:10, B:5}}, b:null}, q = (dx, dz, keel) => ({what:'grunn', id:'1,2', x:E[0] + dx, z:E[1] + dz, keel}), ok = h => !!K.planSkip(h, h.x, h.z, a, b, own, L, rb);
+      t.eq([q(-6, 2, -1.9), q(6, -2, -1.9), q(-6, 2, -2.1)].map(ok), [true, true, false], 'ved en rorbu slipper hun over det som er tørt under skroget der hun ligger');
+      t.eq([q(-8, 0, -0.1), q(0, 6, -0.1), q(-8, 0, 0.2), q(0, 6, 0.2)].map(ok), [false, false, true, true], 'ved siden av seg selv må hun ha vann under kjølen, også innenfor sonen'); }
     t.ok(K.planSkip({what:'grunn', id:'1,2', x:1001, z:0}, 1000, 0, a, b, own, L, zn) && K.planSkip({what:'båt', id:'båt#1004,0', x:1004, z:0, R:3, box:[1, 0, 3, 1]}, 1000, 0, a, b, own, L, zn), 'vannet og et fartøy som ligger stille, regnes som før'); }
   // a vessel lying still along a floating dock (Urangsvåg with the skiff, steg 142): shut as her own box widened by the margins, not as
   // a circle round her middle as wide as she is long, which shut the only way past her

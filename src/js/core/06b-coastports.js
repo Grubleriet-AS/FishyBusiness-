@@ -222,12 +222,16 @@ let INNSEILING = null; onCoast(D => { INNSEILING = D.innseiling; });
 // as above. A place measured there is judged by that alone; without the depths the coast's boats go everywhere, as before.
 function innWhy(pt, type){ const V = VESSELS[type], I = INNSEILING; if (!I || !pt || !V) return null;
   const d = SJO.on && I.dybde ? I.dybde[pt.id] : null, hav = V.cls === 'hav', m = I.steder ? I.steder[pt.id] : null, old = hav && m ? m[type] : null;
-  const w = SJO.on && I.dybde ? (d && d[type]) || (old === 'grunt' ? null : old) : old; if (!w) return null;
+  const w = SJO.on && I.dybde ? (d && d[type]) || (old === 'grunt' ? null : old) : old; return w ? innText(w, V, !!(d && I.ligger && I.ligger[pt.id] && I.ligger[pt.id][type])) : null; }
+// Where a boat of up to 15 m has no way in to or out from a rorbu, or Father's naust by the plant with this id, by the chart's own depths (steg 146, 02.01.2027: «hjem», benk.py --hjem and grenser.py
+// --hjem-data). Asked by siteFits and siteWhy (07-harbours.js), so she is not offered it, and is moved from it as one of over 15 m is
+function homeWhy(id, type){ const V = VESSELS[type], I = INNSEILING, w = SJO.on && I && V && I.hjem && I.hjem[id] ? I.hjem[id][type] : null; return w ? innText(w, V) : null; }
+function innText(w, V, lie){
   const L = Math.round(V.len), nf = v => String(Math.round(v * 10) / 10).replace('.', ','), en = v => Math.round(v * 10) / 10;
   return w === 'bru' ? ['Brua på vei inn hit er for lav for båten.', 'The bridge on the way in here is too low for the vessel.']
     : w === 'kai' ? ['Det er for grunt ved kaia her for en dypgang på ' + nf(V.draft) + ' m.', 'It is too shallow at the quay here for a draught of ' + en(V.draft) + ' m.']
     : w === 'grunt' ? ['Innseilingen hit er for grunn for en dypgang på ' + nf(V.draft) + ' m.', 'The way in here is too shallow for a draught of ' + en(V.draft) + ' m.']
-    : d && I.ligger && I.ligger[pt.id] && I.ligger[pt.id][type] ? ['Fartøyene som ligger ved kaia her, gir ikke plass til en båt på ' + L + ' m.', 'The vessels lying at the quay here leave no room for a ' + L + ' m vessel.']   // (steg 146: day and night, grenser.py --ligger)
+    : lie ? ['Fartøyene som ligger ved kaia her, gir ikke plass til en båt på ' + L + ' m.', 'The vessels lying at the quay here leave no room for a ' + L + ' m vessel.']   // (steg 146: day and night, grenser.py --ligger)
     : ['Innseilingen hit er for trang for en båt på ' + L + ' m.', 'The way in here is too narrow for a ' + L + ' m vessel.']; }
 function placeWhy(pt, type){
   const V = VESSELS[type]; if (!pt || !V) return null;

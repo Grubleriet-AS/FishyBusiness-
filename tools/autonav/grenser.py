@@ -220,6 +220,22 @@ def ligger(R):
     json.dump(J, open(OUT, 'w', encoding='utf-8'), ensure_ascii=False, indent=1); print('skrev', OUT, json.dumps(J['ligger'], ensure_ascii=False))
 
 
+# where a boat of up to 15 m does not get in to or out from a rorbu or a naust (benk.py --hjem), by type and why, «hjem» (06b-coastports.js homeWhy). A later line of the same trip stands, so the files in the order they were run
+def hjem(files):
+    R = {}
+    for f in files:
+        for l in open(f, encoding='utf-8'):
+            t = json.loads(l); ty = t.get('type')
+            if t.get('skip') or not ty or t.get('kat') != 'hjem': continue
+            d, art, pid = t['strek'].split('-', 2); R[pid, ty, d] = t.get('ingen_rute')
+    out = collections.defaultdict(dict)
+    for (pid, ty, d), w in sorted(R.items()):
+        if w and 'fartøy' not in w: out[pid][ty] = 'bru' if 'brua' in w else 'grunt' if 'grunt' in w else 'trangt'   # (a vessel in the way at the bench's hour is no limit of the place)
+    J = json.load(open(OUT, encoding='utf-8')); J['hjem'] = dict(sorted(out.items()))
+    J['hjemOm'] = 'By the chart\'s own depths: the boats of up to 15 m with no way in to or out from a rorbu (its id) or the naust by a plant (the plant\'s id), and why (benk.py --hjem, then grenser.py --hjem-data). Not edited by hand.'
+    json.dump(J, open(OUT, 'w', encoding='utf-8'), ensure_ascii=False, indent=1); print('skrev', OUT, 'hjem', len(out), sum(len(v) for v in out.values()))
+
+
 def over(R):
     J = json.load(open(OUT, encoding='utf-8')); Q = {}
     for r in R.values():
@@ -327,12 +343,13 @@ def data(rows, only=()):
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(); ap.add_argument('--tar'); ap.add_argument('--bare', default='', help='with --tar and --data: only these places (ids), measured again into FILE, the rest of it kept'); ap.add_argument('--tabell', nargs='+'); ap.add_argument('--data', nargs='+'); ap.add_argument('--rest', nargs='+', help='the places where a type the place takes is not planned yet, for benk.py --alle --strek'); 
-    ap.add_argument('--over'); ap.add_argument('--over-data', nargs='+'); ap.add_argument('--dybde'); ap.add_argument('--del', dest='dele', default=''); ap.add_argument('--dybde-tabell', nargs='+'); ap.add_argument('--dybde-data', nargs='+'); ap.add_argument('--naboer', nargs='+'); ap.add_argument('--ligger'); ap.add_argument('--ligger-data', nargs='+'); ap.add_argument('--selftest', action='store_true'); a = ap.parse_args()
+    ap.add_argument('--over'); ap.add_argument('--over-data', nargs='+'); ap.add_argument('--hjem-data', nargs='+'); ap.add_argument('--dybde'); ap.add_argument('--del', dest='dele', default=''); ap.add_argument('--dybde-tabell', nargs='+'); ap.add_argument('--dybde-data', nargs='+'); ap.add_argument('--naboer', nargs='+'); ap.add_argument('--ligger'); ap.add_argument('--ligger-data', nargs='+'); ap.add_argument('--selftest', action='store_true'); a = ap.parse_args()
     if a.selftest: selftest()
     if a.tar: asyncio.run(tar(a.tar, [x for x in a.bare.split(',') if x]))
     elif a.dybde: asyncio.run(dybde(a.dybde, a.dele, [x for x in a.bare.split(',') if x]))
     elif a.over: asyncio.run(dybde(a.over, a.dele, [x for x in a.bare.split(',') if x], OVER))
     elif a.over_data: over(dlest(a.over_data))
+    elif a.hjem_data: hjem(a.hjem_data)
     elif a.ligger: asyncio.run(dybde(a.ligger, a.dele, [x for x in a.bare.split(',') if x], LIGGER))
     elif a.ligger_data: ligger(dlest(a.ligger_data))
     elif a.dybde_tabell: dtabell(dlest(a.dybde_tabell))

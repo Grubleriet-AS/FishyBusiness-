@@ -110,7 +110,7 @@ let SITE_SILL = {}; onCoast(D => { SITE_SILL = D.siteout || {}; });
 // (where the chart's own depths hold, the try-out #dybde2: the draught the place was found for, by the depth in front of its quay and on the
 // way out, siteFor below; steg 289. -1 where not even the open boats get out: no boat is offered it, whatever SITE_SILL has)
 const siteSill = pid => { const l = !SJO.on ? null : RBID.has(pid) ? (RBID.get(pid).site || {}).lim : S && S.naust && S.naust.port === pid ? naustLim() : null; return l != null ? l : SITE_SILL[pid]; };
-const siteFits = (type, pid) => { const V = VESSELS[type] || {}; if (pid != null && siteGone(pid)) return false; const sill = pid != null ? siteSill(pid) : null; return (V.len || 0) <= SITE_MAXLEN && !(sill != null && (V.draft || 0) > sill + 1e-6); };
+const siteFits = (type, pid) => { const V = VESSELS[type] || {}; if (pid != null && siteGone(pid)) return false; const sill = pid != null ? siteSill(pid) : null; return (V.len || 0) <= SITE_MAXLEN && !(sill != null && (V.draft || 0) > sill + 1e-6) && !(pid != null && homeWhy(pid, type)); };
 // a rorbu taken away (07d-rorbu.js RORBU_GONE): no boat lies there any more
 const siteGone = pid => { const R = RBID.get(pid); return !!(R && R.gone); };
 // why the rorbu or the naust (naust: true) at pid is not for this boat, or null when it is
@@ -119,7 +119,8 @@ function siteWhy(type, pid, naust){
   const V = VESSELS[type] || {}, P = portById(pid), what = naust ? ['Naustet', "Father's naust"] : ['Rorbua i ' + (P ? P.name : ''), 'The rorbu at ' + (P ? P.name : '')];
   if (siteGone(pid)) return [what[0] + ' er tatt bort: båtene kom ikke trygt inn og ut der ved laveste lavvann.', what[1] + ' has been taken away: the boats did not get safely in and out there at the lowest tide.'];
   if ((V.len || 0) > SITE_MAXLEN) return [what[0] + ' tar bare båter opp til ' + SITE_MAXLEN + ' m.', what[1] + ' only takes boats up to ' + SITE_MAXLEN + ' m.'];
-  const lim = siteSill(pid), nf = v => String(Math.round(v * 10) / 10);
+  const lim = siteSill(pid), nf = v => String(Math.round(v * 10) / 10), hw = homeWhy(pid, type);
+  if (hw && !(lim != null && (V.draft || 0) > lim + 1e-6)) return [what[0] + ' tar ikke båten. ' + hw[0], what[1] + ' does not take the boat. ' + hw[1]];   // (measured with the planner, innseiling.json «hjem»)
   return lim > 0 ? [what[0] + ' ligger innenfor en grunne: en båt som stikker dypere enn ' + nf(lim).replace('.', ',') + ' m, kommer ikke ut derfra ved noe tidevann.', what[1] + ' lies behind a shoal: a boat that draws more than ' + nf(lim) + ' m does not get out from there at any tide.']
     : [what[0] + ' har ingen vei ut til sjøen som båtene kommer gjennom.', what[1] + ' has no way out to sea that the boats get through.'];
 }

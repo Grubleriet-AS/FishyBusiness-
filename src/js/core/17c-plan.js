@@ -446,8 +446,11 @@ function planBlockOf(hit, boat, side, c2, tries, seen){ const key = hit.what + '
 // The water by her own berth (steg 146): less than the margin under her is let pass there, for a quay may have no more, but not the ground itself: never less than z.k0, which
 // is none, or what she has lying at the berth where that is less (a naust's slip is dry under her). Until then every shoal within own of the berth was let pass, and the manoeuvre
 // in to Lesund with the 21 m boat went over a rock that dries 2.5 m, 20 m off the quay (--alle, 02.01.2027)
+// What is less than none is for where she lies alone, her hull there and PLAN.havn.lie m round it (z.lie): at a rorbu or a naust her side lies in over the edge of the shore behind the quay's
+// face, 2 m of ground over her keel, and with that let pass within the whole of own she came in over the beach beside the pit dug for her (Kvalvik in Lyngen with the boat of 15 m, --hjem, 02.01.2027)
+function planLies(h, l){ const dx = h.x - l.x, dz = h.z - l.z, s = Math.sin(l.hd), c = Math.cos(l.hd), m = PLAN.havn.lie; return Math.abs(dx * s - dz * c) <= l.L / 2 + m && Math.abs(dx * c + dz * s) <= l.B / 2 + m; }
 function planBed(h, a, b, own, zn, atA, atB){ if (!zn || h.keel == null) return true; let in_ = false, ok = false;
-  for (const [on, E, z] of [[atA, a, zn.a], [atB, b, zn.b]]) if (on && z && z.k0 != null && Math.hypot(h.x - E[0], h.z - E[1]) < own){ in_ = true; if (h.keel >= z.k0 - 1e-9) ok = true; }
+  for (const [on, E, z] of [[atA, a, zn.a], [atB, b, zn.b]]) if (on && z && z.k0 != null && Math.hypot(h.x - E[0], h.z - E[1]) < own){ in_ = true; if (h.keel >= (!z.lie || planLies(h, z.lie) ? z.k0 : Math.max(z.k0, z.kn)) - 1e-9) ok = true; }
   return ok || !in_; }
 // The vessels by her berth (steg 146): one that touches her, or is nearer than the margin m, as she lies there is let pass, as near as it is then, for no way in keeps clear of it. Any other
 // is in her way as it is anywhere. Until then every vessel within own of the berth was let pass, 50 m for the boat of 38, and she went in to Finnøy through two fast ferries at their quay
@@ -501,7 +504,7 @@ function planZones(boat, Hmin, side, own, ax, az, bx, bz, opt, dep, arr){
   // (what she has to the land, the quay and the things at the berth itself, PLAN.havn.fend at most: n0 for the check, n0s for the
   // search, which asks PLAN.havn.strict more of every place so that what it finds stands in the check)
   const zn = dep || arr ? {side, a:null, b:null} : null;
-  if (zn){ const HV = PLAN.havn, at0 = (x, z, hd) => { let m = HV.fend, k = HV.bed; try { farbPose(x, z, hd, boat, Hmin, {m:HV.fend, keel:planKeel(), skip:h => { if (h.what === 'grunn'){ if (h.keel < k) k = h.keel; } else if (!h.box && !h.R && (h.d || 0) < m) m = h.d || 0; return true; }}); } catch (e){} const n0s = Math.max(0, m - 0.05); return {r:own, n0:Math.max(0, n0s - HV.strict), n0s, k0:k - HV.bed, k0s:k, by:opt && opt.past ? null : planBeside(x, z, hd, boat, Hmin, side)}; };   // (k0, k0s: the water, planBed, for the check and for the search; by: the vessels)
+  if (zn){ const HV = PLAN.havn, at0 = (x, z, hd) => { let m = HV.fend, k = HV.bed; try { farbPose(x, z, hd, boat, Hmin, {m:HV.fend, keel:planKeel(), skip:h => { if (h.what === 'grunn'){ if (h.keel < k) k = h.keel; } else if (!h.box && !h.R && (h.d || 0) < m) m = h.d || 0; return true; }}); } catch (e){} const n0s = Math.max(0, m - 0.05); return {r:own, n0:Math.max(0, n0s - HV.strict), n0s, k0:k - HV.bed, k0s:k, kn:0, lie:{x, z, hd, L:boat.L, B:boat.B}, by:opt && opt.past ? null : planBeside(x, z, hd, boat, Hmin, side)}; };   // (k0, k0s: the water, planBed, for the check and for the search; by: the vessels)
     if (dep) zn.a = at0(ax, az, opt.from.hd); if (arr) zn.b = at0(bx, bz, opt.to.hd); }
   return zn;
 }
@@ -656,7 +659,7 @@ async function planBaneA(a, b, type, opt){ if (!(opt && (opt.near || opt.soft ||
     // it, that end is as before: the way as it came)
     { const P = rev ? r.path.slice().reverse() : r.path, cum = [0]; for (let i = 1; i < P.length; i++) cum.push(cum[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); const tot = cum[P.length - 1];
       const along = d => { let i = 1; while (i < P.length - 1 && cum[i] < d) i++; const l = cum[i] - cum[i - 1], u = l > 0 ? Math.max(0, Math.min(1, (d - cum[i - 1]) / l)) : 0; return {x:P[i - 1][0] + (P[i][0] - P[i - 1][0]) * u, z:P[i - 1][1] + (P[i][1] - P[i - 1][1]) * u, psi:Math.atan2(P[i][0] - P[i - 1][0], -(P[i][1] - P[i - 1][1])), i}; };
-      const freeH = (e0, z0, ban) => { const zs = {side:side + PLAN.havn.strict, a:{r:z0.r, n0:z0.n0s, k0:z0.k0s, by:z0.by, bt:0.05}, b:null}, rB = Math.max(1, 0.12 * boat.L), K = PLAN.hvPose || (PLAN.hvPose = new Map()), k0 = [ty, e0[0], e0[1], z0.r, z0.n0s, z0.k0s, Hmin, side].join(); let seen = K.get(k0); if (!seen) K.set(k0, seen = {at:new Map(), wet:new Map()});
+      const freeH = (e0, z0, ban) => { const zs = {side:side + PLAN.havn.strict, a:{r:z0.r, n0:z0.n0s, k0:z0.k0s, kn:PLAN.havn.bed, lie:z0.lie, by:z0.by, bt:0.05}, b:null}, rB = Math.max(1, 0.12 * boat.L), K = PLAN.hvPose || (PLAN.hvPose = new Map()), k0 = [ty, e0[0], e0[1], z0.r, z0.n0s, z0.k0s, Hmin, side].join(); let seen = K.get(k0); if (!seen) K.set(k0, seen = {at:new Map(), wet:new Map()});
         return (x, z, psi) => { for (const q of ban) if (Math.hypot(x - q[0], z - q[1]) < rB) return false; const k = Math.round((x - e0[0]) * 50) + ',' + Math.round((z - e0[1]) * 50) + ',' + Math.round(psi * 200); let ok = seen.at.get(k); if (ok !== undefined) return ok;
           try { ok = !farbPose(x, z, psi, boat, Hmin, {m:side + 2 * PLAN.havn.strict, keel:planKeel(), squat:0, boats:true, wet:seen.wet, skip:(h, X, Z) => planSkip(h, X, Z, e0, e0, own, boat.L, zs)}); } catch (e){ ok = false; } seen.at.set(k, ok); return ok; }; };
       // (what was asked of a place is kept through the plan too, for the searches with something new shut: PLAN.hvPose)
@@ -804,7 +807,7 @@ function planEnd(pid, type, kind){ if (!pid) return null; try { const bp = berth
 // radius, the speed, 0, how she lies on the leg and 4 where the radius stands]), len, n} or null where there is none within
 // o.maxN places or o.reach m of the berth
 PLAN.revM = 20;   // (m: the goal is searched from when the coast is this much nearer it than the start)
-PLAN.havn = {r:0.8, rMin:5, maxN:2000, cusp:0.5, kSide:4, near:1.0, tol:3, v0:0.5, v1:1.5, d:2.5, dMin:30, join:1.0, bed:0.1, fend:0.3, strict:0.15, retry:6, w2:1.5, w3:4, big:2};   // (w2: 1.5 looked at 3 to 12 times fewer places than 1 in the unit test's slot, for a way 5 % longer; 2.5 and 4 dive into the dead ends and are no better than 1. w3, big: planBane's further tries for a plotted trip)
+PLAN.havn = {r:0.8, rMin:5, maxN:2000, cusp:0.5, kSide:4, near:1.0, tol:3, v0:0.5, v1:1.5, d:2.5, dMin:30, join:1.0, bed:0.1, lie:1.5, fend:0.3, strict:0.15, retry:6, w2:1.5, w3:4, big:2};   // (w2: 1.5 looked at 3 to 12 times fewer places than 1 in the unit test's slot, for a way 5 % longer; 2.5 and 4 dive into the dead ends and are no better than 1. w3, big: planBane's further tries for a plotted trip)
 function* planHavnG(bp, goal, L, B, free, o){ o = o || {}; const HV = PLAN.havn, NB = 16, {dphi, tt, arc, step, g, sl} = planHavnMoves(L, B);
   const near = HV.near * L, D0 = Math.hypot(goal.x - bp.x, goal.z - bp.z), reach = o.reach || D0 + 3 * L + 20, tol = Math.max(1.5 * g, HV.tol), maxN = o.maxN || HV.maxN;
   const kA = o.kAhead || 1, kS = o.kAstern || 3, kMin = Math.min(kA, kS) * (o.w || 1), cuspC = HV.cusp * L, hg = ((Math.round((goal.psi - bp.hd) / dphi) % NB) + NB) % NB;

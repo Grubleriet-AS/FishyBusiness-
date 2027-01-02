@@ -92,11 +92,11 @@ async def run(a):
     from playwright.async_api import async_playwright
     sys.path.insert(0, HERE); from strup import Strup
     obs_js = open(os.path.join(HERE, 'benkobs.js'), encoding='utf-8').read(); bk_js = open(os.path.join(HERE, 'benk.js'), encoding='utf-8').read()
-    S = [] if a.alle or a.ruter else load_list('langeturer.json' if a.lange else 'strekninger.json')
+    S = [] if a.alle or a.ruter or a.hjem else load_list('langeturer.json' if a.lange else 'strekninger.json')
     if a.lange: a.uten_fasit = True   # (the reference is worked out on a grid of the whole window)
-    if a.strek and not a.alle: S = [s for s in S if s['id'] in a.strek.split(',')]
-    if a.dele and not a.alle: i, n = (int(v) for v in a.dele.split('/')); S = [s for k, s in enumerate(S) if k % n == i - 1]
-    boats = a.bat.split(',') if a.bat else BOATS; engines = [] if (a.bare_rute or a.bare_cpu) else a.motor.split(','); timer = [float(v) for v in a.timer.split(',')]
+    if a.strek and not (a.alle or a.hjem): S = [s for s in S if s['id'] in a.strek.split(',')]
+    if a.dele and not (a.alle or a.hjem): i, n = (int(v) for v in a.dele.split('/')); S = [s for k, s in enumerate(S) if k % n == i - 1]
+    boats = a.bat.split(',') if a.bat else ['skiff', 'sjark', 'kyst15'] if a.hjem else BOATS; engines = [] if (a.bare_rute or a.bare_cpu) else a.motor.split(','); timer = [float(v) for v in a.timer.split(',')]
     if a.bare_cpu: a.uten_fasit = True
     if a.bilde: os.makedirs(a.bilde, exist_ok=True)
     os.makedirs(a.ut, exist_ok=True); out = os.path.join(a.ut, 'turer.jsonl')
@@ -126,6 +126,14 @@ async def run(a):
         async def slow_all(on): await (strup.on(CPU_RATE) if on else strup.off())
 
         await fresh(); T0 = time.time(); n_trip = n_fresh = 0
+        if a.hjem:
+            # the places the players live at (steg 146): every rorbu, and Father's naust by every plant a player can begin at, out to open water and in again
+            for art, pid, name, lat in await ev("() => RORBUER.map(R => ['rorbu', R.id, R.name, +natLL(R.cand).lat.toFixed(3)]).concat(PORTS.filter(q => q.mottak && !q.sted).map(q => ['naust', q.id, q.name + ' (naustet)', +natLL(q.p).lat.toFixed(3)]))"):
+                ld = 'sør' if lat < 63 else 'midt' if lat < 67 else 'nord'; sea = {'sea': pid, 'art': 'rorbu' if art == 'rorbu' else 'port'}
+                S.append({'id': 'ut-%s-%s' % (art, pid), 'navn': name + ', ut', 'kat': 'hjem', 'landsdel': ld, 'fra': {art: pid}, 'til': sea})
+                S.append({'id': 'inn-%s-%s' % (art, pid), 'navn': name + ', inn', 'kat': 'hjem', 'landsdel': ld, 'fra': sea, 'til': {art: pid}})
+            if a.strek: S = [s for s in S if s['id'] in a.strek.split(',') or s['id'].split('-', 2)[2] in a.strek.split(',')]
+            if a.dele: i, n = (int(v) for v in a.dele.split('/')); S = [s for k, s in enumerate(S) if (k // 2) % n == i - 1]
         if a.alle:
             # every place of the game a boat can lie at (PORTS: the plants, the tackle shops, the yards and Senja's own), out to open
             # water by it and in again: «for alle hver gang» (Jonas 27.11.2026), not only the list's chosen stretches
@@ -368,6 +376,7 @@ def main():
     ap.add_argument('--autonav', default='gammel', help='which Autonav is sailed (gammel: the game as it is; ny: the planner of F2, 17c-plan.js, as the background trip: --motor bakgrunn)')
     ap.add_argument('--alle', action='store_true', help='every place of the game (PORTS), out to open water by it and in again, instead of the list'); ap.add_argument('--hopp', type=int, default=0, help='with --hver n: which of the n (0 the first place and every nth after it, 1 the second ...)'); ap.add_argument('--hver', type=int, default=1, help='with --alle: every n-th place only')
     ap.add_argument('--lange', action='store_true', help='the long trips (langeturer.json, steg 144) instead of the list, each with its own boat; no reference')
+    ap.add_argument('--hjem', action='store_true', help='where the players live: every rorbu and the naust by every plant, out to open water and in again (steg 146); --strek picks ids')
     ap.add_argument('--ruter', help='the routes of FILE instead of the list (ruter() above): the players\' own, out to the field and in to where they sold (steg 146)')
     ap.add_argument('--liste', action='store_true'); ap.add_argument('--rapport', nargs='+'); ap.add_argument('--sammenlign', nargs=2, metavar=('A', 'B'))
     a = ap.parse_args()
