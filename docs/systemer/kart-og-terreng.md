@@ -426,7 +426,7 @@ De to tredelene som er målt (67 %), skiller 0,2 m mellom to målinger av samme 
 |---|---:|---:|---:|---:|---:|---|
 | Shetland (12 biter) | 67 % | 3,07 m | 10,9 m | 3,6 % | 5,7 m | 3,1 m godtatt av Jonas |
 | Orknøyene (10) | 47 % | 3,02 m | 10,6 m | 0,7 % | 5,1 m | Nei, 2 cm over |
-| Østkysten (23) | måles | | | | | |
+| Østkysten (23) | 42 % | 1,69 m | 6,4 m | 0,1 % | 3,3 m | Ja |
 | Nordvest (11) | 50 % | 5,26 m | 19,1 m | 2,4 % | 11,5 m | Nei |
 | Skye og Mull (8) | 66 % | 6,07 m | 29,5 m | 8,5 % | 8,5 m | Nei |
 | Sørvest (17) | 55 % | 2,18 m | 8,7 m | 0,6 % | 3,4 m | Ja |
