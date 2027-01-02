@@ -199,7 +199,8 @@ function portWhy(pt, type){
   if (!((V.mottak || []).some(g => (mk.gear[g] || 0) >= 0.05) || (mk.big || 0) >= 0.2)) return ['Mottaket her tar ikke imot fangst fra havfiskefartøy med ' + (V.mottak || []).join(' eller ').toLowerCase() + '.', 'The plant here takes no catch from ocean vessels of this kind.'];
   return null;
 }
-const portFits = (pt, type) => !portWhy(pt, type);
+// (a place she can lie at: to moor at, for the crew's errand, where a boat is moved to. With the chart's own depths on, one it shuts to her is none, steg 146)
+const portFits = (pt, type) => !portGoWhy(pt, type);
 // the same for a plant she is to be sent to (the plan, the dock's «nearest plant», the way home), which also asks the way in and the berth
 // where the chart's own depths are on (innWhy below; without them as portWhy alone)
 const portGoWhy = (pt, type) => portWhy(pt, type) || (SJO.on ? innWhy(pt, type) : null);

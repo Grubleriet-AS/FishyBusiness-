@@ -41,6 +41,9 @@ export default function (t){
       T.turer = {act:[{id:1, k:'best', to:plant.id, p:plant.p}, {id:2, k:'frakt', stage:'go', from:plant.id, to:plant.id, p:plant.p}, {id:3, k:'slep', to:plant.id, p:{x:1, y:1}}]}; T.orders = {offers:[{id:2, port:plant.id}], active:[{id:1, port:plant.id}], done:[], seq:2}; K.shallowOut();
       t.eq([T.turer.act.map(m => m.to), T.turer.act.map(m => m.p.x), T.turer.act[1].from, T.orders.active[0].port, T.orders.offers[0].port], [[m2.id, m2.id, m2.id], [m2.p.x, m2.p.x, 1], plant.id, m2.id, m2.id], 'det du alt har lovt, går til det nærmeste som tar henne; der havaristen ligger, og lasta som er hentet, står');
       t.ok(T.log.some(l => l.no.includes('Oppdraget går til ' + m2.name)), 'og loggen sier det', T.log.map(l => l.no)); T = lie(m2.id, 'skiff'); t.ok(K.turPlants().includes(plant), 'skiffen får oppdrag dit');
+      // the crew ask for no call there, and she is not moored there (portFits; 16-helm.js moorAll, 14-crewlife.js errandPick)
+      { const at = ty => { T = lie(plant.id, ty); Object.assign(T.boat, {status:'sailing', port:null, pos:{x:plant.p.x + 0.05, y:plant.p.y}}); return [K.moorAll(plant.p, 0.3).some(o => o.id === plant.id), Array.from({length:40}, () => K.errandPick({homePort:plant.id})).some(e => e && e.port === plant.id)]; };
+        t.eq([at('sjark'), at('skiff')], [[false, false], [true, true]], 'mannskapet ber ikke om å gå innom der, og hun kan ikke fortøye der; skiffen kan'); SJO.on = false; t.eq(at('sjark'), [true, true], 'og uten dybdene er det som før'); SJO.on = true; }
       // Father's naust by a plant that is too shallow: a quay of its own
       T = lie(plant.id, 'sjark'); T.naust = {port:plant.id}; T.boat.berth = 'naust'; const qf = K.get('quayFace'); K.set('quayFace', (id, w) => w === 'naust' ? {} : qf(id, w)); try { K.shallowOut(); t.eq(T.boat.port, plant.id, 'ved naustet sitt blir hun liggende'); } finally { K.set('quayFace', qf); }
       K.set('S', S); }
