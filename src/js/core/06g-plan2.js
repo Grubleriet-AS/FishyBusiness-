@@ -774,9 +774,10 @@ function boardJoin(){
   const o = plan2Ops(), out = []; if (!o || !o.on) return out;
   // a bunk each round the clock (plan2WatchWhy): a plan under way goes on, and one started again is laid in day trips (asNow, ui/05d-plan2.js)
   if (o.v === DRV3 && o.rhythm === 'watch' && p2AsAboard(false, () => plan3Rhythm(o)) === 'watch' && p2AsAboard(true, () => plan3Rhythm(o)) !== 'watch') out.push(['Båten har ' + (VESSELS[S.boat.type].berths || 0) + ' køyer, og med deg blir dere ' + (crewAboard(null, true).length + 1) + ' om bord. Døgndriften går videre, men stopper du planen, starter den igjen med dagturer.', 'The boat has ' + (VESSELS[S.boat.type].berths || 0) + ' bunks, and with you there will be ' + (crewAboard(null, true).length + 1) + ' aboard. Round the clock goes on, but if you stop the plan, it starts again with day trips.']);
-  // your own rest counts once you are aboard (plan2Go: the day's energy; planDay: a day no longer than you can keep up)
-  const D = o.run && o.run.day, need = D && D.home != null ? Math.min(100, DRP2.enMin + DRP2.enH * (D.home - D.t0)) : p2MeNeed();
-  if (S.energy != null && S.energy < need - 0.5) out.push(['Du har ' + Math.round(S.energy) + ' % energi. Med deg om bord venter planen til du har hvilt, eller tar en kortere tur.', 'You have ' + Math.round(S.energy) + '% energy. With you aboard the plan waits until you have rested, or takes a shorter trip.']);
+  // your own rest counts once you are aboard, as the departure asks it (plan2Go): the hours of the day that is laid, your watch round the
+  // clock, or a full day's; a day not laid yet is no longer than you can keep up (planDay), and round the clock there is no shorter one
+  const r = o.run, D = r && r.i < 2 && r.day, w = D ? D.home == null : p2AsAboard(true, () => p2Watch(o)), need = Math.min(100, DRP2.enMin + DRP2.enH * (w ? DRP2.watch : D ? D.home - D.t0 : DRP2.dayMax));
+  if (S.energy != null && S.energy < need - 0.5) out.push(['Du har ' + Math.round(S.energy) + ' % energi. Med deg om bord venter planen til du har hvilt' + (w ? '.' : ', eller tar en kortere tur.'), 'You have ' + Math.round(S.energy) + '% energy. With you aboard the plan waits until you have rested' + (w ? '.' : ', or takes a shorter trip.')]);
   return out;
 }
 // v: the boat you would go to. {from, to, n}: the boat you are aboard now and what it costs her, and the same for v

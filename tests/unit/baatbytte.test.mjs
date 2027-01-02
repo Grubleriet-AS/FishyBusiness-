@@ -55,6 +55,12 @@ export default function (t){
       t.eq(K.withVessel(B, () => { const o = S.ops, me = S.me; S.me = B.id; const r = [K.p2Watch(o), K.plan3Rhythm(o)]; S.me = me; return r; }), [true, 'day'], name + ': døgndriften går videre, og en ny start gir dagturer');
       put(B, 'plastsjark', 3, id, {lic}); S.energy = 20; R = say(); t.ok(R.to.length === 1 && /20 % energi/.test(R.to[0]), name + ': du er sliten: planen venter på deg', R);
       { S.me = B.id; const g = goes(B); S.me = A.id; const g2 = goes(B); t.ok(!g.went && g.on && g2.went, name + ': hun venter med deg om bord, og går uten deg', [g, g2]); } S.energy = 100;
+      // (round the clock she asks less of you than a day trip does, your watch and no more: between the two nothing is said, and she goes)
+      { const P = K.get('DRP2'), nW = P.enMin + P.enH * P.watch, nD = K.p2MeNeed(), mid = (nW + nD) / 2, rund = e => K.withVessel(B, () => { const o = S.ops, H = S.t / 60, me = S.me; S.me = B.id; S.energy = e; went = 0; o.run = {day:{t0:H, end:H + 24, home:null, steps:[{k:'avgang'}, {k:'juks', pid:'a', h:5}]}, i:1, trip:null, wait:null, t0:H}; K.plan2Go(o, H, 1); S.me = me; return !!went; });
+        t.ok(nD - nW > 2, 'døgndrift krever mindre av deg enn en dagtur', [nW, nD]);
+        for (const [e, sier] of [[mid, 0], [nW - 2, 1]]) for (const laid of [false, true]){ put(B, 'breisjark', 3, id, {lic, rhythm:'watch'}); S.energy = e; if (laid) K.withVessel(B, () => { const H = S.t / 60; S.ops.run = {day:{t0:H, end:H + 24, home:null, steps:[{k:'avgang'}]}, i:0, trip:null, wait:null}; });
+          const T = say().to.filter(l => /energi/.test(l)); t.ok(T.length === sier && T.every(l => /venter planen til du har hvilt\.$/.test(l)), name + ': døgndrift, ' + Math.round(e) + ' % energi, dagen ' + (laid ? 'lagt' : 'ikke lagt') + ': ' + (sier ? 'sagt' : 'ingenting sagt'), T); t.eq(rund(e), !sier, name + ': og det gjør hun'); }
+        put(B, 'plastsjark', 3, id, {lic}); S.energy = mid; t.eq(say().to.filter(l => /kortere tur/.test(l)).length, 1, name + ': med dagturer sies det ved samme energi'); S.energy = 100; }
       t.ok(R.en, name + ': alt står på engelsk også');
     }
     // the North Sea's own cap, for a boat with a right north of 62° N: the owner must be along there too
