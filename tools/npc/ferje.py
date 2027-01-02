@@ -493,31 +493,31 @@ def flett_fil(f):
 #   python3 tools/npc/ferje.py bake
 BAKE = """async (D) => {
   const land = async p => { if (!mapReadyAt(p, 0)) await mapNeed(p, 0.5); return isLand(p); };
-  const hits = async (a, b) => { const n = Math.max(1, Math.ceil(dist(a, b) / 0.001)); for (let k = 0; k <= n; k++) if (await land({x:a.x + (b.x - a.x) * k / n, y:a.y + (b.y - a.y) * k / n})) return true; return false; };
+  // the land along a stretch: null, or its first and last place as parts of the stretch (only the first is right without alt)
+  const hits = async (a, b, alt) => { const n = Math.max(1, Math.ceil(dist(a, b) / 0.001)); let h = null; for (let k = 0; k <= n; k++) if (await land({x:a.x + (b.x - a.x) * k / n, y:a.y + (b.y - a.y) * k / n})){ h = [h ? h[0] : k / n, k / n]; if (!alt) break; } return h; };
   const out = [], st = {ok:0, trimmed:0, round:0, fail:0};
   for (const [qa, qb, f] of D.l){
     let pts = [{x:f[0] / 1000, y:f[1] / 1000}], x = f[0], y = f[1]; for (let i = 2; i < f.length; i += 2){ x += f[i]; y += f[i + 1]; pts.push({x:x / 1000, y:y / 1000}); }
-    let touched = false, fail = null;
+    let touched = false, fail = null; const cut = [0, 0];   // (what each end has been drawn back, all in all)
     for (const end of [0, 1]){
       if (end) pts.reverse();
       const R = prepRoute(pts.map(p => [p.x, p.y])), N = Math.min(Math.floor(R.len / 0.005), 200), fl = []; for (let k = 0; k <= N; k++) fl.push(await land(atRoute(R, k * 0.005).p));
       let i0 = -1; for (let k = 0; k + 12 <= N && k <= 80; k++){ let w = true; for (let j = 0; j <= 12; j++) if (fl[k + j]){ w = false; break; } if (w){ i0 = k; break; } }
       if (i0 < 0) fail = 'no water at the ' + (end ? 'second' : 'first') + ' quay';
-      else if (i0 > 0){ const d = (i0 + 2) * 0.005, keep = pts.filter((p, i) => R.cum[i] > d + 0.01); pts = [atRoute(R, d).p].concat(keep); touched = true; }
+      else if (i0 > 0){ const d = cut[end] = Math.min((i0 + 2) * 0.005, 0.4), keep = pts.filter((p, i) => R.cum[i] > d + 0.01); pts = [atRoute(R, d).p].concat(keep); touched = true; }
       if (end) pts.reverse();
     }
     let round = false;
     for (let i = 0; !fail && i < pts.length - 1; i++){
-      if (!await hits(pts[i], pts[i + 1])) continue;
-      const a = pts[i], b = pts[i + 1], d = dist(a, b), n = Math.max(1, Math.ceil(d / 0.005)); let k0 = -1, k1 = -1;
-      for (let k = 0; k <= n; k++) if (await land({x:a.x + (b.x - a.x) * k / n, y:a.y + (b.y - a.y) * k / n})){ if (k0 < 0) k0 = k; k1 = k; }
-      const u = (k0 + k1) / 2 / n, m = {x:a.x + (b.x - a.x) * u, y:a.y + (b.y - a.y) * u}, nx = -(b.y - a.y) / d, ny = (b.x - a.x) / d; let c = null;
+      const a = pts[i], b = pts[i + 1], d = dist(a, b), h = await hits(a, b, true); if (!h) continue;
+      const u = (h[0] + h[1]) / 2, m = {x:a.x + (b.x - a.x) * u, y:a.y + (b.y - a.y) * u}, nx = -(b.y - a.y) / d, ny = (b.x - a.x) / d; let c = null;
       look: for (const o of [0.03, 0.06, 0.1, 0.15, 0.22, 0.3, 0.4]) for (const sg of [1, -1]){ const q = {x:m.x + nx * o * sg, y:m.y + ny * o * sg}; if (!await land(q) && !await hits(a, q) && !await hits(q, b)){ c = q; break look; } }
       if (!c){   // a quay with water inside a breakwater: the end is drawn back past it too (Sandvikvåg, 02.01.2027: more than 60 m of water before it)
-        const R = prepRoute(pts.map(p => [p.x, p.y])), s0 = R.cum[i] + k0 * d / n - 0.01, s1 = R.cum[i] + k1 * d / n + 0.01;
-        if (s1 <= 0.4) pts = [atRoute(R, s1).p].concat(pts.filter((p, j) => R.cum[j] > s1 + 0.01));
-        else if (R.len - s0 <= 0.4) pts = pts.filter((p, j) => R.cum[j] < s0 - 0.01).concat([atRoute(R, s0).p]);
-        else { fail = 'land ' + Math.round(u * d * 1000) + ' m along a stretch, no way round'; break; }
+        const R = prepRoute(pts.map(p => [p.x, p.y])), s0 = R.cum[i] + h[0] * d - 0.01, s1 = R.cum[i] + h[1] * d + 0.01;
+        const c0 = cut[0] + s1, c1 = cut[1] + R.len - s0, first = c0 <= c1;   // (the end that loses least, and 60 m of the leg must be left)
+        if (Math.min(c0, c1) > 0.4 || (first ? R.len - s1 : s0) < 0.06){ fail = 'land ' + Math.round(u * d * 1000) + ' m along a stretch, no way round'; break; }
+        if (first){ cut[0] = c0; pts = [atRoute(R, s1).p].concat(pts.filter((p, j) => R.cum[j] > s1 + 0.01)); }
+        else { cut[1] = c1; pts = pts.filter((p, j) => R.cum[j] < s0 - 0.01).concat([atRoute(R, s0).p]); }
         touched = true; i = -1; continue;
       }
       pts.splice(i + 1, 0, c); round = true;

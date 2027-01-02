@@ -4,7 +4,7 @@
 import { readFileSync } from 'node:fs';
 import { inflateRawSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
-export default function (t){
+export default async function (t){
   const K = t.K, D = new URL('../../src/data/', import.meta.url), les = f => JSON.parse(readFileSync(new URL(f, D), 'utf8'));
   const man = les('map/manifest.json'), buf = readFileSync(new URL('map/' + man.packs.find(p => p.kind === 'core').file, D)), hl = buf.readUInt32LE(4), head = JSON.parse(buf.subarray(8, 8 + hl).toString()), at = 8 + hl;
   const cell = (nm, [x, y]) => { const L = Object.assign({name:nm}, man.layers[nm]), ix = Math.floor(x / L.c), iy = Math.floor(y / L.c), bx = Math.floor(ix / L.n), by = Math.floor(iy / L.n), e = head.blocks.find(b => b[0] === nm && b[1] === bx && b[2] === by);
@@ -24,4 +24,25 @@ export default function (t){
   const R = les('rorbuer.json'), r = (R.r || R)[492]; t.ok(r[3] === 'Selvåg' && Math.hypot(r[0] - 233.5, r[1] - 1459.5) < 0.05, 'rorbua Selvåg har nummeret sitt og står på Fogn');
   const Y = les('fyr.json'); t.eq(createHash('sha256').update(Y.slice(0, 134).map(f => f[3]).join('|')).digest('hex').slice(0, 16), 'd32b801d955e855f', 'de 134 fyrene fra før har plassene sine');
   t.eq(Y.slice(134).map(f => f[3]).join(), 'Andenes,Ona,Utsira', 'og de tre nye står sist');
+  // the bake of the ferry legs (BAKE in tools/npc/ferje.py), on a sea of its own: a 1 m strip of land is found wherever it lies, an end
+  // is drawn back 400 m from its quay at most, all the cuts together, and a leg that cannot be mended is turned down with a reason
+  const BAKE = readFileSync(new URL('../../tools/npc/ferje.py', import.meta.url), 'utf8').match(/^BAKE = """([\s\S]*?)^}"""/m)[1] + '}';
+  // leg: the metres of its points eastwards; land: [from, to, half its width across the leg (none: no way round)]
+  const bak = async (leg, land) => { const isLand = p => land.some(([a, b, w = 1e9]) => p.x * 1000 >= a - 1e-6 && p.x * 1000 <= b + 1e-6 && Math.abs(p.y * 1000) <= w), f = [leg[0], 0]; for (let i = 1; i < leg.length; i++) f.push(leg[i] - leg[i - 1], 0);
+    const r = await new Function('mapReadyAt', 'mapNeed', 'isLand', 'dist', 'prepRoute', 'atRoute', 'return ' + BAKE)(() => true, () => {}, isLand, K.dist, K.prepRoute, K.atRoute)({l:[[0, 1, f]]}), g = r.l[0][2];
+    if (!g) return 'avvist: ' + r.l[0][3].replace(/\d+/, 'N'); let x = g[0]; for (let i = 2; i < g.length; i += 2) x += g[i]; return Object.keys(r.st).find(k => r.st[k]) + ' ' + g[0] + '-' + x; };
+  const nei = 'avvist: land N m along a stretch, no way round';
+  for (const [hva, leg, land, svar] of [
+    ['uten land er som det var', [0, 1000], [], 'ok 0-1000'],
+    ['med 1 m land midt på avvises', [0, 1000], [[502, 503]], nei],
+    ['med 1 m land nær starten kuttes der', [0, 1000], [[101, 102]], 'trimmed 112-1000'],
+    ['med 1 m land nær slutten kuttes der', [0, 1000], [[901, 902]], 'trimmed 0-891'],
+    ['med tre smale striper nær starten kuttes etter den siste', [0, 1000], [[101, 102], [201, 202], [301, 302]], 'trimmed 312-1000'],
+    ['med smale striper spredt utover avvises', [0, 1000], [[101, 102], [502, 503], [901, 902]], nei],
+    ['med et smalt skjær går rundt det', [0, 1000], [[502, 503, 20]], 'round 0-1000'],
+    ['med en molo på 58 m ved kaia kuttes etter den', [0, 2000], [[200, 258]], 'trimmed 268-2000'],
+    ['der kuttene til sammen går over 400 m avvises', [0, 350, 2000], [[301, 302], [601, 602]], nei],
+    ['der kaia og en stripe til sammen går over 400 m avvises', [0, 2000], [[0, 198], [501, 502]], nei],
+    ['på 300 m med 1 m land ved slutten beholder resten', [0, 300], [[282, 283]], 'trimmed 0-272'],
+    ['på 100 m der det ikke blir igjen 60 m avvises', [0, 100], [[51, 52]], nei]]) t.eq(await bak(leg, land), svar, `et ferjelegg ${hva}`);
 }
