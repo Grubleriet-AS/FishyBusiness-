@@ -1,0 +1,76 @@
+"""The share of Autonav 2.0 changed while a boat is on her way (steg 146, core/17c-plan.js planShare; «Ferdig når» 4 in
+docs/planer/start/146.md: a trip begun with the one is finished safely when the share changes). From Husøy to Senjahopen on Senja:
+1. begun with the new one, the share taken back half way with the game open (the boat model's tick): she follows her bane to the quay,
+2. begun with the new one with the game shut, and the game opened again half way: with the new one still on she has the same bane and
+   nothing is searched, and with the share at 0 she follows it to the quay all the same (till 02.01.2027 the start moved the berth, and
+   she was off it: seen red),
+3. begun with the old one, and the game opened again half way with the new one: she goes on and lies in port.
+Each: in the right port, never aground, and nothing touched that the catch sees (core/16e-anvtreff.js), which also says who steered.
+Without #autonav2 in the address: it is the share that gives the new one. Needs dist-vec/. Prints OK or FEIL per check."""
+import asyncio, json, os
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+os.environ.setdefault('KYST_DIST', os.path.join(ROOT, 'dist-vec'))
+from _env import GAME, boot
+from playwright.async_api import async_playwright
+
+FRA, TIL = 'husoy', 'senjahopen'
+
+
+def check(ok, what, extra=''):
+    print(('OK  ' if ok else 'FEIL') + ' ' + what + (('  ' + str(extra)) if extra != '' else ''))
+
+
+READY = "typeof S === 'object' && !!S && !!S.boat && typeof TAB === 'object' && document.getElementById('modal') && simAreaReady()"
+# (TAB.held: the test plays the minutes and the frames itself, as tests/autonav2.py; window.SK: the catch's events)
+COMMON = """() => { TAB.held = true; window.SK = []; cloudEv = (k, d) => { if (/^anv_/.test(k)) SK.push([k, d.ph, d.a, d.w || null, d.end || null]); };
+  window.skGo = async (eng, until) => { const b = S.boat, pl = S.plan; DYN.on = eng === 'modell'; let n = 0, on = 0, waits = 0; acc = 0; lastWall = Date.now(); const T0 = S.t;
+    while (S.plan === pl && b.status !== 'aground' && S.t - T0 < 400 && !(until && until(pl))){ if (!simAreaReady() || sailWaiting() && waits++ < 1500){ await mapNeed(b.pos, 4); await new Promise(q => setTimeout(q, 20)); continue; }
+      n++; if (styrOn(pl)) on++; if (eng === 'modell'){ dynTick(0.25); acc += 0.25 * simRate() / 60; lastWall = Date.now(); while (acc >= 1){ step(); acc -= 1; } } else step(); }
+    return {n, on, min:S.t - T0}; };
+  window.skState = () => ({ny:planOn(), st:S.boat.status, port:S.boat.port, plan:!!S.plan, b2:!!(S.plan && S.plan.b2), idx:S.plan && S.plan.idx, n:S.plan && S.plan.wps.length, inc:(S.incidents || []).length, share:localStorage.getItem('dsb_autonav'), ev:SK}); }"""
+BEGIN = """async ([fra, til, eng]) => { const b = S.boat, A = portById(fra), Z = portById(til); S.tut = 0; S.settings.autoOn = false; S.me = S.cur; S.plan = null; S.sleep = null; S.energy = 100; S.incidents = [];
+  await mapNeed(A.p, 6); await mapNeed(Z.p, 6); b.status = 'port'; b.port = fra; b.berth = 'main'; b.pos = {x:A.p.x, y:A.p.y}; b.dyn = null; b.fuel = BOAT.fuelCap; b.landQ = null; if (typeof shipBerthSnap === 'function') shipBerthSnap(b);
+  let wps = [{x:Z.p.x, y:Z.p.y, port:til, fish:0}];
+  if (!planOn()){ const r = await leiaRoute(quayPos(b), {x:Z.p.x, y:Z.p.y}, fra, til); if (!r || r.why) return {why:r && r.why}; wps = r.wps.map(w => ({...w, leia:true})); wps[wps.length - 1].port = til; for (const w of wps) await mapNeed(w, 2); }
+  S.plan = {wps, idx:0, speed:BOAT.vcruise, returning:false, depAt:null}; const pl = S.plan; depart(); const t0 = performance.now(); while (pl.b2w && performance.now() - t0 < 120000) await new Promise(q => setTimeout(q, 50));
+  for (let k = 0; k < 6 && ['port', 'unmooring'].includes(b.status); k++) step();
+  const d0 = dist(b.pos, Z.p), g = await skGo(eng, () => dist(b.pos, Z.p) < d0 / 2); return {...skState(), ...g, n0:S.plan && S.plan.wps.length, km:+d0.toFixed(1)}; }"""
+SHARE = "([p, b]) => { planShareTold({p, b}); return skState(); }"
+REST = "async eng => { await mapNeed(S.boat.pos, 6); const g = await skGo(eng); anvTick(); return {...skState(), ...g}; }"
+STORE = "p => { localStorage.setItem('dsb_autonav', JSON.stringify({b:5, p})); S.lastReal = Date.now(); save(); }"
+
+
+async def main():
+    async with async_playwright() as p:
+        br = await p.chromium.launch(args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
+        pg = await br.new_page(viewport={'width': 1280, 'height': 800}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)[:200]))
+        await boot(pg, GAME + ('' if 'no3d' in GAME else ',no3d'))
+
+        async def again(share):   # the game closed and opened, with the share the server gave last
+            await pg.evaluate(STORE, share); await pg.reload(); await pg.wait_for_function(READY, timeout=90000); await pg.evaluate(COMMON)
+        fine = lambda r: r['st'] == 'port' and r['port'] == TIL and not r['plan'] and r['inc'] == 0 and not [e for e in r['ev'] if e[0] == 'anv_hit']
+
+        await again(100)
+        a = await pg.evaluate(BEGIN, [FRA, TIL, 'modell']); print('1 begynt', json.dumps(a))
+        check(a.get('ny') and a['b2'] and a['on'] and a['st'] == 'sailing', '1: andelen alene gir den nye, og hun er halvveis på banen sin', [a.get('ny'), a.get('b2'), a.get('km')])
+        m = await pg.evaluate(SHARE, [0, 5]); r = await pg.evaluate(REST, 'modell'); print('1 andel 0', json.dumps(m), json.dumps(r))
+        check(not m['ny'] and m['b2'], '1: andelen 0 midt i turen: nye veier er dagens, og turen har fortsatt banen sin')
+        check(fine(r) and r['on'] >= 0.98 * r['n'], '1: hun følger banen til kai uten å røre noe', [r['st'], r['port'], r['on'], r['n'], r['ev']])
+        check([e[:3] for e in r['ev']] == [['anv_trip', 'start', 'ny'], ['anv_trip', 'end', 'ny']], '1: fangsten sier den nye hele turen', r['ev'])
+
+        await again(100)
+        a = await pg.evaluate(BEGIN, [FRA, TIL, 'bakgrunn']); print('2 begynt', json.dumps(a))
+        await again(100); m = await pg.evaluate("({...skState(), on:styrOn(S.plan), wait:!!S.plan.b2w})"); check(m['ny'] and m['on'] and not m['wait'] and m['n'] == a['n0'], '2: spillet åpnet på nytt med den nye fortsatt på: samme bane, uten et nytt søk', [m['on'], m['wait'], m['n'], a['n0']])
+        await again(0); m = await pg.evaluate('skState()'); r = await pg.evaluate(REST, 'modell'); print('2 åpnet på nytt', json.dumps(m), json.dumps(r))
+        check(a.get('ny') and not m['ny'] and m['b2'] and m['st'] == 'sailing', '2: åpnet på nytt med andelen 0: dagens Autonav, og turen har fortsatt banen sin', [a.get('ny'), m['ny'], m['b2'], m['st']])
+        check(fine(r) and r['on'] >= 0.98 * r['n'] and all(e[2] == 'ny' for e in r['ev']), '2: båtmodellen fører henne langs banen til kai uten å røre noe', [r['st'], r['port'], r['on'], r['n'], r['ev']])
+
+        await again(0)
+        a = await pg.evaluate(BEGIN, [FRA, TIL, 'bakgrunn']); print('3 begynt', json.dumps(a))
+        await again(100); m = await pg.evaluate('skState()'); r = await pg.evaluate(REST, 'bakgrunn'); print('3 åpnet på nytt', json.dumps(m), json.dumps(r))
+        check(a.get('ny') is False and not a['b2'] and m['ny'] and m['st'] == 'sailing', '3: begynt med dagens, åpnet på nytt med den nye', [a.get('ny'), m['ny'], m['st']])
+        check(fine(r), '3: hun kommer til kai uten å røre noe', [r['st'], r['port'], r['on'], r['n'], r['ev']])
+        check(not errs, 'ingen sidefeil', errs[:3])
+        await br.close()
+
+asyncio.run(main())

@@ -498,6 +498,7 @@ if (BOOTG.safe) bootgSafe();   // the starts before locked (BOOTG above): the ro
   // (a harbour that is no longer there, a place moved before its id was kept, 13.11.2026: the nearest one, as for a boat on land)
   if (S.home && !portById(S.home)) S.home = (nearestPort(S.boat.pos && isFinite(S.boat.pos.x) ? S.boat.pos : PORTS[0].p) || {}).id || null;
   if (S.boat.status === 'port'){ let q = portById(S.boat.port); if (!q){ q = nearestPort(S.boat.pos && isFinite(S.boat.pos.x) ? S.boat.pos : PORTS[0].p, S.boat.type); S.boat.port = q.id; } S.boat.pos = {x:q.p.x, y:q.p.y}; S.trail = [{x:q.p.x, y:q.p.y, port:q.id}]; }
+  const berths = planBerths(S.plan);   // (the berths the route's banes end at: put back when the route is looked over, below)
   (S.draft || []).forEach(fixW); if (S.plan) S.plan.wps.forEach(fixW); S.trail.forEach(fixW);
   // real coastline: anything that now sits on land is brought back to a harbour
   if ((S.draft || []).some(w => isLand(w))) S.draft = [];
@@ -514,6 +515,7 @@ if (BOOTG.safe) bootgSafe();   // the starts before locked (BOOTG above): the ro
   // «mask block … is not loaded» would stop the start; the independent check 27.11.2026)
   const bb = S.boat, onLand = bb.status !== 'port' && isLand(bb.pos), pl0 = S.plan, moored = bb.status === 'port' || bb.status === 'unmooring';
   const badPlan = pl0 && pl0.wps.slice(pl0.idx).some((w, i, a) => { const p = i ? a[i - 1] : moored ? bb.pos : null; return isLand(w) || !!p && !legOk(p, w); });
+  for (const o of berths){ o.w.x = o.x; o.w.y = o.y; }
   if (onLand || badPlan){
     const q = PORTS.slice().sort((a, b) => dist(a.p, bb.pos) - dist(b.p, bb.pos))[0];
     // (told, so it can be seen how often and from what: before, nothing said that a start had moved a boat; 27.11.2026)
