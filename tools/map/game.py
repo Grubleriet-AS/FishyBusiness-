@@ -31,11 +31,11 @@ def write(out, kind, name, parts):
 
 # the sea marks (release.py marks(): the release kart-release.json pins as "sjomerker", fetched when it is not here) per tile
 # {(tx, ty): {lights, marks, rocks}}; none when there is no sjomerker- release at all
-def marks_by_tile(T):
-    sys.path.insert(0, HERE); import release
-    f = release.marks()
+def marks_by_tile(T, f=None):   # f: another coast's file (kystramme.py)
+    sys.path.insert(0, HERE); import release, rett
+    kyst = f is not None; f = f or release.marks()
     if not f: return {}
-    fs = [f]; d = json.load(open(f)); out = {}; import rett; inn = rett.merker(d)   # (and those the release lacks, rett.json)
+    fs = [f]; d = json.load(open(f)); out = {}; inn = 0 if kyst else rett.merker(d)   # (and those the release lacks, rett.json)
     for k in ('lights', 'marks', 'rocks'):
         for q in d[k]: out.setdefault((int(q[0] // T), int(q[1] // T)), {'lights': [], 'marks': [], 'rocks': []})[k].append(q)
     print(json.dumps({'marks': fs[-1], 'tiles': len(out), 'lights': len(d['lights']), 'marks_n': len(d['marks']), 'rocks': len(d['rocks']), 'rett': inn}))
