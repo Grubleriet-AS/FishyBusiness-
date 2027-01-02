@@ -218,7 +218,9 @@ function turRoomNo(sp, H){
   return Infinity;
 }
 // ---- the offers ----
-function turPlants(){ return PORTS.filter(q => q.mottak && q.pier !== false); }
+// (a place the boat can lie at: the chart's own depths may shut it to her, 06c-steder.js placeShut; steg 146)
+const turIn = q => !(SJO.on && placeShut(q, S.boat.type));
+function turPlants(){ return PORTS.filter(q => q.mottak && q.pier !== false && turIn(q)); }
 // the player's own record (the save holds what the cloud does; Jonas 07.10.2026: the missions are weighed by it): the sea time in years,
 // the species and the size of a usual landing in this boat, and the plants landed at before. A newcomer gets short and middle trips
 // (until the first trip is done), then the long, from the second day the season's move; from ten years the long go all the way to three
@@ -258,10 +260,10 @@ function turFrakt(o, cls, used, me = turMe(), fromId = null, fix = null){
   if (fix){ const f = portById(fix.from), t = portById(fix.to); if (!f || !t) return null;
     const rnd = fix.rnd || Math.random, G0 = TUR_GOODS.filter(x => !x.big), g = G0[Math.floor(rnd() * G0.length)], kg = Math.max(10, Math.round(Math.min(fix.kg, cargoRoom() * 0.6) / 10) * 10);
     return {k:'frakt', cls:'lop', from:f.id, to:t.id, p:t.p, nm:Math.round(turNm(f.p, t.p)), h:turNm(f.p, t.p) / turV(), kg, what:[g.no, g.en], base:0}; }
-  const c = TUR.cls[cls], v = turV(), hi = turHi(cls, me), from = fromId ? portById(fromId) : S.boat.status === 'port' ? portById(S.boat.port) : nearestPort(S.boat.pos); if (!from) return null;
+  const c = TUR.cls[cls], v = turV(), hi = turHi(cls, me), from = fromId ? portById(fromId) : S.boat.status === 'port' ? portById(S.boat.port) : nearestPort(S.boat.pos, SJO.on ? S.boat.type : undefined); if (!from) return null;
   const way = turWay(), onWay = x => way && turNm(x.q.p, way) < 15 ? 1 : 0;   // (a harbour near where she is going comes first)
   const pick = !fromId && S.boat.status === 'port' ? 0 : turNm(o, from.p) / v;
-  const cand = PORTS.filter(q => q.id !== from.id && !used.has(q.id) && q.pier).map(q => ({q, h:pick + turNm(from.p, q.p) / v})).filter(x => x.h >= c.h[0] && x.h < hi);
+  const cand = PORTS.filter(q => q.id !== from.id && !used.has(q.id) && q.pier && turIn(q)).map(q => ({q, h:pick + turNm(from.p, q.p) / v})).filter(x => x.h >= c.h[0] && x.h < hi);
   for (const {q, h} of turOrder(cand, me).sort((a, b) => onWay(b) - onWay(a))){
     if (!turCan(from.p, q.p, h - pick, false) || (pick && !turCan(o, from.p, pick, false))) continue;
     const room = cargoRoom(), bigOk = (BOAT.len || 0) >= 11, fit = TUR_GOODS.filter(g => g.kg[0] <= room * 0.6 && (bigOk || !g.big)); if (!fit.length) return null;   // (the deck first, schema v2)
@@ -468,12 +470,12 @@ function turChainEnd(m, ok){
 const TUR_FIRST = {nm:[1.5, 12], nmFar:35, kg:[20, 40], hTot:168};   // a few miles (the nearest harbour with a quay within 35 nm when none is near: the plants are up to 20 nm apart), a little mail, a game week
 const turFirstDue = () => { const T = S.turer; return !!(S.landN >= 1 && !(typeof tutOn === 'function' && tutOn()) && !(T && (T.done.length || T.act.some(m => m.first) || T.board.some(m => m.first)))); };
 function turFirst(o){
-  const v = turV(), from = S.boat.status === 'port' ? portById(S.boat.port) : nearestPort(S.boat.pos); if (!from) return null;
+  const v = turV(), from = S.boat.status === 'port' ? portById(S.boat.port) : nearestPort(S.boat.pos, SJO.on ? S.boat.type : undefined); if (!from) return null;
   const way = turWay(), pick = S.boat.status === 'port' ? 0 : turNm(o, from.p) / v, room = cargoRoom();
   const kg = Math.round(clamp(Math.min(room * 0.6, BOAT.holdCap * 0.1), TUR_FIRST.kg[0], TUR_FIRST.kg[1]) / 10) * 10; if (room < kg) return null;
   for (const far of [TUR_FIRST.nm[1], TUR_FIRST.nmFar]){
     // the nearest first; a harbour on her way (within 15 nm of it) goes before it when it is at most half as far again
-    const cand = PORTS.filter(q => q.id !== from.id && q.pier).map(q => ({q, nm:turNm(from.p, q.p)})).filter(x => x.nm >= TUR_FIRST.nm[0] && x.nm <= far).sort((a, b) => a.nm - b.nm);
+    const cand = PORTS.filter(q => q.id !== from.id && q.pier && turIn(q)).map(q => ({q, nm:turNm(from.p, q.p)})).filter(x => x.nm >= TUR_FIRST.nm[0] && x.nm <= far).sort((a, b) => a.nm - b.nm);
     const onw = cand.length && way ? cand.find(x => turNm(x.q.p, way) < 15 && x.nm <= cand[0].nm * 1.5) : null; if (onw && onw !== cand[0]) cand.splice(0, 0, ...cand.splice(cand.indexOf(onw), 1));
     for (const {q, nm} of cand){ const h = pick + nm / v;
       if (!turCan(from.p, q.p, nm / v, false) || (pick && !turCan(o, from.p, pick, false))) continue;
@@ -525,7 +527,7 @@ function turSlep(o, cls, fix = null){
     const a = rnd() * Math.PI * 2, nm = 1.5 + rnd() * Math.max(0.5, Math.min(c.h[1] * v * 0.5, 14) - 1.5), d = nm * NM / TUR.detour;
     const p = fix ? {x:fix.p.x, y:fix.p.y} : {x:o.x + Math.sin(a) * d, y:o.y - Math.cos(a) * d};
     try { if (isLandFar(p)) continue; const cd = coastDistFar(p); if (cd < 0.5 || cd > 8) continue; } catch (e){ continue; }
-    let port = fix ? null : nearestPort(p); if (fix){ let bd = 1e9; for (const q of PORTS) if (q.pier && !q.naust){ const dd = dist(q.p, p); if (dd < bd){ bd = dd; port = q; } } }
+    let port = fix ? null : nearestPort(p, SJO.on ? S.boat.type : undefined); if (fix){ let bd = 1e9; for (const q of PORTS) if (q.pier && !q.naust && turIn(q)){ const dd = dist(q.p, p); if (dd < bd){ bd = dd; port = q; } } }
     if (!port || !port.pier) continue;
     const h = turNm(o, p) / v + turNm(p, port.p) / tv + 0.5; if (!fix && (h < c.h[0] || h >= c.h[1] || !turCan(o, p, h, false) || !turCan(p, port.p, h, false))) continue;
     const L = Math.round(clamp((BOAT.len || 7) * (0.75 + rnd() * 0.2), 5.5, 12) * 10) / 10;
@@ -543,7 +545,7 @@ function turSlep(o, cls, fix = null){
 // ship (her value, the danger and the time), the harbour nearest her with a quay, and honour when she lies there (turDock)
 function turSos(Q){
   const T = turState(), o = S.boat.pos, p = {x:Q.x, y:Q.y}, v = turV(), tv = Math.min(TUR_TOWV, v * 0.75);
-  let port = null, bd = 1e9; for (const q of PORTS) if (q.pier){ const d = dist(q.p, p); if (d < bd){ bd = d; port = q; } }
+  let port = null, bd = 1e9; for (const q of PORTS) if (q.pier && turIn(q)){ const d = dist(q.p, p); if (d < bd){ bd = d; port = q; } }
   if (!port) port = nearestPort(p); if (!port) return null;
   const h = turNm(o, p) / v + turNm(p, port.p) / tv + 0.5, cls = h < TUR.cls.kort.h[1] ? 'kort' : h < TUR.cls.mid.h[1] ? 'mid' : 'lang', L = Q.L || 8;
   const m = {k:'slep', cls, to:port.id, p, nm:Math.round(turNm(o, p) + turNm(p, port.p)), h, reach:turNm(o, p) / v, boat:Q.boat, owner:TUR_OWNERS[Math.floor(mobRnd('sosw') * TUR_OWNERS.length) % TUR_OWNERS.length],

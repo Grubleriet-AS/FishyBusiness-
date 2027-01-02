@@ -268,7 +268,7 @@ function helmPose(frac){
 function moorAll(p, r){
   const t = S.boat.type || 'skiff', out = [];
   const take = (id, name, at, d, berth, kind) => { if (d < r) out.push({id, name, x:at.x, y:at.y, d, berth, kind}); };
-  for (const q of PORTS){ if (dist(p, q.p) > r + 0.5 || !portFits(q, t) || yardSmall(q, t)) continue; const bp = berthPose(q.id, t); take(q.id, q.name, q.p, bp ? Math.min(dist(p, bp), dist(p, q.p)) : dist(p, q.p), undefined, 'port'); }
+  for (const q of PORTS){ if (dist(p, q.p) > r + 0.5 || !portFits(q, t) || placeShut(q, t)) continue; const bp = berthPose(q.id, t); take(q.id, q.name, q.p, bp ? Math.min(dist(p, bp), dist(p, q.p)) : dist(p, q.p), undefined, 'port'); }
   const nt = naustTarget(p, r); if (nt) take(nt.port, S.lang === 'en' ? 'the boathouse' : 'naustet', nt, dist(p, nt), 'naust', 'naust');
   if (siteFits(t)) for (const R of rorbuSites(p, r + 0.1)){ if (!siteFits(t, R.id)) continue; const bp = berthPose(R.id, t, 'main'); if (bp) take(R.id, (S.lang === 'en' ? 'the rorbu at ' : 'rorbua i ') + R.name, R.p, dist(p, bp), undefined, 'rorbu'); }
   // a free berth in a harbour of the coast's packs (07e-havn.js): at a quay or a floating dock, before the plants (Jonas 23.10.2026)

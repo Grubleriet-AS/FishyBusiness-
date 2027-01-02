@@ -85,7 +85,7 @@
     if (b.status === 'port'){ const meB = vget(vesselById(S.me), 'boat'), to = [], at = meB && meB.status === 'port' ? meB.port : null;
       // (to a small yard that does not take her: to the nearest one that does, and the reason stands above the button; steg 326)
       for (const p of [at, S.home || HOME0]){ const id = p && yardFor(b.type, p); if (id && id !== b.port && !to.includes(id)) to.push(id); }
-      if (yardSmall(portById(at), b.type)){ const y = placeWhy(portById(at), b.type); h.push('<p class="ph-note">' + L(y[0], y[1]) + '</p>'); }
+      if (placeShut(portById(at), b.type)){ const y = placeWhy(portById(at), b.type); h.push('<p class="ph-note">' + L(y[0], y[1]) + '</p>'); }
       for (const p of to){ const q = portById(p); if (!q) continue; const c = mktDelKr(dist(b.pos, q.p) / NM); h.push('<button class="ph-btn alt" data-pa="mgdel" data-id="' + v.id + '" data-to="' + p + '"' + (c > spendable() ? ' disabled' : '') + '>' + L('Få henne levert til ' + q.name + ' · ', 'Have her delivered to ' + q.name + ' · ') + kr(c) + '</button>'); } }
     return '<div class="ph-btncol mg-own">' + h.join('') + '</div>';
   }

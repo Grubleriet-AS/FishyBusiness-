@@ -4,7 +4,9 @@ docs/planer/start/146.md: a trip begun with the one is finished safely when the 
 2. begun with the new one with the game shut, and the game opened again half way: with the new one still on she has the same bane and
    nothing is searched, and with the share at 0 she follows it to the quay all the same (till 02.01.2027 the start moved the berth, and
    she was off it: seen red),
-3. begun with the old one, and the game opened again half way with the new one: she goes on and lies in port.
+3. begun with the old one, and the game opened again half way with the new one: she goes on and lies in port,
+4. under way to, and lying at, a place that is too shallow for her with the chart's own depths, which the new one has on: she goes to, and is
+   moved to, the nearest that takes her.
 Each: in the right port, never aground, and nothing touched that the catch sees (core/16e-anvtreff.js), which also says who steered.
 Without #autonav2 in the address: it is the share that gives the new one. Needs dist-vec/. Prints OK or FEIL per check."""
 import asyncio, json, os
@@ -14,6 +16,7 @@ from _env import GAME, boot
 from playwright.async_api import async_playwright
 
 FRA, TIL = 'husoy', 'senjahopen'
+SILDA = ('sv234348_1140404', 'sb238313_1135618')   # Raudeberg storbåtverft to Silda utstyrsbutikk
 
 
 def check(ok, what, extra=''):
@@ -24,7 +27,7 @@ READY = "typeof S === 'object' && !!S && !!S.boat && typeof TAB === 'object' && 
 # (TAB.held: the test plays the minutes and the frames itself, as tests/autonav2.py; window.SK: the catch's events)
 COMMON = """() => { TAB.held = true; window.SK = []; cloudEv = (k, d) => { if (/^anv_/.test(k)) SK.push([k, d.ph, d.a, d.w || null, d.end || null]); };
   window.skGo = async (eng, until) => { const b = S.boat, pl = S.plan; DYN.on = eng === 'modell'; let n = 0, on = 0, waits = 0; acc = 0; lastWall = Date.now(); const T0 = S.t;
-    while (S.plan === pl && b.status !== 'aground' && S.t - T0 < 400 && !(until && until(pl))){ if (!simAreaReady() || sailWaiting() && waits++ < 1500){ await mapNeed(b.pos, 4); await new Promise(q => setTimeout(q, 20)); continue; }
+    while (S.plan === pl && b.status !== 'aground' && S.t - T0 < 400 && !(until && until(pl))){ if (!simAreaReady() || (sailWaiting() || STYR_PENDING.size) && waits++ < 6000){ await mapNeed(b.pos, 4); await new Promise(q => setTimeout(q, 20)); continue; }
       n++; if (styrOn(pl)) on++; if (eng === 'modell'){ dynTick(0.25); acc += 0.25 * simRate() / 60; lastWall = Date.now(); while (acc >= 1){ step(); acc -= 1; } } else step(); }
     return {n, on, min:S.t - T0}; };
   window.skState = () => ({ny:planOn(), st:S.boat.status, port:S.boat.port, plan:!!S.plan, b2:!!(S.plan && S.plan.b2), idx:S.plan && S.plan.idx, n:S.plan && S.plan.wps.length, inc:(S.incidents || []).length, share:localStorage.getItem('dsb_autonav'), ev:SK}); }"""
@@ -37,6 +40,11 @@ BEGIN = """async ([fra, til, eng]) => { const b = S.boat, A = portById(fra), Z =
   const d0 = dist(b.pos, Z.p), g = await skGo(eng, () => dist(b.pos, Z.p) < d0 / 2); return {...skState(), ...g, n0:S.plan && S.plan.wps.length, km:+d0.toFixed(1)}; }"""
 SHARE = "([p, b]) => { planShareTold({p, b}); return skState(); }"
 REST = "async eng => { await mapNeed(S.boat.pos, 6); const g = await skGo(eng); anvTick(); return {...skState(), ...g}; }"
+# (a boat of another type, as a start with her gives it)
+TYPE = "ty => { S.boat.type = ty; applyVessel(); S.boat.fuel = BOAT.fuelCap; S.log = []; }"
+LOG = "S.log.map(l => l.no).filter(x => /i stedet|flyttet/.test(x))"
+LIE = """async pid => { const b = S.boat, A = portById(pid); S.plan = null; b.status = 'port'; b.port = pid; b.berth = 'main'; b.pos = {x:A.p.x, y:A.p.y}; b.dyn = null; S.log = []; }"""
+UT = """async til => { const b = S.boat, t = portById(til); if (b.status !== 'port') return null; await mapNeed(portById(b.port).p, 6); await mapNeed(t.p, 6); const r = await autoVei(quayPos(b), t.p, b.port, til); return {nm:r && r.nm, why:r && r.why}; }"""
 STORE = "p => { localStorage.setItem('dsb_autonav', JSON.stringify({b:5, p})); S.lastReal = Date.now(); save(); }"
 
 
@@ -69,7 +77,17 @@ async def main():
         a = await pg.evaluate(BEGIN, [FRA, TIL, 'bakgrunn']); print('3 begynt', json.dumps(a))
         await again(100); m = await pg.evaluate('skState()'); r = await pg.evaluate(REST, 'bakgrunn'); print('3 åpnet på nytt', json.dumps(m), json.dumps(r))
         check(a.get('ny') is False and not a['b2'] and m['ny'] and m['st'] == 'sailing', '3: begynt med dagens, åpnet på nytt med den nye', [a.get('ny'), m['ny'], m['st']])
-        check(fine(r), '3: hun kommer til kai uten å røre noe', [r['st'], r['port'], r['on'], r['n'], r['ev']])
+        check(fine(r) and r['on'] >= 0.9 * r['n'], '3: hun får en bane der hun er, og følger den til kai uten å røre noe', [r['st'], r['port'], r['on'], r['n'], r['ev']])
+        # 4: a place the chart's own depths shut to her (core/06c-steder.js shallowOut): the small longliner and the shop at Silda, where the
+        # way in is too shallow for her with them. Under way there at the start with the new one, and lying there
+        await again(0); await pg.evaluate(TYPE, 'sjark')
+        a = await pg.evaluate(BEGIN, [*SILDA, 'bakgrunn']); print('4 begynt', json.dumps(a))
+        await again(100); m = await pg.evaluate('skState()'); g = await pg.evaluate(LOG); r = await pg.evaluate(REST, 'bakgrunn'); print('4 åpnet på nytt', json.dumps(m), json.dumps(g, ensure_ascii=False), json.dumps(r))
+        check(a.get('ny') is False and a['st'] == 'sailing' and m['ny'] and m['st'] == 'sailing' and len(g) == 1 and 'Ruta går til Raudeberg' in g[0], '4: på vei til et sted som er for grunt med den nye: ruta går til det nærmeste som tar henne, og loggen sier det', [a.get('st'), m['st'], g])
+        check(r['st'] == 'port' and r['port'] == 'mSF98' and r['on'] >= 0.9 * r['n'] and not r['plan'] and r['inc'] == 0 and not [e for e in r['ev'] if e[0] == 'anv_hit'], '4: og hun følger en bane til kai der uten å røre noe', [r['st'], r['port'], r['on'], r['n'], r['ev']])
+        await again(0); await pg.evaluate(LIE, SILDA[1]); await again(0); m0 = await pg.evaluate('S.boat.port')
+        await again(100); m = await pg.evaluate('skState()'); g = await pg.evaluate(LOG); u = await pg.evaluate(UT, SILDA[0]); print('4 lå der', m0, json.dumps(m), json.dumps(g, ensure_ascii=False), json.dumps(u))
+        check(m0 == SILDA[1] and m['st'] == 'port' and m['port'] == 'mSF98' and len(g) == 1 and 'er flyttet til Raudeberg' in g[0] and u and u['nm'] and u['nm'] > 1, '4: en båt som ligger der, blir liggende med dagens Autonav, og flyttes til det nærmeste som tar henne med den nye, med en vei ut', [m0, m['port'], g, u])
         q = await pg.evaluate("""async () => { const asked = [], keep = cloudRpc, st = setTimeout, was = {on:CLOUD.on, ready:CLOUD.ready, user:CLOUD.user}, url = CLOUD_CFG.supabaseUrl, later = []; cloudRpc = async (f, a, o) => { if (f === 'autonav_share') asked.push([f, !!(o && o.anon)]); return {p:10, b:7}; }; window.setTimeout = (f, ms) => { later.push(ms); return st(f, 0, later.length > 3 && (CLOUD.ready = true, CLOUD.user = {id:'x'})); };
           try { CLOUD_CFG.supabaseUrl = 'http://x'; CLOUD.on = true; CLOUD.ready = false; CLOUD.user = null; await UPDATE.share(); const n0 = asked.length; await new Promise(r => st(r, 400)); return {n0, later, asked, kept:JSON.parse(localStorage.getItem('dsb_autonav'))}; }
           finally { cloudRpc = keep; window.setTimeout = st; Object.assign(CLOUD, was); CLOUD_CFG.supabaseUrl = url; } }"""); print('spørsmålet', json.dumps(q))

@@ -749,15 +749,15 @@ const holdIce = () => S.hold.reduce((a, x) => a + lotIce(x), 0);
 const roomPerKg = sp => lotRoom({sp, kg:1, gut:!!SPECIES[sp].whole, iced:holdRSW() && !SPECIES[sp].live});
 // a lot the deck neither guts nor ices: a live species (king crab in the tub), or the snow crab in the tanks (H3b)
 const liveLot = x => !!(x.tank || (SPECIES[x.sp] || {}).live);
-// (with her type: not a small yard that does not take her, steg 326)
-function nearestPort(p, type){ let best = null, bd = 1e9; for (const q of PORTS){ if (type && yardSmall(q, type)) continue; const d = dist(p, q.p); if (d < bd){ bd = d; best = q; } } return best; }
+// (with her type: not a small yard that does not take her, steg 326, nor a place the chart shuts to her, placeShut)
+function nearestPort(p, type){ let best = null, bd = 1e9; for (const q of PORTS){ if (type && placeShut(q, type)) continue; const d = dist(p, q.p); if (d < bd){ bd = d; best = q; } } return best; }
 // the nearest yard (portKind 'verft', 01-world.js): where a tow ends, since the hull wants mending after (Jonas 08.10.2026)
 // (type: one that takes her: a small yard takes boats of up to 21 m, 06c-steder.js, and an ocean vessel goes by placeWhy)
 function nearestYard(p, type){ let best = null, bd = 1e9; for (const q of PORTS){ if (portKind(q) !== 'verft' || (type && (yardSmall(q, type) || placeWhy(q, type)))) continue; const d = dist(p, q.p); if (d < bd){ bd = d; best = q; } } return best; }
 
 function step(){
   if (!S.fleet || !S.fleet.length) ensureFleet();
-  if (S.t % 60 === 0){ ordersTick(S.t / 60); turHour(); kvHour(); mktHour(S.t / 60); borsTick(S.t / 60); eachVessel(() => { crewTick(S.t / 60); if (!(S.jobs && S.jobs.some(j => j.kind === 'hull' && j.until))) foulHour(S.t / 60); }); }   // (no fouling while she is on the slip)
+  if (S.t % 60 === 0){ ordersTick(S.t / 60); turHour(); kvHour(); mktHour(S.t / 60); borsTick(S.t / 60); eachVessel(() => { shallowOut(); crewTick(S.t / 60); if (!(S.jobs && S.jobs.some(j => j.kind === 'hull' && j.until))) foulHour(S.t / 60); }); }   // (no fouling while she is on the slip)
   S.t += 1; const H = S.t / 60;
   stepPart(energyMinute);
   stepPart(turMinute);   // a tow made fast (09g-turer.js)
@@ -915,6 +915,7 @@ function sail(H, W, hs){
   if (typeof dynLive === 'function' && dynLive()){ dynMinute(H, W); return; }   // the manoeuvring model has her on the tick (16b-dyn.js): the minute only books
   if (pl.replan){ b.v = 0; return; }   // a way round shallow water ahead is being found (sailReplan)
   styrAsk(pl, b);
+  if (styrAlt(pl, b)){ b.v = 0; return; }
   if (pl.b2w && styrWait(pl)){ b.v = 0; return; }   // her banes are being found (Autonav 2.0, 17d-styr.js styrPlan): she lies where she is
   // (Autonav 2.0: the plan has a bane, and she follows it by the clock with the bane's own speeds, the sea's and the limits where
   // she is, as the boat model's tick does when the game is looked at: 17b-bane.js baneSail, baneCap; 17d-styr.js)
@@ -1051,7 +1052,7 @@ function arrive(w){
   // along the trail from before, or a plan from before, still named one, the kontroll of steg 126)
   if (w.port && typeof HAVN !== 'undefined' && HAVN.shut && isBerth(w.port)){ w.port = null; delete w.berth; log(HAVN_WHY[0], HAVN_WHY[1]); }
   // (and a small yard that does not take her, steg 326: she stops off it, and the log says where the nearest one that does is)
-  if (w.port && yardSmall(portById(w.port), b.type)){ const y = placeWhy(portById(w.port), b.type); w.port = null; delete w.berth; log(y[0], y[1]); }
+  if (w.port && yardFor(b.type, w.port, w.berth) !== w.port){ const y = placeWhy(portById(w.port), b.type); w.port = null; delete w.berth; log(y[0], y[1]); }
   S.trail.push({x:w.x, y:w.y, port:w.port || null});
   if (w.port){ dock(w.port, w.berth); return true; }
   pl.idx++;
@@ -1153,7 +1154,7 @@ function moorPhase(b){
   return null;
 }
 function dock(pid, berth){
-  const b = S.boat; pid = yardFor(b.type, pid);   // (towed to a small yard that does not take her: laid at the one that does, steg 326; a route and the hand on the helm never come here with one)
+  const b = S.boat; pid = yardFor(b.type, pid, berth);   // (towed to a small yard that does not take her: laid at the one that does, steg 326; a route and the hand on the helm never come here with one)
   const port = portById(pid); S.tripBuff = null; if (b.gop) gopAbort('dock');
   S.dockLog = (S.dockLog || []).concat([{t:S.t, pid, st:b.status}]).slice(-6);   // the last moorings, for «Sitter båten fast?» (unstuck)
   if (port.rorbu) rorbuSite(port);   // its berth is found before the boat is put there (07d-rorbu.js)

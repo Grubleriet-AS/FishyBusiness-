@@ -178,7 +178,7 @@ function plan3HomeScore(c){ const K = DRP3.homeKm; return c.d + (c.rest ? 0 : K.
 function plan3Home(o){
   const c = o.ring, b = S.boat, hav = BOAT.cls === 'hav';
   if (hav){ const P = p2Plants().sort((a, q) => kmTrue(a.p, c) - kmTrue(q.p, c)); return P.length ? P[0].id : null; }
-  const ids = new Set(), add = id => { const p = portById(id); if (!p) return; if (id !== (S.home || HOME0) && portServices(p).verft) return; ids.add(id); };
+  const ids = new Set(), add = id => { const p = portById(id); if (!p || SJO.on && yardFor(b.type, id, naustAt(b.type, id) ? 'naust' : 'main') !== id) return; if (id !== (S.home || HOME0) && portServices(p).verft) return; ids.add(id); };
   if (portById(S.home || HOME0) && kmTrue(portById(S.home || HOME0).p, c) < DRP3.homeR * 1.5) add(S.home || HOME0);
   if (b.status === 'port') add(b.port);
   try { if (siteFits(b.type)) for (const R of rorbuSites(c, DRP3.homeR).filter(R => siteFits(b.type, R.id)).slice(0, 6)) add(R.id); } catch (e){}

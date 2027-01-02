@@ -10,6 +10,7 @@
 const STYR = {job:0, hold:30, had:[12, 1], kept:40, ask:[3, 20], stuck:180000, swept:new WeakMap(), asks:new WeakMap(), found:new WeakMap(), low:0.1, eps:0.02, q:null, look:{t:-1, s:-1, hit:null, since:0, told:false, again:-1e9}, mem:new WeakMap()};   // (asks: how often a plan at sea has asked for its banes, and when last; found: the game minute a plan's banes were found; hold: game minutes she waits for her banes before she sails as before; had: how many plotted ways are kept for the next plot, and the game hours one is good for; low, eps: m of water that are no news to a way that was swept, the tide's and the sweep's own rounding, styrClearG; snap: m from where a way starts within which she is set on it; kept: how many ways the trips that begin by themselves keep for the next one, styrSure; ask: how many times a plan at sea is asked a bane for, and the game minutes between, styrAsk; stuck: ms after which a search that has said nothing is given up at the quay, styrFirst)
 function styrTick(b, d, dtG){ const pl = S.plan; if (!pl) return false;
   styrAsk(pl, b);
+  if (styrAlt(pl, b)){ d.u = d.v = d.r = 0; b.v = 0; return true; }
   if (pl.b2w && styrWait(pl)){ d.u = d.v = d.r = 0; b.v = 0; return true; }   // (her banes are being found: she lies where she is)
   if (!pl.b2) return false;
   const g = baneLeg(pl);
@@ -24,6 +25,12 @@ function styrOn(pl){ if (!pl || !pl.b2) return false; const g = baneLeg(pl); ret
 // whether she waits for her banes: the search this page started is still at it, and no longer than STYR.hold game minutes. A plan
 // saved while it waited (the game shut right after «Kast loss») has nobody searching for it when it is loaded: it sails as before
 function styrWait(pl){ const w = pl.b2w; if (!w) return false; if (STYR_PENDING.has(w) && S.t - w.t <= STYR.hold && S.t >= w.t) return true; delete pl.b2w; return false; }
+// A route turned to another place than it was laid to (pl.alt, 06c-steder.js shallowOut): its points do not lead there, so she goes by a bane or not at all. She lies still while it
+// is searched, however long, and stops with the reason when STYR.ask[0] searches gave none, or the new Autonav was taken out meanwhile
+function styrAlt(pl, b){ if (!pl.alt) return false; if (pl.b2){ delete pl.alt; return false; } const N = STYR.asks.get(pl), P = pl.b2w && STYR_PENDING.get(pl.b2w);
+  if (P && Date.now() - P.ms < STYR.stuck) return true; if (P) STYR.q = null; delete pl.b2w;
+  if (planOn() && !(N && N.n >= STYR.ask[0])) return true;
+  sailStop(pl, b, ['Autonav fant ingen trygg vei dit nå.', 'Autonav found no safe way there now.']); return true; }
 // Catch-up runs many minutes in one call. Give a live search time to finish, as sailWaiting
 // does for the old pilot. The wait is bounded even if the worker never answers. A saved
 // plan has no live search on reload. Every search is here, by its job (the plan's b2w), with
@@ -294,6 +301,7 @@ function styrPlan(pl, find){ if (!pl || pl.b2 || pl.b2w || !planOn()) return Pro
       // (on her, whichever vessel is bound now; the plan was changed or dropped meanwhile, or the place moved: nothing of it is used)
       if (!styrBound(vid, () => { if (S.plan !== pl || pl.b2w !== job || pl.wps.length !== n0 || pl.idx !== i00 || pl.b2) return false;
         if (S.boat !== b || b.type !== ty || w !== pl.wps[i] || (!to && (w.x !== z.x || w.y !== z.y))) return false;
+        if (pl.alt && !(R && R.bane)) return false;   // (all of it or nothing, styrAlt)
         return !(R && R.shallowEnd && styrShallowStop(pl, b, w)); })) return done(false);
       if (R && R.bane) legs.push({i0, i1:i + 1, R, sea:!from && i0 > i00});
       a = z; from = to; i0 = i + 1; }
