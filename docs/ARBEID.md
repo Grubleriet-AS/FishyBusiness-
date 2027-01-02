@@ -1,10 +1,10 @@
 # Hva gjenstår i Det Store Blå?
 
-Gjennomgang 31. desember 2026. Bruk denne siden for å velge arbeid. Åpne kilden på raden for detaljer, filer, tidligere valg og vilkår. Nye hendelser etter gjennomgangen finnes i kildene. Den automatiske køen er fortsatt satt på pause.
+Gjennomgang 31. desember 2026, oppdatert 1. januar 2027 for prøvene, driftsplanen og de flettede stegene. Bruk denne siden for å velge arbeid. Åpne kilden på raden for detaljer, filer, tidligere valg og vilkår. Nye hendelser etter gjennomgangen finnes i kildene. Den automatiske køen er fortsatt satt på pause.
 
 ## Start her
 
-1. Sjekk [tap av fremdrift ved bytte av enhet](https://github.com/Grubleriet-AS/FishyBusiness-/issues/604), [kjøp på verftet](https://github.com/Grubleriet-AS/FishyBusiness-/issues/583) og risikoen for gjentatte trekk i D4-1b. Se etter nye treff etter siste slipp før gamle feil tas opp igjen.
+1. Sjekk [tap av fremdrift ved bytte av enhet](https://github.com/Grubleriet-AS/FishyBusiness-/issues/604), [kjøp på verftet](https://github.com/Grubleriet-AS/FishyBusiness-/issues/583) og åpne avvik etter siste slipp.
 2. Gå gjennom [krasj og heng](https://github.com/Grubleriet-AS/FishyBusiness-/issues?q=is%3Aissue+is%3Aopen+%28krasj+OR+heng%29), første ti minutter og målinger på mobil. Behold ulike plattformer og feilspor under samme tema.
 3. Før ny prøve av [tråleren](spill-dette/32a.md) må testdataene kontrolleres. Det står 36 tillatelser i test og 35 i produksjon. Prisgrensen for snabeluer mangler i test. Selve turen og iPhone står fortsatt åpne.
 
@@ -12,25 +12,24 @@ Gjennomgang 31. desember 2026. Bruk denne siden for å velge arbeid. Åpne kilde
 
 | Plan | Arbeid | Status | Hva står igjen? |
 |---|---|---|---|
-| [D4-1b](planer/start/D4-1b.md) | Hindre at én båt stopper flåten eller gir dobbelt trekk | Avhengig | Punkt 4 venter på at [#1188](https://github.com/Grubleriet-AS/FishyBusiness-/pull/1188) frigir 05-vessels.js. Gjenskap feilen med fem båter, sjekk at de andre går videre, og kontroller saldoen ved nytt forsøk. Sammenlign netto per båt og redskap, vis avvik over 10 % og kontroller S9 i steg 267. |
-| [D4-1c](planer/driftsplan-4.md) | Måle ventetid når spilleren kommer tilbake | Avhengig | Etter 1b. Mål på telefon etter én natt og 56 timer. Målene er under 3 sekunder etter natta og under 5, 8, 15 og 30 sekunder med 1, 2, 5 og 10 båter etter 56 timer. |
+| [D4-1b](spill-dette/D4-1b.md) | Prøv den rettede driftsplanen | Spilltest | Sjekk oppstart etter ei natt, kvotevarsler og utstyr kjøpt etter at planen ble laget. Feilen som kunne stoppe flere båter og gi gjentatte trekk, er rettet i [#1229](https://github.com/Grubleriet-AS/FishyBusiness-/pull/1229). |
+| [D4-1c](planer/driftsplan-4.md) | Måle ventetid når spilleren kommer tilbake | Venter på Jonas | Gå gjennom resultatene fra 1b og få klarsignal. Mål på telefon etter én natt og 56 timer. Målene er under 3 sekunder etter natta og under 5, 8, 15 og 30 sekunder med 1, 2, 5 og 10 båter etter 56 timer. |
 | [344](https://github.com/Grubleriet-AS/FishyBusiness-/pull/1199) | Fiskeguiden og Håndboka | Pågår | Følg [#1199](https://github.com/Grubleriet-AS/FishyBusiness-/pull/1199) og kontroller arter, sesonger og redskap mot reglene i spillet. |
-| [345](https://github.com/Grubleriet-AS/FishyBusiness-/pull/1209) | Lagring per kyst | Pågår | Kontroller eldre lagringer og flere kyster i #1209. Jonas må godkjenne før fletting. Bekreft også at dybdejobben for Skottland har publisert hele datasettet før bruk. |
+| [346](https://github.com/Grubleriet-AS/FishyBusiness-/pull/1213) | Kartverktøy og Shetland | Pågår | Følg #1213 og kontroller at dybdejobben har publisert dataene før bruk. |
 
-D4-1b punkt 1–3 og 5–7 er dokumentert rettet. D4-2 til D4-7 er senere forslag. Steg 343 er flettet i tre deler ([#1191](https://github.com/Grubleriet-AS/FishyBusiness-/pull/1191), [#1192](https://github.com/Grubleriet-AS/FishyBusiness-/pull/1192) og [#1200](https://github.com/Grubleriet-AS/FishyBusiness-/pull/1200)). Fletting til arbeidsgrenen sier ingenting om dato for slipp.
+Alle sju rettinger i [D4-1b](planer/start/D4-1b.md) er dokumentert på test. Steg 345 er flettet i [#1209](https://github.com/Grubleriet-AS/FishyBusiness-/pull/1209). D4-2 til D4-7 er senere forslag. Steg 343 er flettet i tre deler ([#1191](https://github.com/Grubleriet-AS/FishyBusiness-/pull/1191), [#1192](https://github.com/Grubleriet-AS/FishyBusiness-/pull/1192) og [#1200](https://github.com/Grubleriet-AS/FishyBusiness-/pull/1200)). Fletting til arbeidsgrenen sier ingenting om dato for slipp.
 
 ## Arbeidskøen etter gjennomgangen
 
-49 av 60 kandidater trenger fortsatt oppfølging. «Neste» betyr at den kjente sperren er borte, eller at forberedelser kan begynne. Sjekk alltid filene og andre økter først. «Avklar» omfatter eldre oppføringer som kan ha mistet sin betydning etter lanseringen. [Køen med historikk og filfordeling](planer/koen.md) har 267 rader ved opptellingen.
+48 av de 60 opprinnelige kandidatene trenger fortsatt oppfølging. «Neste» betyr at den kjente sperren er borte, eller at forberedelser kan begynne. Sjekk alltid filene og andre økter først. «Avklar» omfatter eldre oppføringer som kan ha mistet sin betydning etter lanseringen. [Køen med historikk og filfordeling](planer/koen.md) har 267 rader ved opptellingen.
 
-### Neste arbeid (6)
+### Neste arbeid (5)
 
 | Steg | Oppgave | Neste handling |
 |---|---|---|
 | [160](https://github.com/Grubleriet-AS/FishyBusiness-/blob/76894c07b6ed9eaf8d3e0646f0dd5c197f68f844/docs/planer/koen.md#L90) | Melde fangst per art | 159 er levert. Kontroller avvik per art, også krabbe, snøkrabbe og blåkveite. |
 | [188](https://github.com/Grubleriet-AS/FishyBusiness-/blob/76894c07b6ed9eaf8d3e0646f0dd5c197f68f844/docs/planer/koen.md#L113) | Finjustere utseendet på detaljkartet | Undersøk overganger snø, berg og høstfarger på nettbrettet. |
 | [32d](https://github.com/Grubleriet-AS/FishyBusiness-/blob/76894c07b6ed9eaf8d3e0646f0dd5c197f68f844/docs/planer/koen.md#L184) | Modeller av tråleren og utstyret | 32a er bygd. Modellene kan lages parallelt når båtfilene er ledige. |
-| [267](https://github.com/Grubleriet-AS/FishyBusiness-/blob/76894c07b6ed9eaf8d3e0646f0dd5c197f68f844/docs/planer/koen.md#L274) | Lik fangst på tvers av enheter | Været er rettet i [#1205](https://github.com/Grubleriet-AS/FishyBusiness-/pull/1205). Følg [#1112](https://github.com/Grubleriet-AS/FishyBusiness-/issues/1112) og D4-1b. Gjenta S9 i 30 timer med åpent og lukket spill. Sammenlign fangst, vei og lineretning. |
 | [264](https://github.com/Grubleriet-AS/FishyBusiness-/blob/76894c07b6ed9eaf8d3e0646f0dd5c197f68f844/docs/planer/koen.md#L278) | Driftsstatus øverst i admin | 258 er ferdig. Skriv startmelding for lagring, kjøp, krasj og oppstart. |
 | [280](https://github.com/Grubleriet-AS/FishyBusiness-/blob/76894c07b6ed9eaf8d3e0646f0dd5c197f68f844/docs/planer/koen.md#L294) | Kjøp og visning av snurrevad | 143 er levert. Kontroller de to båtene, kast og innhiving i admin. Hold funksjonen skjult. |
 
@@ -38,7 +37,7 @@ D4-1b punkt 1–3 og 5–7 er dokumentert rettet. D4-2 til D4-7 er senere forsla
 
 | Steg | Oppgave | Neste handling |
 |---|---|---|
-| [145](https://github.com/Grubleriet-AS/FishyBusiness-/blob/76894c07b6ed9eaf8d3e0646f0dd5c197f68f844/docs/planer/koen.md#L77) | Autonav 2.0 og trafikken | Følg [#1188](https://github.com/Grubleriet-AS/FishyBusiness-/pull/1188). Kontroller hindringer, vikeplikt, redning og ny klokke for Hopp. |
+| [145](https://github.com/Grubleriet-AS/FishyBusiness-/blob/76894c07b6ed9eaf8d3e0646f0dd5c197f68f844/docs/planer/koen.md#L77) | Autonav 2.0 og trafikken | Trafikken er flettet i [#1188](https://github.com/Grubleriet-AS/FishyBusiness-/pull/1188). Følg «Hopp» i [#1225](https://github.com/Grubleriet-AS/FishyBusiness-/pull/1225) og prøv [trafikken](spill-dette/145.md). |
 | [263](https://github.com/Grubleriet-AS/FishyBusiness-/blob/76894c07b6ed9eaf8d3e0646f0dd5c197f68f844/docs/planer/koen.md#L277) | Varsler om automatiseringen i dagsmeldingen | Se utkast [#779](https://github.com/Grubleriet-AS/FishyBusiness-/pull/779) før videre arbeid. Kontroller tilbakerulling ved null økter. |
 
 ### Mål før neste valg (3)
@@ -107,13 +106,13 @@ D4-1b punkt 1–3 og 5–7 er dokumentert rettet. D4-2 til D4-7 er senere forsla
 | Kilde | Bruk |
 |---|---|
 | [Backlogg](BACKLOG.md) | 292 hovedpunkter står igjen, 128 øverst. Hvile ute ble flyttet til arkivet i [#1203](https://github.com/Grubleriet-AS/FishyBusiness-/pull/1203). Eldre anslag, målebehov og restkontroller må skilles fra bestilt arbeid. |
-| [Testark](spill-dette/README.md) · [Sett](spill-dette/sett.md) | 206 enkeltark. Les også nummererte punkter. Et levert steg kan fortsatt trenge en prøve. |
+| [Testark](spill-dette/README.md) · [Sett](spill-dette/sett.md) | 208 enkeltark. Les også nummererte punkter. Et levert steg kan fortsatt trenge en prøve. |
 | [Åpne saker](https://github.com/Grubleriet-AS/FishyBusiness-/issues?q=is%3Aissue+is%3Aopen) · [Endringsforslag](https://github.com/Grubleriet-AS/FishyBusiness-/pulls) | Se etter samme tråd, testnavn og feilmelding før ny sak opprettes. Utkast og stansede forslag må følges opp. |
 | [Spillermeldinger](https://detstorebla.no/admin/#tilbake) · [Discord](https://detstorebla.no/admin/#discord) | Les alle meldingene i samlesaken før avgjørelse. Spilleropplysninger og behandling blir i admin. |
 | [Til avgjørelse](https://detstorebla.no/admin/#avgjor) · [Chat](https://detstorebla.no/admin/#pubprat) · [VHF](https://detstorebla.no/admin/#vhf) | Modereringsavgjørelser tas enkeltvis. |
 | [Forslag](forslag.md) | Ideer krever eget valg før de blir oppgaver. |
 
-Unngå dobbelttelling. Trinn 43 inkluderer oppfølging av sjø og skum, 47 omfatter flere belastningsmålinger, og 267 dekker sammenligningen i [#1112](https://github.com/Grubleriet-AS/FishyBusiness-/issues/1112). Prøveark, feilrapporter og endringsforslag kan gjelde samme arbeid.
+Unngå dobbelttelling. Trinn 43 inkluderer oppfølging av sjø og skum, 47 omfatter flere belastningsmålinger, og 267 dekket sammenligningen i [#1112](https://github.com/Grubleriet-AS/FishyBusiness-/issues/1112). Prøveark, feilrapporter og endringsforslag kan gjelde samme arbeid.
 
 ### Delvis levert i GitHub
 
@@ -126,7 +125,7 @@ Unngå dobbelttelling. Trinn 43 inkluderer oppfølging av sjø og skum, 47 omfat
 
 ## Hva er tatt ut av arbeidsoversikten?
 
-11 køsteg har dokumentert levering. De står i historikken med eventuelle egne testark.
+12 køsteg har dokumentert levering. De står i historikken med eventuelle egne testark.
 
 | Steg | Arbeid | Grunnlag |
 |---|---|---|
@@ -135,6 +134,7 @@ Unngå dobbelttelling. Trinn 43 inkluderer oppfølging av sjø og skum, 47 omfat
 | [197](https://github.com/Grubleriet-AS/FishyBusiness-/blob/76894c07b6ed9eaf8d3e0646f0dd5c197f68f844/docs/planer/koen.md#L125) | Varsle når lagring mellom enheter feiler | [#385](https://github.com/Grubleriet-AS/FishyBusiness-/pull/385) |
 | [250](https://github.com/Grubleriet-AS/FishyBusiness-/blob/76894c07b6ed9eaf8d3e0646f0dd5c197f68f844/docs/planer/koen.md#L168) | Filtrere båt- og rederinavn | [83d63485d](https://github.com/Grubleriet-AS/FishyBusiness-/commit/83d63485d) |
 | [261](https://github.com/Grubleriet-AS/FishyBusiness-/blob/76894c07b6ed9eaf8d3e0646f0dd5c197f68f844/docs/planer/koen.md#L272) | Automatisk sortering av testfeil | [#763](https://github.com/Grubleriet-AS/FishyBusiness-/pull/763) |
+| [267](https://github.com/Grubleriet-AS/FishyBusiness-/blob/76894c07b6ed9eaf8d3e0646f0dd5c197f68f844/docs/planer/koen.md#L274) | Lik fangst på tvers av enheter | V1–V5 er bygd. Se [målinger og testresultater](planer/start/D4-1b.md). |
 | [268](https://github.com/Grubleriet-AS/FishyBusiness-/blob/76894c07b6ed9eaf8d3e0646f0dd5c197f68f844/docs/planer/koen.md#L275) | Kystsjekken ved Gamvik | [#798](https://github.com/Grubleriet-AS/FishyBusiness-/pull/798) |
 | [269](https://github.com/Grubleriet-AS/FishyBusiness-/blob/76894c07b6ed9eaf8d3e0646f0dd5c197f68f844/docs/planer/koen.md#L280) | Fri led forbi flytebrygger | [#799](https://github.com/Grubleriet-AS/FishyBusiness-/pull/799) |
 | [271](https://github.com/Grubleriet-AS/FishyBusiness-/blob/76894c07b6ed9eaf8d3e0646f0dd5c197f68f844/docs/planer/koen.md#L282) | Juleflagget | [#929](https://github.com/Grubleriet-AS/FishyBusiness-/pull/929) |
@@ -175,4 +175,4 @@ Unngå dobbelttelling. Trinn 43 inkluderer oppfølging av sjø og skum, 47 omfat
 | [#1146](https://github.com/Grubleriet-AS/FishyBusiness-/issues/1146) | [#989](https://github.com/Grubleriet-AS/FishyBusiness-/issues/989) |
 | [#1147](https://github.com/Grubleriet-AS/FishyBusiness-/issues/1147) | [#989](https://github.com/Grubleriet-AS/FishyBusiness-/issues/989) |
 
-[Arkivet for backloggen](BACKLOG-arkiv.md#opprydding-31122026) viser 76 flyttede hovedpunkter, ti underpunkter og seks tidligere beskrivelser. B-numrene er linjer før ryddingen. B46 finnes under B48, B104 under B113, B216 under B217 og B327 under B344. Eldre testlogger har egen historikk. En flytting til arkivet betyr ikke at alle gamle tester er grønne.
+[Arkivet for backloggen](BACKLOG-arkiv.md#opprydding-31122026) viser 76 flyttede hovedpunkter, elleve underpunkter og seks tidligere beskrivelser. B-numrene er linjer før ryddingen. B46 finnes under B48, B104 under B113, B216 under B217 og B327 under B344. B1037 er fortsatt åpen. Avstanden i `trackfollow` må måles fra kaiplassen. Eldre testlogger har egen historikk. En flytting til arkivet betyr ikke at alle gamle tester er grønne.

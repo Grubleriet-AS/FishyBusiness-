@@ -131,6 +131,18 @@ Tidligere beskrivelse. Det som gjenstår står i backloggen.
 
 - **De navngitte fangstfeltene finnes bare på Senja** (spilltest 1: «fangstfeltene har liten vekt»). **F2 bygd og rullet ut 08.11.2026 i c199ab8a** (gren `claude/o14-f2-fiske-flate-nv6aqz`): fiskeplassene langs hele kysten løfter de gode flekkene i sin egen form og sesong (`core/03j-felt.js`), summen per lokasjon står, flåten følger fisken (grunnlinja er den samme på og ved feltet: Henningsvær i mars 0,75 / 0,75, før 0,68 / 0,82), og Senjas sirkler er ute av fisket. Målt: feltet gir 1,56 ganger så mye som 4–6 km unna og er best 75 % av dagene (planen F2). F3 (tekstene) og F5 er igjen. Resten av kysten har varmekartet og ekkoloddet. **Planlagt i `docs/planer/fangstfelt.md` (Ø14, 07.11.2026)**, fasene F1–F5 er steg 31a–31e i køen. **F1 bygd 08.11.2026** (art, redskap, måneder og form per fiskeplass, gyte- og oppvekstområdene som navn, navnene vasket, Senjas fiskeplasser som resten); F2 (fisken), F4 (kartet) og F5 (Kartverket) er klare. **Jonas svarte 07.11.2026** («… vi må være forsiktig med å definere en fast boks eller sirkel der det står mer fisk bare fordi det er et fiskefelt. Ja det skal være mye fisk på feltene men vi må løse dette på en intuitiv måte», V2 A, V3 «det mest realistiske», V4 C «navnet på feltet kan stå men aldri tettheten på fisken»): F2 lar feltet trekke de gode flekkene i sin egen form og sesong, uten fast boks eller sirkel; F1 (31a) er klar. Jonas 08.11.2026: «Senja sine felt skal fungere akkurat likt som alle de andre fiskefeltene i landet og ikke være en fast sirkel.» Fiskeridirektoratet har ekte felt på alle seks stedene (planen 2.8), så `GROUNDS` blir bare faste punkter for kalibreringen og testene. Målt i planen (2.3): utenfor Senja har feltet ingen vekt i fangsten, og grunnlinja for torsk er *lavere* på feltet enn like ved, fordi flåtens trykk ×3 (`trkCellW`) ligger der uten at fisken står tettere: Henningsvær i mars 0,68 mot 0,85, Røst 0,77 mot 0,90, Båtsfjord i juli 0,89 mot 0,96; Bergen og Bodø merker det ikke.
 
+### B542
+
+Oppdatert 01.01.2027. Rettet i [D4-1b](planer/start/D4-1b.md). Borgundfjorden er prøvd i driftsplan2kyst G, også fra lagring med garn ute.
+
+  - **Garna står i et stengt felt når planen stopper** (funnet 07.11.2026, ikke rettet): i `driftsplan2kyst` G stopper planen 1.3. når Borgundfjorden stenger for alt fiske (lenger enn planen venter), og begge garnlenkene, også den i fjorden, blir stående i sjøen til spilleren henter dem. Planen burde trekke det som står i en plass som stenges, før stengingen (`plan2RulesWhy` med datoen, som ståtida i `planDay`), eller sende «Hent redskapet» av seg selv. `06g-plan2.js` `planDay` og `06h-plan2-engine.js`; sjekken finnes alt (G skriver `INFO` med lenkene som står).
+
+### B749
+
+Oppdatert 01.01.2027. Steg 267 er bygd. Se [målingen i D4-1b](planer/start/D4-1b.md) og [valgene i fangst-lik](planer/fangst-lik.md). S9 er grønn i den dokumenterte sluttprøven.
+
+- **Fangsten kan avhenge av når simflisene kommer inn (funnet i Ø2 05.11.2026, `driftsplan2test` S9; undersøkt i FM1, steg 266, 16.12.2026):** målt med `tests/fangstlik.py`: innlastingen av kartdataene (rask, kald, langsom bak sperren, også mens spillet tas igjen) og strupet prosessor endret ikke fangsten (1 535 kg hver gang). Det som ga ulik fangst ved samme forutsetninger: åpent spill setter lina i en annen retning enn lukket (`core/10-gear.js:598`), en manglende vei koster ti spillminutter (`core/06h-plan2-engine.js:366`), taket på 20 s for veisøk når tiden tas igjen (`core/06d-plan-felles.js:54`), og første kjøring i en side fisker annerledes (kilden funnet 31.12.2026: `wxPlace` i `core/03-simulation.js`, rettet med #1205). Tallene og valgene V1–V5 står i `docs/planer/fangst-lik.md`. **Åpent fordi:** annen økt: fase 2 er steg 267 (FM2), klar med Jonas' valg (A i V1–V5, 16.12.2026); lukkes når 267 er ferdig.
+
 ### B863
 
 Bevisst valg i spillet
@@ -385,12 +397,6 @@ Eldre testlogg. Oppfølging skjer i GitHub.
 Eldre testlogg. Oppfølging skjer i GitHub.
 
 - **`docktest` og `anchorlight3d` er røde med hele kysten i bygget (funnet i Ø11.2, 06.11.2026, ikke undersøkt):** på det flettede treet 23556f43 med `kart-31` fra `tools/map/release.py` og `game.py` i bygget: `docktest` 111 OK og FEIL «et trykk på det grå Ta opp i vifta sier hvor langt det er til blåsa», `anchorlight3d` gikk ut på tid (20 s) mens den ventet på ankeralarmens banner ved Husøy. Med bare Senja i bygget (som `run.py` vanligvis kjøres) er begge grønne på samme tre (112 OK og 5 OK). Trolig dybden eller kysten ved Husøy i de nasjonale pakkene (ankerplassen, blåsas avstand); viktig for regresjonen, som kjøres med hele kysten.
-
-### B1037
-
-Eldre testlogg. Oppfølging skjer i GitHub.
-
-- **`trackfollow` «she is more than 30 m out from the plant's quay when the simulation is 150 m out» er svak** (funnet 07.11.2026): den måler fra 3D-båten i første måling, og under SwiftShader har ikke noe bilde tegnet henne i Senjahopen ennå da (en kjøring hadde 34 km, fra der båten lå før testen flyttet henne). Den blir da grønn uansett. Burde måle fra kaiplassen (`berthPose('senjahopen', b.type)`), som kommentaren sier.
 
 ### B1038
 
