@@ -23,7 +23,7 @@ const OPPSLAG = (() => {
   // and moving them when there are more boats)
   const VANLIGE = ['levere-fisken', 'is-og-kvalitet', 'lasterommet-fullt', 'torskekvoten', 'spilltid', 'hvor-er-fisken', 'ekkoloddet', 'energi-og-hvile',
     'kvota-er-full', 'inndratt', 'autonav-nei', 'driftsplanen-stopper', 'planen-og-vaeret', 'staatid-paa-planen', 'flytte-ringen', 'lang-rute', 'dogndrift',
-    'kaste-torsk', 'juksa-garn-eller-line', 'flere-redskap-samtidig', 'garnet-tomt', 'slitasje', 'kveitepilk', 'torsken', 'blaakveite', 'maten-om-bord', 'blad-b',
+    'kaste-torsk', 'juksa-garn-eller-line', 'flere-redskap-samtidig', 'garnet-tomt', 'slitasje', 'kveitepilk', 'torsken', 'blaakveite', 'sesonger', 'snokrabbe', 'maten-om-bord', 'blad-b',
     'neste-baat', 'innbytte', 'kvoten-ved-baatbytte', 'selge-eller-bytte-inn', 'flere-baater', 'flytte-mannskap', 'selge-kvoten', 'kystbaaten', 'autoline'];
   // the pages, fetched once (the build's version in the address, so a new build never reads an old copy); a fetch that fails can
   // be tried again, and each failure is told to the error list

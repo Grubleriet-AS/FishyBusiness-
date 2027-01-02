@@ -65,8 +65,11 @@
     // a hit of the handbook's search in another app (OV2, ui/07d-oppslag.js andreRad): that app opened on the thing, and the thing in view
     if (a === 'open') hbFra = d.hbg ? d.a : null;
     if (a === 'open' && d.hbg){ const [k, id, tab] = String(d.hbg).split('|');
-      if (k === 'art' && SPECIES[id]){ GUIDE.st.tab = 'mnd'; GUIDE.st.g = null; GUIDE.st.sp = id; }
-      else if (k === 'redskap'){ GUIDE.st.sp = null; GUIDE.act('gdG', {g:id}); }
+      if (k === 'art' || k === 'redskap'){
+        GUIDE.act('gdTab', {t:k === 'art' ? 'mnd' : 'red'});
+        GUIDE.st.m = null;
+        GUIDE.act(k === 'art' ? 'gdSp' : 'gdG', {sp:id, g:id});
+      }
       else if (k === 'vare') sub.nettab = tab === 'eq' ? 'eq' : 'gear';
       const maal = k === 'vare' ? 'ic-' + id : k === 'laer' ? id : null;
       if (maal && /^[a-z0-9-]+$/i.test(maal)) requestAnimationFrame(() => { const e = view.querySelector('#' + maal); if (!e) return; const dt = e.closest('details'); if (dt) dt.open = true; e.scrollIntoView({block:'start'}); }); }

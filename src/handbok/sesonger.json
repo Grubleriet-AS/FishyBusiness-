@@ -1,0 +1,103 @@
+{
+ "id": "sesonger",
+ "emne": "fisk",
+ "type": "sporsmaal",
+ "tittel": [
+  "Når åpner og stenger fisket for arten min?",
+  "When does the season for my species open and close?"
+ ],
+ "ord": [
+  [
+   "sesong",
+   "fredning",
+   "fredet",
+   "bifangst",
+   "fisketider",
+   "åpning",
+   "hummer",
+   "leppefisk",
+   "kveite",
+   "blåkveite",
+   "uer",
+   "breiflabb",
+   "makrell",
+   "stengt"
+  ],
+  [
+   "season",
+   "closures",
+   "protected",
+   "bycatch",
+   "fishing season",
+   "lobster",
+   "wrasse",
+   "halibut",
+   "Greenland halibut",
+   "redfish",
+   "monkfish",
+   "mackerel",
+   "closed"
+  ]
+ ],
+ "blokker": [
+  [
+   "Velg **Fiskeguiden › Hele året** og trykk på arten. Se datoene på artskortet. Velg **Regler › Her og nå** før du setter. Der får du svar for båten, redskapet og stedet ditt i dag.",
+   "Open **Fish guide › The year** and tap the species to see dates on its card. Before setting gear, check **Rules › Here and now** for your boat, gear and position today."
+  ],
+  {
+   "h": [
+    "Hva betyr merkene?",
+    "What do the markings mean?"
+   ]
+  },
+  {
+   "li": [
+    [
+     "**Striper** betyr stengt hele måneden. En sesong kan også begynne eller slutte midt i måneden. Bytt måned på kortet for å se når.",
+     "**Stripes** mean closed all month. A season can also begin or end partway through a month. Change the month on the card to check."
+    ],
+    [
+     "**Bare bifangst** betyr at du ikke kan fiske målrettet etter arten. Sjekk grensene i Regler og hvor mye du har igjen i Kvote.",
+     "**Bycatch only** means you may not target this species. Check the limits in Rules and your remaining allowance in Quota."
+    ],
+    [
+     "**Lite der du er** handler om hvor det er fisk. Trykk på arten for å finne bedre felt og dyp. I raden for snøkrabbe viser grønt når sesongen er åpen i Barentshavet.",
+     "**Little where you are** describes local abundance. Tap the species to find better grounds and depths. Green on the snow crab row shows when the Barents Sea season is open."
+    ]
+   ]
+  },
+  {
+   "h": [
+    "Hvorfor er datoene ulike?",
+    "Why do the dates differ?"
+   ]
+  },
+  {
+   "li": [
+    [
+     "**Hummer og leppefisk** har ulike sesonger langs kysten. Sjekk datoene ved feltet. Hummer krever krabbeteiner satt for hummer. Leppefisk har egne små teiner.",
+     "**Lobster and wrasse** seasons vary along the coast. Check dates at the grounds. Use crab pots set for lobster and separate small pots for wrasse."
+    ],
+    [
+     "**Kveite og blåkveite** har hvert sitt kort. For kveite teller det hvor du er. For blåkveite teller også båt, tillatelse og når gruppekvoten blir tatt.",
+     "**Halibut and Greenland halibut** have separate cards. Location matters for halibut. For Greenland halibut the vessel, permit and the date the group quota is filled also matter."
+    ],
+    [
+     "**Uer og breiflabb** har regler som avhenger av redskap. Sjekk juksa for uer og garn for breiflabb. **Makrell** kommer inn under land om sommeren. Velg makrellharp på juksa.",
+     "**Redfish and monkfish** have gear restrictions. Check jigging for redfish and nets for monkfish. **Mackerel** come inshore in summer. Select the mackerel harp on the jig."
+    ]
+   ]
+  },
+  [
+   "Planlegger du tur et annet sted? Under **Regler › Sjekk** kan du prøve et annet sted, en annen måned eller et annet redskap.",
+   "Planning a trip elsewhere? Use **Rules › Check** to try a different location, month or gear."
+  ]
+ ],
+ "se": [
+  "fiskeguiden",
+  "snokrabbe",
+  "teiner-og-krabbe",
+  "blaakveite",
+  "reglene-og-minstemaal"
+ ]
+}

@@ -62,6 +62,10 @@
     [
      "**Fuglene:** med radar viser kartplotteren sjøfugl som beiter, og der står det ofte fisk for juksa, men ikke om vinteren ([[elektronikk]]).",
      "**The birds:** with a radar the chart plotter shows seabirds feeding, and there is often fish for the jig there, but not in winter ([[elektronikk]])."
+    ],
+    [
+     "**Snøkrabbe** har egne felt i Barentshavet. Gå etter bankene og dypet på snøkrabbekortet. Varmekartet for kystfisk viser ikke snøkrabben.",
+     "**Snow crab** has its own grounds in the Barents Sea. Use the banks and depth on the snow crab card. The coastal fish heat map does not show snow crab."
     ]
    ]
   }
@@ -70,6 +74,7 @@
   "fiskeguiden",
   "ekkoloddet",
   "torsken",
-  "blaakveite"
+  "blaakveite",
+  "snokrabbe"
  ]
 }

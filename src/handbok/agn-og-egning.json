@@ -34,8 +34,8 @@
  ],
  "blokker": [
   [
-   "Line må egnes før den settes: hver stamp trenger agn på krokene. En stamp hyseline har [[line.hyse.kroker]] kroker og tar [[line.hyse.agn]] kg agn, en stamp bankline [[line.bank.kroker]] kroker og [[line.bank.agn]] kg. Agn kjøper du under **Mottak › Agn**.",
-   "Line must be baited before it is set: each tub needs bait on its hooks. A tub of haddock line has [[line.hyse.kroker]] hooks and takes [[line.hyse.agn]] kg of bait, a tub of bank line [[line.bank.kroker]] hooks and [[line.bank.agn]] kg. Bait is bought under **Plant › Bait**."
+   "Line må egnes før den settes: hver stamp trenger agn på krokene. En stamp hyseline har [[line.hyse.kroker]] kroker og tar [[line.hyse.agn]] kg agn, en stamp bankline [[line.bank.kroker]] kroker og [[line.bank.agn]] kg. Når du eier line eller teiner, kan du kjøpe agn under **Mottak › Agn**.",
+   "Line must be baited before it is set: each tub needs bait on its hooks. A tub of haddock line has [[line.hyse.kroker]] hooks and takes [[line.hyse.agn]] kg of bait, a tub of bank line [[line.bank.kroker]] hooks and [[line.bank.agn]] kg. Once you own a line or pots, you can buy bait under **Plant › Bait**."
   ],
   {
    "h": [
@@ -86,12 +86,33 @@
      "The ground is closed, or you have as much gear in the sea as is allowed there. The message says why ([[reglene-og-minstemaal]])."
     ]
    ]
+  },
+  {
+   "h": [
+    "Agn uten egning",
+    "Bait without hand baiting"
+   ]
+  },
+  {
+   "li": [
+    [
+     "**Autoline.** Ha [[line.auto.agn]] kg agn per lenke i frysen. Velg ett slag til hele settingen under **Redskap › Sett ut**. Egnemaskinen gjør resten.",
+     "**Autoline.** Keep [[line.auto.agn]] kg of bait per string in the freezer. Choose one kind for the entire set under **Gear › Set**. The baiting machine does the rest."
+    ],
+    [
+     "**Teiner.** Velg agnet når du setter. Snøkrabbeteiner tar [[sno.agn]] kg per full lenke. Leppefiskteiner kan stå uten agn, men fisker bedre med krabbe eller reke.",
+     "**Pots.** Choose bait when setting. Snow crab pots take [[sno.agn]] kg per full string. Wrasse pots work without bait but catch more with crab or shrimp."
+    ]
+   ]
   }
  ],
  "se": [
   "line-staatid",
   "fiskeutstyr",
-  "juksa-garn-eller-line"
+  "juksa-garn-eller-line",
+  "teiner-og-krabbe",
+  "snokrabbe",
+  "autoline"
  ],
  "flater": [
   "agn"

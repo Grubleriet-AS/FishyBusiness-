@@ -1,0 +1,107 @@
+{
+ "id": "snokrabbe",
+ "emne": "fisk",
+ "type": "sporsmaal",
+ "tittel": [
+  "Hvor kjøper jeg snøkrabbeteiner, og når er fisket åpent?",
+  "Where can I buy snow crab pots and when is the season?"
+ ],
+ "ord": [
+  [
+   "snøkrabbe",
+   "snokrabbe",
+   "snø krabbe",
+   "snøkrabbefisket",
+   "åpner",
+   "stenger",
+   "snøkrabbefartøy",
+   "snøkrabbetillatelse",
+   "teiner",
+   "Barentshavet",
+   "røkting",
+   "bløtkrabbe"
+  ],
+  [
+   "snow crab",
+   "snowcrab",
+   "snow crab fishery",
+   "opens",
+   "closes",
+   "snow crab vessel",
+   "permit",
+   "pots",
+   "Barents Sea",
+   "tending",
+   "soft crab"
+  ]
+ ],
+ "blokker": [
+  [
+   "Legg til ved utstyrsbutikken med snøkrabbefartøyet. Velg **Butikk › Fiskeutstyr › Snøkrabbeteiner**. Fisket er åpent fra **1. desember til og med 30. juni**. Fra 1. juli til og med 30. november skal alle teinene være på land.",
+   "Moor your snow crab vessel at the tackle shop quay. Choose **Shop › Tackle › Snow crab pots**. The season runs from **1 December through 30 June**. All pots must be ashore from 1 July through 30 November."
+  ],
+  {
+   "h": [
+    "Finner du ikke teinene?",
+    "Can’t find the pots?"
+   ]
+  },
+  [
+   "Sjekk hvilken båt du bruker. Du trenger blad B, og registeret må ha en ledig snøkrabbetillatelse. Under **Verft › Båthandel** velger du **[[baat.snokrabbe.navn]]**. Tillatelse og haler følger med. I Nettet finner du bare vanlige krabbeteiner.",
+   "Check which vessel you are using. You need blad B and the register must have a snow crab permit available. Under **Yard › Boat market** choose the **[[baat.snokrabbe.navn]]**. The permit and hauler are included. The Net only lists ordinary crab pots."
+  ],
+  {
+   "h": [
+    "Fra kai til felt",
+    "From the quay to the grounds"
+   ]
+  },
+  {
+   "li": [
+    [
+     "**Lenker og agn.** En full lenke har [[sno.lenke]] teiner. Blåser og dregger følger med. Kjøp teinene først. Da kan du kjøpe agn i tonn under **Mottak › Agn**. Hver full lenke bruker [[sno.agn]] kg av ett slag agn, for eksempel blekksprut.",
+     "**Strings and bait.** A full string has [[sno.lenke]] pots and comes with buoys and anchors. Buy the pots first, then buy bait by the tonne under **Plant › Bait**. Each full string uses [[sno.agn]] kg of a single bait such as squid."
+    ],
+    [
+     "**Felt.** Se etter [[sno.grunn]]–[[sno.dyp]] m dyp på bankene i Barentshavet, som Storbanken og Sentralbanken. Hold deg på norsk kontinentalsokkel utenfor 12 nautiske mil fra grunnlinja. Drivis kan flytte lenka eller kutte iletauene.",
+     "**Grounds.** Look for depths of [[sno.grunn]]–[[sno.dyp]] m on Barents Sea banks such as Storbanken and Sentralbanken. Stay on the Norwegian continental shelf beyond 12 nautical miles from the baseline. Drift ice can move the string or cut the buoy lines."
+    ],
+    [
+     "**Sett og trekk.** Stopp og velg lenke og agn under **Redskap › Sett ut**. Du kan ha inntil [[sno.maks]] teiner i sjøen. Gå tilbake til blåsa og velg **Redskap › Ta opp** minst én gang per [[sno.dogn]] spilldøgn. Begynn å ta opp i god tid før stenging.",
+     "**Set and haul.** Stop and choose a string and bait under **Gear › Set**. You may have up to [[sno.maks]] pots at sea. Return to the buoy and choose **Gear › Haul** at least once every [[sno.dogn]] game days. Start hauling well before the season ends."
+    ],
+    [
+     "**Sortering.** Mannskapet beholder hannkrabber fra [[sno.min]] cm over den bredeste delen av skallet. Død krabbe skal også i land. Skift felt ved varsel om mer enn [[sno.blot]] % bløtkrabbe.",
+     "**Sorting.** The crew keep males measuring at least [[sno.min]] cm across the widest part of the shell. Dead crab must also be landed. Move grounds if warned of more than [[sno.blot]]% soft crab."
+    ]
+   ]
+  },
+  {
+   "h": [
+    "Levende krabbe eller fryste klør?",
+    "Live crab or frozen clusters?"
+   ]
+  },
+  [
+   "Velg under **Om bord › Båten › Turen**. I levende modus går fangsten i tankene så lenge det er plass. Resten går til fryseriet. Pass på drivstoffet, for pumpene stopper hvis tanken går tom.",
+   "Choose under **Aboard › The boat › The trip**. In live mode the catch goes into the tanks while there is room. The rest goes to the freezing plant. Keep an eye on fuel. The pumps stop if you run out."
+  ],
+  [
+   "Levende krabbe går først på tilleggskvoten. Resten av den levende krabben, fryste klør og død krabbe teller på fartøykvoten i rund vekt. Sjekk kvoten før du drar og finn et mottak som kan ta imot fartøyet.",
+   "Live crab uses the extra quota first. Any remaining live crab, frozen clusters and dead crab count against the vessel quota in round weight. Check the quota before departure and find a plant that can take your vessel."
+  ]
+ ],
+ "se": [
+  "teiner-og-krabbe",
+  "fiskeguiden",
+  "levere-fisken",
+  "sesonger",
+  "blad-b"
+ ],
+ "kilde": [
+  [
+   "Fiskeridirektoratet, J-237-2025 §§ 1–5 og J-256-2026. Høstingsforskriften §§ 18, 25, 28, 46, 47 og 51.",
+   "Norwegian Directorate of Fisheries, J-237-2025 §§ 1–5 and J-256-2026. Harvesting regulations §§ 18, 25, 28, 46, 47 and 51."
+  ]
+ ]
+}

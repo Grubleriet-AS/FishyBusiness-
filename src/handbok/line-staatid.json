@@ -61,8 +61,8 @@
   },
   {
    "h": [
-    "Garn og teiner",
-    "Nets and pots"
+    "Garn og vanlige krabbeteiner",
+    "Nets and ordinary crab pots"
    ]
   },
   {
@@ -76,18 +76,30 @@
      "Monkfish nets fish on over several days and hold the most after [[staa.brf.best]] hours."
     ],
     [
-     "Teiner fisker seg opp langsomt og holder mest etter [[staa.teine.best]] timer: [[staa.teine.pst.24]] % etter et døgn. Fra [[staa.teine.dor]] timer begynner fangsten å dø i teina.",
-     "Pots fish up slowly and hold the most after [[staa.teine.best]] hours: [[staa.teine.pst.24]] % after a day. From [[staa.teine.dor]] hours the catch starts to die in the pot."
+     "Krabbeteiner fisker seg opp langsomt og holder mest etter [[staa.teine.best]] timer: [[staa.teine.pst.24]] % etter et døgn. Fra [[staa.teine.dor]] timer begynner fangsten å dø i teina.",
+     "Crab pots fish up slowly and hold the most after [[staa.teine.best]] hours: [[staa.teine.pst.24]] % after a day. From [[staa.teine.dor]] hours the catch starts to die in the pot."
     ]
    ]
   },
   [
    "Tallene gjelder redskap som ikke er fullt. Står det på mye fisk, fylles det før, og da er det enda mindre å hente på å vente. Alle timene her er spilltimer.",
    "The numbers are for gear that is not full. On a lot of fish it fills sooner, and there is even less to gain by waiting. All the hours here are game hours."
+  ],
+  {
+   "h": [
+    "Leppefisk og snøkrabbe",
+    "Wrasse and snow crab"
+   ]
+  },
+  [
+   "Røkt leppefiskteinene daglig unntatt søndager og helligdager. Snøkrabbeteiner må røktes minst én gang per [[sno.dogn]] spilldøgn og tas på land før sesongen stenger.",
+   "Tend wrasse pots daily except Sundays and public holidays. Tend snow crab pots at least once every [[sno.dogn]] game days and bring them ashore before the season closes."
   ]
  ],
  "se": [
-  "spilltid"
+  "spilltid",
+  "snokrabbe",
+  "teiner-og-krabbe"
  ],
  "flater": [
   "redskap"

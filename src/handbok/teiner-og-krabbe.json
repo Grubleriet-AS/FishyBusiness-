@@ -19,7 +19,11 @@
    "krabbeteiner",
    "død krabbe",
    "krabbekaret",
-   "kar"
+   "kar",
+   "leppefiskteiner",
+   "sjøkreps",
+   "hummerteiner",
+   "hvor kjøper jeg teiner"
   ],
   [
    "pot",
@@ -31,10 +35,34 @@
    "pot hauler",
    "crab pots",
    "dead crab",
-   "tank"
+   "tank",
+   "wrasse pots",
+   "Norway lobster",
+   "lobster pots",
+   "where to buy pots"
   ]
  ],
  "blokker": [
+  [
+   "Legg til ved utstyrsbutikken og velg **Butikk › Fiskeutstyr**. Hvilke teiner du får kjøpt, avhenger av båten. Kjøp agn under **Mottak › Agn**.",
+   "Moor at the tackle shop quay and open **Shop › Tackle**. The pots on offer depend on your vessel. Buy bait under **Plant › Bait**."
+  ],
+  {
+   "h": [
+    "Snøkrabbe",
+    "Snow crab"
+   ]
+  },
+  [
+   "Snøkrabbefartøyet har egne teiner og innebygd haler. [[snokrabbe]]",
+   "The snow crab vessel has its own pots and a built-in hauler. [[snokrabbe]]"
+  ],
+  {
+   "h": [
+    "Krabbe, sjøkreps og hummer",
+    "Crab, Norway lobster and lobster"
+   ]
+  },
   [
    "Krabbeteinene tar kongekrabbe og taskekrabbe, og kan settes for sjøkreps eller hummer der de finnes, i sesongen. Kongekrabben finnes nesten bare i Finnmark, og vest for 26° Ø fiskes den fritt. Taskekrabben finnes fra Nordland og sørover, uten kvote. I Troms er det nesten ingen krabbe.",
    "The crab pots take king crab and brown crab, and can be set for Norway lobster or lobster where they live, in their season. The king crab is found almost only in Finnmark, and west of 26° E it is fished freely. The brown crab is found from Nordland southwards, with no quota. In Troms there is almost no crab."
@@ -42,8 +70,16 @@
   {
    "li": [
     [
-     "Krabbeteinene er store og må trekkes med teinehaler; de kan ikke trekkes for hånd ([[halere]]). Leppefiskteinene er egne, lette teiner som settes for hånd i lenker på høyst 20, på mindre enn 10 m dyp, med krabbe eller reke som agn. Bare båter med plass til teiner kan rigges for dem.",
-     "The crab pots are big and must be hauled with a pot hauler; they cannot be hauled by hand ([[halere]]). The wrasse pots are light pots of their own, set by hand in strings of at most 20, in less than 10 m of water, with crab or shrimp as bait. Only boats with room for pots can be rigged for them."
+     "Monter teinehaler under **Butikk › Elektronikk og haler**. Kjøp krabbeteiner og et blåsesett per lenke. Rigg for teiner under **Om bord › Redskap**.",
+     "Fit a pot hauler under **Shop › Electronics and haulers**. Buy crab pots and a buoy set for each string. Rig for pots under **Aboard › Gear**."
+    ],
+    [
+     "Stopp og velg agn under **Redskap › Sett ut**. Valget **for sjøkreps** vises der det er sjøkreps. **For hummer** vises der det er hummer når sesongen er åpen. Gå tilbake til blåsa og velg **Ta opp**.",
+     "Stop and choose bait under **Gear › Set**. The **for Norway lobster** option appears on Norway lobster grounds. **For lobster** appears on lobster grounds during the season. Return to the buoy and choose **Haul**."
+    ],
+    [
+     "**Kongekrabbe.** Vest for 26° Ø skal all kongekrabbe i land. Sjekk stengte felt i Regler. I kvoteområdet må båten være registrert i Finnmark og eieren ha bodd der i minst to år.",
+     "**King crab.** West of 26° E, land all king crab. Check Rules for closed grounds. In the quota area the boat must be registered in Finnmark and the owner must have lived there for at least two years."
     ],
     [
      "Hvor mange teiner båten har plass til, står i [[baatene-side-om-side]].",
@@ -58,17 +94,37 @@
      "The minimum size for crab is in the Rules app ([[reglene-og-minstemaal]]). The pots take bait ([[agn-og-egning]]), and how long they should stand is in [[line-staatid]]."
     ]
    ]
-  }
+  },
+  {
+   "h": [
+    "Leppefisk",
+    "Wrasse"
+   ]
+  },
+  [
+   "Kjøp **leppefiskteiner** og et blåsesett per lenke. De små teinene trekkes for hånd, også fra åpne båter. Du trenger verken haler eller ny rigg. Stopp i tareskogen på 2–10 m dyp og velg **Redskap › Sett ut**. Bruk høyst [[leppe.lenke]] teiner per lenke. Krabbe eller reke som agn gir bedre fangst enn tom agnpose.",
+   "Buy **wrasse pots** and a buoy set for each string. Haul these small pots by hand, even from open boats. No hauler or change of rig is needed. Stop in the kelp in 2–10 m of water and choose **Gear › Set**. Use up to [[leppe.lenke]] pots per string. Crab or shrimp bait catches more than an empty bait bag."
+  ],
+  [
+   "Røkt leppefiskteinene hver dag unntatt søndager og helligdager. Du får betalt per levende fisk. Åpningsdatoen der du er, står på leppefiskkortet i Fiskeguiden.",
+   "Tend wrasse pots every day except Sundays and public holidays. You are paid per live fish. Check the wrasse card in the Fish guide for the local opening date."
+  ]
  ],
  "se": [
   "line-staatid",
   "halere",
-  "agn-og-egning"
+  "agn-og-egning",
+  "sesonger",
+  "blaasesett"
  ],
  "kilde": [
   [
    "Fiskeridirektoratet: regulering av fisket etter kongekrabbe i 2026 (J-138-2026)",
    "The Directorate of Fisheries: the regulation of the king crab fishery in 2026 (J-138-2026)"
+  ],
+  [
+   "Fiskeridirektoratet, J-136-2026 § 2, J-246-2025 og J-201-2026. Høstingsforskriften § 18.",
+   "Norwegian Directorate of Fisheries, J-136-2026 § 2, J-246-2025 and J-201-2026. Harvesting regulations § 18."
   ]
  ]
 }

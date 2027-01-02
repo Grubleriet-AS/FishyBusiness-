@@ -35,6 +35,10 @@
    "Håndjuksa er snøre, søkke, pilk og markkroker på en rull ved ripa, og tar torsk, sei og hyse. Uten juksa om bord kan du ikke jukse.",
    "The hand jig is line, sinker, pilk and fly hooks on a reel at the rail, and takes cod, saithe and haddock. Without a jig aboard you cannot jig."
   ],
+  [
+   "Kjøp håndjuksa under **Butikk › Fiskeutstyr** og maskiner under **Butikk › Elektronikk og haler**. Stopp på feltet. På Juksa-kortet kan du velge **Høyt i sjøen** for å få mindre torsk, eller **Makrellharp** for makrell. Begge bruker det vanlige juksasettet.",
+   "Buy a hand jig under **Shop › Tackle** and jigging reels under **Shop › Electronics and haulers**. Stop on the grounds. On the jig card choose **High in the water** to catch less cod or **Mackerel harp** for mackerel. Both use the ordinary jig set."
+  ],
   {
    "li": [
     [
@@ -63,6 +67,7 @@
  "se": [
   "juksa-garn-eller-line",
   "flere-redskap-samtidig",
-  "slitasje"
+  "slitasje",
+  "fiskeguiden"
  ]
 }

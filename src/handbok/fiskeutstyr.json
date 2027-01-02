@@ -46,8 +46,8 @@
  ],
  "blokker": [
   [
-   "**Fiskeutstyr** er redskapssiden i utstyrsbutikken. Du handler i havn ved en utstyrsbutikk, eller bestiller i Nettet-appen og henter der. Er du ikke ved en, viser siden veien til den nærmeste.",
-   "**Tackle** is the gear page of the tackle shop. You buy in a harbour with a tackle shop, or order in the Net app and fetch it there. When you are not at one, the page shows the way to the nearest."
+   "Legg til ved en utstyrsbutikk og åpne **Butikk › Fiskeutstyr**. Er du et annet sted, viser siden veien til nærmeste butikk. Mange varer kan bestilles i Nettet og hentes der. **Snøkrabbeteiner og leppefiskteiner** kjøper du direkte ved butikken.",
+   "Moor at a tackle shop and open **Shop › Tackle**. If you are elsewhere, the page shows the way to the nearest shop. You can order many items on the Net for collection there. Buy **snow crab pots and wrasse pots** in person at the shop."
   ],
   {
    "h": [
@@ -66,8 +66,8 @@
      "Nets, line in tubs, pots, buoys and anchors, hooks and jig sets."
     ],
     [
-     "Bedre kniv, hott, juksamaskiner og juksesett, ett trinn om gangen.",
-     "A better knife, gaff, jigging reels and jig sets, one step at a time."
+     "Bedre kniv, hott og nye trinn til juksamaskiner og juksesett.",
+     "Better knives and gaffs and upgrades for jigging reels and jig sets."
     ],
     [
      "Selve juksamaskinene og halerne kjøpes under **Elektronikk og haler**.",
@@ -75,6 +75,10 @@
     ]
    ]
   },
+  [
+   "Mangler en vare? Sjekk at du bruker riktig båt, har ledig plass og har montert nødvendig haler. [[teiner-og-krabbe]] · [[snokrabbe]]",
+   "Missing an item? Check your vessel, available space and fitted hauler. [[teiner-og-krabbe]] · [[snokrabbe]]"
+  ],
   [
    "Hver båt har plass til et visst antall garn og stamper. Siden viser hvor mange flere du har plass til, og hva som er om bord. Hvor mye hver båt tar, står i [[baatene-side-om-side]].",
    "Each boat has room for a certain number of nets and tubs. The page shows how many more you have room for, and what is aboard. How much each boat takes is in [[baatene-side-om-side]]."
@@ -87,7 +91,9 @@
  "se": [
   "baatene-side-om-side",
   "fiskeguiden",
-  "line-staatid"
+  "line-staatid",
+  "halere",
+  "autoline"
  ],
  "flater": [
   "fiske"
