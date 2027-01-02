@@ -809,7 +809,7 @@ Den lages på nytt når nettet lages på nytt (veiene peker på etappene), og n�
 
 **Så vidt nok vann (`PLAN.just`, 29.12.2026):** kontrollen spør med hele skroget og er noen centimeter strengere enn rutene søket går på. Der vannet i ruta er mindre enn 3 dm over det hun trenger, koster det derfor halvannen gang så mye, så veien legges der det er litt dypere. I et sund ved Vega manglet 15-meteren 2 cm på én linje og hadde nok 8 m til siden; den ene veien ble 6,3 km og den andre 24,5.
 
-**En båt ligger i den ferdige veien (`planAside`):** veien flyttes rundt den, høyst fire ganger, i stedet for at hele veien søkes på nytt.
+**En båt ligger i den ferdige veien (`planAside`):** veien flyttes rundt den, høyst fire ganger, i stedet for at hele veien søkes på nytt. Et sjømerke tett ved veien går hun rundt på samme måte (`PLAN.aside.mark`, 02.01.2027): den korte veien over sjøkartets ruter (`17f-kortvei.js`) kjenner ikke merkene, og ett i Nappstraumen sto 0,7 m fra den, så to båter på 11 m ikke kom ut fra Valen.
 
 **Kontrollen er raskere, og ser minst like mye:**
 
