@@ -225,7 +225,7 @@ def trekk(land, g, E, bygd, h):
 
 # ---- everything a tile is made from, and the model
 # EMODnet's depth on a padded tile (m, positive down), from its degrees (E, its north and west edges la and lo). To 1/64 m: the last digits
-# of a longitude are the processor's own, and a depth that lands on either side of them is another model (run 5 of the job, 02.01.2027)
+# of a longitude are the processor's own, and one cell that differs by them is another model (02.01.2027: one in two million did off Peterhead)
 def emoflate(E, la0, lo0, tx, ty):
     n = 1000 + 2 * PAD; m = np.arange(0, n + 20, 20) - 9.5; X, Y = np.meshgrid(tx * 50 + (m - PAD) * .05, ty * 50 + (m - PAD) * .05); lo, la = frame.to_ll(X, Y); q = (np.mgrid[0:n, 0:n].astype(np.float32) + 10) / 20   # each 20th cell, straight between
     lo, la = [ndimage.map_coordinates(v, q, order=1) for v in (lo, la)]; return (np.round(ndimage.map_coordinates(E, [(la0 - la) * 960 - .5, (lo - lo0) * 960 - .5], order=1, mode='nearest', output=np.float64) * -6.4) / 64).astype(np.float32)
