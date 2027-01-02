@@ -49,20 +49,24 @@ if '--liste' in sys.argv:
     for f in files:
         txt = open(os.path.join(DIR, f), encoding='utf-8').read().split('\n')
         title = next((l[2:].strip() for l in txt if l.startswith('# ')), f)
-        for l in txt:
-            if not l.startswith('- '):
-                continue
-            m = re.match(r'- \*\*(.+?)\*\*', l)
-            where = (m.group(1) if m else l[:80]).lower()
+        # Keep every sheet reachable, including prose, numbered steps and mixed formats.
+        # Never split a paragraph or a table to guess where a test ends.
+        points = [line for line in txt if line.startswith('- ') or re.match(r'^\d+[.)] +', line)]
+        if not points:
+            points = ['- **' + title + '** · Åpne arket for hele prøven.']
+        for line in points:
+            point = line[2:] if line.startswith('- ') else line
+            m = re.match(r'^(?:\d+[.)] +)?\*\*(.+?)\*\*', point)
+            where = (m.group(1) if m else point[:80]).lower()
             for s, rx in STEDER:
                 if re.search(rx, where):
                     break
             else:
                 s = ANNET
-            buckets[s].append('- _%s_ (`%s`%s): %s' % (title, f, '' if f in old else ', ny', l[2:]))
+            buckets[s].append('- _%s_ ([%s](%s)%s) · %s' % (title, f, f, '' if f in old else ', ny', point))
     out = ['# Spill dette, samlet', '',
            'Skrevet av `python3 tools/plan/venter.py --liste`; rediger ikke for hånd. %d steg venter på at Jonas ser på dem: '
-           '%d fra før %s og %d nye. Sortert etter hvor i spillet det prøves.'
+           '%d fra før %s og %d nye. Sortert etter hvor i spillet det prøves. Åpne arket for hele prøven, også avsnitt og tabeller.'
            % (len(files), len(old), FRA, len(new)), '']
     for s in [x for x, _ in STEDER] + [ANNET]:
         if buckets[s]:
