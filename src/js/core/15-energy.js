@@ -22,7 +22,9 @@ function alarmAck(){
 // på en rorbu. Rorbua må være billig. Energi skal kunne lade opp fra 0-100% på 6 timer in-game ved hvile på rorbuer», and «Ved hvile
 // forsvinner skipperen fra båten»): ashore, by going in to rest (S.rest; the skipper is gone from the boat until you go aboard again):
 // - in Father's naust, in the home harbour at either berth: eight hours to full, faster with the roof and the stove (naustRest)
-// - in a rorbu (07d-rorbu.js): six hours to full, RORBU.kr a night, paid when you go in and then once a day while you stay
+// - in a rorbu (07d-rorbu.js): six hours to full, RORBU.kr a night, paid when you go in and then once a day while you stay. Without the
+//   money, and tired, you get the one night on credit (rorbuTab): the account goes below zero and the next landing covers it (Jonas
+//   26.12.2026: «Hva med at spiller lar deg hvile på kreditt, men at du da opparbeider deg en gjeld som betales når du har penger?»)
 // Aboard at the quay a boat with bunks (VESSELS berths) rests you in eight hours as before; an open boat gives no rest at all, at the
 // quay or at sea.
 // and, from 17.10.2026 (tilbakemelding #70; Jonas: «i båter som har køye skal man kunne hvile ombord»), in the bunk of a boat with
@@ -81,7 +83,12 @@ function restRate(b){
   if (S.rest && S.rest.port === b.port) return S.rest.w === 'rorbu' ? RORBU.rate : ENERGY.quay * naustRest(b);
   return bunks(b) ? ENERGY.quay : 0;
 }
-function restStart(){
+// the night at a rorbu on credit: only when there is no money for it and you need it (less than a day's energy, p2MeNeed in 06g-plan2.js).
+// One night fills you up and nothing drains you at the quay, so the debt grows by a night for each time you are worn out, no more
+const rorbuPoor = () => spendable() < RORBU.kr;
+const rorbuTab = () => rorbuPoor() && S.energy != null && S.energy < p2MeNeed() - 0.5;
+// (must: the plan's departure waits for your rest, plan2MeRest: a long day may want more than that)
+function restStart(must){
   const b = myBoat(), w = restWhere(b); if (!w) return bunks(b) ? ['Du kan hvile i køya til ankers, eller på sjøen når noen av mannskapet er våkne og har vakta.', 'You can rest in the bunk at anchor, or at sea when someone of the crew is awake on watch.'] : ['Du kan hvile i naustet i hjemhavna eller på en rorbu.', 'You can rest in the boathouse in your home harbour or at a rorbu.'];
   if (resting()) return null;
   // your own work aboard first (jobsOnlyMe): nothing is paid and no rest begins, but it is remembered that you asked (S.restBack), so
@@ -92,9 +99,9 @@ function restStart(){
   const pt = b.port ? portById(b.port) : null;
   if (w === 'koye'){ const sk = crewOf(myVessel()).filter(c => !c.off).slice().sort((a, c) => c.attr.sjo - a.attr.sjo)[0]; log(b.anch ? 'Du gikk ned i køya mens båten ligger til ankers.' : 'Du gikk ned i køya. ' + sk.name.split(' ')[0] + ' har vakta.', b.anch ? 'You went down to the bunk while the boat lies at anchor.' : 'You went down to the bunk. ' + sk.name.split(' ')[0] + ' has the watch.'); }
   else if (w === 'rorbu'){
-    if (spendable() < RORBU.kr) return ['Du har ikke ' + kr(RORBU.kr) + ' til en natt på rorbua.', 'You do not have ' + kr(RORBU.kr) + ' for a night at the rorbu.'];
+    const tab = rorbuPoor(); if (tab && !must && !rorbuTab()) return ['Du har ikke ' + kr(RORBU.kr) + ' til en natt på rorbua.', 'You do not have ' + kr(RORBU.kr) + ' for a night at the rorbu.'];
     book('land', -RORBU.kr, 'Rorbu', 'Rorbu');
-    log('Du tok inn på rorbua i ' + pt.name + ' for ' + kr(RORBU.kr) + ' natta.', 'You took a room at the rorbu in ' + pt.name + ' for ' + kr(RORBU.kr) + ' a night.');
+    log('Du tok inn på rorbua i ' + pt.name + ' for ' + kr(RORBU.kr) + ' natta' + (tab ? ', på kreditt. Neste levering dekker det.' : '.'), 'You took a room at the rorbu in ' + pt.name + ' for ' + kr(RORBU.kr) + ' a night' + (tab ? ', on credit. The next landing covers it.' : '.'));
   } else log('Du gikk opp i naustet for å hvile.', 'You went up to the boathouse to rest.');
   S.restBack = null; S.rest = {port:b.port || null, w, t0:S.t, paid:S.t + RORBU.night}; achAdd('sleep');
   if (hooks.onEnergy) hooks.onEnergy('rest');

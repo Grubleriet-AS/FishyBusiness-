@@ -189,7 +189,12 @@
     else if (a === 'ptakeall'){ const got = []; buyMark(); for (const o of pickAt(S.boat.port).slice()){ const why = pickTake(o); if (why){ toast(why); break; } got.push(o); } if (got.length) receipt(got.map(o => L(...pickName(o))).join(', '), got.length === 1 ? got[0].w : 'many', got.length === 1 ? (got[0].w === 'stamp' || got[0].w === 'pot' || got[0].w === 'jig' ? got[0].s : got[0].k) : null); }
     // a chip in the shop's list of what the boat needs: to its card, on the page it is on
     else if (a === 'icgo'){ if (d.pg && d.pg !== app) app = d.pg; const id = d.id; setTimeout(() => { const el = document.getElementById(id); if (el){ el.scrollIntoView({block:'start'}); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1600); } }, 80); return true; }
-    else if (a === 'grrep'){ reportLost(d.id); }
+    else if (a === 'grrep'){ const s = (S.sets || []).find(x => x.id === d.id);
+      // (still adrift and a radar in the company: reported, it is taken off the sea and no radar can find it, so the hours left are said first)
+      if (s && s.lost && s.drift && fleetRadar()){ const h = driftLeft(s), n = s.n + ' ' + unitName(s.kind, s.n, s.lk);
+        modal('<h3>' + L('Melde ' + n + ' tapt?', 'Report ' + n + ' lost?') + '</h3><p>' + L('Redskapet driver, og en av båtene dine med radar kan fortsatt finne det i ' + h + ' timer, når hun kommer nær nok. Melder du det tapt nå, er det borte.', 'The gear is adrift, and one of your boats with a radar can still find it for ' + h + ' hours, when she comes near enough. If you report it lost now, it is gone.') + '</p><div class="btns"><button class="btn primary" style="min-height:48px" data-close>' + L('Vent med å melde', 'Wait with the report') + '</button><button class="btn dr-danger" style="min-height:48px" id="grRepGo">' + L('Meld tapt likevel', 'Report it lost anyway') + '</button></div>');
+        $('grRepGo').onclick = () => { $('modal').hidden = true; if (reportLost(s.id)){ if (typeof save === 'function') save(); DOCK.redraw(); } }; return false; }
+      reportLost(d.id); }
     else if (a === 'book'){ show(false); BOOK.open('salg', +d.i); return false; }
     else if (a === 'goset'){ const s = (S.sets || []).find(x => x.id === d.id); if (s) DOCK.goTo(s); return false; }
     else if (a === 'gregn'){ const why = d.m === 'shed' ? egnOrder(d.lk, +d.n, d.b || undefined) : egnSelf(d.lk, +d.n, d.b || undefined); if (why){ toast(why[0]); return; } egnUI = null; }
@@ -286,7 +291,7 @@
       // (KM3: her right or a structure quota on her lies out in the quota market, so she cannot be traded in until that sale is over)
       if (ti && S.boat.sale){ toast(L('Hun har hjemmel eller strukturkvote til salgs i Kvotemarkedet. Vent til salget er over.', 'She has a right or a structure quota for sale in the quota market. Wait until the sale is over.')); return; }
       { const hw = ti ? tiHoldWhy() : null; if (hw){ toast(hw); return; } }   // (steg 148b, T2: nothing in the hold goes with her to the new boat)
-      if (!ti && V2.len < 11 && !hasLic()){ toast(L('Et rederi kan bare ha én båt i åpen gruppe.', 'A company can only have one boat in the open group.')); return; }
+      if (!ti && kvNorsk() && V2.len < 11 && !hasLic()){ toast(L('Et rederi kan bare ha én båt i åpen gruppe.', 'A company can only have one boat in the open group.')); return; }
       // an ocean vessel comes with her permit from an NPC owner in the register (H1 of the ocean step, 03d-quota.js havLicTake)
       const hw = V2.cls === 'hav' ? havLicWhy(d.k) : null; if (hw){ toast(L(hw[0], hw[1])); return; }
       const x = deal(V2.cls === 'hav' ? havPrice(d.k, S.t / 60) : V2.price, ti, false, ownPick); if (!x.ok){ toast(whyText(x) || t('no_cash')); return; }

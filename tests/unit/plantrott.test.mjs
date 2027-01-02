@@ -22,7 +22,7 @@ export default function (t){
         S.ops = K.plan2New({v:K.get('DRV3'), home:id, M:id, rig:'line', jig:false, places:[{id:'f1', k:'felt', x:F.x, y:F.y, n:4, soak:12, lk:'bank'}], dep:5, rhythm:'day', wx:{wind:99, hs:9}, land:{mode:'near', port:null, when:'full'}});
         S.sets = [{vid:S.cur, kind:'line', lk:'bank', n:4, hooks:1200, fid:'f1', id:'w1', a:{x:F.x, y:F.y}, b:{x:F.x + 0.3, y:F.y}, tSet:S.t - 14 * 60}];
         const o = K.plan2Ops(); o.rhythm = rhythm; o.on = true; o.made = {key:K.plan2Key(o)}; o.run = {day:null, i:0, trip:null, wait:null, replan:true};
-        b.status = 'idle'; b.port = null; b.shift = null; b.fueling = null; b.after = null; b.anch = null; b.gop = null; b.hove = null; b.fishUntil = null; b.pos = {x:F.x, y:F.y}; return o; };
+        b.status = 'idle'; b.port = null; b.shift = null; b.fueling = null; b.after = null; b.anch = null; b.gop = null; b.hove = null; b.fishUntil = null; b.pos = {x:F.x, y:F.y}; b.fuel = K.get('BOAT').fuelCap; return o; };   // (a full tank: this is about the rest; the tank out there has its own in drivstoffkreditt.test.mjs)
       const night = () => { for (let i = 0; i < 480 && !S.plan; i++){ K.energyMinute(); K.plan2Step(S.t / 60); S.t++; } };
       const home1 = () => !!(S.plan && S.plan.returning && S.plan.wps[S.plan.wps.length - 1].port === id);
 
@@ -63,7 +63,7 @@ export default function (t){
     K.set('plan2WxHome', (o, H, wx) => before && !own && !wx ? false : real(o, H, wx));
     K.set('drLeg', (o, a) => ({w:[[(a.x + H0.p.x) / 2, H0.p.y]], d:K.kmTrue(a, H0.p), h:2}));
     const V = K.VESSELS, coast = Object.keys(V).filter(k => V[k].cls !== 'hav' && V[k].rigs && k !== 'snokrabbe'), kindOf = {line:'line', garn:'garn', teiner:'teine'};
-    const hands = [0, 1].map(i => Object.assign(K.genCrew(), {id:'h' + i, name:'A' + i + ' B', fatigue:20, bi:false, off:false, traits:[]}));
+    const hands = [0, 1, 2].map(i => Object.assign(K.genCrew(), {id:'h' + i, name:'A' + i + ' B', fatigue:20, bi:false, off:false, traits:[]}));
     for (const c of hands) for (const k of ['attr', 'gear']) for (const n in c[k]) c[k][n] = 3;   // (genCrew draws them: the same hands every time)
     const at = (type, rig, rhythm, crew, where, energy) => {
       S.t = T0; b.type = type; b.fuel = 1e4; K.applyVessel(); S.crew = hands.slice(0, crew).map(c => JSON.parse(JSON.stringify(c))); S.energy = energy; S.sleep = null; S.rest = null; S.restBack = null; S.plan = null; S.drowsy = false; S.enWarn = false;
@@ -79,7 +79,7 @@ export default function (t){
     const stopped = new Set(); const play = (a, old) => { before = old; const o = at(...a), tr = []; let i = 0, low = S.energy, up = false;
       for (; i < 480 && !S.plan && o.on; i++){ K.energyMinute(); K.plan2Step(S.t / 60); S.t++; if (S.energy > low && low > 0) up = true; low = Math.min(low, S.energy); tr.push(JSON.stringify([S.energy, S.plan, o.run, o.hold, o.stop, S.rest, S.sleep, b.status])); }
       before = false; if (!o.on || o.stop || !tr.length) stopped.add(a.join('/')); return {tr:tr.join('\n'), min:i, e:S.energy, home:!!(S.plan && S.plan.returning), wait:o.run && o.run.wait, on:o.on, rested:up || !!S.rest, low}; };
-    const cases = []; for (const type of coast) for (const rig of V[type].rigs) for (const rhythm of ['day', 'multi', 'watch']) for (const crew of [0, 2]) if ((rhythm !== 'multi' || V[type].berths > 0) && crew < (V[type].crewMax || 1) + 1) cases.push([type, rig, rhythm, crew]);
+    const cases = []; for (const type of coast) for (const rig of V[type].rigs) for (const rhythm of ['day', 'multi', 'watch']) for (const crew of rhythm === 'watch' ? [0, 2, 3] : [0, 2]) if ((rhythm !== 'multi' || V[type].berths > 0) && crew < (V[type].crewMax || 1) + 1) cases.push([type, rig, rhythm, crew]);
     t.ok(coast.length >= 9 && new Set(cases.map(c => c[1])).size === 4, cases.length + ' tilfeller: ' + coast.length + ' kystbåter, line, garn, teiner og juksa');
     // 1. not in need of rest out there: nothing is changed
     for (const [where, energy, no] of [['sea', 95, 'uthvilt ute'], ['port', 22, 'sliten ved kai'], ['port', 95, 'uthvilt ved kai'], ['anchor', 22, 'sliten til ankers'], ['bunk', 22, 'sliten, i køya ute']]){
@@ -92,12 +92,18 @@ export default function (t){
       t.eq(L.length - sent.length - same.length, 0, 'ellers er alt som før (' + same.length + ' tilfeller)');
       t.eq([...new Set(sent.map(x => x.a[0]))].sort(), coast.slice().sort(), 'feilen var der på alle kystbåtene');
       t.eq([...new Set(sent.map(x => x.a[1]))].sort(), ['garn', 'juksa', 'line', 'teiner'], 'og med alt redskap');
-      t.ok(!sent.some(x => x.a[2] === 'watch' && x.a[3] > 0 && V[x.a[0]].berths > 0), 'døgndrift med køyer og mannskap på vakt sendes ikke hjem'); }
+      // (the watches take four, you and three: with two beside you they do not go round and nobody rests, so she sails day trips and goes home
+      // for the rest like the others, D4-1b no. 6. Until then she lay there round the clock with the energy falling, and this check held it for right)
+      const W = L.filter(x => x.a[2] === 'watch' && V[x.a[0]].berths > 0), w4 = W.filter(x => x.a[3] === 3), w3 = W.filter(x => x.a[3] === 2);
+      t.ok(w4.length > 5 && !w4.some(x => sent.includes(x)), 'døgndrift med køyer og nok til vaktene (deg og tre) sendes ikke hjem, i ' + w4.length + ' tilfeller');
+      t.ok(w3.length > 5 && w3.every(x => sent.includes(x) || x.n.tr === x.o.tr) && w3.some(x => sent.includes(x)), 'med to ved siden av deg går ikke vaktene rundt: hun går hjem for å hvile, ' + w3.filter(x => sent.includes(x)).length + ' av ' + w3.length + ' tilfeller'); }
     t.ok(!stopped.size, 'ingen av planene stoppet underveis: sammenlikningen gjelder planer som går' + (stopped.size ? ' (' + [...stopped].slice(0, 5).join(', ') + ')' : ''));
-    // 3. what «Nå» promises: rest at home only where there is rest for you (the naust, a rorbu with money for it, bunks aboard)
-    { const quay = K.PORTS.find(p => p.mottak && !K.isRorbu(p.id) && p.id !== (S.home || K.HOME0)), say = (type, crew, hp) => { const o = at(type, 'juksa', 'day', crew, 'sea', 22); o.home = hp; o.made = {key:K.plan2Key(o)}; real(o, S.t / 60, null); return [o.run.wait.no, o.run.wait.en]; };
-      for (const crew of [0, 1]){ const n = say('skiff', crew, quay.id), y = say('sjark', crew, quay.id);
+    // 3. what «Nå» promises: rest at home only where there is rest for you (the naust, a rorbu, bunks aboard); your naust is out of reach here,
+    // for with a bed in reach she goes there and not to such a home (plan2Bed, tests/unit/planhvile.test.mjs)
+    { const quay = K.PORTS.find(p => p.mottak && !K.isRorbu(p.id) && p.id !== (S.home || K.HOME0)), far = K.PORTS.filter(p => p.mottak && K.kmTrue(p.p, FF) > 300)[0], say = (type, crew, hp, own) => { const o = at(type, 'juksa', 'day', crew, 'sea', 22); o.home = hp; if (own) S.home = own; o.made = {key:K.plan2Key(o)}; real(o, S.t / 60, null); return [o.run.wait.no, o.run.wait.en]; };
+      for (const crew of [0, 1]){ const n = say('skiff', crew, quay.id, far.id), m = say('skiff', crew, quay.id, hid), y = say('sjark', crew, quay.id);
         t.ok(!/hviler der/.test(n[0]) && /får du ikke hvilt/.test(n[0]) && /no rest for you there/.test(n[1]), 'åpen båt, hjemmet er en vanlig kai, ' + (crew ? 'med mannskap' : 'alene') + ': lover ikke hvile der', n);
+        t.ok(new RegExp('Går til ' + H0.name + ' og hviler der').test(m[0]), 'åpen båt, naustet ditt 30 km unna og hjemmet en kai uten hvile, ' + (crew ? 'med mannskap' : 'alene') + ': til naustet (31.12.2026)', m);
         t.ok(/ og hviler der/.test(y[0]), 'båt med køyer ved samme kai: hviler der', y); } }
   } finally { for (const n in keep) K.set(n, keep[n]); S.ops = null; S.plan = null; S.sleep = null; S.rest = null; S.crew = []; S.sets = []; }
 }

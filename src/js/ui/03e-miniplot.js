@@ -169,4 +169,4 @@ function miniDrift(ctx, X, Y, p, dpr){
 }
 // four times a second while she moves, so her position on it keeps up (once a second when she lies still)
 if (MINIP.el){ MINIP.el.addEventListener('click', () => openPlotter()); let last = 0;
-  setInterval(() => { if (document.hidden || !S || !window.chartReady) return; const now = performance.now(), st = S.boat.status; if ((now - last < 950 && !(st === 'sailing' || st === 'tow' || helmOn()))) return; last = now; miniPaint(); }, 250); }
+  setInterval(() => { if (document.hidden || !S || !window.chartReady || catchDark()) return; const now = performance.now(), st = S.boat.status; if ((now - last < 950 && !(st === 'sailing' || st === 'tow' || helmOn()))) return; last = now; miniPaint(); }, 250); }

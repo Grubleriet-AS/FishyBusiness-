@@ -1,10 +1,10 @@
 // ===== fleet: each vessel keeps its own state; the company holds the rest. The simulation steps through the vessels one at a
 // time and binds S.boat, S.hold, S.crew and the others to the vessel it is working on, so the rest of the code is unchanged. =====
-const VKEYS = ['meal', 'sayT', 'boat', 'plan', 'hold', 'crew', 'equip', 'jobs', 'cevt', 'ops', 'lic', 'quota', 'draft', 'draftSpeed', 'draftFull', 'draftDep', 'marks', 'target', 'trail', 'fsess', 'facc', 'fnext', 'fishPlanH', 'workLog', 'clothes', 'tripBuff', 'prep', 'svcTold', 'boatName', 'lastSale', 'restWarn', 'kvRel', 'codWarn', 'lastIceWarn', 'navrows', 'tripOwner', 'pgear', 'cargo', 'team', 'lag'];
+const VKEYS = ['meal', 'sayT', 'boat', 'plan', 'hold', 'crew', 'equip', 'jobs', 'cevt', 'ops', 'lic', 'quota', 'draft', 'draftSpeed', 'draftFull', 'draftDep', 'marks', 'target', 'trail', 'fsess', 'facc', 'fnext', 'fishPlanH', 'workLog', 'clothes', 'tripBuff', 'prep', 'svcTold', 'boatName', 'lastSale', 'restWarn', 'kvRel', 'codWarn', 'lastIceWarn', 'navrows', 'tripOwner', 'pgear', 'cargo', 'team', 'lag', 'kyst'];
 function curVessel(){ return S.fleet.find(v => v.id === S.cur) || S.fleet[0]; }
 function storeVessel(v){ for (const k of VKEYS) v[k] = S[k]; }
 function bindVessel(v){ for (const k of VKEYS) S[k] = v[k]; S.cur = v.id; applyVessel(); }
-function ensureFleet(){ if (!S.fleet || !S.fleet.length){ const v = {id:'v1'}; storeVessel(v); S.fleet = [v]; S.cur = 'v1'; } else bindVessel(curVessel()); if (!S.fleet.some(v => v.id === S.me)) S.me = S.cur; }
+function ensureFleet(){ if (!S.fleet || !S.fleet.length){ const v = {id:'v1'}; kystMerk(S); storeVessel(v); S.fleet = [v]; S.cur = 'v1'; } else bindVessel(curVessel()); if (!S.fleet.some(v => v.id === S.me)) S.me = S.cur; }
 function withVessel(v, fn){ const c = curVessel(); if (v === c) return fn(); storeVessel(c); bindVessel(v); try { return fn(); } finally { storeVessel(v); bindVessel(c); } }
 // log lines written while the fleet loop works on a vessel get its name, once the company has more than one
 let VTAG = false, VFOL = null;
@@ -13,7 +13,61 @@ function onVessel(v, fn){ const was = VTAG, wf = VFOL; if (!VTAG) VFOL = S.cur; 
 // works on that vessel (VFOL, the vessel bound when the loop began; steg 162, kontrollen 05.12.2026: the fleet loop sets VTAG for every
 // vessel, so `!VTAG` kept these words off the screen for your own boat too), and not while the time away is played (LANDQ.away)
 const vSeen = () => (!VTAG || S.cur === VFOL) && !(typeof LANDQ !== 'undefined' && LANDQ.away);
-function eachVessel(fn){ for (const v of S.fleet.slice()) onVessel(v, fn); }
+function eachVessel(fn){ const was = S.cur; for (const v of S.fleet.slice()) if (!vHalted(v)) try { onVessel(v, () => vesselTry(fn)); } catch (e){ vesselLost(v, was, e); } }
+// A fault on one boat never stops the others (Driftsplan 4 D4-1b no. 4; before, a minute that threw took the minute of every boat after her in
+// the list, minute after minute, and a payment made just before the fault was made again each time). The cash, the catch and the quota are noted
+// before each boat's part. It fails with one of them changed: she is laid at rest at once, so nothing is paid twice. Nothing changed: one
+// more try, and at rest if that fails too. The map round her not being in is no fault of hers: she waits for it. At rest (S.boat.halt, in the
+// save, so also after the game is closed) she is not played at all until the player starts her (vesselWake: Rederi, the plan's Start or a
+// departure). The fault goes to the error list once, with the boat type and what she was doing. soft: a fault that changed nothing is only told,
+// for the one who asks has another way to carry her (dynTry)
+const VFAIL = new Map(), VFAIL_TOLD = new Set();   // (the boat and the job, its fault that changed nothing, S.t, till that job goes well; what the list has been told: neither saved)
+const vHalted = v => { const b = vget(v, 'boat'); return !!(b && b.halt); };
+// (it bears a broken save: a hold that is no list, a box that is gone)
+function vesselTally(){ let kg = 0, q = 0; for (const x of Array.isArray(S.hold) ? S.hold : []) kg += (x && x.kg) || 0; const Q = S.quota; if (Q) for (const k in Q) if (typeof Q[k] === 'number') q += Q[k]; return [S.cash, kg, q, (S.sales || []).length]; }
+function vesselTry(fn, soft){
+  const vid = S.cur, was = vesselTally(), job = () => vid + '|' + (fn.name || fn);   // (the job: its name, or its own text, the same each minute)
+  try { const r = fn(); if (VFAIL.size) VFAIL.delete(job()); return r; } catch (e){
+    const now = vesselTally(), moved = was.some((x, i) => Math.abs((now[i] || 0) - (x || 0)) > 1e-6), F = VFAIL.get(job()), again = F != null && S.t - F >= 0 && S.t - F <= 120;
+    vesselTell(vid, e, moved);
+    if (!moved && (soft || e && e.pk)) return;   // (e.pk: rcell, 01b-mapdata.js, the pack is on its way)
+    if (!moved && !again){ VFAIL.set(job(), S.t); return; }
+    VFAIL.delete(job()); vesselHalt();
+  }
+}
+function vesselTell(vid, e, moved, b = S.boat || {}){
+  const m = 'Båtens minutt feilet (' + [b.type, b.status, b === S.boat && S.plan && S.plan.opsK, b.gop && b.gop.op, moved ? 'tall endret' : null].filter(Boolean).join(', ') + '):', k = vid + m + (e && e.message);
+  if (VFAIL_TOLD.has(k)) return false; if (VFAIL_TOLD.size > 200) VFAIL_TOLD.clear(); VFAIL_TOLD.add(k); console.error(m, e); return true;
+}
+const haltSays = name => ['Noe gikk galt om bord på «' + name + '». Båten ligger i ro til du starter den igjen under Rederi. Feilen er meldt inn av seg selv.',
+  'Something went wrong aboard the «' + name + '». The boat lies at rest until you start it again under Company. The fault has been reported by itself.'];
+function vesselHalt(){
+  const b = S.boat; b.halt = {t:S.t};   // (in the save, kystfiske_v2: she is still at rest when the game is opened again)
+  // (no way on, in the boat model either, dynTry; the boat you follow lets go of your wheel, and taking it again starts her)
+  b.v = 0; if (b.dyn) b.dyn.u = b.dyn.v = b.dyn.r = 0; if (S.cur === (VFOL || S.cur) && S.helm && S.helm.on) helmOff();
+  const [no, en] = haltSays(S.boatName);
+  const o = S.ops; try { if (o && o.on && typeof plan2Stop === 'function'){ plan2Stop(o, 'halt', no, en); return; } } catch (e){ if (o) o.on = false; }
+  try { msg(gL('Rederiet', 'The company'), no, en); } catch (e){}
+}
+// She could not be taken up at all, or the guard itself failed (a save with a part of her gone): the boat you follow is bound again, and she is
+// laid at rest where she lies in the fleet, her plan too
+function vesselLost(v, was, e){
+  if (S.cur !== was) try { bindVessel(vesselById(was)); } catch (x){}
+  const b = vget(v, 'boat'), o = vget(v, 'ops'), [no, en] = haltSays(vget(v, 'boatName')), first = vesselTell(v.id, e, false, b || {});
+  if (b) b.halt = {t:S.t}; if (o && o.on){ o.on = false; o.stop = {t:S.t, k:'halt', no, en, fix:null}; }
+  if (b || first) try { msg(gL('Rederiet', 'The company'), no, en); } catch (x){}
+}
+// the player starts her again (the bound vessel): she plays from the next minute, and has her one more try anew
+function vesselWake(){ const b = S.boat; if (!b || !b.halt) return false; delete b.halt; for (const k of [...VFAIL.keys()]) if (k.startsWith(S.cur + '|')) VFAIL.delete(k); return true; }
+// The boat you follow is moved between the minutes too, by the boat model (16b-dyn.js dynTick), and the game's tick asks for it here
+// (ui/08-actions.js): at rest it has her not, and a fault in it never stops the clock all the boats go by. On a route the minute step carries
+// her instead, with the model off till the next tick; by hand nothing else moves her, so she is laid at rest as for her minute
+function dynTry(dt){
+  if (!S.boat.halt && vesselTry(() => { dynTick(dt); return true; }, !helmOn())) return;
+  DYN.on = false; DYN.b = null; DYN.hold = false; HELM.pace = null;
+}
+// the parts of the minute that are the player's or the followed boat's own (05-vessels.js step): a fault there stops none of the boats
+function stepPart(fn){ try { return fn(); } catch (e){ vesselTell('step', e, false); } }
 // a vessel's own field; the bound vessel's live values are in S
 function vget(v, k){ return v.id === S.cur ? S[k] : v[k]; }
 function vesselById(id){ return S.fleet.find(v => v.id === id) || null; }
@@ -30,7 +84,8 @@ function noCrewText(){ const v = !meAboard() && typeof vesselById === 'function'
     : ['Båten har ikke mannskap. Uten deg om bord trenger den folk.', 'The boat has no crew. Without you aboard it needs hands.']; }
 // what the bound vessel may land of cod, haddock and saithe: 'lukket' with a closed-group right, 'open' on the open-group vessel when
 // the owner was aboard for the trip, otherwise 'none': bycatch only (J-30-2026 § 35)
-function access(){ if (S.lic) return 'lukket'; return S.cur === openVesselId() && S.tripOwner !== false ? 'open' : 'none'; }
+function access(){ return RB.kvote.adgang(); }
+function accessNo(){ if (S.lic) return 'lukket'; return S.cur === openVesselId() && S.tripOwner !== false ? 'open' : 'none'; }
 const BYCATCH = {share:0.1, cod:2000};
 function vesselValue(v){ const b = vget(v, 'boat'), eq = vget(v, 'equip') || {}; return Math.round(VESSELS[b.type].price * 0.7 + (eq.motor90 ? EQUIP.motor90.price * 0.5 : 0) + licValue(vget(v, 'lic')) * 0.95); }
 // a vessel added to the fleet: default state, in port with 40 % fuel; the bigger boats come with a plotter and VHF
@@ -55,7 +110,7 @@ function vesselGone(v){
 const VNAMES = ['Kystværing', 'Nordlys', 'Vestfjord', 'Nordkyn', 'Havglimt', 'Skreien', 'Fjordbris', 'Straumen', 'Hekkingen', 'Kvitskjær'];
 function newVesselObj(type, pid, lic){
   const d = newState(), V = VESSELS[type], p = portById(pid).p, n = vesselSeq(), v = {id:'v' + n};
-  for (const k of VKEYS) v[k] = d[k];
+  for (const k of VKEYS) v[k] = d[k]; kystMerk(v);   // (the coast she is bought on, core/01f-land.js)
   Object.assign(v.boat, {type, pos:{x:p.x, y:p.y}, port:pid, fuel:V.fuelCap * 0.4});
   v.trail = [{x:p.x, y:p.y, port:pid}]; v.lic = lic || null;
   for (const k of VESSELS[type].std || []) v.equip[k] = true;
@@ -306,10 +361,15 @@ function hash(n){ n |= 0; n = Math.imul(n ^ (n >>> 16), 0x45d9f3b); n = Math.imu
 function h2(a, b){ return hash((Math.imul(a | 0, 374761393) ^ Math.imul((b | 0) + 1013, 668265263)) + (b | 0)); }
 function vn(t, s){ const i = Math.floor(t), f = t - i, u = f * f * (3 - 2 * f); return h2(i, s) * (1 - u) + h2(i + 1, s) * u; }
 function sstep(a, b, x){ const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
+// the calendar day hour H lies in, counted as gDate rounds it: what goes by the month (seasonal, the climate) is the same all that day
+const seasDay = H => Math.floor(Math.floor(EPOCH + H * 3600000) / 86400000);
+// (where in the year each day lies is kept: the weather asks some 150 times a game minute for each boat, and a Date each time was a
+// twentieth of the time away took to play; D4-1c, 02.01.2027)
+const SEAS = new Map();
 function seasonal(arr, H){
-  const d = gDate(H), mf = d.getUTCMonth() + (d.getUTCDate() - 1) / 31 - 0.5;
-  const i0 = Math.floor(mf), f = mf - i0, i = ((i0 % 12) + 12) % 12;
-  return arr[i] * (1 - f) + arr[(i + 1) % 12] * f;
+  const k = seasDay(H); let q = SEAS.get(k);
+  if (!q){ const d = gDate(H), mf = d.getUTCMonth() + (d.getUTCDate() - 1) / 31 - 0.5, i0 = Math.floor(mf); q = {i:((i0 % 12) + 12) % 12, f:mf - i0}; if (SEAS.size > 800) SEAS.clear(); SEAS.set(k, q); }
+  return arr[q.i] * (1 - q.f) + arr[(q.i + 1) % 12] * q.f;
 }
 
 // weather: seasonal climate + low-pressure passages that travel up the coast (V4 of the weather plan; Jonas 09.10.2026: «vi må bygge
@@ -343,14 +403,22 @@ function wxMeasure(p){
     if (!best || d < best.d){ const z = g.dx * (p.y - g.a.y) - g.dy * (p.x - g.a.x); best = {d, s:g.s0 + t * g.len, c:z > 0 ? -d : d}; } }
   return {s:best.s, c:best.c};
 }
-let WXPQ = {k:'', v:null};
-// where p lies for the weather (else the boat you follow; Senja before there is a game), kept for a 5 km cell
+// where p lies for the weather (else the boat you follow; Senja before there is a game), the middle of its 5 km cell for all of it: until
+// 31.12.2026 it was the first place asked about in the cell that was measured and kept, so the same boat at the same place and hour had a
+// little other weather by who had asked before her, and two runs of the same days gave another catch (F4, docs/planer/fangst-lik.md)
+// Every cell asked about is kept with what was last reckoned there (D4-1c, 02.01.2027: it was the last cell only, and several boats and
+// their gear ask by turns): st the lows by the day, wa and wd the wind by the hour, wf its strength by the day, and sw, we and wn the sea's
+// (03b-sea.js). All of them follow from the cell and the hour alone; with the weather held still (WX_FORCE) none is read or written
+const WXPQ = new Map();
 function wxPlace(p){
-  const T = wxTrack(), q = p || herePos(); if (!q) return {s:T.ref.s, c:T.ref.c, dt:0, q:null};
-  const k = Math.round(q.x / 5) + ':' + Math.round(q.y / 5); if (WXPQ.k === k) return WXPQ.v;
-  const m = wxMeasure(q), v = {s:m.s, c:m.c, dt:(m.s - T.ref.s) / WX_SYN, q:{x:Math.round(q.x / 5) * 5, y:Math.round(q.y / 5) * 5}};
-  WXPQ = {k, v}; return v;
+  const T = wxTrack(), q = p || herePos(); if (!q) return wxCell(T.ref.s, T.ref.c, 0, null);
+  const cx = Math.round(q.x / 5), cy = Math.round(q.y / 5), k = gridKey(cx, cy), m = WXPQ.get(k); if (m) return m;
+  const cq = {x:cx * 5, y:cy * 5}, g = wxMeasure(cq), v = wxCell(g.s, g.c, (g.s - T.ref.s) / WX_SYN, cq);
+  if (WXPQ.size > 800) WXPQ.clear(); WXPQ.set(k, v); return v;
 }
+function wxCell(s, c, dt, q){ return {s, c, dt, q, st:null, stk:NaN, wa:new Map(), wd:new Map(), wf:new Map(), sw:null, swH:NaN, we:0, weH:NaN, wn:0, wnH:NaN}; }
+// v kept under k in the cell's table, emptied when it is full (the sea looks 39 hours back from each minute)
+function wxKeep(M, k, v, n){ if (M.size > n) M.clear(); M.set(k, v); return v; }
 // how much of low k reaches a place: more near its track (o, km out to sea, from 120 km inland to 400 km out) and near where along the
 // coast it is deepest (a), and the side of the track the place is on
 function wxLowShape(k, m){
@@ -359,40 +427,41 @@ function wxLowShape(k, m){
 }
 // the lows that pass a place near H: the hour they are deepest there (c), how strong (amp, m/s) and how long (w, hours), and whether
 // the place is on the right of the track (the wind veers as it passes) or the left (it backs)
-let STQ = {k0:NaN, q:null, v:null};
 function stormsNear(H, p){
   const T = wxTrack(), q = wxPlace(p), k0 = Math.floor((H - q.dt) / 24);
-  if (STQ.k0 === k0 && STQ.q === q) return STQ.v;   // the lows near a place depend only on the day and the place
+  if (q.stk === k0) return q.st;   // the lows near a place depend only on the day and the place
   const out = [];
   for (let k = k0 - 3; k <= k0 + 3; k++){
     if (!(h2(k, 101) < STORM_P[gDate(k * 24).getUTCMonth()])) continue;
     const v = 38 + h2(k, 105) * 30, o = -120 + h2(k, 106) * 520;
     out.push({c:k * 24 + h2(k, 102) * 24 + (q.s - T.ref.s) / v, amp:(5 + h2(k, 103) * 9) * wxLowShape(k, q) * T.norm, w:5 + h2(k, 104) * 7, right:q.c < o ? 1 : -1, side:clamp((o - q.c) / 150, -1, 1)});
   }
-  STQ = {k0, q, v:out}; return out;
+  q.stk = k0; q.st = out; return out;
 }
 // the windier and calmer stretches of the coast (the month's strongest wind in climate.json against Senja's, softened), Senja 1
 function wxWindF(H, p){ return CLIM ? clamp(Math.pow(climRatio('wmax', H, p), 0.2), 0.92, 1.12) : 1; }
 function windAt(H, p){
   if (WX_FORCE) return WX_FORCE.w;
-  const q = wxPlace(p), Hl = H - q.dt, base = seasonal(WIND_MEAN, Hl);
+  const q = wxPlace(p), was = q.wa.get(H); if (was !== undefined) return was;
+  const Hl = H - q.dt, base = seasonal(WIND_MEAN, Hl), day = seasDay(H); let wf = q.wf.get(day); if (wf === undefined) wf = wxKeep(q.wf, day, wxWindF(H, q.q), 20);
   const n = 0.55 * vn(Hl / 30, 11) + 0.30 * vn(Hl / 9, 23) + 0.15 * vn(Hl / 3, 37);
   let storm = 0; for (const s of stormsNear(H, p)) storm += s.amp * Math.exp(-(((H - s.c) / s.w) ** 2));
-  return Math.max(0.3, (base * (0.1 + 1.8 * n) + storm) * wxWindF(H, q.q));
+  return wxKeep(q.wa, H, Math.max(0.3, (base * (0.1 + 1.8 * n) + storm) * wf), 60);
 }
 // A low passing north-east along the coast: the wind backs to south ahead of it; on the right of its track it veers through
 // south-west to north-west behind the cold front, on the left it backs through east to north (Buys Ballot's law). The turn follows
 // the low's share of the wind
 function windDir(H, p){
   if (WX_FORCE) return WX_FORCE.d;
-  const q = wxPlace(p), Hl = H - q.dt, base = ((225 + 400 * (vn(Hl / 40, 55) - 0.5)) % 360 + 360) % 360;
+  const q = wxPlace(p), was = q.wd.get(H); if (was !== undefined) return was;
+  const Hl = H - q.dt, base = ((225 + 400 * (vn(Hl / 40, 55) - 0.5)) % 360 + 360) % 360;
   let sx = 0, sy = 0, sa = 0;
   for (const s of stormsNear(H, p)){ const u = (H - s.c) / s.w, a = s.amp * Math.exp(-u * u), r = 0.5 + 0.5 * s.side, t = Math.tanh(1.3 * u);
     const dR = (235 + 65 * t) * Math.PI / 180, dL = (85 - 65 * t) * Math.PI / 180;
     sx += a * (r * Math.sin(dR) + (1 - r) * Math.sin(dL)); sy += a * (r * Math.cos(dR) + (1 - r) * Math.cos(dL)); sa += a; }
-  if (sa < 0.05) return base;
+  if (sa < 0.05) return wxKeep(q.wd, H, base, 60);
   const f = clamp(sa / windAt(H, p), 0, 1), b = base * Math.PI / 180, x = (1 - f) * Math.sin(b) + f * sx / sa, y = (1 - f) * Math.cos(b) + f * sy / sa;
-  return ((Math.atan2(x, y) * 180 / Math.PI) % 360 + 360) % 360;
+  return wxKeep(q.wd, H, ((Math.atan2(x, y) * 180 / Math.PI) % 360 + 360) % 360, 60);
 }
 function exposure(p){ return 0.2 + 0.8 * expoFar(p) / 255; }
 // the waves (hsAt, hsOpen) are in 03b-sea.js
@@ -408,18 +477,20 @@ const AIRT = [-2.5,-2.5,-1.5,1.5,5.5,9,12,11.5,8,3.5,0.5,-1.5];
 // the air by the difference in temperature, the sea by the difference in sea temperature, the rain and snow by the ratio of the
 // precipitation, the cloud by the difference in cover. Between the points, the three nearest by distance (1/d²); p is where it is
 // asked for, else the boat you follow.
+const CLIMQ = new Map();   // (every cell asked about, and with each its series' values the last day asked about: v, by the series)
 let CLIM = null; onCoast(K => { CLIM = (() => { const D = K.climate && K.climate.pts; if (!D || !D.length) return null;
   const pts = D.filter(q => q.t && q.p).map(q => ({...q, at:P(q.lat, q.lon), sst:q.sst || null})), ref = pts.find(q => q.n === 'Senja') || pts[0];
-  return {pts, ref}; })(); });
-let CLIMQ = {k:'', w:null};
-// the weights of the nearest points for p, kept for a 5 km cell
+  return {pts, ref}; })(); CLIMQ.clear(); WXPQ.clear(); });
+// the weights of the nearest points for p, those of the middle of its 5 km cell (not of who asked first in it, wxPlace)
 function climW(p){ if (!CLIM) return null; const q = p || herePos(); if (!q) return [[CLIM.ref, 1]];
-  const k = Math.round(q.x / 5) + ':' + Math.round(q.y / 5); if (CLIMQ.k === k) return CLIMQ.w;
-  const near = CLIM.pts.map(c => [c, Math.hypot(c.at.x - q.x, c.at.y - q.y)]).sort((a, b) => a[1] - b[1]).slice(0, 3);
-  let w = near[0][1] < 1 ? [[near[0][0], 1]] : near.map(([c, d]) => [c, 1 / (d * d)]); const s = w.reduce((a, x) => a + x[1], 0); w = w.map(([c, x]) => [c, x / s]);
-  CLIMQ = {k, w}; return w; }
+  const k = gridKey(Math.round(q.x / 5), Math.round(q.y / 5)), m = CLIMQ.get(k); if (m) return m;
+  const cx = Math.round(q.x / 5) * 5, cy = Math.round(q.y / 5) * 5, near = CLIM.pts.map(c => [c, Math.hypot(c.at.x - cx, c.at.y - cy)]).sort((a, b) => a[1] - b[1]).slice(0, 3);
+  // (a measuring point in the cell is the whole cell's: Senja, which the game was calibrated on, is exactly itself, tests/climtest.py)
+  const own = near.find(([c]) => Math.round(c.at.x / 5) * 5 === cx && Math.round(c.at.y / 5) * 5 === cy); let w = own ? [[own[0], 1]] : near.map(([c, d]) => [c, 1 / (d * d)]); const s = w.reduce((a, x) => a + x[1], 0); w = w.map(([c, x]) => [c, x / s]);
+  w.v = new Map(); if (CLIMQ.size > 800) CLIMQ.clear(); CLIMQ.set(k, w); return w; }
 // a monthly series (key) at p and H, between the months as seasonal() does, and its difference from Senja
-function climV(key, H, p){ const w = climW(p); if (!w) return null; let v = 0, s = 0; for (const [c, x] of w){ const a = c[key]; if (!a || a.some(x => x == null)) continue; v += seasonal(a, H) * x; s += x; } return s ? v / s : null; }
+function climV(key, H, p){ const w = climW(p); if (!w) return null; const day = seasDay(H), m = w.v && w.v.get(key); if (m && m.day === day) return m.v;
+  let v = 0, s = 0; for (const [c, x] of w){ const a = c[key]; if (!a || a.some(x => x == null)) continue; v += seasonal(a, H) * x; s += x; } const r = s ? v / s : null; if (w.v) w.v.set(key, {day, v:r}); return r; }
 function climDiff(key, H, p){ if (!CLIM) return 0; const v = climV(key, H, p), r = CLIM.ref[key] ? seasonal(CLIM.ref[key], H) : null; return v == null || r == null ? 0 : v - r; }
 function climRatio(key, H, p){ if (!CLIM) return 1; const v = climV(key, H, p), r = CLIM.ref[key] ? seasonal(CLIM.ref[key], H) : null; return v == null || !r ? 1 : clamp(v / r, 0.3, 3); }
 function airTemp(H, p){ const d = gDate(H), hr = d.getUTCHours() + d.getUTCMinutes() / 60; return seasonal(AIRT, H) + climDiff('t', H, p) + (vn(H / 20, 81) - 0.5) * 6 + 1.5 * Math.sin((hr - 9) / 24 * 2 * Math.PI) - Math.max(0, windAt(H, p) - 10) * 0.15; }
@@ -489,7 +560,7 @@ const jdays = H => (gDate(H).getTime() - 3600000) / 86400000 + 2440587.5 - 24515
 // before there is a game
 const herePos = () => (S && S.boat && S.boat.pos) || null;
 let OBSQ = {k:'', o:OBS};
-function obsAt(p){ if (!p) return OBS; const k = Math.round(p.x / 5) + ':' + Math.round(p.y / 5); if (OBSQ.k !== k){ const l = LL(p); OBSQ = {k, o:{lat:l.lat * RAD, lw:-l.lon * RAD}}; } return OBSQ.o; }
+function obsAt(p){ if (!p) return OBS; const k = Math.round(p.x / 5) + ':' + Math.round(p.y / 5); if (OBSQ.k !== k){ const l = LL({x:Math.round(p.x / 5) * 5, y:Math.round(p.y / 5) * 5}); OBSQ = {k, o:{lat:l.lat * RAD, lw:-l.lon * RAD}}; } return OBSQ.o; }
 function eqToHor(ra, dec, d, ob){
   const O = ob || OBS, th = RAD * (280.16 + 360.9856235 * d) - O.lw, hA = th - ra;
   const alt = Math.asin(Math.sin(O.lat) * Math.sin(dec) + Math.cos(O.lat) * Math.cos(dec) * Math.cos(hA));
@@ -544,14 +615,17 @@ let TIDEP = null; onCoast(D => { TIDEP = (() => {
   const c = T.cols, at = n => c.indexOf(n);
   return T.points.map(r => ({x:r[at('x')], y:r[at('y')], zc:r[at('zc')], re:TIDE_N.map(n => r[at(n + 'A')] * Math.cos(r[at(n + 'g')] * RAD)), im:TIDE_N.map(n => r[at(n + 'A')] * Math.sin(r[at(n + 'g')] * RAD))}));
 })(); });
-let TIDEQ = {k:'', v:{zc:TIDE_ZC, C:TIDE_C}};
+// (kept for every whole km asked about, not only the last one: with several boats and their gear each minute asks for many places by
+// turns, and each time all the points were sorted anew, a seventh of the time away took to play; D4-1c, 02.01.2027)
+const TIDE0 = {zc:TIDE_ZC, C:TIDE_C}, TIDEQ = new Map();
 function tidePlace(p){
-  if (!TIDEP || !p) return TIDEQ.k === '' ? TIDEQ.v : {zc:TIDE_ZC, C:TIDE_C};
-  const k = Math.round(p.x) + ':' + Math.round(p.y); if (TIDEQ.k === k) return TIDEQ.v;
-  const near = TIDEP.map(q => [(q.x - p.x) ** 2 + (q.y - p.y) ** 2, q]).sort((a, b) => a[0] - b[0]).slice(0, 3);
+  if (!TIDEP || !p) return TIDE0;
+  const cx = Math.round(p.x), cy = Math.round(p.y), k = gridKey(cx, cy), m = TIDEQ.get(k); if (m) return m;
+  const near = TIDEP.map(q => [(q.x - cx) ** 2 + (q.y - cy) ** 2, q]).sort((a, b) => a[0] - b[0]).slice(0, 3);
   let W = 0, zc = 0; const re = TIDE_N.map(() => 0), im = TIDE_N.map(() => 0);
   for (const [d2, q] of near){ const w = 1 / Math.max(d2, 1); W += w; zc += w * q.zc; for (let i = 0; i < TIDE_N.length; i++){ re[i] += w * q.re[i]; im[i] += w * q.im[i]; } }
-  TIDEQ = {k, v:{zc:zc / W, C:TIDE_N.map((n, i) => [Math.hypot(re[i], im[i]) / W, Math.atan2(im[i], re[i]) / RAD])}}; return TIDEQ.v;
+  const v = {zc:zc / W, C:TIDE_N.map((n, i) => [Math.hypot(re[i], im[i]) / W, Math.atan2(im[i], re[i]) / RAD])};
+  if (TIDEQ.size > 2000) TIDEQ.clear(); TIDEQ.set(k, v); return v;
 }
 // metres above mean sea level at hour H, at p (else the boat you follow)
 function tideH(H, p){
@@ -683,7 +757,8 @@ function sampleFish(sp, p, H){
 function clsOf(sp, kg){ const c = SPECIES[sp].cls; for (let i = 0; i < c.length; i++) if (kg >= c[i][0]) return i; return c.length - 1; }
 // directed fishing for redfish is only allowed with jigs in June–August for boats under 15 m; otherwise only as bycatch
 // halibut is closed north of 62° N from 20 December to 20 April (høstingsforskriften § 39); live halibut must be released
-function kveiteClosed(H){ const g = gDate(H), m = g.getUTCMonth(), d = g.getUTCDate(); return (m === 11 && d >= 20) || m < 3 || (m === 3 && d <= 20); }
+function kveiteClosed(H, p){ return !RB.sesong('kveite', p, H); }   // (the coast's own, 01f-land.js; Norway's below)
+function kveiteClosedNo(H){ const g = gDate(H), m = g.getUTCMonth(), d = g.getUTCDate(); return (m === 11 && d >= 20) || m < 3 || (m === 3 && d <= 20); }
 // fishing for halibut: big pilk and heavy line; halibut takes it far more often, other fish rarely, and it bites best around slack tide.
 // pilk: whether the halibut pilk is on; by default when halibut is chosen with the halibut gear aboard (jigTake in 10-gear.js asks for either)
 function targetF(sp, H, pilk){
@@ -691,7 +766,8 @@ function targetF(sp, H, pilk){
   if (sp !== 'kveite') return 0.2;
   const cur = Math.abs(tideH(H + 0.5) - tideH(H - 0.5)); return 9 * (1.4 - 0.8 * clamp(cur / 0.35, 0, 1));
 }
-function uerOpen(H){ const m = gDate(H).getUTCMonth(); return m >= 5 && m <= 7; }
+function uerOpen(H, p){ return RB.sesong('uer', p, H); }   // (the coast's own, 01f-land.js; Norway's below)
+function uerOpenNo(H){ const m = gDate(H).getUTCMonth(); return m >= 5 && m <= 7; }
 // How much fish of a species there is at a point and hour: 30 × density × effort is kg an hour (one person with a hand jig is effort 2).
 // It is split in three so the echo-sounder heat map can share the work between species: what the place gives (denPlace, once
 // per point), what the hour gives (denTime, once per hour), and the species' own sum (denSp). density() gives the same numbers.
@@ -1068,12 +1144,15 @@ const BLADB = {days:10, kr:136549};
 // (1,6 % from 1.1.2026, folketrygdloven § 23-5; it pays the fishers' social security above 7,6 % and the employer's tax on crew wages),
 // the fisheries research levy (1,35 %), the resource levy to the state (0,42 %) and the control levy (0,22 %, not yet taken from
 // vessels under 15 m). The crew's share is reckoned on what is left (an assumption: the crew agreements reckon it after the common costs)
-const TREKK = {lag:0.0043, pens:0.004, prod:0.016, forsk:0.0135, ress:0.0042, ktrl:0.0022};
+const TREKK_NO = {lag:0.0043, pens:0.004, prod:0.016, forsk:0.0135, ress:0.0042, ktrl:0.0022, ktrlLen:15};
+let TREKK = null;
+let MVA = null;
+let TAX = null;   // the country's own, in force with the rulebook (rbVelg, 01f-land.js); a levy the country has not is 0
 // VAT on the first-hand sale through the sales organisation: 11,11 % (merverdiavgiftsloven § 5-8) of the gross less the public levies
 // (the same page), only for a fisher in the VAT register, who settles it with the state himself; the game passes it straight on.
 // A business must register when its sales pass 50 000 kr in twelve months (merverdiavgiftsloven § 2-1); a fisher's business is then a
 // sole proprietorship (enkeltpersonforetak) in the Central Coordinating Register (Enhetsregisteret), which needs no company to fish.
-const MVA = {rate:0.1111, limit:50000};
+const MVA_NO = {rate:0.1111, limit:50000};
 // ---------- the books (Økonomi 2, Ø1, 27.10.2026, docs/planer/okonomi/02-design.md) ----------
 // Every krone in or out goes through book(): a cost is negative, an income positive. The categories of the result feed S.stats.revenue
 // and S.stats.costs (which the tax, the plan's day statistics and the stats panel read), the year's sums in S.stats.y[year] (the
@@ -1195,11 +1274,12 @@ function bankDay(H){
 // estimate). Founding the company in the year splits it: the profit until then is the sole proprietor's.
 // The rates are 2026's (regjeringen.no «Skattesatser 2026», Sticos, Sands; Lovdata and Skatteetaten shut from here, found by search
 // 04.10 and 27.10.2026). Each payment is told by Skatteetaten a week before, and is taken from the tax account first (taxPay).
-const TAX = {alm:0.22, pfrad:114540, trygd:0.076, tlow:99650, trinn:[[226100, 0.017], [318300, 0.04], [725050, 0.137], [980100, 0.168], [1467200, 0.178]],
+const TAX_NO = {av:taxOfNo, alm:0.22, pfrad:114540, trygd:0.076, tlow:99650, trinn:[[226100, 0.017], [318300, 0.04], [725050, 0.137], [980100, 0.168], [1467200, 0.178]],
   fisk:{share:0.30, max:160000, days:130}, as:{rate:0.22, capital:30000, fee:5570, books:30000}, dep:0.14, depF:1, skjerm:0.035, min:2000, change:0.2, warnD:7,
   enkT:[[2, 15], [5, 15], [8, 15], [11, 15]], enkSettle:[5, 20], asT:[[1, 15], [3, 15]], asSettle:[9, 20]};
 // the tax of a profit P: form 'ENK' or 'AS', days fishing, the shielding deduction (ENK), the loss carried forward
-function taxOf(P, form, days, skj = 0, carry = 0){
+function taxOf(P, form, days, skj = 0, carry = 0){ return TAX.av(P, form, days, skj, carry); }
+function taxOfNo(P, form, days, skj = 0, carry = 0){
   const R = {P:Math.round(P), carry:0, fd:0, skj:0, alm:0, tryg:0, trinn:0, sum:0}; R.carry = Math.round(Math.min(Math.max(0, P), carry || 0)); P -= R.carry; if (P <= 0) return R;
   if (form === 'AS'){ R.alm = Math.round(P * TAX.as.rate); R.sum = R.alm; return R; }
   R.fd = days >= TAX.fisk.days ? Math.round(Math.min(P * TAX.fisk.share, TAX.fisk.max)) : 0;
@@ -1292,7 +1372,7 @@ function txClose(H){
   for (const v of S.fleet || []) S.saldo[v.id] = Math.round(saldoOf(v) * (1 - TAX.dep));
   for (const yy of Object.keys(S.txY)) if (+yy < T.y - 3) delete S.txY[yy];
   const y0 = T.y; txInit(H, S.form === 'AS' ? 0 : (Y.enk ? Y.enk.R.sum : 0));
-  msg('Skatteetaten', 'Regnskapsåret ' + y0 + ' er avsluttet: overskudd ' + kr((Y.enk ? Y.enk.P : 0) + (Y.as ? Y.as.P : 0)) + ', beregnet skatt ' + kr(tax) + '. ' + (Y.enk ? 'Skatteoppgjøret for enkeltpersonforetaket kommer i juni. ' : '') + (Y.as ? 'Selskapet betaler forskudd 15. februar og 15. april, og oppgjøret kommer i oktober.' : ''),
+  msg(ORD.skatt[0], 'Regnskapsåret ' + y0 + ' er avsluttet: overskudd ' + kr((Y.enk ? Y.enk.P : 0) + (Y.as ? Y.as.P : 0)) + ', beregnet skatt ' + kr(tax) + '. ' + (Y.enk ? 'Skatteoppgjøret for enkeltpersonforetaket kommer i juni. ' : '') + (Y.as ? 'Selskapet betaler forskudd 15. februar og 15. april, og oppgjøret kommer i oktober.' : ''),
     'The financial year ' + y0 + ' is closed: profit NOK ' + ((Y.enk ? Y.enk.P : 0) + (Y.as ? Y.as.P : 0)) + ', tax reckoned NOK ' + tax + '. ' + (Y.enk ? 'The sole proprietorship\'s settlement comes in June. ' : '') + (Y.as ? 'The company pays its advance 15 February and 15 April, and the settlement comes in October.' : ''));
 }
 // a day with you aboard at sea counts as a day fishing (skatteloven § 6-60), whenever in the day; marked every hour (hourly). Before 28.10.2026
@@ -1309,12 +1389,12 @@ function taxFix(H){
   { const have = new Set(T.days); for (const s of S.sales || []){ const d = Math.floor(s.t / 1440); if (gDate(s.t / 60).getUTCFullYear() === T.y && !have.has(d)){ have.add(d); } } T.days = [...have].sort((a, b) => a - b); }
   const cut = 189996;   // the game minute the terms came (27.10.2026 14:46 UTC)
   if (S.form === 'AS' && T.paid > 0 && (S.formT || 0) < cut){
-    const due = Date.UTC(T.y + 1, 2, 15), ms = t => EPOCH + t * 6e4, paidMsgs = (S.msgs || []).filter(m => m.from === 'Skatteetaten' && m.t < cut)
+    const due = Date.UTC(T.y + 1, 2, 15), ms = t => EPOCH + t * 6e4, paidMsgs = (S.msgs || []).filter(m => m.from === ORD.skatt[0] && m.t < cut)
       .map(m => [m.t, +(((m.en || '').match(/^Advance tax for \d{4}: NOK (\d+) taken/) || [])[1] || 0)]).filter(x => x[1] > 0);
     let left = T.paid, rg = 0; for (const [t, x] of paidMsgs){ const k = Math.min(x, left); left -= k; rg += k * BANK.spRate * Math.max(0, due - ms(t)) / 864e5 / 365; }
     if (left > 0) rg += left * BANK.spRate * Math.max(0, due - Date.UTC(T.y, 6, 1)) / 864e5 / 365;   // the rest as paid 1 July
-    rg = Math.round(rg); if (rg >= 1){ book('skatt', rg, 'Rentegodtgjørelse fra Skatteetaten', 'Interest on tax paid early');
-      msg('Skatteetaten', 'Forskuddsskatten for ' + T.y + ' (' + kr(Math.round(T.paid)) + ') ble trukket i inntektsåret etter de gamle reglene i spillet, men et aksjeselskap betaler forskuddet 15. februar og 15. april året etter. Du får ' + kr(rg) + ' i rentegodtgjørelse for pengene som ble trukket for tidlig. Forskuddet regnes med, så skatten for ' + T.y + ' betales bare én gang.',
+    rg = Math.round(rg); if (rg >= 1){ book('skatt', rg, 'Rentegodtgjørelse fra ' + ORD.skatt[0], 'Interest on tax paid early');
+      msg(ORD.skatt[0], 'Forskuddsskatten for ' + T.y + ' (' + kr(Math.round(T.paid)) + ') ble trukket i inntektsåret etter de gamle reglene i spillet, men et aksjeselskap betaler forskuddet 15. februar og 15. april året etter. Du får ' + kr(rg) + ' i rentegodtgjørelse for pengene som ble trukket for tidlig. Forskuddet regnes med, så skatten for ' + T.y + ' betales bare én gang.',
         'The advance tax for ' + T.y + ' (NOK ' + Math.round(T.paid) + ') was taken in the income year under the game\'s old rules, but a company pays its advance on 15 February and 15 April the year after. You get NOK ' + rg + ' in interest for the money taken too early. The advance counts, so the tax for ' + T.y + ' is paid only once.'); }
   }
 }
@@ -1332,29 +1412,29 @@ function taxTick(H){
   const ti = TAX.enkT.findIndex(md => atDay(d, md));
   if (ti >= 0 && S.form !== 'AS'){
     const adv = enkAdv(H), left = TAX.enkT.length - ti, small = adv < TAX.min; if (adv !== T.adv && Math.abs(adv - T.adv) >= 1){ T.adv = adv;
-      msg('Skatteetaten', 'Forskuddsskatten for ' + y + ' er endret til ' + kr(adv) + ' etter det året ser ut til å gi.', 'The advance tax for ' + y + ' is changed to NOK ' + adv + ' by what the year looks like giving.'); } else T.adv = adv;
+      msg(ORD.skatt[0], 'Forskuddsskatten for ' + y + ' er endret til ' + kr(adv) + ' etter det året ser ut til å gi.', 'The advance tax for ' + y + ' is changed to NOK ' + adv + ' by what the year looks like giving.'); } else T.adv = adv;
     const due = Math.round(small ? (TAX.enkT[ti][0] === 5 ? Math.max(0, adv - T.paid) : 0) : Math.max(0, (adv - T.paid) / left));
     if (due >= 1){ taxPay(due, 'Forskuddsskatt ' + y + ', ' + (ti + 1) + '. termin', 'Advance tax ' + y + ', term ' + (ti + 1)); T.paid += due;
-      msg('Skatteetaten', (ti + 1) + '. termin av forskuddsskatten for ' + y + ': ' + kr(due) + ' er betalt. Betalt i år: ' + kr(T.paid) + ' av ' + kr(adv) + '.', 'Term ' + (ti + 1) + ' of the advance tax for ' + y + ': NOK ' + due + ' paid. Paid this year: NOK ' + T.paid + ' of ' + adv + '.'); }
+      msg(ORD.skatt[0], (ti + 1) + '. termin av forskuddsskatten for ' + y + ': ' + kr(due) + ' er betalt. Betalt i år: ' + kr(T.paid) + ' av ' + kr(adv) + '.', 'Term ' + (ti + 1) + ' of the advance tax for ' + y + ': NOK ' + due + ' paid. Paid this year: NOK ' + T.paid + ' of ' + adv + '.'); }
   }
   // the settlements and the company's terms for the year before
   const Y = (S.txY || {})[y - 1];
   if (Y && Y.enk && !Y.enk.settled && atDay(d, TAX.enkSettle)){ const E = Y.enk, rest = E.R.sum - E.paid; taxPay(rest, 'Skatteoppgjøret ' + (y - 1), 'Tax settlement ' + (y - 1)); E.settled = true;
     S.taxLast = {y:y - 1, form:'ENK', days:E.days, R:E.R, paid:E.paid, rest};
-    msg('Skatteetaten', 'Skatteoppgjøret for ' + (y - 1) + ' (enkeltpersonforetak): overskudd ' + kr(E.P) + ', skatt ' + kr(E.R.sum) + (E.R.fd ? ', fiskerfradrag ' + kr(E.R.fd) : '') + (E.R.carry ? ', fremført underskudd ' + kr(E.R.carry) : '') + '. Forskudd betalt ' + kr(E.paid) + '. ' + (rest >= 0 ? 'Restskatt ' + kr(rest) + ' er betalt.' : 'Du får ' + kr(-rest) + ' tilbake.'),
+    msg(ORD.skatt[0], 'Skatteoppgjøret for ' + (y - 1) + ' (enkeltpersonforetak): overskudd ' + kr(E.P) + ', skatt ' + kr(E.R.sum) + (E.R.fd ? ', fiskerfradrag ' + kr(E.R.fd) : '') + (E.R.carry ? ', fremført underskudd ' + kr(E.R.carry) : '') + '. Forskudd betalt ' + kr(E.paid) + '. ' + (rest >= 0 ? 'Restskatt ' + kr(rest) + ' er betalt.' : 'Du får ' + kr(-rest) + ' tilbake.'),
       'The tax settlement for ' + (y - 1) + ' (sole proprietorship): profit NOK ' + E.P + ', tax NOK ' + E.R.sum + '. Paid in advance NOK ' + E.paid + '. ' + (rest >= 0 ? 'NOK ' + rest + ' still owed has been paid.' : 'NOK ' + (-rest) + ' comes back to you.'));
     bankRelease(); }
   if (Y && Y.as && !Y.as.settled){ const A = Y.as, k = TAX.asT.findIndex(md => atDay(d, md));
     if (k >= 0 && (A.terms || 0) <= k){ const due = Math.min(Math.round(asBase(y - 1) / 2), Math.max(0, A.R.sum - A.paid)); A.terms = k + 1; if (due >= 1 && asBase(y - 1) >= TAX.min){ taxPay(due, 'Forskuddsskatt for selskapet ' + (y - 1), 'The company\'s advance tax ' + (y - 1)); A.paid += due;
-      msg('Skatteetaten', (k + 1) + '. termin av selskapets forskuddsskatt for ' + (y - 1) + ': ' + kr(due) + ' er betalt.', 'Term ' + (k + 1) + ' of the company\'s advance tax for ' + (y - 1) + ': NOK ' + due + ' paid.'); } }
+      msg(ORD.skatt[0], (k + 1) + '. termin av selskapets forskuddsskatt for ' + (y - 1) + ': ' + kr(due) + ' er betalt.', 'Term ' + (k + 1) + ' of the company\'s advance tax for ' + (y - 1) + ': NOK ' + due + ' paid.'); } }
     if (atDay(d, TAX.asSettle)){ const rest = A.R.sum - A.paid; taxPay(rest, 'Skatteoppgjøret for selskapet ' + (y - 1), 'The company\'s tax settlement ' + (y - 1)); A.settled = true;
       S.taxLast = {y:y - 1, form:'AS', days:0, R:A.R, paid:A.paid, rest};
-      msg('Skatteetaten', 'Skatteoppgjøret for ' + (y - 1) + ' (' + (S.company || 'aksjeselskapet') + '): overskudd ' + kr(A.P) + ', skatt 22 % ' + kr(A.R.sum) + (A.R.carry ? ', fremført underskudd ' + kr(A.R.carry) : '') + '. Forskudd betalt ' + kr(A.paid) + '. ' + (rest >= 0 ? 'Restskatt ' + kr(rest) + ' er betalt.' : 'Selskapet får ' + kr(-rest) + ' tilbake.'),
+      msg(ORD.skatt[0], 'Skatteoppgjøret for ' + (y - 1) + ' (' + (S.company || 'aksjeselskapet') + '): overskudd ' + kr(A.P) + ', skatt 22 % ' + kr(A.R.sum) + (A.R.carry ? ', fremført underskudd ' + kr(A.R.carry) : '') + '. Forskudd betalt ' + kr(A.paid) + '. ' + (rest >= 0 ? 'Restskatt ' + kr(rest) + ' er betalt.' : 'Selskapet får ' + kr(-rest) + ' tilbake.'),
         'The tax settlement for ' + (y - 1) + ' (the company): profit NOK ' + A.P + ', tax 22 % NOK ' + A.R.sum + '. Paid in advance NOK ' + A.paid + '. ' + (rest >= 0 ? 'NOK ' + rest + ' still owed has been paid.' : 'The company gets NOK ' + (-rest) + ' back.'));
       bankRelease(); } }
   // a week before each payment, its amount and what the tax account holds
   for (const p of taxPlan(H)){ const dd = Math.round((p.t - d.getTime()) / 864e5); if (dd !== TAX.warnD || Math.abs(p.kr) < 1) continue; const K = TAXK[p.kind];
-    msg('Skatteetaten', K[0] + ' for ' + p.y + ' forfaller ' + dayStr(H + dd * 24).replace(/^\S+ /, '') + ': ' + (p.kr >= 0 ? kr(p.kr) : kr(-p.kr) + ' tilbake') + '. Skattekontoen har ' + kr(Math.round(B.skatt)) + '.',
+    msg(ORD.skatt[0], K[0] + ' for ' + p.y + ' forfaller ' + dayStr(H + dd * 24).replace(/^\S+ /, '') + ': ' + (p.kr >= 0 ? kr(p.kr) : kr(-p.kr) + ' tilbake') + '. Skattekontoen har ' + kr(Math.round(B.skatt)) + '.',
       K[1] + ' for ' + p.y + ' falls due in a week: ' + (p.kr >= 0 ? 'NOK ' + p.kr : 'NOK ' + (-p.kr) + ' back') + '. The tax account holds NOK ' + Math.round(B.skatt) + '.'); }
 }
 // founding the company: the share capital stays the company's money, the registration fee goes
@@ -1366,7 +1446,8 @@ function foundAS(){
   // 28.10.2026 the year was split at the founding.
   book('regnskap', -TAX.as.fee, 'Registrering i Foretaksregisteret', 'Registration of the company');
   S.form = 'AS'; S.formT = S.t; if (!S.company) S.company = (S.boatName || 'Havbris') + ' Fiskeri'; if (!/ AS$/.test(S.company)) S.company += ' AS'; pressPut('as', {type:S.boat.type});
-  msg('Brønnøysundregistrene', S.company + ' er registrert i Foretaksregisteret med ' + kr(TAX.as.capital) + ' i aksjekapital. Omdanningen har skattemessig virkning fra 1. januar: hele årets overskudd skattlegges med 22 % i selskapet, uten fiskerfradrag, og alt blir i selskapet. Forskuddsskatten du har betalt i år, regnes med. Selskapet fører regnskap, betaler forskudd 15. februar og 15. april året etter, og får skatteoppgjøret i oktober.', S.company + ' is registered with NOK ' + TAX.as.capital + ' in share capital. The conversion has tax effect from 1 January: the whole year\'s profit is taxed at 22 % in the company, without the fisherman\'s deduction, and all of it stays in the company. The advance tax you have paid this year counts. The company keeps books, pays its advance 15 February and 15 April the year after, and gets its settlement in October.');
+  if (!kvNorsk()) msg(ORD.foretak[0], S.company + ' er registrert med ' + kr(TAX.as.capital) + ' i aksjekapital. Fra i år skattlegges overskuddet i selskapet.', S.company + ' is registered with NOK ' + TAX.as.capital + ' in share capital. From this year the profit is taxed in the company.');
+  else msg(ORD.foretak[0], S.company + ' er registrert i Foretaksregisteret med ' + kr(TAX.as.capital) + ' i aksjekapital. Omdanningen har skattemessig virkning fra 1. januar: hele årets overskudd skattlegges med 22 % i selskapet, uten fiskerfradrag, og alt blir i selskapet. Forskuddsskatten du har betalt i år, regnes med. Selskapet fører regnskap, betaler forskudd 15. februar og 15. april året etter, og får skatteoppgjøret i oktober.', S.company + ' is registered with NOK ' + TAX.as.capital + ' in share capital. The conversion has tax effect from 1 January: the whole year\'s profit is taxed at 22 % in the company, without the fisherman\'s deduction, and all of it stays in the company. The advance tax you have paid this year counts. The company keeps books, pays its advance 15 February and 15 April the year after, and gets its settlement in October.');
   return true;
 }
 const mvaOf = (total, tk) => Math.round((total - tk.pens - tk.prod - tk.forsk - tk.ress - tk.ktrl) * MVA.rate);
@@ -1376,21 +1457,22 @@ function mvaCheck(total){
   const yr = (S.sales || []).filter(s => s.t > S.t - 365 * 1440).reduce((a, s) => a + (s.total || 0), 0) + total;
   if (yr < MVA.limit) return false;
   S.mva = {t:S.t, org:900000000 + Math.floor(h2(S.t % 100000, 77) * 99999999)};
-  msg('Brønnøysundregistrene', 'Salget ditt har passert 50 000 kr på tolv måneder. Fisket ditt er registrert som enkeltpersonforetak i Enhetsregisteret, og foretaket er ført i Merverdiavgiftsregisteret. Fra nå legger Fiskesalgslaget 11,11 % MVA på oppgjøret, og du betaler den videre til staten. Se Papirer i Kvote-appen.',
+  if (!kvNorsk()) msg(ORD.foretak[0], 'Salget ditt har passert ' + kr(MVA.limit) + ' på tolv måneder, og foretaket er registrert for MVA. Fra nå legger ' + ORD.salgslag[0] + ' MVA på oppgjøret, og du betaler den videre til staten.', 'Your sales have passed NOK ' + MVA.limit + ' in twelve months, and the business is registered for VAT. From now ' + ORD.salgslag[1] + ' adds VAT to the settlement, which you pass on to the state.');
+  else msg(ORD.foretak[0], 'Salget ditt har passert 50 000 kr på tolv måneder. Fisket ditt er registrert som enkeltpersonforetak i Enhetsregisteret, og foretaket er ført i Merverdiavgiftsregisteret. Fra nå legger Fiskesalgslaget 11,11 % MVA på oppgjøret, og du betaler den videre til staten. Se Papirer i Kvote-appen.',
     'Your sales have passed NOK 50,000 in twelve months. Your fishing is registered as a sole proprietorship in the Central Coordinating Register and in the VAT register. From now the sales organisation adds 11.11 % VAT to the settlement, which you pass on to the state. See Papers in the Quota app.');
   return true;
 }
 function trekkOf(total, len){
   const lag = Math.round(total * TREKK.lag), g = total - lag, r = k => Math.round(g * TREKK[k]);
-  const t = {lag, pens:r('pens'), prod:r('prod'), forsk:r('forsk'), ress:r('ress'), ktrl:len >= 15 ? r('ktrl') : 0};
+  const t = {lag, pens:r('pens'), prod:r('prod'), forsk:r('forsk'), ress:r('ress'), ktrl:len >= TREKK.ktrlLen ? r('ktrl') : 0};
   t.sum = t.lag + t.pens + t.prod + t.forsk + t.ress + t.ktrl; return t;
 }
 function fmInit(){ const F = {n:0, last:-1, kr:0, b:false}; for (const s of S.sales || []){ const d = Math.floor(s.t / 1440); if (d !== F.last){ F.n++; F.last = d; } F.kr += s.total || 0; }
   F.b = !!(S.lic || (S.fleet || []).some(v => v.lic)) || (F.n >= BLADB.days && F.kr >= BLADB.kr); return F; }
-function fmLand(total){ const F = S.fm || (S.fm = fmInit()), d = Math.floor(S.t / 1440); if (d !== F.last){ F.n++; F.last = d; } F.kr += total;
+function fmLand(total){ if (!kvNorsk()) return; const F = S.fm || (S.fm = fmInit()), d = Math.floor(S.t / 1440); if (d !== F.last){ F.n++; F.last = d; } F.kr += total;
   if (!F.b && F.n >= BLADB.days && F.kr >= BLADB.kr){ F.b = true;
     if (typeof cloudEv === 'function') cloudEv('bladb', {});   /* (steg 153, the funnel: the day blad B is reached, against the first right) */ msg('Fiskeridirektoratet', 'Du er ført på blad B i fiskermanntallet: fiske er hovedyrket ditt. Nå kan du kjøpe en båt med deltakeradgang i lukket gruppe, og Kystfondet kan toppfinansiere det første kjøpet. Se Båthandel under Verft.', 'You are on blad B of the fishermen\'s register: fishing is your main occupation. You can now buy a boat with a closed-group right, and Kystfondet can top up the financing of the first one. See the boat market in the yard.'); } }
-const bladB = () => !!(S.fm && S.fm.b);
+const bladB = () => kvNorsk() && !!(S.fm && S.fm.b);
 // loans: Kystbanken lends against the fleet; Innovasjon Norge tops up the first closed-group purchase with a risk loan at a higher rate
 // (the share and the rate are estimates, not checked against their terms)
 const LOANS = {loan:{who:'Kystbanken', rate:0.069}, loanIN:{who:'Kystfondet', rate:0.089}};
@@ -1563,12 +1645,12 @@ function undoBuyApply(d){
   return r;
 }
 function lenGroup(){ const L = BOAT.len || 5.8; return L < 8 ? 0 : L < 10 ? 1 : 2; }
-function codLimits(H){ if (H == null) H = S.t / 60; if (S.lic){ const c = licQ(S.lic, H).torsk + codFlex(H); return {max:c, guar:c}; } const O = yearQuota(yearH(H)).open, g = lenGroup(), A = openAdd(H), base = {max:(O.max[g] + openMaxAdd(H)) * 1000, guar:O.guar[g] * 1000};
+function codLimits(H){ if (H == null) H = S.t / 60; if (!kvNorsk()) return {max:Infinity, guar:Infinity}; if (S.lic){ const c = licQ(S.lic, H).torsk + codFlex(H); return {max:c, guar:c}; } const O = yearQuota(yearH(H)).open, g = lenGroup(), A = openAdd(H), base = {max:(O.max[g] + openMaxAdd(H)) * 1000, guar:O.guar[g] * 1000};
   // the open group: § 21's quota for the vessel's length, and on top of it the coastal-fishing scheme and the age addition (J-161-2026 §§ 22 and 23; 03d-quota.js openAdd)
   return {max:base.max + A.sum, guar:base.guar + A.sum, base, add:A}; }
 // the open group's maximum-quota fishing is stopped when the group quota is estimated fished (the stop and the raises are worked out in
 // 03d-quota.js); after the stop only the guaranteed quota is left. A closed-group vessel quota is never stopped.
-function codOpen(H){ if (S.lic) return true; const sd = codStopDoy(yearH(H)); return sd == null || doyH(H) < sd; }
+function codOpen(H){ if (S.lic || !kvNorsk()) return true; const sd = codStopDoy(yearH(H)); return sd == null || doyH(H) < sd; }
 function codLimitNow(H){ const l = codLimits(H); return codOpen(H) ? l.max : l.guar; }
 // ---- haill: luck from the quay. Fresh goods: full effect for two days, fading to nothing on day seven. Sold for real money only (test mode now) or won at the pub. ----
 // Two kinds (the user's list 04.10.2026), bought (for real money; a test now) or won at the pub, and kept in a store until you switch one
@@ -1736,9 +1818,9 @@ function custNear(c){
 }
 function repOf(id){ return (S.rep && S.rep[id] != null) ? S.rep[id] : 50; }
 // Greenland halibut is ordered in the direct fishery, until the stop is announced, by a boat that may fish it and has line or nets
-function bkOrderable(H){ const s = bkSeason(yearH(H)), g = S.pgear; return H >= s.open && H < s.notice && bladB() && BOAT.len < 28 && !!g && (!!(g.nets && g.nets.length) || ['bank', 'hyse'].some(k => g.lines && g.lines[k] && g.lines[k].n > 0)); }
-// every plant north of 62° N orders it (Jonas 07.10.2026: «Alle mottak skal kunne ta i mot blåkveite»)
-function bkPlant(id){ const q = portById(id); return !!(q && q.mottak !== false && natLL(q.p).lat >= 62); }
+function bkOrderable(H){ const s = kvNorsk() ? bkSeason(yearH(H)) : null, g = S.pgear; return (s ? H >= s.open && H < s.notice && bladB() && BOAT.len < 28 : RB.sesong('blakveite', null, H)) && !!g && (!!(g.nets && g.nets.length) || ['bank', 'hyse'].some(k => g.lines && g.lines[k] && g.lines[k].n > 0)); }
+// every plant north of 62° N orders it (Jonas 07.10.2026: «Alle mottak skal kunne ta i mot blåkveite»); on another coast those that take it in
+function bkPlant(id){ const q = portById(id); return !!(q && q.mottak !== false && RB.kvote.blakveite(q.p, !!(q.mk && q.mk.sp && q.mk.sp.blakveite))); }
 function custSp(c){ return c.big && bkPlant(c.port) && !c.sp.includes('blakveite') ? c.sp.concat('blakveite') : c.sp; }
 function spCatchable(sp, H){ if (SPECIES[sp].npc) return false; if (sp === 'blakveite') return bkOrderable(H); if (sp === 'kveite' && kveiteClosed(H)) return false; if (sp === 'uer' && !uerOpen(H)) return false; if (sp === 'kveite' && !S.boat.kgear) return false;
   const s = SPECIES[sp]; let a = seasonal(s.av, H); if (sp === 'torsk') a += seasonal(s.skrei, H); return a >= 0.6; }

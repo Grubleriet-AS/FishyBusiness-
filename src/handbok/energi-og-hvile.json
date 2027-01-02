@@ -55,8 +55,8 @@
      "**At the quay in a boat with bunks** you gain [[energi.koye]] % an hour. In a boat without bunks your energy stands still at the quay."
     ],
     [
-     "**I en rorbu** er du full igjen på [[rorbu.timer]] timer, for [[rorbu.kr]] kr natta. Hvilen begynner av seg selv når du kommer dit.",
-     "**In a rorbu** you are full again in [[rorbu.timer]] hours, for [[rorbu.kr]] kr a night. The rest starts by itself when you get there."
+     "**I en rorbu** er du full igjen på [[rorbu.timer]] timer, for [[rorbu.kr]] kr natta. Hvilen begynner av seg selv når du kommer dit. Har du ikke penger og trenger hvilen, får du natta på kreditt, og neste levering dekker det.",
+     "**In a rorbu** you are full again in [[rorbu.timer]] hours, for [[rorbu.kr]] kr a night. The rest starts by itself when you get there. If you have no money and need the rest, you get the night on credit, and the next landing covers it."
     ],
     [
      "**Hvil i køya** på sjøen går saktere, og bare for anker, eller når en i mannskapet er våken og har vakta.",

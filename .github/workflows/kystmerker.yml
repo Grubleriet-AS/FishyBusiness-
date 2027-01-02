@@ -1,0 +1,78 @@
+# The sea marks of another coast than Norway's (step 346, 31.12.2026, docs/planer/verden.md): Geofabrik's extract of the coast, filtered and
+# converted by tools/map/kystmerker.py. Geofabrik is closed to the cloud session and open here. Started by a push that changes
+# tools/map/kystmerker.json (which coast), or by hand. On a session's branch the marks are only an artifact of the run, for the session to
+# look at; the release sjomerker-<coast>-<run number>, which tools/map/kyster.json names, is made on the working branch alone.
+name: Sjømerker langs en ny kyst
+on:
+  push:
+    paths: ['tools/map/kystmerker.json']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: kystmerker-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  PYTHONUNBUFFERED: '1'
+jobs:
+  merker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    outputs:
+      kyst: ${{ steps.kyst.outputs.kyst }}
+      skip: ${{ steps.seen.outputs.skip }}
+      mark: ${{ steps.seen.outputs.mark }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: kyst
+        run: python3 -c "import json; print('kyst=' + json.load(open('tools/map/kystmerker.json'))['kyst'])" >> "$GITHUB_OUTPUT"
+      - id: seen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KYST: ${{ steps.kyst.outputs.kyst }}
+        run: python3 tools/ci/seen.py "sjomerker-$KYST" tools/map/kystmerker.json tools/map/kystmerker.py tools/map/sjomerker.py
+      - if: steps.seen.outputs.skip != 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - if: steps.seen.outputs.skip != 'true'
+        run: pip install numpy requests pyproj && sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool
+      - if: steps.seen.outputs.skip != 'true'
+        name: The script's own checks
+        run: python3 tools/map/kystmerker.py prove
+      - if: steps.seen.outputs.skip != 'true'
+        name: The marks
+        env:
+          KYST: ${{ steps.kyst.outputs.kyst }}
+        run: python3 tools/map/kystmerker.py lag "$KYST" ut && ls -la ut
+      - if: steps.seen.outputs.skip != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: sjomerker
+          path: ut/*.gz
+          if-no-files-found: error
+          retention-days: 7
+  utgivelse:
+    needs: merker
+    if: github.ref == 'refs/heads/ccr-5e1ba2f4-pusvyd' && needs.merker.outputs.skip != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: sjomerker
+          path: ut
+      - name: The release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          KYST: ${{ needs.merker.outputs.kyst }}
+          MARK: ${{ needs.merker.outputs.mark }}
+        run: |
+          TAG="sjomerker-$KYST-${{ github.run_number }}"
+          printf '%s\n\n%s\n' "Sjømerker, lykter og skjær langs kysten «$KYST» fra OpenStreetMap (ODbL, © OpenStreetMap-bidragsytere), Geofabriks utdrag, laget av tools/map/kystmerker.py. Kilden ligger ved. Ikke til navigasjon." "$MARK" > notat.md
+          gh release create "$TAG" ut/sjomerker.json.gz ut/sjomerker-kilde.geojsonseq.gz --latest=false --target "$GITHUB_SHA" --title "Sjømerker $TAG" --notes-file notat.md

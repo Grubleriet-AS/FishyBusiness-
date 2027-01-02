@@ -173,7 +173,7 @@ function mbBuyWhy(L, kr0){
   if (!L) return 'gone'; if (L.mine) return 'own'; const V = VESSELS[L.type]; if (!V) return 'gone';
   const lic = L.vessel && L.vessel.lic && L.vessel.lic.id;
   if (lic && !bladB()) return 'bladb';
-  if (!lic && V.len < 11 && !S.fleet.some(v => vget(v, 'lic'))) return 'open';
+  if (!lic && kvNorsk() && V.len < 11 && !S.fleet.some(v => vget(v, 'lic'))) return 'open';
   if (kr0 != null && spendable() < kr0) return 'cash';
   return null;
 }
@@ -374,7 +374,10 @@ function mbApply(rows){
     else if (r.kind === 'boat'){
       delete M.mb.held[r.listing];
       // (a small yard that does not take her, from a sale or a bid made before the two kinds of yard: the one that does, yardFor)
-      const ty = (d.vessel || {}).type, at = id => portById(id) ? yardFor(ty, id) : null, from = at(d.from) || at(d.port), to = at(d.port) || from, v = from && mbUnpack(d.vessel, from);
+      // (steg 345: a boat of a type this page has not, or from a harbour on another coast, waits on the server for the page that has them; a
+      // yard of this coast that is gone gives her to the nearest one. Before, both were marked as come, and she was never seen)
+      const ty = (d.vessel || {}).type, pid = d.from || d.port, at = id => portById(id) ? yardFor(ty, id) : null; if (ty && !VESSELS[ty] || pid && portKyst(pid) !== kystInne()) continue;
+      const near = () => { const y = mbYardNear(S.boat.pos, ty); return y ? y.id : null; }, from = at(d.from) || at(d.port) || near(), to = at(d.port) || from, v = from && mbUnpack(d.vessel, from);
       if (!v){ out.push(r.id); D.push(r.id); continue; }
       const ov = v.lic ? openVesselId() : null;   // (a right in the company: the open-group boat's catch follows the owner, § 29, as at the yard)
       if (ov && ov !== v.id){ const o = vesselById(ov); if (o) openUsedSave(vget(o, 'quota')); }

@@ -137,7 +137,10 @@ function doAct(el, checkedPlot){
     toast(L('Autonav til ' + q.name + ', ' + fmt(dist(b.pos, q.p) / NM, 1) + ' nm. Trykk «Kast loss» når ruta ligger.', 'Autonav to ' + q.name + ', ' + fmt(dist(b.pos, q.p) / NM, 1) + ' nm. Tap «Cast off» once the route is there.'), 8000); setTimeout(() => leiaTo({x:q.p.x, y:q.p.y}), 450); return; }
   else if (act === 'rest'){ const why = restStart(); if (why){ toast(L(why[0], why[1])); return; } }
   else if (act === 'restend') restEnd();
-  else if (act === 'fuel'){ if (spendable() <= 0){ toast(t('no_cash')); return; } if (berthKind(b) === 'naust'){ toast(L(NAUST_SAIL[0], NAUST_SAIL[1])); return; } startFueling(false); }
+  else if (act === 'fuel'){ if (berthKind(b) === 'naust'){ toast(L(NAUST_SAIL[0], NAUST_SAIL[1])); return; }
+    // (no money and too little in the tank for a trip out and in: that much on credit, fuelTabL in core/02-species-gear.js)
+    const tab = fuelTabL(); if (!tab && spendable() <= 0){ toast(BOAT.cls === 'hav' ? t('no_cash') : L('Ikke nok penger, men tanken holder til en kort tur. Lever fisk først.', 'Not enough money, but the tank lasts for a short trip. Land some fish first.')); return; }
+    if (startFueling(false) && tab) toast(L('Du får ' + fmt(tab, 0) + ' L, nok til en tur ut og inn. Det pengene ikke rekker til, er på kreditt, og neste levering dekker det.', 'You get ' + fmt(tab, 0) + ' L, enough for a trip out and in. What the money does not last to is on credit, and the next landing covers it.'), 7000); }
   else if (act === 'ice'){ const why = shopBuy('ice', +el.dataset.kg || 50); if (why){ toast(L(why[0], why[1])); return; } }
   else if (act === 'gear' || act === 'kgear'){ PHONE.open('fiske'); return; }
   else if (act === 'reset'){ if (confirm(t('reset_q'))){ const lang = S.lang; S = newState(); S.lang = lang; S.op = 0; S.draft = []; draftForget(true); ensureFleet(); LETTER.read = true; save(); refreshAll(); if (typeof PHONE !== 'undefined' && PHONE.show) PHONE.show(false); showIntro(); } return; }
@@ -487,6 +490,11 @@ const CATCHUP_CAP = 72 * 60;
 // Game minutes are played only while every vessel's waters are loaded (simAreaReady, 01b-mapdata.js): what is left waits in
 // CATCH_LEFT and is played by the tick once the packs are in, so a slow network makes the clock wait, never guess.
 let CATCH_LEFT = 0;
+// While the loading screen stands over the time that is still played in, nothing under it is drawn (D4-1c, 02.01.2027): the chart, the
+// instruments, the panels, the sounder's picture, the small chart in 3D and the 3D view itself were drawn for a boat that jumped hours
+// between each bit, behind a screen that hid them, and took a quarter to nearly half of the time the player waited. All of it is drawn once
+// when the last minute is played (tick), before the screen goes. The save goes on every five seconds, as before
+function catchDark(){ return CATCH_LEFT > 0 && (booting() || CATCHS.on); }
 // (the time away, away: also while Autonav finds a way round shallow water, sailWaiting in core/05-vessels.js)
 // (ms, klynge:38184905: a time limit on the main thread; what is not played by then waits in CATCH_LEFT for the next tick. Two days away
 // played in one stretch when a slept tab came back held a phone's page 15 s, «Heng: spillet sto stille» in the error list; the tick
@@ -534,8 +542,8 @@ function tick(){
       // the lever is in neutral then, and a boat held for her map makes it up herself, DYN.hold: as before)
       let miss = (gap - acc) * 60 / GAME_RATE;
       if (miss > 20 && S.boat.status === 'sailing' && !helmOn() && !DYN.hold){
-        for (let s = (1 - acc) * 60 / GAME_RATE; miss > 0 && !DYN.hold; miss -= s, s = 60 / GAME_RATE){ dynTick(Math.min(s, miss)); if (S.t + 1 <= wf && simAreaReady()){ step(); n++; } }
-      } else dynTick(dt);   // (jul: Santa's parcels on the way she went, the model's metres too)
+        for (let s = (1 - acc) * 60 / GAME_RATE; miss > 0 && !DYN.hold; miss -= s, s = 60 / GAME_RATE){ dynTry(Math.min(s, miss)); if (S.t + 1 <= wf && simAreaReady()){ step(); n++; } }
+      } else dynTry(dt);   // (jul: Santa's parcels on the way she went, the model's metres too)
       if (gap >= 0){ while (S.t + 1 <= wf && n < 3000 && simAreaReady()){ step(); n++; } acc = clamp(wf - S.t, 0, 0.999); }
       else { acc += dt * GAME_RATE / 120; while (acc >= 1 && n < 3000 && simAreaReady()){ step(); acc -= 1; n++; } }
       JULUI.minutt(jul, 0); if (n) panelDirty = true; }
@@ -543,8 +551,9 @@ function tick(){
   // (as on the world's clock: a real stall of more than ten game minutes is caught up with the kinematic minute step; a shorter one is
   // stepped as usual, with the model moving her through it, so no game time is lost and she is not moved under the 3D view; the admin
   // tempo, S.mult, makes a tick worth many minutes and is stepped, never caught up: catchUp counts real time at the base rate)
-  else if (dt > 6 && dt * simRate() / 60 > 10){ DYN.on = false; catchUp(dt * 1000, 250); acc += (dt * simRate() / 60) % 1; } else { const jul = JULUI.fra(); dynTick(dt); acc += dt * simRate() / 60; let n = 0; while (acc >= 1 && n < 3000 && simAreaReady()){ step(); acc -= 1; n++; } JULUI.minutt(jul, 0); } }
+  else if (dt > 6 && dt * simRate() / 60 > 10){ DYN.on = false; catchUp(dt * 1000, 250); acc += (dt * simRate() / 60) % 1; } else { const jul = JULUI.fra(); dynTry(dt); acc += dt * simRate() / 60; let n = 0; while (acc >= 1 && n < 3000 && simAreaReady()){ step(); acc -= 1; n++; } JULUI.minutt(jul, 0); } }
   if (WAKE_BACK && !CATCH_LEFT){ WAKE_BACK = false; if (asleep()) wakeEarly(true); }
+  if (catchDark()){ if (now - lastSave > 5000){ save(); lastSave = now; } return; }
   heatTick();
   if (!G3.isActive()){ renderDyn(); if (AISSEL) renderAisCard(); heatPaint(); } renderHud(); renderClock(); renderActs(); DOCK.tick(); showroomTick(); HUI.tick(); OWNEYES.tick(); energyUi(); turFotoUi(); lopUi(); hopUi(); INSTR.renderGPS(); renderRouteTools(); tutUpdate(); PHONE.status(); PHONE.tickHome();
   if (S.order) deliverOrder();

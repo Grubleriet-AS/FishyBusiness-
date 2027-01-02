@@ -55,10 +55,10 @@ function panelRoute(){
     return h.join('');
   }
   if (S.plan && S.plan.depAt){
-    const H1 = S.plan.depAt / 60, rest = S.plan.wps.slice(S.plan.idx), nos = wpNos(S.plan.wps);
-    h.push('<h3>' + t('dep_planned') + '</h3><p>' + dayStr(H1) + ' ' + hm(H1) + ' <small class="note">' + inReal(S.plan.depAt - S.t) + '</small> · ' + dirName(windDir(H1)) + ' ' + fmt(fcWind(H1, S.t / 60), 0) + ' m/s</p>');
+    const H1 = S.plan.depAt / 60, rest = S.plan.wps.slice(S.plan.idx), nos = wpNos(S.plan.wps), way = styrHeld(S.plan);   // (way: held only till Autonav has the way, 17d-styr.js styrFirst: no hour is set, and she casts off by herself)
+    h.push(way ? '<h3>' + statusText() + '</h3><p>' + GL('Båten kaster loss når veien er klar.', 'The boat casts off when the way is ready.') + '</p>' : '<h3>' + t('dep_planned') + '</h3><p>' + dayStr(H1) + ' ' + hm(H1) + ' <small class="note">' + inReal(S.plan.depAt - S.t) + '</small> · ' + dirName(windDir(H1)) + ' ' + fmt(fcWind(H1, S.t / 60), 0) + ' m/s</p>');
     h.push('<ul class="wps">' + rest.map((w, i) => wpMid(w, i, rest) ? '' : '<li' + (w.auto ? ' class="auto"' : '') + '><span class="n' + (w.fish > 0 ? ' f' : '') + '">' + wpName(nos[S.plan.idx + i]) + '</span><span class="lbl">' + (w.port ? portById(w.port).name : coordStr(w)) + '<small>' + (w.port ? '' : w.auto ? wpTag(w) : (w.fish > 0 ? t('fish_h', w.fish) : t('no_fish'))) + '</small></span></li>').join('') + '</ul>');
-    h.push('<div class="btns"><button class="btn primary" data-act="depnow">' + t('dep_go') + '</button><button class="btn" data-act="depcancel">' + t('dep_cancel') + '</button></div>');
+    h.push('<div class="btns">' + (way ? '' : '<button class="btn primary" data-act="depnow">' + t('dep_go') + '</button>') + '<button class="btn" data-act="depcancel">' + t('dep_cancel') + '</button></div>');
     return h.join('');
   }
   if (S.plan && b.status !== 'idle'){
@@ -67,7 +67,7 @@ function panelRoute(){
     h.push('<ul class="wps">' + rest.map((w, i) => wpMid(w, i, rest) ? '' : '<li' + (w.auto ? ' class="auto"' : '') + '><span class="n' + (w.fish > 0 ? ' f' : '') + '">' + wpName(nos[S.plan.idx + i]) + '</span><span class="lbl">' + (w.port ? portById(w.port).name : coordStr(w)) + '<small>' + (w.port ? '' : w.auto && !w.act && !(w.fish > 0) ? wpTag(w) : (w.act ? wpActLabel(w.act) + (w.fish > 0 ? ', ' : '') : '') + (w.fish > 0 ? t('fish_h', w.fish) : w.act ? '' : t('no_fish'))) + '</small></span></li>').join('') + '</ul>');
     h.push('<div class="range step2"><button class="sb" data-act="spdstep" data-id="spdLive" data-d="-1" aria-label="−">−</button><input type="range" min="2" max="' + spdTop() + '" step="1" value="' + spdVal(S.plan.speed, S.plan.full) + '" id="spdLive" aria-label="' + t('speed') + '"><button class="sb" data-act="spdstep" data-id="spdLive" data-d="1" aria-label="+">+</button><output id="spdLiveOut">' + spdTxt(S.plan.speed, S.plan.full) + '</output></div>');
     if (b.status === 'sailing' && b.v < S.plan.speed - 0.5) h.push('<p class="note">' + t('speed_live') + ': ' + fmt(b.v, 0) + ' kn (' + t('waves').toLowerCase() + ')</p>');
-    h.push('<div class="btns">' + (S.plan.returning || tutOn() ? '' : '<button class="btn" data-act="retrace">' + t('retrace') + '</button>') + (b.status === 'sailing' ? '<button class="btn" data-act="stop">' + t('stop') + '</button>' : '') +
+    h.push('<div class="btns">' + (S.plan.returning || tutOn() ? '' : '<button class="btn" data-act="retrace">' + (planOn() ? (S.lang === 'no' ? 'Tilbake til havna' : 'Back to the harbour') : t('retrace')) + '</button>') + (b.status === 'sailing' ? '<button class="btn" data-act="stop">' + t('stop') + '</button>' : '') +
       // (fishing on one of the route's places: its rest becomes the draft to change, and she fishes on; Discord 12.12.2026)
       (b.status === 'fishing' && !S.plan.ops && !S.plan.returning && !S.plan.mob && !S.plan.halt && !tutOn() ? '<button class="btn" data-act="planedit">' + (S.lang === 'no' ? 'Endre ruta' : 'Change the route') + '</button>' : '') + '</div>');
     return h.join('');
@@ -301,7 +301,7 @@ function deckText(short){
 function quayText(short){
   const b = S.boat, L = (no, en) => S.lang === 'no' ? no : en;
   if (b.shift){ const to = b.shift.to === 'bunker'; return short ? [to ? L('Går til bunkerskaia', 'To the bunker quay') : L('Går til mottakskaia', 'To the plant\'s quay'), to ? L('Til bunkers', 'To bunker') : L('Til mottak', 'To plant')] : (to ? L('Båten går bort til bunkerskaia.', 'The boat is moving to the bunker quay.') : L('Båten går tilbake til mottakskaia.', 'The boat is moving back to the plant\'s quay.')); }
-  if (b.fueling){ const f = b.fueling, n = fmt(f.done, 0) + ' / ' + fmt(f.liters, 0) + ' L'; return short ? [L('Fyller ', 'Filling ') + n, n] : L('Pumpa går: ' + n + ', ferdig ca. kl. ' + whenTxt(f.until) + '.', 'The pump is running: ' + n + ', done at about ' + whenTxt(f.until) + '.'); }
+  if (b.fueling){ const f = b.fueling, n = fmt(f.done, 0) + ' / ' + fmt(f.liters, 0) + ' L'; return short ? [L('Fyller ', 'Filling ') + n, n] : L('Pumpa går: ' + n + (fuelOnTab() ? ' på kreditt' : '') + ', ferdig ca. kl. ' + whenTxt(f.until) + '.', 'The pump is running: ' + n + (fuelOnTab() ? ' on credit' : '') + ', done at about ' + whenTxt(f.until) + '.'); }
   return '';
 }
 function panelPort(){

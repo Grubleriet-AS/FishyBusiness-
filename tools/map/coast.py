@@ -46,7 +46,8 @@ def seafloor(out):
 
 # Kartverket's depth over a tile (m, positive down) on the tile's 50 m cells, NaN where it has no data (0 in the coverage, which has
 # the sea's cells negative and drying ground a little over 0, which is kept as half a metre); None without out/depth/
-DEPTHD = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'out', 'depth')
+# (another coast's come from a folder of its own, in the same form: ukflis.py for a British one)
+DEPTHD = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'out', 'depth' + (f'-{national.KYST}' if national.KYST else ''))
 def kartverket(tx, ty):
     f = os.path.join(DEPTHD, f'{tx}_{ty}.npz')
     if not os.path.exists(f): return None
@@ -58,7 +59,7 @@ def kartverket(tx, ty):
 def cover_tile(tx, ty):
     R = frame.Region(f't{tx}_{ty}', tx * 5, ty * 5, tx * 5 + 5, ty * 5 + 5); fx0, fy0, fnx, fny = R.grid(0.05)
     C = cover_box(R.lonlat_box(1), 0.05, fx0, fy0, fnx, fny)
-    xa = national.xarea(tx, ty)   # (Svalbard and Jan Mayen, H1b R3: the islands' own land)
+    xa = national.xarea(tx, ty)   # (Svalbard and Jan Mayen, H1b R3: the islands' own land; another coast than Norway's: all of it)
     NL = national.xown(xa, tx * 250, ty * 250, 250, 250) if xa else national.norway200()[0][ty * 250:(ty + 1) * 250, tx * 250:(tx + 1) * 250]
     return np.where(np.kron(NL, np.ones((4, 4), bool))[:fny, :fnx], C, 0).astype(np.uint8)
 
@@ -154,14 +155,19 @@ def tile(tx, ty):
     out['dc'] = (ndimage.distance_transform_edt(~big)[2 * P:2 * P + 500, 2 * P:2 * P + 500] * 0.1).astype(np.float32)
     # the ground, a block at a time: z13 where the sea is within 3 km
     dsea = ndimage.distance_transform_edt(big)[2 * P:2 * P + 500, 2 * P:2 * P + 500] * 0.1
-    H = np.zeros((ny, nx), np.int16); n = 400
+    H = np.zeros((ny, nx), np.int16); n = 400; HM = np.zeros((ny, nx), np.float32) if national.KYST else None
     for j in range(5):
         for i in range(5):
             z = 13 if dsea[j * 100:(j + 1) * 100, i * 100:(i + 1) * 100].min() <= 3 else 11
             X, Y = np.meshgrid((ix0 + i * n + np.arange(n) + 0.5) * 0.025, (iy0 + j * n + np.arange(n) + 0.5) * 0.025)
             lon, lat = frame.to_ll(X.ravel(), Y.ravel()); h = terrain.sample(lon, lat, z).reshape(n, n); m = M[j * n:(j + 1) * n, i * n:(i + 1) * n] > 0
             if xa: c = terrain.sample_cop(lon, lat).reshape(n, n); h = np.where(np.isfinite(c), c, h)   # the islands: Copernicus GLO-30 (H1b R3)
+            if HM is not None: HM[j * n:(j + 1) * n, i * n:(i + 1) * n] = h
             H[j * n:(j + 1) * n, i * n:(i + 1) * n] = hgtEnc(np.where(m, np.maximum(h, 0.5), np.minimum(h, -0.5)))
+    if national.KYST:   # the coast's own laser surveys over it, near the sea (VK5 del b, laser.py)
+        import laser
+        m = M > 0; las = laser.hoyder(tx, ty, m & (np.kron(dsea, np.ones((4, 4), np.float32)) <= laser.NAER)); out['laser'] = np.array((np.isfinite(las) & m).sum())
+        if out['laser']: H = np.where(m, hgtEnc(np.maximum(laser.legg(HM, las, m), 0.5)), H).astype(np.int16)
     out['hgt'] = H
     fx0, fy0, fnx, fny = R.grid(0.05); lc = features('base/land_cover', box, ['geometry', 'subtype'])
     out['forest'] = fill(polys_of(lc, lambda s: s == 'forest'), 0.05, fx0, fy0, fnx, fny) if lc is not None else np.zeros((fny, fnx), np.uint8)
@@ -214,6 +220,7 @@ VGAME = ('bld', 'road', 'bridge', 'pier', 'quay', 'water', 'shore')
 ND = os.path.join(OUT, 'npc'); os.makedirs(ND, exist_ok=True)
 def npc_tile(t):
     tx, ty = t; f = os.path.join(ND, f'{tx}_{ty}.json')
+    if national.KYST: return b'{"h":[]}', 0   # Norway's fleet and boat names: a coast of its own gets its traffic in VK10
     if not os.path.exists(f):
         import npc
         L = tile(tx, ty); b, n = npc.entry(tx, ty, L, vec(tx, ty, L)['quay'])

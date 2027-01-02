@@ -12,6 +12,7 @@
 #   python3 tools/s2/s2.py tile tx,ty [...]     an .npz per tile in tools/s2/out/tiles (rgb 1000 x 1000 x 3 u8, rows north to south; n)
 #   python3 tools/s2/s2.py part k K             the k-th of K shares of the tiles s2.json names (the coast's 168 in tools/map/dybde.json,
 #                                               or the islands' in tools/map/xtiles.json), for s2.yml
+#   python3 tools/s2/s2.py part k K <coast>     the same of another coast's tiles (tools/map/kyster.json), for kystkart.yml (step 348)
 #   a cell no scene sees clear of snow but SNOWN or more see as snow (SCL 11) takes the snow's median ('snow': how many; Svalbard's
 #   glaciers, H1b R3), so the ice is white rather than without a colour
 import os, sys, json, time, re, urllib.request, urllib.parse, numpy as np
@@ -116,7 +117,8 @@ if __name__ == '__main__':
         # the tiles s2.json's 'tiles' names: 'coast' (tools/map/dybde.json's 168, s2-1 and s2-2) or 'islands' (tools/map/xtiles.json:
         # Svalbard, Bjørnøya, Hopen and Jan Mayen, H1b R3)
         k, K = int(sys.argv[2]), int(sys.argv[3]); which = json.load(open(os.path.join(HERE, 's2.json'))).get('tiles', 'coast')
-        T = json.load(open(os.path.join(HERE, '..', 'map', 'xtiles.json'))) if which == 'islands' else json.load(open(os.path.join(HERE, '..', 'map', 'dybde.json')))['tiles']
+        if sys.argv[4:]: which = 'islands'   # (another coast: in runs of neighbours too)
+        T = json.load(open(os.path.join(HERE, '..', 'map', 'kyster.json'), encoding='utf-8'))['kyster'][sys.argv[4]]['fliser'] if sys.argv[4:] else json.load(open(os.path.join(HERE, '..', 'map', 'xtiles.json'))) if which == 'islands' else json.load(open(os.path.join(HERE, '..', 'map', 'dybde.json')))['tiles']
         # the islands in runs of neighbours (sorted by row), so a runner lists a square's scenes once for several tiles
         sel = [t for i, t in enumerate(sorted(T, key=lambda t: (t[1], t[0]))) if i * K // len(T) == k] if which == 'islands' else [t for i, t in enumerate(T) if i % K == k]
         for tx, ty in sel:

@@ -235,6 +235,7 @@ function autoRestock(){
   if (!b.gear && PRICE.gear <= spendable()){ b.gear = true; book('redskap', -PRICE.gear, 'Håndjuksa', 'Hand jig'); tripAdd(b, 'jigKr', PRICE.gear); }
 }
 function depart(){
+  vesselWake();   // (at rest after a fault, 03-simulation.js vesselTry: the engine never comes here with her, so it is the player)
   const b = S.boat;
   // put out for sale at Kystmegleren (B1, core/09k-market.js): she lies at the yard until the sale is over
   // (KM3: with her right or a structure quota out in the quota market she lies in port the same way, b.sale.km)
@@ -243,13 +244,15 @@ function depart(){
   // the passive boat of a quota cooperation neither fishes nor lands while it lasts (§ 31; core/03d-quota.js lentOn): she lies in port
   if (lentOn(S.lic, yearH(S.t / 60))){ if (S.plan) S.plan = null; log('«' + S.boatName + '» har kvoten sin i kvotesamarbeid og kan ikke gå ut så lenge det varer (' + COOP.law + '). Avslutt samarbeidet i Fiskarlag-appen for å fiske selv.', 'The «' + S.boatName + '» has her quota in a quota cooperation and cannot go out while it lasts (' + COOP.law + '). End it in the Fiskarlag app to fish yourself.'); return false; }
   // A plotted route booked for later must still fit before casting off, buying provisions or starting a race.
-  if (S.plan && S.plan.b2 && S.plan.b2.plot && S.plan.depAt != null && !styrDue(S.plan, b)) return false;
+  if (S.plan && S.plan.b2 && S.plan.b2.plot && S.plan.depAt != null && !(S.t - STYR.found.get(S.plan.b2) <= 3) && !styrDue(S.plan, b)) return false;
   b.windArm = false; if (b.anch) weighAnchor(true);
   if (b.landQ && !(S.plan && S.plan.depAt)) landQueueEnd();   // she leaves the queue at the plant (K2); a plan waits for her turn instead (portBusy)   // armed again once the wind is under the turn-back limit (05-vessels.js)
   // the lines stay on until the catch is landed; the plan leaves when it is done
   if (b.status === 'port' && portBusy(b)){ if (S.plan){ S.plan.depAt = portBusy(b) + 1; log('Går når arbeidet på kaia er ferdig, kl. ' + hm(S.plan.depAt / 60) + '.', 'Leaving when the work at the quay is done, at ' + hm(S.plan.depAt / 60) + '.'); } return false; }
   // without you aboard, the vessel needs crew of its own
   if (!meAboard() && !crewAboard().length && !lagOf()){ S.plan = null; log('Båten har ikke mannskap og kan ikke gå ut uten deg om bord.', 'The boat has no crew and cannot go out without you aboard.'); return false; }
+  // (Autonav 2.0 behind #autonav2: her way is found and checked before anything of the departure is booked, and till it is she lies at the quay; 17d-styr.js styrFirst)
+  if (b.status === 'port' && S.plan && !styrFirst(S.plan, b)) return false;
   // in the open group the owner must be the master aboard: with you aboard the trip is yours, also when it follows the standing plan,
   // and the hired skipper is ordinary crew on it
   S.tripOwner = meAboard();
@@ -266,9 +269,6 @@ function depart(){
   // from the quay the lines come in first; the boat moves when they are aboard
   if (b.status === 'port'){ b.status = 'unmooring'; b.castUntil = S.t + CAST_MIN; } else { b.status = 'sailing'; b.port = null; }
   turDepart();   // when she will be there, and a word about the trip (09g-turer.js)
-  // Autonav 2.0 behind #autonav2: the plan onto checked banes while the lines come in (17d-styr.js). Only where the search can be
-  // waited for: the boat the player is aboard, and not while time away is played (the minutes do not wait for it)
-  if (S.plan && !S.plan.b2 && !S.plan.manual && planOn() && meAboard() && !(typeof LANDQ !== 'undefined' && LANDQ.away)) styrPlan(S.plan);
   return true;
 }
 // jobs: yard service, fitting equipment (the old «Klargjøring til neste tur» jobs, 'prep', were taken out 08.10.2026: the gear's own wear and service replace them)
@@ -360,7 +360,7 @@ function shelterReturn(W, hsOver){
     let best = null;
     for (const [q, d] of cand){
       if (best && d >= best.km) break;
-      let res = null; try { res = await leiaRoute(from, {x:q.p.x, y:q.p.y}, null, q.id, {quick:true}); } catch (e){ console.error(e); }
+      let res = null; try { res = await autoVei(from, {x:q.p.x, y:q.p.y}, null, q.id, {quick:true}); } catch (e){ console.error(e); }
       if (res && !res.why && res.wps && res.wps.length){ let km = 0, a = from; for (const w of res.wps){ km += dist(a, w); a = w; } if (!best || km < best.km) best = {q, res, km}; }
     }
     if (best){ const {q, res} = best;
@@ -389,8 +389,10 @@ function startReturn(auto, W, home, hsOver, opsKeep){
   S.plan = {wps, idx:0, speed:S.plan ? S.plan.speed : S.draftSpeed, full:S.plan ? S.plan.full : S.draftFull, returning:true, ops};
   b.fishUntil = null;
   if (b.status === 'engine') b.prev = 'sailing'; else b.status = 'sailing';
-  if (auto) log(hsOver ? 'Sjøen økte til ' + hsOver.toFixed(1).replace('.', ',') + ' m. Båten går hjem samme vei.' : 'Vinden økte til ' + W.toFixed(1).replace('.', ',') + ' m/s. Båten går hjem samme vei.', hsOver ? 'The sea rose to ' + hsOver.toFixed(1) + ' m. Heading home the same way.' : 'Wind rose to ' + W.toFixed(1) + ' m/s. Heading home the same way.');
-  else log('Returnerer samme vei.', 'Returning the same way.');
+  // (Autonav 2.0 behind #autonav2 lays her a way of its own back to the harbour, 17d-styr.js styrAsk)
+  const own = planOn();
+  if (auto) log((hsOver ? 'Sjøen økte til ' + hsOver.toFixed(1).replace('.', ',') + ' m.' : 'Vinden økte til ' + W.toFixed(1).replace('.', ',') + ' m/s.') + (own ? ' Båten går hjem.' : ' Båten går hjem samme vei.'), (hsOver ? 'The sea rose to ' + hsOver.toFixed(1) + ' m.' : 'Wind rose to ' + W.toFixed(1) + ' m/s.') + (own ? ' Heading home.' : ' Heading home the same way.'));
+  else log(own ? 'Går tilbake til havna.' : 'Returnerer samme vei.', own ? 'Returning to the harbour.' : 'Returning the same way.');
 }
 // ===== CORE END =====
 

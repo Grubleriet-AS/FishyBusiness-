@@ -1,6 +1,6 @@
 # Driftsplan 4: skipperen driver båten, du driver rederiet (plan 30.12.2026)
 
-Status: **D4-1a (målingen) er ferdig 31.12.2026** og venter på at Jonas ser tallene (`driftsplan-4-maaling.md`; forslaget delt i tre står etter D4-1). Han sa ja til 1a 30.12.2026, med A på V1–V5. **D4-1b pågår:** Jonas svarte selv «Ja, 1b og så 1c» 31.12.2026 (de sju rettingene og de mindre, én om gangen med før- og ettertall, til testadressen når testene og Codex' kontroll er grønne; det som endrer lagringene, ser han før det tas inn; balansen er ikke godkjent; ingenting til produksjon uten hans ja). D4-1c, ytelse, kommer etterpå, når han har sett tallene fra 1b. Åttende utgave, etter innspill fra Codex (videresendt av Jonas), prøvd mot koden og tallene.
+Status: **D4-1a (målingen) er ferdig 31.12.2026** og venter på at Jonas ser tallene (`driftsplan-4-maaling.md`; forslaget delt i tre står etter D4-1). Han sa ja til 1a 30.12.2026, med A på V1–V5. **D4-1b er ferdig 01.01.2027** og ligger på testadressen (`start/D4-1b.md`, «Status»): Jonas svarte selv «Ja, 1b og så 1c» 31.12.2026 (de sju rettingene og de mindre, én om gangen med før- og ettertall, til testadressen når testene og Codex' kontroll er grønne; det som endrer lagringene, ser han før det tas inn; balansen er ikke godkjent; ingenting til produksjon uten hans ja). **D4-1c, ventetiden, er ferdig 02.01.2027** og ligger på testadressen (`start/D4-1c.md`): omtrent halvert etter et døgn eller mer, en tredel kortere etter en natt, og målene er ikke nådd. D4-2 har startmelding (`start/D4-2.md`) og starter når Jonas sier ja. Åttende utgave, etter innspill fra Codex (videresendt av Jonas), prøvd mot koden og tallene.
 
 ## 1. Hva Jonas ba om
 
@@ -229,7 +229,7 @@ Med følger steg 267, #1054, #1176, #1149 og meldingene om stengt sesong og båt
   | ligger bi i uvær (`b.hove`) | overtar ikke; ruta di fortsetter når det løyer |
   | fikk ruta avbrutt (grunn, motor, slep) | overtar ikke; varselet sier hva som er galt |
   | fisker eller arbeider ved kai | nedtellingen har ikke begynt |
-- **Båtbyttet sier hva det koster før du går (bygges i D4-1b, sammen med bemanningen).** Trykker du «Ta roret», og bytte koster noe, kommer én dialog med det som gjelder: «Når du går fra «Sjøbris», er det tre om bord. Døgndrift krever fire, så skipperen går over til dagturer.» og «Uten deg om bord kan «Sjøbris» bare levere torsk, hyse og sei som bifangst.» Det samme for båten du går til (breisjarken med fire leide har ikke køye til deg i døgndrift). Knappene er «Følg «Nordlys»» som hovedknapp og «Ta roret». Koster byttet ingenting, kommer ingen dialog.
+- **Båtbyttet sier hva det koster før du går** (sto til D4-1b, men ble ikke bygd der: der ble bare bemanningen rettet, så planen går over til dagdrift når folkene ikke holder. Dialogen hører til D4-2). Trykker du «Ta roret», og bytte koster noe, kommer én dialog med det som gjelder: «Når du går fra «Sjøbris», er det tre om bord. Døgndrift krever fire, så skipperen går over til dagturer.» og «Uten deg om bord kan «Sjøbris» bare levere torsk, hyse og sei som bifangst.» Det samme for båten du går til (breisjarken med fire leide har ikke køye til deg i døgndrift). Knappene er «Følg «Nordlys»» som hovedknapp og «Ta roret». Koster byttet ingenting, kommer ingen dialog.
   - «Følg» er alt hovedknappen på båtkortet når en av båtene er ute; «Ta roret» er det når begge ligger i havn (`11-rederi.js`, 06.11.2026). Det endres ikke, siden dialogen tar tilfellene der det betyr noe.
 - **Tre ordre når redskap står ute:** «Trekk og flytt», «Trekk, lever og stopp» og «Pause nå». Å trekke og sette på nytt er det planen gjør til vanlig.
 - Filer: `core/06h` (`plan2Resume`), `ui/05d-plan2.js`, `ui/phone/14-act.js` (`vboard`). Prøves på båter i åpen og lukket gruppe.
@@ -399,7 +399,7 @@ Målene er mine startverdier. I tillegg leses av (Codex' liste): hvor mange som 
 - #1054 holder `core/06h-plan2-engine.js` til den er flettet.
 
 - 1 302 av 1 407 spillere har én båt. D4-1 til D4-3 og D4-6 treffer alle; D4-4 treffer 105 i dag. Det som viser om planen lykkes, er hvor mange som kjøper og bruker båt nummer to. (Første utgave sa 63 av 1 455: `players.fleet` føres bare for dem som har gitt samtykke.)
-- Arbeidsgrenen slippes ikke til spillerne før Jonas har målt byggene på telefonen (`docs/spill-dette/bygg-2.md`, punkt 5). Alt her når bare testadressen til det er gjort.
+- Sperren mot slipp av arbeidsgrenen er borte (31.12.2026: Jonas droppet målingen av byggene på telefonen, og slippet gikk). Det som flettes hit, går til spillerne med neste slipp.
 
 ## 8. Hva planen ikke gjør
 
@@ -418,3 +418,5 @@ Målene er mine startverdier. I tillegg leses av (Codex' liste): hvor mange som 
 - 30.12.2026, sjette utgave: Codex' femte runde. Nytt: båten legges i ro ved første feil når penger, fangst eller kvote er rørt, sjekken av regnskap og kvote etter spillets regler, og lønnsomheten ved å gå fra én til to båter.
 - 31.12.2026, sjuende utgave: Codex' tre runder under målingen. Nytt: grunnregelen, skipperens melding om dårlig drift, de tre stedene som skal si fra om kvoterett, én retting om gangen, og kvoten delt i tre perioder. Måleskriptene rettet: samme mannskap og samme lagring i alle frø, sluppet fisk per båt, begge/én/ingen leverer, og trebåten som manglet ved kaia.
 - 31.12.2026, åttende utgave: målingen ferdig. Nytt: forslaget delt i feilrettinger, balanse og det som bør vente; de to som låser båten for godt; roller når noen slutter; bekreftelse før drivende redskap meldes tapt; designmålet (foreslått); V6 og V7 med anbefaling etter tallene; fiskeriåret høyere opp. Rettet: raden for havsjark og plastsjark i nord (båten sto stille 261 døgn), og mars-tabellen med tapt redskap trukket fra.
+- 01.01.2027: D4-1b ferdig. De sju rettingene og de mindre er på testadressen; tallene før og etter står i `start/D4-1b.md`. Startmeldingen for D4-1c er skrevet. Neste: Jonas ser tallene og svarer om 1c.
+- 02.01.2027: D4-1c (ventetiden) ferdig etter Jonas' ja samme dag, på testadressen (#1246, #1247, #1253). Omtrent halvert etter et døgn eller mer, en tredel kortere etter en natt; målene er ikke nådd, og dokumentet sier hvorfor (`start/D4-1c.md`). V6: taket på 56 timer heves ikke for alle.

@@ -210,6 +210,9 @@ function migrateV2(o){
 }
 function load(){ try { let s = localStorage.getItem(KEY), o = s ? JSON.parse(s) : null;
   if (!o){ s = localStorage.getItem(KEY_V1); o = s ? JSON.parse(s) : null; o = o && o.v === 1 ? migrateV2(o) : null; }
+  // a save this page cannot open (a coast that is not in it, a later kind; saveFremmed, core/01f-land.js) stops the start, and lies as it was:
+  // answered with null, a new game would begin over it (steg 345; bootFail, 11-boot.js, tells the player)
+  { const f = saveFremmed(o); if (f) throw Object.assign(new Error('lagringen er fra noe denne utgaven ikke har: ' + f), {fremmed:f}); }
   if (!o || o.v !== 2) return null;
   // the calendar moved to 2026 on the shared clock (16.11.2026, core/01-world.js calMigrate): the years the save has stored follow, once.
   // A local build keeps the old calendar and its saves as they are
@@ -229,7 +232,7 @@ function load(){ try { let s = localStorage.getItem(KEY), o = s ? JSON.parse(s) 
   // Father's naust moved from Finnsnes to Vangshamn (Jonas 08.10.2026): the home goes there; a boat at the old naust lies at the quay
   if (o.intro && (!o.home || o.home === 'finnsnes') && !/notut/.test(location.hash)){ o.home = HOME0; o.naust = null;   // (not the tests' games, #notut)
     for (const v of [o, ...(o.fleet || [])]) if (v.boat && v.boat.port === 'finnsnes' && v.boat.berth === 'naust') delete v.boat.berth; }
-  return o; } catch (e) { return null; } }
+  return o; } catch (e) { if (e && e.fremmed) throw e; return null; } }
 
 // ---------- UI state ----------
 const $ = id => document.getElementById(id);
@@ -327,7 +330,10 @@ async function codeRead(code, manual = false){
     throw e;
   }
   let o = null; try { o = JSON.parse(raw); } catch (e){ throw fail(e); }
-  if (!o || o.v !== 2 || !(o.boat || (o.fleet && o.fleet.length))) throw fail(new Error('not a game of this version'));
+  // (steg 345: the account's game may be one this page cannot open, of a later kind or on a coast that is not in it. It is whole, and comes to the
+  // device as it is: the start after it stops on it and says so, load(). Told as unreadable, the failed start offered the save before it, which goes
+  // over the account's. A code pasted in would take the place of the game here, so it is refused)
+  if (!o || !(o.v > 2 || o.v === 2 && (o.boat || o.fleet && o.fleet.length)) || manual && saveFremmed(o)) throw fail(new Error('not a game of this version'));
   return {raw, o};
 }
 // the game on this device before another was loaded over it (cloud pulls, a code, a game taken back), so it can be had again

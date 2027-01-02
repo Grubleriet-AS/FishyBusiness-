@@ -25,7 +25,7 @@
 // kap. 2b); the strings side by side 2 km apart (about a nautical mile, so each has its own cells of the stock, STK.c), eight in a row,
 // the rows 6.5 km apart (a string is 5 km; the pattern is an assumption, no source gives it);
 // 1.2 t round weight a string is reckoned for the quota's budget (6 kg a pot after a week, H3a)
-DRP2.sno = {soak:[72, 96, 264, 336], soakDef:168, step:24, days:20, liveDays:10, full:0.95, tank:0.95, age:6, look:24, endD:1, idle:12,
+DRP2.sno = {soak:[72, 96, 264, 336], soakDef:168, step:24, days:20, liveDays:10, full:0.95, tank:0.95, age:6, look:24, idle:12,
   col:2.0, row:6.5, cols:8, near:30, tend:18, margin:2, lenkeKg:1200, minDepth:120};
 const p2Sno = o => p2Kind(o) === 'teine' && typeof snoVessel === 'function' && snoVessel();
 const p2SnoKm = () => SNOC.lenke * GEAR.teine.km;
@@ -76,7 +76,7 @@ function p2SnoState(o, st){
 }
 // why the trip is over: {why:[no, en], all} with all when every string comes in (the gear fetched, the close season, the year's quota)
 function p2SnoEnd(o, st){
-  const D = DRP2.sno, Z = st.sno, L = st.left, E = D.endD, H = st.H, A = p2SnoH(), y = yearH(H);
+  const D = DRP2.sno, Z = st.sno, H = st.H, A = p2SnoH(), y = yearH(H);
   if (o.fetch) return {all:true, why:['redskapet hentes', 'the gear is fetched']};
   if (!Z.season.open || H >= Z.season.inBy) return {all:true, why:['fredningen begynner 1. juli, og alle teinene skal være på land (J-237-2025 § 5)', 'the close season begins on 1 July, and all the pots must be ashore (J-237-2025 § 5)']};
   if (Z.q <= D.lenkeKg * 0.5) return {all:true, why:['kvoten for ' + y + ' er tatt' + (!Z.live && Z.extraLeft > D.lenkeKg ? '; tilleggskvoten (' + fmt(Z.extraLeft / 1000, 0) + ' t) kan bare tas med levende krabbe' : ''), 'the quota for ' + y + ' is taken' + (!Z.live && Z.extraLeft > D.lenkeKg ? '; the extra quota (' + fmt(Z.extraLeft / 1000, 0) + ' t) can only be taken with live crab' : '')]};
@@ -84,19 +84,20 @@ function p2SnoEnd(o, st){
   if (Z.live && Z.tankCap > 0 && Z.tank >= D.tank * Z.tankCap) return {why:['tankene er fulle (' + fmt(Z.tank / 1000, 1) + ' t levende krabbe)', 'the tanks are full (' + fmt(Z.tank / 1000, 1) + ' t of live crab)']};
   if (Z.live && Z.age != null && Z.age >= D.age) return {why:['den eldste krabben har vært i tankene i ' + fmt(Z.age, 1) + ' døgn', 'the oldest crab has been in the tanks for ' + fmt(Z.age, 1) + ' days']};
   if (st.at.port == null && Z.bait < A.bait - 1e-6) return {why:['agnet er brukt opp (' + fmt(Z.bait, 0) + ' kg)', 'the bait is spent (' + fmt(Z.bait, 0) + ' kg)']};
-  if (L && L.fuel < E) return {why:['drivstoffet rekker ' + (L.fuel < 0.5 ? 'under et halvt døgn' : 'om lag ' + fmt(L.fuel, 1) + ' døgn') + ' til før det trengs for å gå inn', 'the fuel lasts ' + (L.fuel < 0.5 ? 'under half a day' : 'about ' + fmt(L.fuel, 1) + ' days') + ' more before it is needed to go in']};
-  if (L && L.prov != null && L.prov < (L.home ? L.home.days : 0) + E) return {why:['provianten rekker ' + fmt(L.prov, 1) + ' døgn til', 'the provisions last ' + fmt(L.prov, 1) + ' days more']};
+  // (the strings stand while she lands, but those that would pass D.tend days are tended first, as planDaySno does; the day ahead holds the strings due in it)
+  { const S1 = st.sets.filter(x => x.kind === 'teine'), M = plan2P(o, 'M'), away = M ? 2 * plan2LegH(o, st.at.p, st.at.port, M, o.M, st.v) + 24 : 48, F = o.places, soak = x => (F.find(q => String(x.fid).startsWith(q.id + '#')) || {soak:D.soakDef}).soak;
+    const old = S1.filter(x => (H + away - x.tSet / 60) / 24 >= D.tend), due = S1.filter(x => x.tSet / 60 + soak(x) <= H + D.look), I = p2HavIn(o, st, old, () => A.haul), w = p2HavShort(o, st, I, D.look + due.length * (A.haul + A.set)); if (w) return {why:w}; }
   const days = Z.live ? Math.min(D.liveDays, (o.land || {}).when === 'days' ? o.land.days : D.liveDays) : (o.land || {}).when === 'days' ? o.land.days || D.days : Infinity;
   if (st.at.port == null && st.tripD >= days) return {why:['turen har vart ' + Math.floor(st.tripD) + ' døgn', 'the trip has lasted ' + Math.floor(st.tripD) + ' days']};
   return null;
 }
 // the day. Steps as planDayAuto's, with ln (the string's number in its field) on sett and trekk
 function planDaySno(o, H0, st){
-  const D = DRP2.sno, A = p2SnoH(), Z = st.sno, v = st.v, steps = [], skip = {}, F = o.places.filter(q => q.k === 'felt'), M = plan2P(o, 'M');
+  const D = DRP2.sno, A = p2SnoH(), Z = st.sno, v = st.v, steps = [], skip = {}, F = o.places.filter(q => q.k === 'felt' && !plan2NoWayTo(o, q)), M = plan2P(o, 'M');
   const hp = PALL.lift / 60 / (PALL.kg / 1000), kp = KARLV.lift / 60 / (KARLV.kg / 1000);   // hours a tonne: the clusters on pallets, the live crab in tubs
   let t = H0, at = st.at.p, atPort = st.at.port, pots = Z.pots, bait = Z.bait;
   const go = (q, port) => { t += plan2LegH(o, at, atPort, q, port, v); at = q; atPort = port || null; };
-  const R = {t0:H0, steps, skipped:[], end:H0, home:null, dayMax:24, auto:true, sno:true};
+  const R = {t0:H0, steps, skipped:o.places.filter(q => q.k === 'felt' && !F.includes(q)).map(q => Object.assign({id:q.id}, P2_NOWAYT)), end:H0, home:null, dayMax:24, auto:true, sno:true};
   // (what is not done, a line per field and reason: «Felt 1: 4 lenker står til ståtida er ute …»)
   const done = why => { R.end = t; R.why = why; for (const key in skip){ const x = skip[key]; R.skipped.push({id:x.id, no:x.n + ' ' + (x.n === 1 ? 'lenke' : 'lenker') + ' ' + x.no, en:x.n + ' ' + (x.n === 1 ? 'string' : 'strings') + ' ' + x.en}); } return R; };
   const skipAdd = (q, no, en) => { const key = q.id + '|' + no.slice(0, 24), x = skip[key] || (skip[key] = {id:q.id, n:0, no, en}); x.n++; };

@@ -20,16 +20,23 @@
   function kvote(){ const all = ['mine', 'pris', 'land', 'open', 'stock', 'mkt'], t = all.includes(sub.kvote) ? sub.kvote : 'mine', H = S.t / 60;
     // the tabs: the season of the shared quota and the stocks from the day the player has a quota of their own, the market from blad B; before
     // that they lie under «Mer» on Mine kvoter (and a tab that is open stays a tab)
-    const need = {open:3, stock:3, mkt:2}, tabs = [['mine', 'Mine kvoter', 'My quotas'], ['pris', 'Priser', 'Prices'], ['land', 'Landinger', 'Landings'], ['open', rmTermL('open')[0].replace(/^./, c => c.toUpperCase()).replace(' for småbåter', ''), 'The shared quota'], ['stock', 'Bestand', 'Stock'], ['mkt', 'Marked', 'Market']];
+    const need = {open:3, stock:3, mkt:2}, tabs = [['mine', 'Mine kvoter', 'My quotas'], ['pris', 'Priser', 'Prices'], ['land', 'Landinger', 'Landings'], ['open', rmTermL('open')[0].replace(/^./, c => c.toUpperCase()).replace(' for småbåter', ''), 'The shared quota'], ['stock', 'Bestand', 'Stock'], ['mkt', 'Marked', 'Market']].filter(x => kvNorsk() || !need[x[0]]);
     const top = subs('kvote', tabs.filter(x => !need[x[0]] || stShow(need[x[0]]) || x[0] === t));
     const later = tabs.filter(x => need[x[0]] && !stShow(need[x[0]]) && x[0] !== t);
     if (t === 'pris' || t === 'land') return top + salg(t);
+    if (t === 'mine' && !kvNorsk()) return top + '<div class="ph-c">' + kvLand(H) + '<h4 style="margin:4px 2px 6px">' + L('Papirer', 'Papers') + '</h4>' + papKv() + (rederiOpen() ? '' : papBiz()) + '</div>';
     // Mine kvoter: the quota first (it stood under the papers), then blad B, the next thing to reach; the other papers and, before stage 3,
     // the tabs not shown yet, under «Mer»
     if (t === 'mine'){ const kvRem = !!((S.kv || {}).log || [])[0] && !S.kv.log[0].ok, pap = papPermit() + papZlic() + (kvRem ? '' : papKv()) + (rederiOpen() ? '' : papBiz()),   /* (a remark from the coast guard is never folded) */ go = later.map(x => '<button class="ph-btn alt" data-pa="sub" data-s="' + x[0] + '">' + L(x[1], x[2]) + ' ›</button>').join('');
       const kf = kvFull(H), kt = kvTi(H, !!kf);
       return top + '<div class="ph-c">' + kf + kt[0] + '</div>' + salg('kvote') + '<div class="ph-c">' + kvSor() + kt[1] +   /* (KV1's card when the cod quota is full stands first, never folded) */ '<p class="ph-note"><button type="button" class="ic-more" data-pa="open" data-a="handbok" data-hbid="mer-kvote">' + L('Mer kvote, steg for steg ›', 'More quota, step by step ›') + '</button></p>' + '<h4 style="margin:4px 2px 6px">' + L('Papirer', 'Papers') + '</h4>' + papBladB() + (kvRem ? papKv() : '') + (stShow(3) ? pap : stMer('papirer', L('Mer: de andre papirene', 'More: the other papers'), pap)) + (go ? stMer('faner', L('Mer: sesongen, bestanden og markedet', 'More: the season, the stocks and the market'), '<div class="ph-btncol">' + go + '</div>') : '') + '</div>'; }
     return top + '<div class="ph-c">' + (t === 'open' ? kvOpen(H) : t === 'stock' ? kvStock(H) : kvMkt(H)) + '</div>'; }
+  const kvConf = q => q.conf > 0.5 ? '<div class="ph-card"><h4>' + L('Inndratt i år', 'Confiscated this year') + '</h4>' + kv(L('Fisk over kvoten eller bifangstgrensen', 'Fish over the quota or the bycatch limit'), fmt(q.conf, 0) + ' kg') + kv(L('Verdi', 'Value'), kr(Math.round(q.confKr))) + HJQ.hvorfor('inndratt') + '</div>' : '';
+  // the quotas on a coast with a system of its own (VK3 del b): what its rulebook counts, a card each (01f-land.js kvote.maalere)
+  function kvLand(H){ const M = rmMeters(H).filter(r => isFinite(r.limit)), t1 = kg => fmt(kg / 1000, 2) + ' t';
+    return (M.length ? M.map(r => '<div class="ph-card kv-land"><h4>' + spName(r.sp) + ' ' + yearH(H) + '</h4>' + kv(L('Levert', 'Landed'), t1(r.used)) + '<div class="qbar"><i style="width:' + Math.min(100, r.used / Math.max(1, r.limit) * 100).toFixed(1) + '%"></i></div>' +
+      (r.aboard ? kv(L('Om bord', 'Aboard'), t1(r.aboard)) : '') + kv(L('Kvoten din', 'Your quota'), t1(r.limit)) + kv(L('Igjen', 'Left'), '<b>' + t1(r.left) + '</b>') + '</div>').join('')
+      : '<div class="ph-card kv-land"><h4>' + L('Ingen kvoter', 'No quotas') + '</h4><p class="ph-note">' + L('Du kan levere alt du fisker på denne kysten.', 'You may land all you catch on this coast.') + '</p></div>') + kvConf(quotaState()); }
   // KV1 (steg 148, 25.11.2026): the open group's cod quota is full. Most of the first week's wishes were about this («må vente», «kjøpe
   // mer kvote»): the card says what is open now and when the next things come, with the dates, at the top of Mine kvoter. Nothing here is
   // a promise: a raise on 1 May or 1 June comes only when the group cannot take its quota (qyStep)
@@ -99,7 +106,7 @@
   // Ø10c: the caps south of 62° N (core/03d-quota.js SORQ): the open group's 3 tonnes of cod in the North Sea and the jig exception's 3 tonnes
   // in the Skagerrak, what is landed on them this year, what is aboard from there and what is left. Shown to the boat that lies south of
   // 62° N or has landed on a cap this year
-  function kvSor(){ let p = null; try { p = ruCtx().p; } catch (e){} const q = quotaState(), south = !!p && LL(p).lat < 62;
+  function kvSor(){ if (!kvNorsk()) return ''; let p = null; try { p = ruCtx().p; } catch (e){} const q = quotaState(), south = !!p && LL(p).lat < 62;
     if (!south && !(q.nsjo > 0) && !(q.skag4 > 0)) return '';
     const kg = v => fmt(Math.round(v), 0) + ' kg', ab = sorAb, acc = sorAcc(), h = [];
     h.push('<div class="ph-card"><h4>' + L('Torsk sør for 62° N', 'Cod south of 62° N') + '</h4><p class="ph-note"><b>' + L('Nordsjøen, ' + rmTerm('open', true), 'The North Sea, ' + rmTerm('open', true)) + '</b> ' + L('(vest for Lindesnes, fjordene også)', '(west of Lindesnes, the fjords too)') + '</p>');

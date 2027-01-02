@@ -9789,3 +9789,148 @@
 2026-12-31 11:14	claude/beautiful-brahmagupta-o9lo5m	0e8f69592	driftsplan2kyst	OK	80	lite	samtidig	
 2026-12-31 11:18	claude/beautiful-brahmagupta-o9lo5m	0e8f69592	driftsplan2test	FEIL	189	lite	alene	FEIL S19 without the money for the rorbu the plan waits and says why, it does not stop ['Finner veien til Finnsnes …', True, None]
 2026-12-31 11:24	claude/beautiful-brahmagupta-o9lo5m	0e8f69592+	driftsplan2test	OK	161	lite	alene	
+2026-12-31 14:58	claude/magical-gates-8dihbf	82c8a44	trip2	OK	51	lite	samtidig	
+2026-12-31 15:00	claude/magical-gates-8dihbf	82c8a44	docktest	OK	185	lite	samtidig	
+2026-12-31 15:00	claude/magical-gates-8dihbf	82c8a44	turtest	OK	73	lite	samtidig	
+2026-12-31 15:00	claude/magical-gates-8dihbf	82c8a44	npctest	OK	52	lite	samtidig	
+2026-12-31 15:12	claude/magical-gates-8dihbf	82c8a44	colregtest	OK	755	lite	samtidig	
+2026-12-31 15:12	claude/magical-gates-8dihbf	82c8a44	towtest	FEIL	34	lite	samtidig	FEIL it musters for 10 min, comes at 25 knots, makes fast in 5 min and tows at 6 knots {'muster': 9, 'come': 2, 'hook': 5, 'tow': 11} 25 6
+2026-12-31 15:12	claude/magical-gates-8dihbf	82c8a44	opsowntest	FEIL	78	lite	samtidig	avsluttet med kode 1
+2026-12-31 15:12	claude/magical-gates-8dihbf	82c8a44	fleet3test	OK	32	lite	samtidig	
+2026-12-31 15:12	claude/magical-gates-8dihbf	82c8a44	havntest	OK	52	lite	samtidig	
+2026-12-31 15:12	claude/magical-gates-8dihbf	82c8a44	autonavtest	FEIL	149	lite	samtidig	FEIL 10. over åpent hav: Tromsø–Longyearbyen (Isfjorden) (tida her, ingen etappe på grunn eller i isen, høyst 1,15 ganger luftlinja)  {'ms': 11924, 'n': 10, 'nm
+2026-12-31 15:12	claude/magical-gates-8dihbf	82c8a44	starttest	FEIL	147	lite	samtidig	avsluttet med kode 1
+2026-12-31 15:14	claude/magical-gates-8dihbf	82c8a44	hudtest	OK	376	lite	samtidig	
+2026-12-31 15:17	claude/magical-gates-8dihbf	82c8a44	routetest	OK	167	lite	alene	
+2026-12-31 15:21	claude/magical-gates-8dihbf	82c8a44	driftsplan2test	FEIL	213	lite	alene	avsluttet med kode 1
+2026-12-31 15:30	claude/magical-gates-8dihbf	82c8a44	towtest	OK	12	lite	samtidig	
+2026-12-31 15:30	claude/magical-gates-8dihbf	82c8a44	opsowntest	FEIL	28	lite	samtidig	avsluttet med kode 1
+2026-12-31 15:31	claude/magical-gates-8dihbf	82c8a44	autonavtest	OK	43	lite	samtidig	
+2026-12-31 15:32	claude/magical-gates-8dihbf	82c8a44	starttest	OK	96	lite	samtidig	
+2026-12-31 15:49	claude/magical-gates-8dihbf	82c8a44+	hudtest	OK	141	lite	alene	
+2026-12-31 15:50	claude/magical-gates-8dihbf	82c8a44+	routetest	OK	65	lite	alene	
+2026-12-31 13:40	claude/uvaersnu-179823588514143	25d03f08d	driftsplan3test	OK	45	lite	samtidig	
+2026-12-31 13:40	claude/uvaersnu-179823588514143	25d03f08d	driftsplan2kyst	OK	44	lite	samtidig	
+2026-12-31 13:40	claude/uvaersnu-179823588514143	25d03f08d	planstartkai	OK	9	lite	samtidig	
+2026-12-31 13:40	claude/uvaersnu-179823588514143	25d03f08d	skipdrift	OK	30	lite	samtidig	
+2026-12-31 13:40	claude/uvaersnu-179823588514143	25d03f08d	skiptest	OK	16	lite	samtidig	
+2026-12-31 13:40	claude/uvaersnu-179823588514143	25d03f08d	sleeptest	OK	10	lite	samtidig	
+2026-12-31 13:41	claude/uvaersnu-179823588514143	25d03f08d	rorbutest	OK	14	lite	samtidig	
+2026-12-31 13:42	claude/uvaersnu-179823588514143	25d03f08d	docktest	OK	74	lite	samtidig	
+2026-12-31 13:42	claude/uvaersnu-179823588514143	25d03f08d	worktest	OK	7	lite	samtidig	
+2026-12-31 13:42	claude/uvaersnu-179823588514143	25d03f08d	boostklokke	OK	41	lite	samtidig	
+2026-12-31 13:42	claude/uvaersnu-179823588514143	25d03f08d	fleet2test	OK	17	lite	samtidig	
+2026-12-31 13:42	claude/uvaersnu-179823588514143	25d03f08d	bunktest	OK	5	lite	samtidig	
+2026-12-31 13:43	claude/uvaersnu-179823588514143	25d03f08d	havtur	OK	100	lite	samtidig	
+2026-12-31 14:01	claude/uvaersnu-179823588514143	25d03f08d	havplantest	OK	1134	lite	samtidig	
+2026-12-31 14:01	claude/uvaersnu-179823588514143	25d03f08d	planlaas_ui	OK	12	lite	samtidig	
+2026-12-31 14:01	claude/uvaersnu-179823588514143	25d03f08d	trip2	OK	12	lite	samtidig	
+2026-12-31 14:03	claude/uvaersnu-179823588514143	25d03f08d	driftsplan2test	FEIL	133	lite	alene	FEIL S9 30 h closed in the middle gives the same landings as open (kg and kr within 0.5 %: the same save and the same numbers, so they are alike to the kilo; 2 
+2026-12-31 15:08	claude/uvaersnu-179823588514143	6222a8035	driftsplan3test	OK	60	lite	samtidig	
+2026-12-31 15:08	claude/uvaersnu-179823588514143	6222a8035	planstartkai	OK	13	lite	samtidig	
+2026-12-31 15:08	claude/uvaersnu-179823588514143	6222a8035	skipdrift	OK	41	lite	samtidig	
+2026-12-31 15:08	claude/uvaersnu-179823588514143	6222a8035	rorbutest	OK	17	lite	samtidig	
+2026-12-31 15:08	claude/uvaersnu-179823588514143	6222a8035	sleeptest	OK	12	lite	samtidig	
+2026-12-31 15:08	claude/uvaersnu-179823588514143	6222a8035	trip2	OK	12	lite	samtidig	
+2026-12-31 15:11	claude/uvaersnu-179823588514143	6222a8035	driftsplan2test	FEIL	163	lite	alene	FEIL S5 the tired crew end the day: no more jigging, the line is still hauled when due (within 3 h), then in [[['D1 12:50', 'Mannskapet er slitne. Avslutter juk
+2026-12-31 15:25	claude/uvaersnu-179823588514143	9bb946565	havplantest	FEIL	1312	lite	alene	FEIL the week played as catchUp plays it (the game closed): 90580 kg against 73071 kg open, 24.0 %
+2026-12-31 15:41	claude/uvaersnu-179823588514143	61fbec2d6	driftsplan3test	OK	65	lite	samtidig	
+2026-12-31 15:41	claude/uvaersnu-179823588514143	61fbec2d6	planstartkai	OK	15	lite	samtidig	
+2026-12-31 15:41	claude/uvaersnu-179823588514143	61fbec2d6	skipdrift	OK	44	lite	samtidig	
+2026-12-31 15:41	claude/uvaersnu-179823588514143	61fbec2d6	sleeptest	OK	15	lite	samtidig	
+2026-12-31 15:41	claude/uvaersnu-179823588514143	61fbec2d6	rorbutest	OK	19	lite	samtidig	
+2026-12-31 15:41	claude/uvaersnu-179823588514143	61fbec2d6	trip2	OK	16	lite	samtidig	
+2026-12-31 15:44	claude/uvaersnu-179823588514143	61fbec2d6	driftsplan2test	OK	167	lite	alene	
+2026-12-31 15:53	claude/uvaersnu-179823588514143	74b9fdd0f	driftsplan3test	OK	51	lite	samtidig	
+2026-12-31 15:53	claude/uvaersnu-179823588514143	74b9fdd0f	planstartkai	OK	10	lite	samtidig	
+2026-12-31 15:53	claude/uvaersnu-179823588514143	74b9fdd0f	rorbutest	OK	14	lite	samtidig	
+2026-12-31 15:56	claude/uvaersnu-179823588514143	74b9fdd0f	driftsplan2test	OK	157	lite	alene	
+2026-12-31 16:13	claude/uvaersnu-179823588514143	38139f7a8	driftsplan3test	OK	53	lite	samtidig	
+2026-12-31 16:13	claude/uvaersnu-179823588514143	38139f7a8	planstartkai	OK	11	lite	samtidig	
+2026-12-31 16:13	claude/uvaersnu-179823588514143	38139f7a8	skipdrift	OK	35	lite	samtidig	
+2026-12-31 16:13	claude/uvaersnu-179823588514143	38139f7a8	sleeptest	OK	10	lite	samtidig	
+2026-12-31 16:13	claude/uvaersnu-179823588514143	38139f7a8	rorbutest	OK	15	lite	samtidig	
+2026-12-31 16:13	claude/uvaersnu-179823588514143	38139f7a8	trip2	OK	12	lite	samtidig	
+2026-12-31 16:16	claude/uvaersnu-179823588514143	38139f7a8	driftsplan2test	OK	149	lite	alene	
+2026-12-31 16:29	claude/uvaersnu-179823588514143	ee54c9e6e+	driftsplan3test	OK	44	lite	samtidig	
+2026-12-31 16:29	claude/uvaersnu-179823588514143	ee54c9e6e+	rorbutest	OK	14	lite	samtidig	
+2026-12-31 16:29	claude/uvaersnu-179823588514143	ee54c9e6e+	planstartkai	OK	8	lite	samtidig	
+2026-12-31 16:32	claude/uvaersnu-179823588514143	ee54c9e6e+	driftsplan2test	OK	151	lite	alene	
+2026-12-31 18:48	claude/uvaersnu-179823588514143	06bb1968c+	driftsplan3test	OK	65	lite	samtidig	
+2026-12-31 18:48	claude/uvaersnu-179823588514143	06bb1968c+	planstartkai	OK	11	lite	samtidig	
+2026-12-31 18:48	claude/uvaersnu-179823588514143	06bb1968c+	planlaas_ui	OK	21	lite	samtidig	
+2026-12-31 18:48	claude/uvaersnu-179823588514143	06bb1968c+	driftsplan2kyst	OK	62	lite	samtidig	
+2026-12-31 18:48	claude/uvaersnu-179823588514143	06bb1968c+	skipdrift	OK	45	lite	samtidig	
+2026-12-31 18:49	claude/uvaersnu-179823588514143	06bb1968c+	docktest	OK	80	lite	samtidig	
+2026-12-31 18:52	claude/uvaersnu-179823588514143	06bb1968c+	driftsplan2test	OK	149	lite	alene	
+2026-12-31 19:06	claude/uvaersnu-179823588514143	adaf7cf8e	havplantest	OK	1125	lite	samtidig	
+2026-12-31 19:06	claude/uvaersnu-179823588514143	adaf7cf8e	rorbutest	OK	14	lite	samtidig	
+2026-12-31 19:06	claude/uvaersnu-179823588514143	adaf7cf8e	harbourtest	OK	6	lite	samtidig	
+2026-12-31 19:06	claude/uvaersnu-179823588514143	adaf7cf8e	sleeptest	OK	11	lite	samtidig	
+2026-12-31 19:06	claude/uvaersnu-179823588514143	adaf7cf8e	trip2	OK	13	lite	samtidig	
+2026-12-31 19:06	claude/uvaersnu-179823588514143	adaf7cf8e	fleet2test	OK	19	lite	samtidig	
+2026-12-31 19:06	claude/uvaersnu-179823588514143	adaf7cf8e	hvorfortest	OK	90	lite	samtidig	
+2026-12-31 19:07	claude/uvaersnu-179823588514143	adaf7cf8e	bunkertest	OK	53	3d	alene	
+2026-12-31 17:15	claude/magical-gates-8dihbf	446428d	driftsplan3test	OK	101	lite	samtidig	
+2026-12-31 17:17	claude/magical-gates-8dihbf	446428d	mobtest	OK	209	lite	samtidig	
+2026-12-31 17:17	claude/magical-gates-8dihbf	446428d	kaiut	OK	13	lite	samtidig	
+2026-12-31 17:17	claude/magical-gates-8dihbf	446428d	legmemotest	OK	8	lite	samtidig	
+2026-12-31 17:17	claude/magical-gates-8dihbf	446428d	hjelpknapptest	OK	70	lite	samtidig	
+2026-12-31 18:40	claude/magical-gates-8dihbf	a7397827	autonav2	OK	148	lite	samtidig	
+2026-12-31 18:40	claude/magical-gates-8dihbf	a7397827	trip2	OK	42	lite	samtidig	
+2026-12-31 18:41	claude/magical-gates-8dihbf	a7397827	docktest	OK	167	lite	samtidig	
+2026-12-31 18:41	claude/magical-gates-8dihbf	a7397827	npctest	OK	33	lite	samtidig	
+2026-12-31 18:54	claude/magical-gates-8dihbf	a7397827	colregtest	FEIL	827	lite	samtidig	FEIL Autonav viker også når ingen visning spør etter båtene (261 m ut, 206 m fra linja til slutt)
+2026-12-31 18:54	claude/magical-gates-8dihbf	a7397827	driftsplan3test	OK	269	lite	samtidig	
+2026-12-31 18:54	claude/magical-gates-8dihbf	a7397827	starttest	FEIL	161	lite	samtidig	avsluttet med kode 1
+2026-12-31 19:04	claude/magical-gates-8dihbf	a7397827	driftsplan2test	OK	561	lite	alene	
+2026-12-31 19:07	claude/magical-gates-8dihbf	a7397827	routetest	FEIL	164	lite	alene	FEIL og hver bit tar under 60 ms  {'Finnsnes–Tromsø': (0, None), 'Bodø–Reine': (14.9, 'pull2'), 'Bergen–Florø': (130.9, 'pull')}
+2026-12-31 19:43	claude/magical-gates-8dihbf	00aa96c0	starttest	FEIL	112	lite	alene	FEIL along the coast most homes get the naust, and no shop by it: Father's naust is only a home (the rest start at the plant's quay) (1, 0, 20)
+2026-12-31 19:44	claude/magical-gates-8dihbf	00aa96c0	routetest	OK	78	lite	alene	
+2026-12-31 19:47	claude/magical-gates-8dihbf	00aa96c0	starttest	OK	106	lite	alene	
+2026-12-31 19:59	claude/magical-gates-8dihbf	00aa96c0	colregtest	OK	860	lite	alene	
+2026-12-31 20:31	claude/magical-gates-8dihbf	6a6485f5+	autonav2	OK	50	lite	alene	
+2026-12-31 21:48	claude/uvaersnu-179823588514143	e5e22781e+	driftsplan3test	OK	59	lite	samtidig	
+2026-12-31 21:48	claude/uvaersnu-179823588514143	e5e22781e+	driftsplan2kyst	OK	55	lite	samtidig	
+2026-12-31 21:49	claude/uvaersnu-179823588514143	e5e22781e+	docktest	OK	80	lite	samtidig	
+2026-12-31 21:49	claude/uvaersnu-179823588514143	e5e22781e+	harbourtest	OK	7	lite	samtidig	
+2026-12-31 21:49	claude/uvaersnu-179823588514143	e5e22781e+	rorbutest	OK	14	lite	samtidig	
+2026-12-31 21:49	claude/uvaersnu-179823588514143	e5e22781e+	sleeptest	OK	12	lite	samtidig	
+2026-12-31 21:49	claude/uvaersnu-179823588514143	e5e22781e+	trip2	OK	14	lite	samtidig	
+2026-12-31 21:49	claude/uvaersnu-179823588514143	e5e22781e+	skipdrift	OK	35	lite	samtidig	
+2026-12-31 21:49	claude/uvaersnu-179823588514143	e5e22781e+	planstartkai	OK	12	lite	samtidig	
+2026-12-31 21:49	claude/uvaersnu-179823588514143	e5e22781e+	planlaas_ui	OK	17	lite	samtidig	
+2026-12-31 21:50	claude/uvaersnu-179823588514143	e5e22781e+	fleet2test	OK	25	lite	samtidig	
+2026-12-31 21:51	claude/uvaersnu-179823588514143	e5e22781e+	hvorfortest	OK	90	lite	samtidig	
+2026-12-31 21:52	claude/uvaersnu-179823588514143	3feacd43c	bunkertest	OK	56	3d	alene	
+2026-12-31 21:54	claude/uvaersnu-179823588514143	3feacd43c	driftsplan2test	OK	146	lite	alene	
+2026-12-31 21:55	claude/uvaersnu-179823588514143	3feacd43c	rorbutest	OK	13	lite	alene	
+2026-12-31 22:03	claude/uvaersnu-179823588514143	04ca8c235+	driftsplan3test	OK	56	lite	samtidig	
+2026-12-31 22:04	claude/uvaersnu-179823588514143	8ab041ed8	docktest	OK	82	lite	samtidig	
+2026-12-31 22:04	claude/uvaersnu-179823588514143	8ab041ed8	harbourtest	OK	7	lite	samtidig	
+2026-12-31 22:04	claude/uvaersnu-179823588514143	8ab041ed8	rorbutest	OK	16	lite	samtidig	
+2026-12-31 22:04	claude/uvaersnu-179823588514143	8ab041ed8	trip2	OK	15	lite	samtidig	
+2026-12-31 22:04	claude/uvaersnu-179823588514143	8ab041ed8	skipdrift	OK	36	lite	samtidig	
+2026-12-31 22:04	claude/uvaersnu-179823588514143	8ab041ed8	planstartkai	OK	12	lite	samtidig	
+2026-12-31 22:04	claude/uvaersnu-179823588514143	8ab041ed8	planlaas_ui	OK	16	lite	samtidig	
+2026-12-31 22:05	claude/uvaersnu-179823588514143	8ab041ed8	bunkertest	OK	60	3d	alene	
+2026-12-31 22:08	claude/uvaersnu-179823588514143	8ab041ed8	driftsplan2test	OK	142	lite	alene	
+2026-12-31 22:12	claude/uvaersnu-179823588514143	8ab041ed8	driftsplan2kyst	OK	39	lite	samtidig	
+2026-12-31 22:13	claude/uvaersnu-179823588514143	8ab041ed8	hvorfortest	OK	86	lite	samtidig	
+2026-12-31 22:13	claude/uvaersnu-179823588514143	8ab041ed8	fleet2test	OK	18	lite	samtidig	
+2026-12-31 22:13	claude/uvaersnu-179823588514143	8ab041ed8	sleeptest	OK	9	lite	samtidig	
+2026-12-31 22:01	claude/magical-gates-8dihbf	c4abc7e5+	colregtest	OK	740	lite	samtidig	
+2026-12-31 22:01	claude/magical-gates-8dihbf	c4abc7e5+	npctest	OK	22	lite	samtidig	
+2026-12-31 22:01	claude/magical-gates-8dihbf	c4abc7e5+	radartest	FEIL	455	lite	samtidig	FEIL med regnet i bildet koster radarbildet fortsatt lite (median under 4 ms, under 16 ms med CPU ×4)  ({'median': 1.7, 'p90': 2.7, 'max': 3.8}, {'median': 23.1
+2026-12-31 22:03	claude/magical-gates-8dihbf	c4abc7e5+	farttest	OK	393	lite	samtidig	
+2026-12-31 22:03	claude/magical-gates-8dihbf	c4abc7e5+	lanterntest	OK	10	lite	samtidig	
+2026-12-31 22:11	claude/magical-gates-8dihbf	c4abc7e5+	radartest	FEIL	451	lite	alene	FEIL med regnet i bildet koster radarbildet fortsatt lite (median under 4 ms, under 16 ms med CPU ×4)  ({'median': 1.6, 'p90': 2.6, 'max': 2.6}, {'median': 43.4
+2026-12-31 22:27	claude/magical-gates-8dihbf	c4abc7e5+	radartest	FEIL	450	lite	alene	FEIL med regnet i bildet koster radarbildet fortsatt lite (median under 4 ms, under 16 ms med CPU ×4)  ({'median': 1.5, 'p90': 2, 'max': 3}, {'median': 28.7, 'p
+2026-12-31 22:30	claude/magical-gates-8dihbf	c4abc7e5+	hulltest	FEIL	69	lite	alene	FEIL 7a. by hand into the ferry: the contact in the manoeuvring model's steps, damage to your hull, and to hers when her blow is a knot or more  [{"id": "ferje"
+2026-12-31 22:31	claude/magical-gates-8dihbf	c4abc7e5+	hulltest	FEIL	69	lite	alene	FEIL 7a. by hand into the ferry: the contact in the manoeuvring model's steps, damage to your hull, and to hers when her blow is a knot or more  [{"id": "ferje"
+2026-12-31 22:51	claude/magical-gates-8dihbf	f10a2749+	hopptest	OK	26	lite	samtidig	
+2026-12-31 22:52	claude/magical-gates-8dihbf	f10a2749+	hoppskytest	OK	99	lite	samtidig	
+2026-12-31 22:52	claude/magical-gates-8dihbf	f10a2749+	autonav2	OK	82	lite	samtidig	
+2027-01-02 01:43	claude/magical-gates-8dihbf	925568ef4	hopptest	OK	8	lite	alene	
+2027-01-02 01:44	claude/magical-gates-8dihbf	925568ef4	hoppskytest	OK	36	lite	alene	
+2027-01-02 01:45	claude/magical-gates-8dihbf	925568ef4	autonav2	OK	28	lite	alene	

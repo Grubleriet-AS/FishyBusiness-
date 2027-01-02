@@ -38,10 +38,11 @@ const PLAN2UI = (() => {
     const b = S.boat, pl = S.plan, r = o.run, M = nm(o.M), stepTxt = s => { const t = planDayText(o, {steps:[s], skipped:[], why:['', ''], sno:!!(r && r.day && r.day.sno)})[0]; return L(t[1], t[2]); };
     if (b.land) return [L('Leverer i ', 'Landing at ') + nm(b.land.pid), ''];
     if (b.hove) return [L('Ligger bi i uværet siden kl. ', 'Lying to in the storm since ') + ck(b.hove.since / 60) + L('. Planen går videre når det løyer.', '. The plan goes on when it eases.'), 'wait'];   // (an ocean vessel, H2c)
+    if (b.status === 'port' && fuelOnTab()) return [L('Fyller drivstoff til turen på kreditt. Neste levering dekker det', 'Filling fuel for the trip on credit. The next landing covers it'), ''];
     if (b.status === 'port' && (b.shift || b.fueling || portBusy(b))) return [L('Gjør båten klar: is, drivstoff og agn', 'Getting the boat ready: ice, fuel and bait'), ''];
     if (b.status === 'unmooring') return [L('Kaster loss', 'Casting off'), ''];
     if (pl && pl.ops){
-      if (pl.returning && r && r.wait && r.wait.k === 'mehome') return [L(r.wait.no, r.wait.en), 'wait'];   // (in, you alone aboard and tired or asleep: the reason, not «i ly»)
+      if (pl.returning && r && r.wait && (r.wait.k === 'mehome' || r.wait.k === 'fuel')) return [L(r.wait.no, r.wait.en), 'wait'];   // (in, you alone aboard and tired or asleep: the reason, not «i ly»)
       if (pl.opsK === 'ly') return [L('Går i ly til ', 'Going to shelter at ') + nm(pl.wps[pl.wps.length - 1].port), 'wait'];
       if (pl.opsK === 'home') return [L('På vei hjem til ', 'On the way home to ') + nm(o.home), ''];
       if (pl.opsK === 'land') return [L('På vei til ', 'On the way to ') + M + L(' for å levere', ' to land'), ''];
@@ -152,12 +153,12 @@ const PLAN2UI = (() => {
     if (!o.places.length || !o.home) return '<div class="ph-card"><h4>' + L('Resten finner planen selv', 'The plan finds the rest itself') + '</h4><p class="ph-note">' + L('Når du trykker Start, velger planen hjem, mottak, vær og rytme etter båten og mannskapet, og søker etter fisken i ringen med ekkoloddet før redskapet settes. Den kan startes fra hvor som helst.', 'When you tap Start, the plan chooses the home, the plant, the weather and the rhythm by the boat and the crew, and searches the ring for the fish with the echo sounder before the gear goes out. It can be started from anywhere.') + '</p>' + gutRow() + snoRow() + '</div>';
     const R = plan3Reader(), T3 = P3TIER[plan3Tier()], sk = meAboard() ? L('du', 'you') : (crewSkipper() || {}).name || (p2Lag() ? L('skipperen', 'the skipper') : '–');
     const kv = (k, v) => '<div class="ph-kv"><span>' + k + '</span><span>' + v + '</span></div>';
-    const rh = o.rhythm === 'watch' ? L('Døgndrift', 'Round the clock') : o.rhythm === 'multi' ? L('Flerdøgnstur', 'Trips of days') : L('Dagdrift: ut om morgenen, fersk fisk levert samme dag', 'Day trips: out in the morning, the fish landed fresh the same day');
+    const rh = o.rhythm === 'watch' ? p2Watch(o) ? L('Døgndrift', 'Round the clock') : L('Døgndrift, men dagturer med hvile til dere er fire igjen', 'Round the clock, but day trips with rest until you are four again') : o.rhythm === 'multi' ? L('Flerdøgnstur', 'Trips of days') : L('Dagdrift: ut om morgenen, fersk fisk levert samme dag', 'Day trips: out in the morning, the fish landed fresh the same day');
     // (why not round the clock, in the plan's own words, plan2WatchWhy: Discord 08.12.2026, «må man ha 4 stk mannskap ombord uten seg selv for
     // døgndrift, og er det noen knapp …»; the plan chooses it by itself when the boat and the people allow it)
     const V = VESSELS[S.boat.type] || {}, ww = o.rhythm === 'watch' || (typeof p2Hav === 'function' && p2Hav()) ? null : plan2WatchWhy({house:!!V.watch, bunks:V.berths || 0, crewMax:V.crewMax || 0, signed:S.crew.length, me:{aboard:meAboard()}}, crewAboard(null, true).length + (meAboard() ? 1 : 0), true);
     const rhw = ww ? rh + '<br><span class="ph-note">' + L('Ikke døgndrift: ', 'Not round the clock: ') + String(ww).replace(/^./, c => c.toLowerCase()) + '.</span>' : rh;
-    const lv = (o.land || {}).when === 'trip' ? L('hver tur', 'every trip') : (o.land || {}).when === 'days' ? L('turens siste døgn', 'on the trip\'s last day') : L('når lasten er full', 'when the hold is full');
+    const lv = p2LandAs(o) === 'trip' ? L('hver tur', 'every trip') : (o.land || {}).when === 'days' ? L('turens siste døgn', 'on the trip\'s last day') : L('når lasten er full', 'when the hold is full');
     return '<div class="ph-card"><h4>' + L('Planen valgte', 'The plan chose') + '</h4>' + kv(L('Hjem', 'Home'), nm(o.home)) + kv(L('Levering', 'Landing'), (o.M ? nm(o.M) : L('nærmeste mottak', 'the nearest plant')) + ', ' + lv) + kv(L('Rytme', 'Rhythm'), rhw) +
       kv(L('Vær', 'Weather'), o.wx.wind >= P3_NOWIND ? L('sjø inntil ', 'sea up to ') + fmt(o.wx.hs, 1) + ' m' : L('inntil ', 'up to ') + o.wx.wind + ' m/s ' + L('og ', 'and ') + fmt(o.wx.hs, 1) + ' m') + kv(L('Fører båten', 'Sails her'), sk) + (crewOrders() ? kv(L('Mannskapet', 'The crew'), crewOrders()) : '') + kv(L('Søket', 'The search'), L(T3[0].charAt(0).toUpperCase() + T3[0].slice(1), T3[1].charAt(0).toUpperCase() + T3[1].slice(1)) + ', ' + (R.who ? L(R.who + ' leser bildet', R.who + ' reads the picture') : L('du leser bildet', 'you read the picture'))) + gutRow() + snoRow() + '</div>';
   }
@@ -172,11 +173,16 @@ const PLAN2UI = (() => {
   function check3(o){
     const e = [], go = []; if (!o.ring){ e.push(L('Velg et sted: trykk i kartplotteren der båten skal fiske.', 'Choose a place: tap the chart plotter where the boat is to fish.')); go.push('sted'); }
     if (!gearOf(o)){ e.push(L('Velg et redskap som er om bord.', 'Choose a gear that is aboard.')); go.push('gear'); }
-    if (e.length) return {ok:false, errors:e, go, warnings:[]};
+    // (what a boat without a quota right may land is said as soon as the gear is chosen, also before there is a place)
+    if (e.length){ const w = go.includes('gear') ? null : plan2AccessWarn(o, meAboard()); return {ok:false, errors:e, go, warnings:w ? [L(w[0], w[1])] : []}; }
     // (Driftsplan 2's check: what it says about the places is the ring's business now, the plan put them there; the way to mend it is to move the ring)
     if (o.places.length && o.home){ const C = plan2Check(asNow(o)), go = C.go || [], mv = L(' Flytt ringen, så finner planen nye plasser.', ' Move the ring, and the plan finds new places.');
-      return {ok:C.ok, errors:C.errors.map((e, i) => go[i] === 'places' ? e + mv : e), go:go.map(g => g === 'places' ? 'sted' : g), warnings:C.warnings || []}; }
-    return {ok:true, errors:[], go:[], warnings:[]};
+      const g = plan3Grown(o), W = (C.warnings || []).slice(), u = g && unitName(p2Kind(o), g.now), free = !o.on && !mySets().length;
+      if (g) W.unshift(L('Planen ble laget for ' + g.was + ' ' + u + ', og båten har nå nok til ' + g.now + '. ', 'The plan was made for ' + g.was + ' ' + u + ', and the boat now has enough for ' + g.now + '. ')
+        + (!g.share ? L('Den går videre med ' + g.was + '. Skal den bruke alle, så velg stedet på nytt i kartplotteren.', 'It goes on with ' + g.was + '. To use them all, choose the place again in the chart plotter.')
+          : free ? L('Redskapet fordeles på nytt når du starter planen.', 'The gear is shared out anew when you start the plan.') : L('Sett planen på pause når redskapet er om bord, og start den igjen, så fordeles alt på nytt.', 'Pause the plan when the gear is aboard and start it again, and all of it is shared out anew.')));
+      return {ok:C.ok, errors:C.errors.map((e, i) => go[i] === 'places' ? e + mv : e), go:go.map(g => g === 'places' ? 'sted' : g), warnings:W}; }
+    const w = plan2AccessWarn(o, meAboard()); return {ok:true, errors:[], go:[], warnings:w ? [L(w[0], w[1])] : []};
   }
   // a change of the place or the gear: what the plan found goes, and it is found again at Start
   function redo(o){ o.places = []; o.made = null; o.sok = null; o.err = null; o.run = null; o.derived = null; if (o.ring) o.ring.r = plan3RingKm(o.rig);
@@ -259,6 +265,10 @@ const PLAN2UI = (() => {
     h.push('<div class="ph-card">' + B('p2-reset', L('Slett driftsplanen', 'Delete the plan'), '', 'dr-del') + '</div></div>');
     return h.join('');
   }
+  // the plan made in the background, and the answer given when S is again the boat you follow: the making itself is bound to the plan's own
+  // boat all the way (p2Bound, core/06h-plan2-engine.js), and the page is the followed boat's. No answer for a make that was given up, or whose
+  // boat was sold meanwhile: the page is free again
+  function make3(o, done){ let e, got = false; const mk = busy0; plan3Make(o, err => { got = true; e = err; }).then(() => { if (got) done(e); else if (busy0 === mk){ busy0 = 0; rerender(); } }); }
   function start(o){
     const C = check3(o); if (!C.ok){ HJQ.toastHvorfor(C.errors[0], 'drift'); return; }
     // (day trips when the four are no longer aboard; the places, the plant and the legs are the same in both, so a made plan stays made and keeps its gear)
@@ -266,24 +276,38 @@ const PLAN2UI = (() => {
     // (Start gives her to the plan: the helm, a route of your own or a jigging by hand ends first, as «Gi båten tilbake til planen» ends it.
     // Before, the plan was held again the next minute and she lay where she was, tilbakemelding #1921. Not when you follow another boat by
     // the time the plan is made: what you do there is not hers)
-    const vid0 = S.cur, go = () => { if (S.cur === vid0 && (drTook() || plan2HandJig())) plan2Resume(o); plan2Start(o); toast(L('Driftsplanen er på.', 'The plan is on.')); };
+    const vid0 = S.cur, go = () => { if (S.cur === vid0 && (drTook() || plan2HandJig())) plan2Resume(o); p2On(vid0, () => plan2Start(o)); toast(L('Driftsplanen er på.', 'The plan is on.')); };   // (p2On: with another boat followed now, it is her own boat that lies in port or at sea)
     // (an ocean vessel's plan made before DP3-4, on the test edition only: its fields of four lenker and no lay for the snow crab's pattern;
     // made again at the next Start when none of its gear is in the sea, else it goes on with the fields it has)
-    const stale = o.v === DRV3 && (p2Auto(o) || p2Sno(o)) && (o.p3v || 0) < 4 && !plan2State(o).sets.length;
+    const stale = o.v === DRV3 && (p2Auto(o) || p2Sno(o)) && (o.p3v || 0) < 4 && !plan2State(o).sets.length
+      || !!(plan3Grown(o) || {}).share && !mySets().length;   // (and one made with less gear than the boat has now: shared out anew, with its gear aboard)
     if (plan2Made(o) && o.places.length && !stale){ go(); return; }
     if (stale) redo(o);
-    const mk = busy0 = Date.now(), vid = S.cur; plan3Make(o, err => { if (busy0 !== mk) return; busy0 = 0; if (err){ toast(err); plan2MakeErr(o, vid, err); } else go(); rerender(); });
+    const mk = busy0 = Date.now(), vid = S.cur; make3(o, err => { if (busy0 !== mk) return; busy0 = 0; if (err){ toast(err); plan2MakeErr(o, vid, err); } else go(); rerender(); });
   }
   // the gear in the sea is fetched on one trip while the plan is off (choice 2 A): a day of hauls without setting again, then home
   function fetch(o){
     if (o.v === DRV3 && !o.ring){ toast(L('Velg et sted først.', 'Choose a place first.')); return; }
-    if (!plan2Made(o)){ const mk = busy0 = Date.now(), vid = S.cur; plan3Make(o, err => { if (busy0 !== mk) return; busy0 = 0; if (err){ toast(err); plan2MakeErr(o, vid, err); } else fetch(o); rerender(); }); return; }
+    if (!plan2Made(o)){ const mk = busy0 = Date.now(), vid = S.cur; make3(o, err => { if (busy0 !== mk) return; busy0 = 0; if (err){ toast(err); plan2MakeErr(o, vid, err); } else p2On(vid, () => fetch(o)); rerender(); }); return; }
     plan2Abort(o); o.fetch = true; o.on = true; o.stop = null; o.held = null; o.hold = 0; o.run = null; o.paused = null; toast(L('Båten går ut og henter redskapet.', 'The boat goes out to fetch the gear.'));
+  }
+  // «Ta roret» on a boat's card in Rederi (ui/phone/11-rederi.js) when the change costs something (boardCost, core/06g-plan2.js; D4-2): one
+  // dialog with what it costs each boat, before you go. To see to a boat and give her orders it is enough to follow her, so that is the first button
+  function askBoard(v, C){
+    const nm = x => '«' + gEsc(vget(x, 'boatName')) + '»', m = vesselById(S.me), cur = v.id === S.cur, sec = (x, t, X) => X.length ? '<h4 style="margin:14px 0 0">' + t + nm(x) + '</h4>' + X.map(l => '<p>' + L(l[0], l[1]) + '</p>').join('') : '';
+    modal('<h3>' + L('Ta roret på ' + nm(v) + '?', 'Take the helm of ' + nm(v) + '?') + '</h3>' + sec(m, L('Du går fra ', 'You leave '), C.from) + sec(v, L('Du går til ', 'You go to '), C.to) +
+      '<p class="muted" style="border-top:1px solid var(--line);margin:14px 0 0;padding-top:12px">' + L('Følger du ' + nm(v) + ' i stedet, ser du alt hun gjør, og blir om bord på ' + nm(m) + '.', 'Follow ' + nm(v) + ' instead and you see all she does, and stay aboard ' + nm(m) + '.') + '</p>' +
+      '<div class="btns">' + (cur ? '<button class="btn primary" data-close>' + L('Bli på ' + nm(m), 'Stay on ' + nm(m)) + '</button>' : '<button class="btn primary" id="bdFol">' + L('Følg ' + nm(v), 'Follow ' + nm(v)) + '</button>') + '<button class="btn" id="bdGo">' + L('Ta roret', 'Take the helm') + '</button>' + (cur ? '' : '<button class="btn" data-close>' + L('Avbryt', 'Cancel') + '</button>') + '</div>');
+    const go = a => () => { $('modal').hidden = true; PHONE.dact('rederi', a, {id:v.id}); };
+    if (!cur) $('bdFol').onclick = go('vfollow'); $('bdGo').onclick = go('vboard');
   }
   function act(a, d){
     // (D4: another boat's plan from the row under Om bord › Mannskap og drift: her own page, with the boat chosen)
     if (a === 'p2-other'){ if (!vesselById(d.id)) return false; PHONE.dact('drift', 'vsel', {id:d.id}); DOCK.open('drift'); return false; }
+    if (a === 'p2-board'){ const v = vesselById(d.id), m = vesselById(S.me); if (!v || !m || v === m) return false; const C = boardCost(v); if (C.n) askBoard(v, C); else PHONE.dact('rederi', 'vboard', {id:v.id}); return false; }
     if (a === 'p2-new'){ const o0 = plan2Ops(); if (o0 && (o0.on || o0.retire)) return false; if (o0 && S.plan && S.plan.ops) plan2Abort(o0); S.ops = fresh(); open = 'sted'; return true; }
+    // (the company's page: a boat at rest after a fault, 03-simulation.js vesselTry, goes again, with her plan when that is what stopped)
+    if (a === 'p2-wake'){ const v = vesselById(d.id); if (!v) return false; withVessel(v, () => { const w = S.ops; if (w && !w.on && w.stop && w.stop.k === 'halt') plan2Start(w); else vesselWake(); }); toast(L('«' + vget(v, 'boatName') + '» er i gang igjen.', 'The «' + vget(v, 'boatName') + '» is going again.')); save(); return true; }
     const o = plan2Ops(); if (!o) return false;
     if (a === 'p2-row'){ open = open === d.k ? null : d.k; return true; }
     if (a === 'p2-start'){ start(o); return true; }

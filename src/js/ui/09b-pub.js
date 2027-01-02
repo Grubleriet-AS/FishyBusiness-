@@ -1005,7 +1005,7 @@ const PUB3 = (() => {
       try { if (isLand(p)) continue; const d = depthF(p); if (d < 8 || d > 400) continue;
         // (the halibut: none south of 62° N, where it is banned all year, nor in its closed season north of it, § 39; the rules give those
         // as «no» and not as a block, so ruBlockMsg below does not see them; the independent check 12.12.2026)
-        if (sp === 'kveite' && (kveiteClosed(H) || natLL(p).lat < 62)) continue;
+        if (sp === 'kveite' && kveiteClosed(H, p)) continue;
         pts.push({p, v:density(sp, p, H)}); } catch (e){ /* a block not loaded: leave it */ }
     }
     pts.sort((a, b) => b.v - a.v);
@@ -1025,7 +1025,7 @@ const PUB3 = (() => {
   }
   function kjentBuy(sp){
     if (!KJENT_SP.includes(sp) || (S.kjent && S.kjent.d === gameDay()) || spendable() < KJENT_COST) return;
-    const r = kjentFind(sp); if (!r){ toast(sp === 'kveite' ? L('«Kveita e freda no, eller så e det ikkje lov å ta ho her.» (Høstingsforskriften § 39.)', '«The halibut is protected now, or it may not be taken round here.» (Høstingsforskriften § 39.)') : L('Kjentmannen har ikke vært ute her i dag.', 'The old hand has not been out round here today.')); return; }
+    const r = kjentFind(sp); if (!r){ toast(sp === 'kveite' ? L('«Kveita e freda no, eller så e det ikkje lov å ta ho her.»', '«The halibut is protected now, or it may not be taken round here.»') + (kvNorsk() ? ' (Høstingsforskriften § 39.)' : '') : L('Kjentmannen har ikke vært ute her i dag.', 'The old hand has not been out round here today.')); return; }
     book('land', -KJENT_COST, 'Kjentmannen på puben', 'The local at the pub');
     const until = gameDay() * 1440 + KJENT_UNTIL;
     S.kjent = {d:gameDay(), sp, lv:r.lv, place:r.place, x:r.p.x, y:r.p.y};

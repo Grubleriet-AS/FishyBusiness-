@@ -7,7 +7,10 @@
 // Skreifestivalen: the second weekend of March, Saturday 00:00 to Sunday 18:00, the biggest cod landed by one of your boats against
 // the skippers of the coast. 15 000, 7 500 and 3 000 kr for the three biggest; the result comes on Sunday evening (seasonDay).
 // A big fish on the record list (09b-records.js) can win it.
-const SEASON_EV = [
+// (steg 343, VK3 del c) The year is the country's own: Norway's seasons, dates and shared events are written here (…_NO) and stand in its
+// rulebook (09j-kystvakt.js, aar), and rbVelg (01f-land.js) puts the coast's own in SEASON_EV, SEASON_FIXED and EVENTS. A coast that has
+// none gets none: no season on the radio, in the paper, at the pub or in the calendar, and no festival (aar.fest false: festDays never comes)
+const SESONG_NO = [
   {id:'skrei', m:1, d:20, j:6, vhf:['Skreien er kommet. De første båtene melder god skrei på juksa langs kysten.', 'The skrei has come. The first boats report good spawning cod on the jig along the coast.'],
     post:[['Skreien er her', 'The skrei is here'], ['Årets første skreifangster er landet. Mottakene gjør klar til høysesong, og prisene for stor torsk er gode.', 'The year’s first skrei catches have been landed. The plants are getting ready for the high season, and prices for big cod are good.']],
     pub:['Alle snakker om skreien. Gamlekarene sier den står tettest på kanten mot djupet.', 'Everyone talks about the skrei. The old hands say it stands thickest on the edge of the deep.']},
@@ -34,7 +37,9 @@ const SEASON_EV = [
     pub:['Juleølet er kommet. Praten går om skreien som kommer etter nyttår.', 'The Christmas beer is in. The talk is of the skrei coming after New Year.']}
 ];
 // the rules' own dates (their news is in 06-services.js), for the calendar
-const SEASON_FIXED = [[4, 21, ['Kveitefisket åpner', 'Halibut fishing opens']], [6, 1, ['Uer på juksa (til 31. august)', 'Redfish on the jig (to 31 August)']], [6, 29, ['Ferskfiskordningen starter', 'The fresh-fish scheme starts']], [12, 20, ['Kveita fredet (til 20. april)', 'Halibut closed (to 20 April)']]];
+const DATO_NO = [[4, 21, ['Kveitefisket åpner', 'Halibut fishing opens']], [6, 1, ['Uer på juksa (til 31. august)', 'Redfish on the jig (to 31 August)']], [6, 29, ['Ferskfiskordningen starter', 'The fresh-fish scheme starts']], [12, 20, ['Kveita fredet (til 20. april)', 'Halibut closed (to 20 April)']]];
+let SEASON_EV = [];      // the coast's own (rbVelg)
+let SEASON_FIXED = [];
 // the day of the year an event begins in year y
 const seasonDoy = (e, y) => doyOf(y, e.m, e.d) + Math.round((h2(y, 7700 + SEASON_EV.indexOf(e)) - 0.5) * 2 * e.j);
 // the season on now: the last event begun (from last year's when none has this year)
@@ -48,12 +53,13 @@ const seasonDoy = (e, y) => doyOf(y, e.m, e.d) + Math.round((h2(y, 7700 + SEASON
 // so the open boat and the big sjark are asked the same share of their own work), and the top three get the festival's prizes
 // (EV_PRIZE, the same as Skreifestivalen's, Jonas 05.10.2026). The board, the prizes and the badge need the cloud; without it the
 // event is only the words. The pennant with the year on the boat is for later (the livery's p: is the week's pennant).
-const EVENTS = [
+const FELLES_NO = [
   {id:'lofot', no:'Lofotfisket', en:'The Lofoten fishery', from:[1, 20], to:[4, 10], hom:['00'], area:['Vestfjorden (statistikkområde 00)', 'Vestfjorden (statistical area 00)'], sp:['torsk'], badge:['Lofotfisker', 'Lofoten fisher']},
   {id:'finnmark', no:'Finnmarksfisket', en:'The Finnmark fishery', from:[4, 25], to:[6, 15], hom:['03', '04'], area:['Finnmark (statistikkområdene 03 og 04)', 'Finnmark (statistical areas 03 and 04)'], sp:['torsk'], badge:['Finnmarksfisker', 'Finnmark fisher']},
   {id:'sei', no:'Seisommeren', en:'The saithe summer', from:[6, 10], to:[8, 31], hom:null, area:['hele kysten', 'the whole coast'], sp:['sei'], badge:['Seifisker', 'Saithe fisher']},
   {id:'krabbe', no:'Krabbehøsten', en:'The crab autumn', from:[9, 1], to:[11, 30], hom:'kc', area:['kvoteområdet for kongekrabbe', 'the king crab quota area'], sp:['krabbe'], badge:['Krabbefisker', 'Crab fisher']}
 ];
+let EVENTS = [];   // the coast's own (rbVelg)
 const EV_PRIZE = [15000, 7500, 3000];
 const EV_BADGE = {holds:3, min:1000, max:30000};
 // the kilos the badge asks of a boat: three full holds, never under 1 000 kg nor over 30 t
@@ -92,12 +98,13 @@ function seasonNext(H, n = 8){
   for (const yy of [y, y + 1]){
     for (const e of SEASON_EV) out.push({H:dayH(yy, seasonDoy(e, yy)), no:e.post[0][0], en:e.post[0][1], ev:e.id});
     for (const [m, d, t] of SEASON_FIXED) out.push({H:dayH(yy, doyOf(yy, m, d)), no:t[0], en:t[1], ev:'rule'});
-    const F = festDays(yy); out.push({H:F.H0, no:'Skreifestivalen', en:'The skrei festival', ev:'fest'});
+    const F = festDays(yy); if (RB.aar.fest) out.push({H:F.H0, no:'Skreifestivalen', en:'The skrei festival', ev:'fest'});
   }
   return out.filter(x => x.H + 24 > H).sort((a, b) => a.H - b.H).slice(0, n);
 }
 // the skrei festival: the second Saturday in March 00:00 to the Sunday 18:00 (game hours)
 function festDays(y){
+  if (!RB.aar.fest) return {y, H0:Infinity, H1:Infinity};   // (a coast without the festival: never)
   const m1 = new Date(Date.UTC(y, 2, 1)), sat = 1 + ((6 - m1.getUTCDay() + 7) % 7) + 7, t0 = Date.UTC(y, 2, sat);
   return {y, H0:Math.round((t0 - EPOCH) / 36e5), H1:Math.round((t0 - EPOCH) / 36e5) + 42};
 }
@@ -128,6 +135,7 @@ function seasonDay(H){
     if (H >= D.H0 && H < D.H0 + 24 && !S.seasonSeen[k]){ S.seasonSeen[k] = 1; const mn = typeof MONS !== 'undefined' ? [MONS.no[e.to[0] - 1], MONS.en[e.to[0] - 1]] : ['', ''];
       radio(e.no + ' er i gang. Alt som leveres i området fram til ' + e.to[1] + '. ' + mn[0] + ', teller på tavla. Se Sesong-appen.', e.en + ' is on. Everything landed in the area until ' + e.to[1] + ' ' + mn[1] + ' counts on the board. See the Season app.'); }
     if (H >= D.H1 && H < D.H1 + 24 * 14 && !S.seasonSeen[k + 'x']){ S.seasonSeen[k + 'x'] = 1; S.evPending = (S.evPending || []).concat([{id:e.id, y}]); } }
+  if (!RB.aar.fest) return;
   const F = festDays(y), kf = 'fest' + y;
   if (H >= F.H0 - 24 * 3 && H < F.H0 && !S.seasonSeen[kf + 'a']){ S.seasonSeen[kf + 'a'] = 1; msg('Kystposten', 'Skreifestivalen er neste helg. Største torsk landet fra lørdag til søndag kl. 18 vinner 15 000 kr.', 'The skrei festival is next weekend. The biggest cod landed from Saturday to Sunday 18:00 wins NOK 15,000.'); }
   if (H >= F.H1 && !S.seasonSeen[kf]){
@@ -142,6 +150,7 @@ function seasonDay(H){
 function seasonNews(day){
   const H0 = day * 24, y = yearH(H0), d = doyH(H0 + 12), out = [], L = (no, en) => ({no, en});
   for (const e of SEASON_EV) if (seasonDoy(e, y) === d) out.push([L(e.post[0][0], e.post[0][1]), L(e.post[1][0], e.post[1][1])]);
+  if (!RB.aar.fest) return out;
   const F = festDays(y), fd = Math.floor(F.H0 / 24);
   if (day === fd - 5) out.push([L('Skreifestivalen til helgen', 'The skrei festival this weekend'), L('Største torsk landet fra lørdag til søndag kl. 18 vinner 15 000 kr. Andreplass gir 7 500 og tredjeplass 3 000.', 'The biggest cod landed from Saturday to Sunday 18:00 wins NOK 15,000. Second place gets 7,500 and third 3,000.')]);
   if (day === fd + 2){ const w = festBoard(y)[0]; out.push([L('Skreifestivalen: ' + w.name + ' vant', 'The skrei festival: ' + w.name + ' won'), L(w.name + (w.port ? ' fra ' + w.port : '') + ' landet den største torsken, ' + fmt(w.kg, 1) + ' kg.', w.name + (w.port ? ' from ' + w.port : '') + ' landed the biggest cod, ' + fmt(w.kg, 1) + ' kg.')]); }

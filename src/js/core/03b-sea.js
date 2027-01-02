@@ -91,10 +91,11 @@ function hsWind(U, F){ return Math.min(hsWMO(U), 0.0016 * U * Math.sqrt(F * 1000
 function fetchCap(U){ return U > 0.3 ? (hsWMO(U) / (0.0016 * U)) ** 2 * 9.81 / 1000 : 0; }
 function tpWind(U, F){ const f = Math.min(F, fetchCap(U)) * 1000; return f > 0 ? 0.286 * (U / 9.81) * Math.cbrt(9.81 * f / (U * U)) : 0; }
 // the wind the sea has had time to answer: most of now, some of three hours ago
-// (kept per hour and 5 km cell: the weather moves along the coast, V4)
-let WE_MEMO = {H:NaN, k:null, v:0}, WD_MEMO = {H:NaN, k:null, v:0};
-function wdAt(H, p){ const k = wxPlace(p); if (H === WD_MEMO.H && k === WD_MEMO.k && !WX_FORCE) return WD_MEMO.v; const v = windDir(H, p); WD_MEMO = {H, k, v}; return v; }
-function weAt(H, p){ const k = wxPlace(p); if (H === WE_MEMO.H && k === WE_MEMO.k && !WX_FORCE) return WE_MEMO.v; const v = 0.6 * windAt(H, p) + 0.4 * windAt(H - 3, p); WE_MEMO = {H, k, v}; return v; }
+// (the last hour asked about is kept for each 5 km cell, wxPlace: the weather moves along the coast, V4. weRaw: for the swell, which looks
+// back a day and a half and must not put the hour that is asked about now out)
+function weRaw(H, p){ return 0.6 * windAt(H, p) + 0.4 * windAt(H - 3, p); }
+function wdAt(H, p){ if (WX_FORCE) return windDir(H, p); const k = wxPlace(p); if (k.wnH !== H){ k.wn = windDir(H, p); k.wnH = H; } return k.wn; }
+function weAt(H, p){ if (WX_FORCE) return weRaw(H, p); const k = wxPlace(p); if (k.weH !== H){ k.we = weRaw(H, p); k.weH = H; } return k.we; }
 
 // Swell from the Norwegian Sea, from the west-north-west: a seasonal ground swell, and what the lows leave behind, which dies away
 // over a day (only the sea a wind from the west half raised runs in towards the coast). It fades into the fjords and sounds with the
@@ -102,15 +103,14 @@ function weAt(H, p){ const k = wxPlace(p); if (H === WE_MEMO.H && k === WE_MEMO.
 // wave height they had before the fetch (Jonas' choice 02.10.2026).
 const SWELL = [1.25,1.25,1.1,0.85,0.65,0.5,0.45,0.5,0.75,0.95,1.1,1.25];
 const SWELL_K = [6, 12, 18, 24, 36];
-let SW_MEMO = {H:NaN, k:null, v:null};
 function swellOpen(H, p){
-  const K = wxPlace(p), Hl = H - K.dt; if (H === SW_MEMO.H && K === SW_MEMO.k && !WX_FORCE) return SW_MEMO.v;
+  const K = wxPlace(p), Hl = H - K.dt; if (K.swH === H && !WX_FORCE) return K.sw;
   const base = seasonal(SWELL, Hl) * (0.1 + 1.8 * vn(Hl / 50, 77));
   let rem = 0;
-  for (const k of SWELL_K){ const d = windDir(H - k, p) * Math.PI / 180, west = Math.max(0, -Math.sin(d)); rem = Math.max(rem, hsWMO(weAt(H - k, p)) * Math.exp(-k / 24) * west); }
+  for (const k of SWELL_K){ const d = windDir(H - k, p) * Math.PI / 180, west = Math.max(0, -Math.sin(d)); rem = Math.max(rem, hsWMO(weRaw(H - k, p)) * Math.exp(-k / 24) * west); }
   const hs = Math.hypot(base, rem);
   const v = {hs, dir:300 + 50 * (vn(Hl / 60, 313) - 0.5), tp:clamp(8.5 + 1.1 * hs, 9, 14)};
-  SW_MEMO = {H, k:K, v}; return v;
+  if (!WX_FORCE){ K.sw = v; K.swH = H; } return v;
 }
 function swellFactor(p){ return Math.pow(expoFar(p) / 255, 1.5); }
 // the sea at p: wind sea w and swell sw (significant heights, m), the wind sea's peak period and fetch, and where each comes from
@@ -118,12 +118,13 @@ function hsParts(p, H){
   const U = weAt(H, p), d = wdAt(H, p), F = fetchHere(p, d - gridGamma(p)), S = swellOpen(H, p);
   return {w:hsWind(U, F), sw:S.hs * swellFactor(p), tp:tpWind(U, F), F, U, dir:d, swDir:S.dir, swTp:S.tp};
 }
-let HS_MEMO = {x:NaN, y:NaN, H:NaN, v:0};
-function hsAt(p, H){
-  if (p.x === HS_MEMO.x && p.y === HS_MEMO.y && H === HS_MEMO.H && !WX_FORCE) return HS_MEMO.v;
-  const q = hsParts(p, H), v = Math.max(0.05, Math.hypot(q.w, q.sw));
-  HS_MEMO = {x:p.x, y:p.y, H, v}; return v;
+let HS_MEMO = {x:NaN, y:NaN, H:NaN, v:0, q:null};
+// (the last place and hour asked about, to the letter: what the minute step reckons with must not go by who asked near by before it)
+function hsPartsAt(p, H){
+  if (p.x === HS_MEMO.x && p.y === HS_MEMO.y && H === HS_MEMO.H && !WX_FORCE) return HS_MEMO.q;
+  const q = hsParts(p, H); HS_MEMO = {x:p.x, y:p.y, H, v:Math.max(0.05, Math.hypot(q.w, q.sw)), q}; return q;
 }
+function hsAt(p, H){ hsPartsAt(p, H); return HS_MEMO.v; }
 function hsOpen(H, p){ return Math.max(0.05, Math.hypot(hsWMO(weAt(H, p)), swellOpen(H, p).hs)); }
 // forecasts: the forecast wind (with its error) through the same sea; the swell forecast has its own error
 function fcHsOpen(H, now, p){ return hsOpen(H, p) * (1 + fcErr(H, now, 5900)); }
@@ -187,12 +188,13 @@ function seaDirOf(rel){
   for (let i = 1; i < SEA_DIRF.length; i++) if (a <= SEA_DIRF[i][0]){ const [a0, f0] = SEA_DIRF[i - 1], [a1, f1] = SEA_DIRF[i]; return f0 + (f1 - f0) * (a - a0) / (a1 - a0); }
   return SEA_DIRF[SEA_DIRF.length - 1][1];
 }
-// the sea's parts near p (kept per 100 m and game hour: the model asks every tick)
+// the sea's parts near p (kept per 100 m and game hour, the first place asked about in it: for the manoeuvring model only, which asks every
+// tick. The minute step asks hsPartsAt: with this one her drift by the gear went by who had asked near by before her, F4, 31.12.2026)
 let SEAP_MEMO = {k:'', v:null};
 function seaPartsNear(p, H){ const k = H + '|' + Math.round(p.x * 10) + '|' + Math.round(p.y * 10); if (SEAP_MEMO.k === k && !WX_FORCE) return SEAP_MEMO.v; const v = hsParts(p, H); SEAP_MEMO = {k, v}; return v; }
 // the share of the loss on the heading head (grid, radians, clockwise from north)
-function seaDirF(p, H, head){
-  const q = seaPartsNear(p, H), g = gridGamma(p), e = q.w * q.w + q.sw * q.sw; if (!(e > 1e-4) || !isFinite(head)) return 1;
+function seaDirF(p, H, head, q0){   // (q0: the sea's parts there, when they are at hand)
+  const q = q0 || hsPartsAt(p, H), g = gridGamma(p), e = q.w * q.w + q.sw * q.sw; if (!(e > 1e-4) || !isFinite(head)) return 1;
   const rel = from => { let d = ((from - g) * Math.PI / 180 - head) % (2 * Math.PI); if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; return d; };
   return (q.w * q.w * seaDirOf(rel(q.dir)) + q.sw * q.sw * seaDirOf(rel(q.swDir))) / e;
 }
@@ -238,6 +240,17 @@ function brottCond(p, H){
   if (!crossing && !stream) return null;
   return {hs, w, sw:q.sw, dir:q.dir, swDir:q.swDir, tp:q.tp, swTp:q.swTp, why:crossing ? 'kryss' : 'strom'};
 }
+// The same rule with what needs no fetch first (D4-1c, 02.01.2027: the rays over the open water round every boat were a quarter of all the
+// time away took to play, and four in five of them stop here). None of it can turn a yes into a no: the wind sea is never
+// over the open sea's for the wind, hsWMO, and a stream lifts it CURW.max times at the most; and it must cross, which goes by the swell
+// and the two directions alone, or run against over BRT.curKn knots, which only a sound's stream has (stromNear: the tide's own and the
+// coast's together are CUR.k + CUR.coast, half a knot). tests/unit/regnfort.test.mjs asks both rules the whole coast over
+function brottQuick(p, H){
+  if (isLandFar(p)) return null;
+  const S = swellOpen(H, p), sw = S.hs * swellFactor(p); if (!(Math.hypot(hsWMO(weAt(H, p)) * CURW.max, sw) >= BRT.hs - 1e-6)) return null;
+  if (!(sw >= BRT.sysMin && Math.abs(((wdAt(H, p) - S.dir) % 360 + 540) % 360 - 180) > BRT.cross) && !stromNear(p).length) return null;
+  return brottCond(p, H);
+}
 // the group born in cell (ix, iy) at game minute t, or null. cond: the sea's rule (brottCond; a test gives its own)
 // (kept per cell and minute with the game's own rule: brottNear asks for each one every minute it may be on the water, and the minute
 // step and the view both ask)
@@ -246,7 +259,7 @@ function brottEvent(ix, iy, t, cond){
   const u = brtHash(ix, iy, t, 0); if (u >= BRT.rmax) return null;   // (most cells and minutes stop here, before the sea is asked)
   if (cond) return brottMake(ix, iy, t, u, cond);
   const k = ix + ',' + iy + ',' + t; if (BRT_MEMO.has(k) && !WX_FORCE) return BRT_MEMO.get(k);
-  const e = brottMake(ix, iy, t, u, brottCond); if (BRT_MEMO.size > 20000) BRT_MEMO.clear(); BRT_MEMO.set(k, e); return e;
+  const e = brottMake(ix, iy, t, u, brottQuick); if (BRT_MEMO.size > 20000) BRT_MEMO.clear(); BRT_MEMO.set(k, e); return e;
 }
 function brottMake(ix, iy, t, u, cond){
   const c = {x:(ix + brtHash(ix, iy, t, 1)) * BRT.cell, y:(iy + brtHash(ix, iy, t, 2)) * BRT.cell}, C = cond(c, t / 60); if (!C) return null;
@@ -259,11 +272,15 @@ function brottMake(ix, iy, t, u, cond){
 }
 // the groups that may be on the water near p at game time T (minutes, with its fraction): the nine cells round p, born in the last BRT.look
 // game minutes (a group lives BRT.life periods, 14 x 16 s at the longest, 22 game minutes)
+// (with the game's own rule the groups round each cell are kept from minute to minute, in the order they are born: a boat asks every minute,
+// and only the newest minute is new; 279 cells and minutes were asked each time. D4-1c, 02.01.2027)
+const BRT_NEAR = new Map();
 function brottNear(p, T, cond){
-  const ix = Math.floor(p.x / BRT.cell), iy = Math.floor(p.y / BRT.cell), out = [], t1 = Math.floor(T);
-  for (let t = t1 - BRT.look; t <= t1; t++) for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++){
-    const e = brottEvent(ix + i, iy + j, t, cond); if (e && (T - t) * BRT.rs <= e.life) out.push(e); }
-  return out;
+  const ix = Math.floor(p.x / BRT.cell), iy = Math.floor(p.y / BRT.cell), t1 = Math.floor(T), t0 = t1 - BRT.look, own = !cond && !WX_FORCE, k = gridKey(ix, iy);
+  const N = own ? BRT_NEAR.get(k) : null, on = N && N.t1 <= t1 && N.t1 >= t0, L = on ? N.L.filter(e => e.t >= t0) : [];   // (a list of its own: a minute that fails, a map not in, leaves what was kept as it was)
+  for (let t = on ? N.t1 + 1 : t0; t <= t1; t++) for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++){ const e = brottEvent(ix + i, iy + j, t, cond); if (e) L.push(e); }
+  if (own){ if (BRT_NEAR.size > 400) BRT_NEAR.clear(); BRT_NEAR.set(k, {t1, L}); }
+  return L.filter(e => (T - e.t) * BRT.rs <= e.life);
 }
 // where p stands to the group at game time T: d, metres ahead of the group's middle along its way (negative: it has passed), x across,
 // tau the real seconds since it was born, f its height (0 to 1, a sine over its life) now, and fp when its middle reaches p (or reached

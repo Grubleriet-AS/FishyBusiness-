@@ -9,6 +9,7 @@
     const b = S.boat, H = S.t / 60, o = plan2Ops(), sk = actingSkipper(), day = gDate(H).toISOString().slice(0, 10), al = [];   // (Driftsplan 2: the v4 plan, an older one switched off with its message)
     const inc = S.sales.filter(x => x.v === S.cur && gDate(x.t / 60).toISOString().slice(0, 10) === day).reduce((a, x) => a + x.total, 0);
     const A = (k, no, en, app) => al.push({id:S.cur, k, no, en, app});
+    if (b.halt) A('halt', 'Ligger i ro etter en feil om bord', 'Lies at rest after a fault aboard', 'wake');   // (03-simulation.js vesselTry)
     if (b.status === 'engine') A('eng', 'Motorstopp', 'Engine stopped', 'redning');
     if (b.status === 'adrift') A('drift', 'Driver uten drivstoff', 'Adrift without fuel', 'redning');
     if (b.fuel < BOAT.fuelCap * 0.2) A('fuel', 'Lite drivstoff, ' + fmt(b.fuel, 0) + ' L', 'Low on fuel, ' + fmt(b.fuel, 0) + ' L', 'beholdning:boat');
@@ -22,7 +23,7 @@
       else if (s.lost) A('lost' + s.id, GEAR[s.kind].no + ' er tapt. Meld tapt redskap', GEAR[s.kind].en + ' lost. Report the lost gear', 'redskap');
       else if (s.kind === 'teine' ? a >= 44 : s.kind === 'line' ? a >= 24 : a >= 48) A('soak' + s.id, GEAR[s.kind].no + ' har stått i ' + fmt(a, 0) + ' t', GEAR[s.kind].en + ' has soaked ' + fmt(a, 0) + ' h', 'beholdning:gear'); }
     if (S.pgear && S.pgear.nets.some(l => l.cond < 0.35)) A('worn', 'Slitte garn bør bøtes', 'Worn nets should be mended', 'beholdning:gear');
-    if (o && !o.on && o.stop) A('ops', 'Driftsplanen har stoppet: ' + o.stop.no, 'The plan has stopped: ' + o.stop.en, 'drift');
+    if (o && !o.on && o.stop && !(b.halt && o.stop.k === 'halt')) A('ops', 'Driftsplanen har stoppet: ' + o.stop.no, 'The plan has stopped: ' + o.stop.en, 'drift');
     else if (o && o.on && o.held) A('ops', 'Driftsplanen venter til du gir båten tilbake', 'The plan waits until you give the boat back', 'drift');
     // the cod quota is news, not a call (Jonas 07.11.2026: «hva trenger den meg til?»): nothing can be done about a quota fished, so it
     // stands on her card as a quiet line and does not count in «Trenger deg» or on the icon. Cod over it is confiscated at the landing
@@ -51,17 +52,17 @@
     const h = ['<div class="ph-c">'], rdTerm = {};
     for (const {v, s: sm} of all){
       const vb = vget(v, 'boat'), cur = v.id === S.cur, me = v.id === S.me, inp = vb.status === 'port', sale = !!mbSale(v), canBoard = !me && inp && meIn && !sale;
-      const dot = /engine|adrift|aground/.test(vb.status) ? 'bad' : sm.al.length ? 'warn' : inp ? 'port' : 'ok';
+      const dot = vb.halt || /engine|adrift|aground/.test(vb.status) ? 'bad' : sm.al.length ? 'warn' : inp ? 'port' : 'ok';
       const tags = (me ? '<span class="fl-tag">' + L('Om bord', 'Aboard') + '</span>' : '') + (cur && all.length > 1 ? '<span class="fl-tag">' + L('Følger', 'Following') + '</span>' : '');
       const meta = [L('Mannskap ', 'Crew ') + sm.crew + ' / ' + sm.crewMax];
       if (sm.iceCap > 0) meta.push(L('Is ', 'Ice ') + fmt(sm.ice, 0) + ' / ' + sm.iceCap + ' kg');
       if (sm.inc > 0) meta.push(L('Inntekt i dag ', 'Income today ') + kr(Math.round(sm.inc)));
       // (steg 151) the group she fishes in, in plain words: which boat is on the shared quota was nowhere to be seen
       const tm1 = k => { const f = !rdTerm[k]; rdTerm[k] = 1; return rmTerm(k, f); };   // (the term in brackets on the first card only)
-      meta.push(sm.accHav ? L('havtillatelse', 'ocean permit') : sm.acc === 'lukket' ? tm1('closed') : sm.acc === 'open' || sm.accOwner ? tm1('open') + (sm.acc === 'none' ? L(', bare med deg om bord', ', only with you aboard') : '') : L('ingen kvote: bare bifangst av torsk, hyse og sei', 'no quota: cod, haddock and saithe as bycatch only'));
+      if (kvNorsk()) meta.push(sm.accHav ? L('havtillatelse', 'ocean permit') : sm.acc === 'lukket' ? tm1('closed') : sm.acc === 'open' || sm.accOwner ? tm1('open') + (sm.acc === 'none' ? L(', bare med deg om bord', ', only with you aboard') : '') : L('ingen kvote: bare bifangst av torsk, hyse og sei', 'no quota: cod, haddock and saithe as bycatch only'));
       if (sm.quota) meta.push(L(sm.quota.no, sm.quota.en));
       // the buttons: the main one first, then the second, then «⋯» with the rest
-      const take = me ? '' : '<button class="ph-btn' + (canBoard ? ' p' : '') + '" data-pa="vboard" data-id="' + v.id + '"' + (canBoard ? '' : ' disabled data-why="' + (sale ? L('Ligger til salgs', 'For sale') : why) + '"') + '>' + L('Ta roret', 'Take the helm') + '</button>';
+      const take = me ? '' : '<button class="ph-btn' + (canBoard ? ' p' : '') + '" data-pa="' + (canBoard && boardCost(v).n ? 'p2-board' : 'vboard') + '" data-id="' + v.id + '"' + (canBoard ? '' : ' disabled data-why="' + (sale ? L('Ligger til salgs', 'For sale') : why) + '"') + '>' + L('Ta roret', 'Take the helm') + '</button>';
       const follow = cur ? '' : '<button class="ph-btn ' + (canBoard ? 'alt' : 'p') + '" data-pa="vfollow" data-id="' + v.id + '">' + L('Følg', 'Follow') + '</button>';
       // (a boat that still goes by her mark is named up front, not behind «⋯»)
       const unn = cur && S.unnamed, more = unn ? [] : ['<button class="ph-btn alt" data-pa="vname" data-id="' + v.id + '">' + L('Gi nytt navn', 'Rename') + '</button>'];
@@ -77,7 +78,7 @@
         '<div class="fl-bars"><div><span>' + L('Last', 'Hold') + ' <b>' + fmt(sm.hold, 0) + ' / ' + fmt(sm.cap, 0) + ' kg</b></span>' + bar(sm.hold, sm.cap, sm.hold >= sm.cap - 1 ? 'warn' : '') + '</div>' +
         '<div><span>' + L('Diesel', 'Diesel') + ' <b>' + fmt(sm.fuel, 0) + ' / ' + sm.fuelCap + ' L</b></span>' + bar(sm.fuel, sm.fuelCap, sm.fuel < sm.fuelCap * 0.2 ? 'bad' : '') + '</div></div>' +
         '<p class="ph-note fl-meta">' + meta.join(' · ') + (sm.ops && sm.ops.on && sm.now ? '<br>' + L('Driftsplan: ', 'Plan: ') + L(sm.now[0], sm.now[1]) : '') + '</p>' +
-        sm.al.map(a => '<div class="fl-al"><span>' + L(a.no, a.en) + '</span><button class="ph-btn sm" data-pa="goto" data-id="' + a.id + '" data-a="' + a.app + '">' + L('Åpne', 'Open') + '</button></div>').join('') +
+        sm.al.map(a => '<div class="fl-al"><span>' + L(a.no, a.en) + '</span>' + (a.app === 'wake' ? '<button class="ph-btn sm" data-pa="p2-wake" data-id="' + a.id + '">' + L('Start igjen', 'Start again') : '<button class="ph-btn sm" data-pa="goto" data-id="' + a.id + '" data-a="' + a.app + '">' + L('Åpne', 'Open')) + '</button></div>').join('') +
         (mgOn ? mg : '') +
         '<div class="fl-btns">' + (unn ? '<button class="ph-btn p" data-pa="vname" data-id="' + v.id + '">' + L('Døp båten', 'Name the boat') + '</button>' : '') + (canBoard ? take + follow : follow + take) + (more.length ? '<details class="fl-more"><summary aria-label="' + L('Mer', 'More') + '">⋯</summary><div class="fl-menu">' + more.join('') + '</div></details>' : '') + '</div></div>');
     }

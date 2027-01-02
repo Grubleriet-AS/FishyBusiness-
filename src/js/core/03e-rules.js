@@ -159,8 +159,15 @@ function ruHom(p){ for (const h of RU.hom) if (ruIn(h.P, p.x, p.y)) return h.c; 
 // 65° N (Nordland's southern end at Bindal) and Midt-Norge below it (Trøndelag and Møre, the 62° line being the rules' own); south of
 // 62° N the west coast to 7° E (Rogaland and Vestland) and Sørlandet with the Skagerrak and the Oslo fjord east of it. A plain split
 // for a weekly contest between the plants, not an administrative border
-const LANDSDEL = {nord:['Nord-Norge', 'Northern Norway'], midt:['Midt-Norge', 'Central Norway'], vest:['Vestlandet', 'Western Norway'], sor:['Sørlandet og Oslofjorden', 'Southern Norway and the Oslo fjord']};
-function landsdel(p){ const ll = LL(p); if (ll.lat >= 65) return 'nord'; if (ll.lat >= 62) return 'midt'; return ll.lon < 7 ? 'vest' : 'sor'; }
+const LANDSDEL_NO = {nord:['Nord-Norge', 'Northern Norway'], midt:['Midt-Norge', 'Central Norway'], vest:['Vestlandet', 'Western Norway'], sor:['Sørlandet og Oslofjorden', 'Southern Norway and the Oslo fjord']};
+let LANDSDEL = null;   // the country's own (rbVelg, 01f-land.js)
+function landsdel(p){ return ORD.landsdel(p); }
+function landsdelNo(p){ const ll = LL(p); if (ll.lat >= 65) return 'nord'; if (ll.lat >= 62) return 'midt'; return ll.lon < 7 ? 'vest' : 'sor'; }
+// the six parts of the coast in Kystfareren (ui/10m-guestbook.js), south to north, and the one a place lies in
+const DELER_NO = [['sor', 'Sør', 'South'], ['vest', 'Vest', 'West'], ['midt', 'Midt', 'Mid'], ['nordl', 'Nordland', 'Nordland'], ['troms', 'Troms', 'Troms'], ['finnm', 'Finnmark', 'Finnmark']];
+function delNo(p){ const ll = natLL(p);
+  if (ll.lat >= 69.6 && ll.lon >= 21.8 || ll.lon >= 23.5) return 'finnm';
+  if (ll.lat >= 68.35) return 'troms'; if (ll.lat >= 65.0) return 'nordl'; if (ll.lat >= 62.3) return 'midt'; if (ll.lat >= 58.9 && ll.lon < 7.3) return 'vest'; return 'sor'; }
 function ruLok(p){ for (const h of RU.lok) if (ruIn(h.P, p.x, p.y)) return h.c; return null; }
 // the zone of the closing lines a point is in (for its lines' names), and the features of a layer that hold it
 function ruZone(p){ for (const z of RU.zones) if (ruIn(z.P, p.x, p.y)) return z; return null; }
@@ -312,7 +319,9 @@ function ruSeaRules(c, q, ll, md, add){
 // hand (a hand jig, which counts as a hand line), wid (m) and rom (m³): the boat's beam and hold, which the seine's exception inside the
 // fjord lines asks for (not given: your boat's own when len is hers, else the answer there is no)}. Each reason: {v:'no' | 'warn' | 'ok' | 'info', k, no, en, ref, url, block}, where
 // block marks what the game stops you doing today; the answer is the worst of them.
-function rulesAt(q){
+// what is allowed at a place: the coast's own rulebook answers (01f-land.js); rulesAtNo is Norway's
+function rulesAt(q){ return RB.at(q); }
+function rulesAtNo(q){
   if (q.hav === undefined) q = {...q, hav:S.lic && S.lic.hav ? S.lic.id : null};   // the boat's ocean permit when the caller does not say
   if (q.egn === undefined) q = {...q, egn:!!(typeof BOAT !== 'undefined' && BOAT && BOAT.autoHooks > 0)};   // a baiting machine aboard (§ 26)
   if (q.gear === 'snurrevad' && q.wid === undefined && q.rom === undefined && typeof BOAT !== 'undefined' && q.len === BOAT.len){ const v = snvBoat(); q = {...q, wid:v.wid, rom:v.rom}; }   // your boat's own beam and hold (§ 32 d), so no caller has to remember them
@@ -648,7 +657,10 @@ function ruBycWarn(k, pc){
     tNo:pc + ' % torsk så langt her: over bifangstgrensen på ' + a + ' %. Flytt.', tEn:pc + '% cod so far here: over the ' + e + '% bycatch limit. Move.'}; }
   return null;
 }
-function ruByc(q){
+function ruByc(q){ return RB.byc(q); }   // (this and the two below: the coast's own, 01f-land.js; Norway's: ruBycNo, ruMinSizeNo, fjordLimitsNo)
+function ruMinSize(sp, p){ return RB.minMaal(sp, p); }
+function fjordLimits(p, H){ return RB.fjord(p, H); }
+function ruBycNo(q){
   if (!RU.ok || !q || !q.p) return null; const gear = q.gear || 'juksa'; if (!['juksa', 'line', 'garn', 'snurrevad'].includes(gear)) return null;
   const p = q.p, ll = LL(p); if (ll.lat >= 62) return null;
   const sv = gear === 'snurrevad'; if (ruNsjo(p, ll)) return sv ? 'nsjosv' : 'nsjo';
@@ -666,12 +678,12 @@ const ruCapKey = () => (sorLeft('nsjo') > 0 ? 'n' : '') + (sorLeft('skag4') > 0 
 const bycOver = (k, c) => c && RU_BYC[k] ? Math.max(0, (c.cod || 0) - RU_BYC[k].share * (c.kg || 0)) : 0;
 function ruBlockMsg(q){ const r = rulesAt(q), b = r.items.find(x => x.block && x.v === 'no'); return b ? gL(b.no, b.en) : null; }
 // § 47 minimum sizes (cm) where you are, for the species the game has
-function ruMinSize(sp, p){
+function ruMinSizeNo(sp, p){
   if (sp === 'snokrabbe') return 9.5;   // (§ 47: 9.5 cm, measured over the widest part of the shell, § 46)
   return MIN47[sp] ? min47Cm(sp, p) : null;   // § 47 for the fish: the fishing's own table (02-species-gear.js, steg 59)
 }
 // the limits on gear in the sea inside the fjord lines where p is (§ 33, § 33a), or null outside them
-function fjordLimits(p, H){ const b = ruBits(p); if (!(b & 2)) return null; const winter = ruIn2(ruMD(H == null ? S.t / 60 : H), 1101, 430);
+function fjordLimitsNo(p, H){ const b = ruBits(p); if (!(b & 2)) return null; const winter = ruIn2(ruMD(H == null ? S.t / 60 : H), 1101, 430);
   return {nets:80, hooks:winter && (b & 32) ? null : 5000}; }
 // R3: what the HUD, the Regler app and the chart's rule layer show. The short label of each reason, and the question asked for your
 // boat where she is: her length, the gear she is rigged with, and halibut when you fish for it (otherwise any species)
@@ -710,7 +722,7 @@ let RU_NOW = null;
 function ruNow(){ const q = ruCtx(), k = [q.len, q.gear, q.sp, q.hand, q.hav, ruZlicKey(), bladB(), ruCapKey(), ruHr(q.gear), q.sp === 'hummer' && S.humReg ? S.humReg.nr + S.humReg.y : ''].join('|');   // (S4: the lobster's participant number once signed up)
   if (RU_NOW && RU_NOW.k === k && Math.abs(RU_NOW.t - S.t) < 10 && Math.hypot(RU_NOW.p.x - q.p.x, RU_NOW.p.y - q.p.y) < 0.05) return RU_NOW.r;
   const r = rulesAt(q); RU_NOW = {k, t:S.t, p:{x:q.p.x, y:q.p.y}, r}; return r; }
-const ruShort = it => it ? gL(...(RU_SHORT[it.k] || [it.no, it.en])) : '';
+const ruShort = it => it ? gL(...(RB.kort[it.k] || [it.no, it.en])) : '';
 // the chart's rule layer: the answer for your boat on a 250 m grid, a 10 km block at a time (40 x 40), 0 ok, 1 warn, 2 no; only at sea
 // (Ø3c, 09.11.2026: the key's tail, what the answer hangs on besides the block, is made once a paint by the chart, ruLayerTail, and
 // the blocks are kept by number under it; «hele landet» asks for 55 567 blocks a paint, and the tail made for each, with the zone
@@ -762,3 +774,32 @@ function ruTips(){
     it.en + ' (' + it.ref + ') The Regler app shows what applies where you are, and the rule layer in the chart plotter shows it on the chart.');
   if (typeof toast === 'function') toast(gL('Ny regel her: ', 'A new rule here: ') + ruShort(it) + gL('. Se meldingen i telefonen.', '. See the message in the phone.'));
 }
+// the rules told plainly, each with its source: the cards of the Rules app's «Lær mer» (RB.laer, 01f-land.js), and the handbook's search
+// finds each (PHONE.laer): [heading no, en, text no, en, source, url, true when it stands first; the rest is under «Mer» until stage 4]
+const LAER_NO = [
+  ['Fjordlinjene', 'The fjord lines', 'Fra Stad til Russland går det rette linjer over fjordmunningene. Innenfor dem gyter og vokser kysttorsken opp. Der kan båter på 15 m eller mer ikke fiske torsk, du kan ha høyst 80 torskegarn og fiske med høyst 5 000 kroker i døgnet, og snurrevad er forbudt.', 'From Stad to Russia straight lines cross the fjord mouths. Inside them the coastal cod spawns and grows up. There boats of 15 m or more may not fish cod, you may have at most 80 cod nets and fish at most 5,000 hooks a day, and Danish seine is banned.', 'Høstingsforskriften kap. VI og vedlegg 4', 'https://lovdata.no/forskrift/2021-12-23-3910', true],
+  ['Grunnlinja og nautiske mil', 'The baseline and nautical miles', 'Grunnlinja er rette linjer mellom de ytterste skjærene. Avstander til havs måles fra den, i nautiske mil (1 nm = 1 852 m). Innenfor grunnlinja er indre farvann, og territorialgrensa går 12 nm ut.', 'The baseline is straight lines between the outermost skerries. Distances at sea are measured from it, in nautical miles (1 nm = 1,852 m). Inside it are inner waters, and the territorial limit is 12 nm out.', 'Kartverket, Norges maritime grenser', 'https://kartkatalog.geonorge.no/metadata/e106adf4-c9d8-4fce-a9b5-7886a4126d23'],
+  ['Båtlengde og kysttorsk', 'Boat length and coastal cod', 'Jo større båt, jo lenger ut: 21–27,99 m kan ikke fiske torsk, hyse og sei innenfor grunnlinja, og 28 m og over ikke innenfor 4 nm, nord for 62° N. I Vestfjorden og sør for den, og i Finnmark deler av året, er det unntak.', 'The bigger the boat, the further out: 21–27.99 m may not fish cod, haddock and saithe inside the baseline, and 28 m and over not within 4 nm, north of 62° N. In and south of Vestfjorden, and in Finnmark part of the year, there are exceptions.', 'J-209-2026 § 32', 'https://www.fiskeridir.no/Yrkesfiske/Regelverk-og-reguleringer/J-meldinger/Gjeldende-J-meldinger/j-209-2026'],
+  ['Minstemål', 'Minimum sizes', 'Fisk under minstemålet skal ikke fiskes, og velger du feltet godt, får du lite av den; den som kommer opp, slippes ut igjen. Torsk nord for 62° N: 44 cm, men 55 cm innenfor 4 nm av grunnlinjene; sør for 62° N 40 cm. Hyse 40 cm (sør 32), sei 45 cm (sør 40), uer 30 cm (32 innenfor 12 nm), blåkveite 45 cm, kveite 84 cm og 7,2 kg. Lyr, lange og brosme har intet minstemål. Kongekrabbe vest for 26° Ø har intet minstemål, og all skal landes.', 'Fish under the minimum size must not be caught, and choosing your ground well keeps it few; what comes up is let go. Cod north of 62° N: 44 cm, but 55 cm within 4 nm of the baselines; south of 62° N 40 cm. Haddock 40 cm (south 32), saithe 45 cm (south 40), redfish 30 cm (32 within 12 nm), Greenland halibut 45 cm, halibut 84 cm and 7.2 kg. Pollack, ling and tusk have no minimum size. King crab west of 26° E has no minimum size, and all of it must be landed.', 'Høstingsforskriften § 47', 'https://lovdata.no/forskrift/2021-12-23-3910', true],
+  ['Fredningstider', 'Closed seasons', 'Kveita er fredet nord for 62° N fra 20. desember til 20. april, og sør for 62° N hele året. Uer kan nord for 62° N bare fiskes med juksa fra båt under 15 m, fra 1. juni til 31. august.', 'Halibut is protected north of 62° N from 20 December to 20 April, and south of 62° N all year. North of 62° N redfish may only be fished by jig from a boat under 15 m, 1 June to 31 August.', 'Høstingsforskriften § 39', 'https://lovdata.no/forskrift/2021-12-23-3910', true],
+  ['Stengte felt', 'Closed fields', 'Fiskeridirektoratet stenger felt der det er mye småfisk, ofte for ett redskap om gangen. Det kunngjøres i J-meldinger. Sjekk før du setter redskap.', 'The Directorate of Fisheries closes grounds with much small fish, often for one gear at a time. It is announced in J-messages. Check before you set gear.', 'J-meldinger', 'https://www.fiskeridir.no/yrkesfiske/j-meldinger', true],
+  ['Lofoten og Henningsvær', 'Lofoten and Henningsvær', 'Henningsværboksen er stengt 1.1–30.6 for båter over 11 m. I de fleksible felleshavene i Lofotfisket skal faste redskap være om bord fra kl. 10 til 17, så alle får plass.', 'The Henningsvær box is closed 1.1–30.6 for boats over 11 m. In the flexible common grounds of the Lofoten fishery fixed gear must be aboard from 10:00 to 17:00, so everyone has room.', 'J-209-2026 § 32 og J-236-2025', 'https://www.fiskeridir.no/Yrkesfiske/Regelverk-og-reguleringer/J-meldinger/Gjeldende-J-meldinger/j-209-2026'],
+  ['Havet utenfor kysten', 'The sea off the coast', 'Ved Svalbard fisker norske fartøy torsk og hyse på kvotene sine, men innenfor 20 nm rundt Bjørnøya og 15–20 nm på vestsiden av Spitsbergen er alt fiske forbudt. Ved Jan Mayen er torsk og hyse forbudt, unntatt et kartleggingsfiske med line. I Smutthullet og annet internasjonalt farvann gjelder kvoten nord for 62° N. I russisk, grønlandsk, færøysk og britisk sone trenger du lisens (Kvote → Papirer), og bare de artene og fartøygruppene avtalen gir, med Norges kvote i sonen som et felles tak. Islandsk sone er stengt.', 'At Svalbard Norwegian vessels fish cod and haddock on their quotas, but within 20 nm round Bjørnøya and 15–20 nm on the west side of Spitsbergen all fishing is banned. At Jan Mayen cod and haddock are banned, except a survey fishery by line. In the Loophole and other international waters the quota north of 62° N holds. In the Russian, Greenland, Faroese and British zones you need a licence (Kvote → Papers), and only the species and vessel groups the agreement gives, with Norway\'s quota in the zone as a shared ceiling. The Icelandic zone is closed.', 'Høstingsforskriften § 58, J-248-2025, J-61-2026, J-94-2026, J-133-2026, J-177-2026', 'https://www.fiskeridir.no/yrkesfiske/j-meldinger'],
+  ['Sør for 62° N', 'South of 62° N', 'I gytefeltene for kysttorsk i sør er alt fiske forbudt 1.1–30.4. I Oslofjorden er det forbudt å fiske torsk hele året, og bare håndsnøre og stang er lov for fisk.', 'In the coastal cod spawning areas in the south all fishing is banned 1.1–30.4. In the Oslo fjord fishing cod is banned all year, and only hand line and rod are allowed for fish.', 'Forskrift om fredningsområder for kysttorsk og Oslofjordforskriften', 'https://www.fiskeridir.no/fritidsfiske/artar/vern-av-kysttorsk-i-soer'],
+  // (#341) live fish over the quota goes back to the sea (core/02-species-gear.js relLive, REL_RULE), and (steg 162, V2 of
+  // docs/planer/vederlag-tilsiktet.md) the compensation for catch over the quota, every boat's (core/05-vessels.js TI_RULE): laerNo
+];
+const laerNo = () => LAER_NO.concat([
+  ['Levende fisk over kvoten', 'Live fish over the quota', REL_RULE.long[0], REL_RULE.long[1], 'Høstingsforskriften § 51 a', 'https://lovdata.no/forskrift/2021-12-23-3910', true],
+  ['Fangst over kvoten', 'Catch over the quota', TI_RULE[0], TI_RULE[1], 'Forskrift om inndraging av fangst, ' + TI_REF, TI_URL, true]
+]);
+laerNo.mer = ['Mer: større båter, Lofoten, havet og sør for 62° N', 'More: bigger boats, Lofoten, the ocean and south of 62° N'];
+// «Hvor du er» in the Rules app (RB.sted): the zone, the fjord lines, the baseline, the statistics area and the minimum sizes at p, as rows
+// [[heading no, en], [text no, en], [small text no, en] or nothing]
+function stedNo(p){ const z = insideFjord(p) ? ruZone(p) : null, nm = blNm(p), hom = ruHom(p), lok = ruLok(p), ln = z && z.l.filter(x => x[0] === 'F').slice(0, 2).map(ruLineName).filter(Boolean);
+  const sea = ruSea(p), stat = [['Statistikkområde', 'Statistics area'], ['', ''].map((x, i) => (hom || '–') + (lok ? ' · ' + ['lokasjon ', 'location '][i] + lok : ''))], sted = c => RU_SEA[c] || ['', ''];
+  if (sea && sea !== 'no') return [[['Sone', 'Zone'], sted(sea)], stat];
+  return [[['Sone', 'Zone'], sea === 'no' ? sted('no') : ['Norsk sjøterritorium (innenfor 12 nm)', 'Norway\'s territorial sea (within 12 nm)']],
+    [['Fjordlinjene', 'Fjord lines'], insideFjord(p) ? ['innenfor', 'inside'] : ['utenfor', 'outside'], insideFjord(p) && ln && ln.length ? [' · ' + ln.join(', '), ' · ' + ln.join(', ')] : null],
+    [['Grunnlinja', 'Baseline'], insideBaseline(p) ? ['innenfor', 'inside'] : [fmt(nm, 1) + ' nm utenfor', fmt(nm, 1) + ' nm outside']], stat,
+    [['Minstemål her', 'Minimum sizes here'], ['', ''].map((x, i) => [['torsk', 'torsk', 'cod'], ['hyse', 'hyse', 'haddock'], ['sei', 'sei', 'saithe']].map(q => q[i + 1] + ' ' + ruMinSize(q[0], p) + ' cm').join(', ') + [', blåkveite 45 cm, kongekrabbe vest for 26° Ø ingen', ', Greenland halibut 45 cm, king crab west of 26° E none'][i])]]; }

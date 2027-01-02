@@ -6,10 +6,12 @@
 # passes the same check. The baked net replaces the plain one (baked: true, each leg's rule in `soft`), and the game takes its legs as
 # they are, checking only the ways onto and off it (core/11c-leinett.js).
 #   node build.mjs && python3 tools/leia/leinett.py && python3 tools/leia/bake.py      (about half an hour; prints the counts)
+#   python3 tools/leia/bake.py utsnitt ny.json     only the ways of leinett.py utsnitt, put last in the net there is
 import os, sys, json, asyncio, time
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, os.path.join(ROOT, 'tests'))
 os.environ['KYST_LITE'] = '1'
+NY = os.path.abspath(sys.argv[2]) if sys.argv[1:2] == ['utsnitt'] else None   # (_env changes the folder)
 from _env import GAME, boot
 from playwright.async_api import async_playwright
 SRC = os.path.join(ROOT, 'src', 'data', 'leinett.json')
@@ -62,8 +64,8 @@ BAKE = """async (D) => {
 }"""
 
 async def main():
-    D = json.load(open(SRC))
-    if D.get('baked'): sys.exit('leinett.json is baked already: make it again with tools/leia/leinett.py first')
+    D = json.load(open(SRC)); ny = json.load(open(NY)) if NY else None
+    if D.get('baked') and not ny: sys.exit('leinett.json is baked already: make it again with tools/leia/leinett.py first')
     t0 = time.time()
     async with async_playwright() as p:
         br = await p.chromium.launch(args=['--disable-gpu-compositing'])
@@ -71,10 +73,18 @@ async def main():
         pg.on('pageerror', lambda e: errs.append(str(e)))
         await boot(pg); pg.set_default_timeout(0)
         await pg.wait_for_function("typeof SIMREADY !== 'undefined' && SIMREADY", timeout=120000)
-        r = await pg.evaluate(BAKE, D)
+        r = await pg.evaluate(BAKE, ny or D)
         await br.close()
     o = r.pop('out')
-    D.update({'baked': True, 'bakedAt': time.strftime('%Y-%m-%d'), 'n': len(r['nodes']) // 2, 'nodes': r['nodes'], 'ways': r['ways'], 'soft': r['soft'], 'sd': r['sd'], 'draft': r['draft']})
+    if ny:   # a node on one of the net's is that one; the rest come last
+        N = D['nodes']; har = {(N[i], N[i + 1]): i // 2 for i in range(0, len(N), 2)}; nr = []
+        for i in range(0, len(r['nodes']), 2):
+            p = tuple(r['nodes'][i:i + 2])
+            if p not in har: har[p] = len(N) // 2; N += p
+            nr.append(har[p])
+        D['ways'] += [[nr[i] for i in w] for w in r['ways']]; D['soft'] += r['soft']; D['n'] = len(N) // 2; D.setdefault('rettet', []).append(time.strftime('%Y-%m-%d'))
+        r = D
+    if not ny: D.update({'baked': True, 'bakedAt': time.strftime('%Y-%m-%d'), 'n': len(r['nodes']) // 2, 'nodes': r['nodes'], 'ways': r['ways'], 'soft': r['soft'], 'sd': r['sd'], 'draft': r['draft']})
     json.dump(D, open(SRC, 'w'), separators=(',', ':'))
     print('legs %d: %d strict, %d mended, %d soft, %d cut; points %d -> %d; %d nodes; %.0f s; %d kB; page errors %s' % (o['legs'], o['ok'], o['mended'], o['soft'], o['cut'], o['points'][0], o['points'][1], o['nodes'], time.time() - t0, os.path.getsize(SRC) // 1024, errs[:3]))
 

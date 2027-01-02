@@ -280,7 +280,7 @@ async def main():
             d = S1L['stats']['days']; sm = S1L['stats']['sum']
             print(ok(len(d) >= 3 and sum(x['kg'] for x in d) == sm['kg'] and sum(x['trips'] for x in d) == sm['trips'] and all(x['sp'] and x['port'] for x in d[:3])), 'S14 three days with kg, kr, species and plant, and the sum adds up', [(x['d'], x['kg'], x['kr'], list(x['sp'].items())[:3], x['port']) for x in d[:3]])
             r = await pg.evaluate("""(async () => { D2.reset(29); const home = D2.boat('sjark', 2, true); const o = S.ops = plan3New({x:portById(home).p.x, y:portById(home).p.y - 3}, 'juksa', {tackle:'mark'}); o.home = home; o.stats.days.push({d:'2028-03-06', trips:1, kg:216, kr:3875, lott:2087, cost:761, conf:0, sp:{torsk:120}, port:{botnhamn:216}}); o.stats.sum.kg = 216; save(); return S.ops.stats.sum.kg; })()""")
-            await pg.reload(); await pg.wait_for_timeout(2500)
+            await pg.reload(); await pg.wait_for_function("typeof S !== 'undefined' && !!S", timeout=60000); await pg.wait_for_timeout(500)   # (till the game is up, not a guess at how long that takes)
             # (a v5 plan since DP3-3: a v4 plan is switched off when the game starts with DRIFT3 on, which is what it should do now)
             r2 = await pg.evaluate("S.ops && S.ops.v === 5 && S.ops.stats && S.ops.stats.days.length === 1 && S.ops.stats.days[0].kg === 216 && S.ops.stats.sum.kg === 216")
             print(ok(r == 216 and r2), 'S14 the statistics survive a save and a reload', [r, r2])
@@ -391,14 +391,17 @@ async def main():
           const o = S.ops = plan2New({home, rig:'juksa', jig:true, places:[D2.juks('j1', J[0])], dep:H, land:{mode:'near', port:null, when:'trip'}});
           R.check = plan2Check(o).errors.map(String); setSkipper(S.crew[0].id); setMate(S.crew[1].id); const err = await D2.make(o); if (err) return {err};
           for (const c of S.crew){ delete c.sk; delete c.mate; }
-          o.on = true; await D2.run(5, 'closed', 'S20a'); R.stop = o.stop && o.stop.k; R.on = o.on;
+          // (one hand left, nobody to appoint: the plan stops and asks for more; with the two of them it appoints them itself, D4-1b no. 6)
+          const C2 = S.crew; S.crew = [C2[0]]; o.on = true; await D2.run(5, 'closed', 'S20a'); R.stop = o.stop && o.stop.k; R.on = o.on;
+          S.crew = C2; for (const c of S.crew){ delete c.sk; delete c.mate; } o.stop = null; o.on = true; o.hold = 0; await D2.run(5, 'closed', 'S20a2'); { const sk = crewSkipper(), mt = crewMate(); R.two = {on:o.on, stop:o.stop && o.stop.k, sk:!!sk, mate:!!mt && mt !== sk, said:(o.log || []).some(e => e.kind === 'roles')}; }
           const h2 = D2.boat('skiff', 1, false), o2 = S.ops = plan2New({home:h2, rig:'juksa', jig:true, places:[D2.juks('j1', J[0])], dep:H, land:{mode:'near', port:null, when:'trip'}});
           S.me = S.cur; const err2 = await D2.make(o2); if (err2) return {err:err2}; S.me = 'nobody'; o2.on = true;
           await D2.run(30, 'closed', 'S20b'); R.one = o2.run && o2.run.wait && o2.run.wait.k; R.oneOn = o2.on; R.left = S.boat.status;
           S.me = S.cur; await D2.run(120, 'closed', 'S20c'); R.withMe = S.boat.status !== 'port' || !!S.plan; R.withMeSt = S.boat.status; return R; })()""")
         if r.get('err'): print('FEIL S20 plan2Make:', r['err'])
         else:
-            print(ok(any('skipper' in e for e in r['check']) and r['stop'] == 'roles' and not r['on']), 'S20 without you aboard a skipper and a mate must be appointed: the check says so, and the engine stops without them', [r['check'], r['stop'], r['on']])
+            print(ok(any('skipper' in e for e in r['check']) and r['stop'] == 'roles' and not r['on']), 'S20 without you aboard a skipper and a mate must be appointed: the check says so, and the engine stops when there is nobody to appoint', [r['check'], r['stop'], r['on']])
+            print(ok(r['two'] == {'on': True, 'stop': None, 'sk': True, 'mate': True, 'said': True}), 'S20 two aboard and neither appointed: the plan appoints them, says so and goes on', r['two'])
             print(ok(r['one'] == 'one' and r['oneOn'] and r['left'] == 'port' and r['withMe']), 'S20 a boat with room for one hand waits in port while you are ashore, and goes out with you aboard', r)
         # ---- Jonas' round of 27.10.2026: the line's kind per field and the units owned (points 2 and 4), the order of the places (5), the
         # string's heading from the chart (3), and round the clock with you as the skipper and three crew (the question)
@@ -426,7 +429,8 @@ async def main():
           const o = S.ops = plan2New({home, rig:'line', jig:true, places:[D2.juks('j1', J[0]), D2.felt('f1', F[0], 4, 10, 'hyse')], dep:6, land:{mode:'near', port:null, when:'trip'}}); o.M = D2.plant(o);
           const d = D2.dry(o, D2.T0 / 60 + 3); R.dryText = d.text; const ks = d.day.steps.map(s => s.k); R.order = ks; const jk = d.day.steps.find(s => s.k === 'juks'), st = d.day.steps.find(s => s.k === 'sett'); R.jigH = jk ? Math.round(jk.h * 10) / 10 : null; R.setAfterJig = !!(jk && st && st.t > jk.t); R.dayH = Math.round((d.day.home - d.day.t0) * 10) / 10;
           const err = await D2.make(o); if (err) return {err}; o.on = true;
-          const Lr = await D2.run(2 * 1440, 'open', 'S16'); R.gear = Lr.gearLog.map(g => [g.set, g.haul, g.soak]); R.fin = Lr.fin; R.days = Lr.days.map(x => x.text); return R; })()""")
+          // (the line is not lost in the weather here: gearHour's own chance took it at 11:00 on day 2, 54 minutes before she came to haul it, 31.12.2026)
+          const ga = gearAdrift; let Lr; gearAdrift = () => {}; try { Lr = await D2.run(2 * 1440, 'open', 'S16'); } finally { gearAdrift = ga; } R.gear = Lr.gearLog.map(g => [g.set, g.haul, g.soak]); R.fin = Lr.fin; R.days = Lr.days.map(x => x.text); return R; })()""")
         if L.get('err'): print('FEIL S16 plan2Make:', L['err'])
         else:
             print('  dagen:', L['dryText']); print('  redskap:', L['gear'])
@@ -462,16 +466,16 @@ async def main():
             print(ok(L['on'] and not L['stop'] and L['enMin'] >= 15 and len(night) >= 6 and len(day) == 0), 'S18 with you and three crew the plan runs round the clock: you sleep in the bunk at night, are up by day, and never run out of energy', [L['enMin'], L['bunkHours'], L['on'], L['stop'], L['wait']])
         # S19 (U11, Jonas 05.11.2026: «Ja, så lenge mannskapet og brukeren får den søvnen de trenger»): dagdrift with you aboard an open
         # boat (no bunks), home at a rorbu or Father's naust, played closed as catchUp plays it: you go in to rest by yourself when she is
-        # home, the rorbu is paid, and the next day goes out rested; without the money for the rorbu the plan waits and says why
+        # home, the rorbu is paid, and the next day goes out rested; without the money for the rorbu you get the night on credit
         print('== S19: din egen hvile på rorbua og i naustet når planen er hjemme (U11)')
         L = await pg.evaluate("""(async () => { const R = {};
           const H0p = portById(S.home || HOME0).p, rb = RORBUER.slice().sort((a, c) => dist(a.p, H0p) - dist(c.p, H0p));
           const one = async (tag, port, cash, naust) => { D2.reset(61); const home = D2.boat('snekke', 1, true, port); S.energy = 60; if (cash != null) S.cash = cash - kkLimit(); if (naust) S.home = naust;
             if (portById(home).rorbu) rorbuSite(portById(home)); await mapNeed(portById(home).p, 14); const J = D2.spots(2, 2.5, 6, portById(home).p); if (J.length < 2) return {err:'ingen juksplasser ved ' + home};
             const o = S.ops = plan2New({home, rig:'juksa', jig:true, places:[D2.juks('j1', J[0]), D2.juks('j2', J[1])], dep:5, land:{mode:'near', port:null, when:'trip'}}); o.M = D2.plant(o);
-            const err = await D2.make(o); if (err) return {err, home}; o.on = true; const cash0 = S.cash; let enMin = 100, rest = 0, eW = 0;
-            const Lr = await D2.run((cash != null ? 1 : 3) * 1440, cash != null ? 'away' : 'closed', tag, i => { enMin = Math.min(enMin, S.energy); if (resting()) rest++; if (o.run && o.run.wait && o.run.wait.k === 'energy') eW++; });
-            return {home, days:o.stats.days.map(d => [d.d, d.out || 0, Math.round(d.cost)]), trips:o.stats.sum.trips, enMin:Math.round(enMin), restH:Math.round(rest / 6) / 10, energyWaitH:Math.round(eW / 6) / 10, paid:Lr.log.filter(e => /rorbua/.test(e[1])).map(e => e[0] + ' ' + e[1].slice(0, 60)), cash:Math.round(S.cash - cash0), on:o.on, stop:o.stop, port:S.boat.port, en:Math.round(S.energy), wait:o.run && o.run.wait && o.run.wait.no, ev:Lr.ev.filter(e => /\\?energy|\\?rest|\\?dep/.test(e[1])).slice(0, 10)}; };
+            const err = await D2.make(o); if (err) return {err, home}; o.on = true; const cash0 = S.cash; let enMin = 100, rest = 0, eW = 0, low = S.cash;
+            const Lr = await D2.run((cash != null ? 1 : 3) * 1440, cash != null ? 'away' : 'closed', tag, i => { low = Math.min(low, S.cash); enMin = Math.min(enMin, S.energy); if (resting()) rest++; if (o.run && o.run.wait && o.run.wait.k === 'energy') eW++; });
+            return {home, days:o.stats.days.map(d => [d.d, d.out || 0, Math.round(d.cost)]), trips:o.stats.sum.trips, enMin:Math.round(enMin), restH:Math.round(rest / 6) / 10, energyWaitH:Math.round(eW / 6) / 10, paid:Lr.log.filter(e => /rorbua/.test(e[1])).map(e => e[0] + ' ' + e[1].slice(0, 110)), debt:Math.round(low), cash:Math.round(S.cash - cash0), on:o.on, stop:o.stop, port:S.boat.port, en:Math.round(S.energy), wait:o.run && o.run.wait && o.run.wait.no, ev:Lr.ev.filter(e => /\\?energy|\\?rest|\\?dep/.test(e[1])).slice(0, 10)}; };
           for (const r of rb.slice(0, 6)){ const x = await one('S19rb', r.id); if (!x.err){ R.rb = x; break; } R.rbErr = x.err; }
           R.naust = await one('S19naust', S.home || HOME0);
           if (R.rb){ const h0 = S.home || HOME0, far = PORTS.slice().sort((a, c) => dist(c.p, portById(R.rb.home).p) - dist(a.p, portById(R.rb.home).p))[0].id;
@@ -486,14 +490,21 @@ async def main():
             nights = [e for e in rb['paid'] if 'tok inn' in e]
             print(ok(len(nights) >= 3 and all(d[2] >= 150 for d in rb['days'])), 'S19 the rorbu is paid a night at a time (150 kr) and counted in the plan\'s costs for the day', [len(nights), [d[2] for d in rb['days']]])
             print(ok(not na.get('err') and na['on'] and len([d for d in na['days'] if d[1] >= 1]) >= 3 and na['restH'] >= 6 and na['energyWaitH'] < 1 and na['enMin'] >= 14), 'S19 home at Father\'s naust: the same, without paying', [na.get('err'), na.get('days'), na.get('restH'), na.get('energyWaitH')])
-            print(ok(po.get('on') and po.get('wait') and 'rorbua' in po['wait'] and 'penge' in po['wait']), 'S19 without the money for the rorbu, and your naust too far off, the plan waits and says why, it does not stop', [po.get('wait'), po.get('on'), po.get('stop')])
-            # (D4-1b no. 2, 31.12.2026: with the naust in reach she goes there and you sleep for nothing; before, she lay at the rorbu for good.
-            # Until then the check above was made with the naust near by, and only that she waited was asked for)
-            print(ok(ne.get('on') and not ne.get('err') and (ne.get('trips') or 0) >= 1 and (ne.get('en') or 0) > 60), 'S19 without the money, and your naust near by, she goes there, you sleep in it for nothing, and she fishes the same day', [ne.get('naust'), ne.get('trips'), ne.get('en'), ne.get('paid'), ne.get('wait')])
+            # (Jonas 26.12.2026 and 31.12.2026: the night on credit. Until then she lay at the rorbu and the plan waited for the money with the naust
+            # far off, and went to the naust with it near by; now you sleep where she lies, one night is owed, and she is out the same day)
+            for q, x in (('far off', po), ('near by', ne)):
+                tab = [e for e in x.get('paid') or [] if 'på kreditt' in e]
+                print(ok(x.get('on') and not x.get('err') and not x.get('stop') and len(tab) == 1 and x.get('debt', 0) < 0 and (x.get('trips') or 0) >= 1), 'S19 without the money for the rorbu, your naust ' + q + ': one night on credit, and she fishes the same day', [x.get('trips'), x.get('en'), x.get('debt'), x.get('cash'), x.get('paid'), x.get('wait')])
         # ---- part 4: the game closed. The same plan with the same seed: open all the way; open, 30 h closed (playMinutes, as catchUp), open;
         # nine days closed with the wall clock on; and «Mens du var borte»
         print('== S9: lukket spill')
-        L = await pg.evaluate("""(async () => { const R = {};
+        # (a page of its own, 31.12.2026: the scenarios before it leave another world behind, S19 now fishes where it lay still, and in that
+        # world the weather, kept by the 5 km square from wherever the first to ask stood (wxPlace, 03-simulation.js), was 0.02 m/s apart
+        # open and closed and grew to 0.17-0.55 % of the catch. Alone it was alike to the kilo in 6 of 6, three at a time; the source is
+        # written down for step 267, docs/planer/fangst-lik.md F4)
+        pg9 = await (await b.new_context(viewport={'width': 1100, 'height': 800})).new_page(); pg9.on('pageerror', lambda e: errs.append(str(e))); await boot(pg9)
+        await pg9.evaluate("window.D2_V4 = true"); await pg9.evaluate(D2); await pg9.evaluate(NOLIFE)
+        L = await pg9.evaluate("""(async () => { const R = {};
           const setup = async () => { D2.reset(39); const home = D2.boat('sjark', 2, true); D2.gear('line', 4); S.pgear.bait = {makrell:60}; S.boat.svcAt = S.boat.engH || 0;   /* (19.12.2026, PR #871: every run starts with the engine just serviced. The engine hours ran on from run to run, and the run that crossed the service interval, svcOverdue, got «Motorstopp. Motoren trenger service» on the way home where the run it is held against did not: 335 h against 250 at the end) */ await mapNeed(portById(home).p, 14); return home; };
           const home = await setup(); const F = D2.spots(2, 4, 12), J = D2.spots(1, 2.5, 4);
           const mk = () => plan2New({home, rig:'line', jig:true, places:[D2.felt('f1', F[0], 2, 6), D2.felt('f2', F[1], 2, 6), D2.juks('j1', J[0])], dep:5, land:{mode:'near', port:null, when:'trip'}});
@@ -536,7 +547,7 @@ async def main():
                 for i, (ea, eb) in enumerate(itertools.zip_longest(A['ev'], B['ev'])):
                     if ea is None or eb is None or ea[1] != eb[1] or abs(tm(ea[0]) - tm(eb[0])) > 5: print('  første avvik ved', i, ea, eb); break
             kgA = sum(d['kg'] for d in A['stats']['days']); kgB = sum(d['kg'] for d in B['stats']['days']); krA = sum(d['kr'] for d in A['stats']['days']); krB = sum(d['kr'] for d in B['stats']['days'])
-            print(ok(len(A['stats']['days']) == 3 and len(B['stats']['days']) == 3 and abs(kgA - kgB) <= 0.005 * max(1, kgA) and abs(krA - krB) <= 0.005 * max(1, krA)), 'S9 30 h closed in the middle gives the same landings as open (kg and kr within 0.5 %: the same save and the same numbers, so they are alike to the kilo; 2 and 3 % before 25.12.2026)', [(kgA, krA), (kgB, krB)])
+            print(ok(len(A['stats']['days']) == 3 and len(B['stats']['days']) == 3 and abs(kgA - kgB) <= 0.001 * max(1, kgA) and abs(krA - krB) <= 0.001 * max(1, krA)), 'S9 30 h closed in the middle gives the same landings as open (kg and kr within 0.1 %: the same save and the same numbers, so they are alike to the kilo; 0.5 % before 31.12.2026)', [(kgA, krA), (kgB, krB)])
             # the kg a set gives differs a little between the runs (the density reads the sim tiles as they come in between the frames of an open run), so the minutes are compared, not the kg
             gA = [g[:2] for g in A['gearLogAll']]; gB = [g[:2] for g in B['gearLogAll']]
             # (the gear within five minutes too, as the steps: two open runs from the same state set a minute apart now and then, before
@@ -564,7 +575,8 @@ async def main():
           const err = await D2.make(o); if (err) return {err}; o.on = true;
           let deck = 0, atSloy = 0, before = 0, other = {}, rest = 0, maxF = 0, sea = 0;
           const L = await D2.run(1440, 'closed', 'S21', () => { const A = workAssign(), p = A.find(q => q.c === K); maxF = Math.max(maxF, K.fatigue); if (S.boat.status !== 'port'){ sea++; if (K.bunk || K.sleepW) rest++; }
-            if (p && S.boat.status !== 'port' && workCtx().sloy && !S.boat.gop){ deck++;   // (fish waiting for the knife: with only gutted fish for the ice, the table has no work, and she helps out, V3)
+            if (p && S.boat.status !== 'port' && workCtx().sloy && workCtx().gutKg / gutPace() > 0.01 && !S.boat.gop){ deck++;   // (more than the table has work for, 13-work.js left.sloy: 35 g left ungutted for 16 minutes read as fish waiting, 31.12.2026)
+               // (fish waiting for the knife: with only gutted fish for the ice, the table has no work, and she helps out, V3)
              if (p.st === 'sloy') atSloy++; else if (/^post(Ror|Fort|Hal|Cook)$/.test(p.why) || p.why === 'tired') before++; else other[p.st + ':' + p.why] = (other[p.st + ':' + p.why] || 0) + 1; } });
           // (the plan's view, of a v5 plan, Driftsplan 3; the engine here plays a v4): the line «Mannskapet» with the order, and «auto» without
           const view = () => { const o3 = Object.assign(plan2New({v:DRV3, home, rig:'juksa', jig:true, places:[D2.juks('j1', J[0])], dep:H, land:{mode:'near', port:null, when:'trip'}}), {ring:{x:J[0].x, y:J[0].y, r:3}}); S.ops = o3; const v = document.createElement('div'); v.innerHTML = PLAN2UI.page(); S.ops = o;

@@ -275,9 +275,29 @@ function hullDry(p, hd, L, B){
   for (const fa of [-1, -0.5, 0, 0.5, 1]) for (const ab of [-1, 0, 1]) if (isLand({x:p.x + (s * fa * hl + c * ab * hb) / 1000, y:p.y + (-c * fa * hl + s * ab * hb) / 1000})) return false;
   return true;
 }
+// ---- the player's berths are the player's (Autonav 2.0 behind #autonav2; Jonas' choice 1, 22.11.2026, steg 145) ----
+// None of the game's own boats lies in a berth the player has or can be on her way to, nor in the way in to it: at every place's quay, its bunker berth and the
+// naust, for each type of boat the company has (berthPose), the hull and from it one and a half lengths astern and a beam out, which is how a boat comes in
+// (berthPath below). faceReserved keeps only 35 m round the harbour's point free, which a boat of 38 m reaches out of. They are given another place along the
+// quay, at a dock or a buoy, and the places are fixed again when the company gets a boat of another type (berthKeep; 0 without the flag: nothing is different)
+const KEEPB = {key:'', types:[], ver:0, m:new Map(), KM:0.35, M:3};
+function berthKeep(){ if (!planOn()) return 0; const T = new Set([S.boat.type]); for (const v of S.fleet || []){ const b = vget(v, 'boat'); if (b) T.add(b.type); } const key = [...T].sort().join();
+  if (key !== KEEPB.key || !KEEPB.ver){ KEEPB.key = key; KEEPB.types = key.split(','); KEEPB.ver++; KEEPB.m.clear(); } return KEEPB.ver; }
+// a place's boxes: the middle (m), her heading's unit vector, half the length and half the width
+function berthBoxes(pid){ const at = SJO.ver + '|' + COAST.built; let v = KEEPB.m.get(pid); if (v && v.at === at) return v; v = []; v.at = at;
+  for (const ty of KEEPB.types) for (const kind of ['main', 'bunker', 'naust']){ let q = null; try { q = berthPose(pid, ty, kind); } catch (e){} if (!q) continue;
+    const fx = Math.sin(q.hd), fz = -Math.cos(q.hd), L = q.Lb, B = q.Bb, M = KEEPB.M, al = -0.75 * L + M / 2, out = B / 2 + M / 2;
+    v.push({x:q.x * 1000 + fx * al + q.face.nx * out, z:q.y * 1000 + fz * al + q.face.nz * out, fx, fz, l:1.25 * L + M / 2, w:B + M / 2}); }
+  KEEPB.m.set(pid, v); return v; }
+// whether a hull of L x B m with its middle at p (km) and heading hd lies in one of them
+function berthKept(p, hd, L, B){ if (!berthKeep()) return false; const x = p.x * 1000, z = p.y * 1000, sx = Math.sin(hd), sz = -Math.cos(hd), hl = L / 2, hw = B / 2;
+  for (const q of PORTS){ if (Math.abs(q.p.x - p.x) > KEEPB.KM || Math.abs(q.p.y - p.y) > KEEPB.KM) continue;
+    for (const o of berthBoxes(q.id)){ const dx = x - o.x, dz = z - o.z, c = Math.abs(sx * o.fx + sz * o.fz), s = Math.abs(sx * o.fz - sz * o.fx);
+      if (Math.abs(dx * o.fx + dz * o.fz) < o.l + hl * c + hw * s && Math.abs(dx * o.fz - dz * o.fx) < o.w + hl * s + hw * c && Math.abs(dx * sx + dz * sz) < hl + o.l * c + o.w * s && Math.abs(dx * sz - dz * sx) < hw + o.l * s + o.w * c) return true; } }
+  return false; }
 function npcBerths(group, p, boats, R = 0.6){
   // (again when new packs or coast indexes come: the hulls are held off land by the fine coast where it is in)
-  const ver = VEC.ver * 1000 + COAST.built, c = NPCB.get(group); if (c && c.ver === ver) return c.v;
+  const ver = moorVer(), c = NPCB.get(group); if (c && c.ver === ver) return c.v;
   const x = p.x * 1000, z = p.y * 1000, Rm = R * 1000, faces = [];
   for (const t of vecTilesIn(x - Rm, z - Rm, x + Rm, z + Rm)) for (const f of t.quays){
     const a = clamp((x - f.x) * f.ux + (z - f.z) * f.uz, -f.hl, f.hl), d = Math.hypot(f.x + f.ux * a - x, f.z + f.uz * a - z);
@@ -289,7 +309,7 @@ function npcBerths(group, p, boats, R = 0.6){
     for (const [, f] of faces){
       if (!quayFit(f, b.L, b.T)) continue;
       const u = used.get(f.id) || faceReserved(f).slice(), lim = f.hl - b.L / 2 - 1; let at = null;
-      for (let s = 0; s <= lim * 2 && at === null; s += 2) for (const a of s ? [s / 2, -s / 2] : [0]){ if (Math.abs(a) > lim || resHit(u, a, b.L / 2 + 1)) continue; at = a; break; }
+      for (let s = 0; s <= lim * 2 && at === null; s += 2) for (const a of s ? [s / 2, -s / 2] : [0]){ if (Math.abs(a) > lim || resHit(u, a, b.L / 2 + 1) || berthKept({x:(f.x + f.ux * a + f.nx * b.B / 2) / 1000, y:(f.z + f.uz * a + f.nz * b.B / 2) / 1000}, Math.atan2(f.ux, -f.uz), b.L, b.B)) continue; at = a; break; }
       if (at === null) continue;
       // off the face by her half beam and 0.4 m and as far as the quay must be built out over the shore (quayOut), or up to 8 m further
       // out where the face and the fine coast disagree; else the next face
@@ -733,10 +753,13 @@ function startFueling(ops){
   if (BOAT.fuelCap - b.fuel < 0.5) return false;
   if (hasBunker(pt.id) && berthKind(b) !== 'bunker') return startShift('bunker', ops ? 'fuelops' : 'fuel');
   if (berthKind(b) === 'naust'){ log(NAUST_SAIL[0], NAUST_SAIL[1]); return false; }   // no pump at the naust: sail over first
-  const lpm = (VESSELS[b.type] || {}).cls === 'hav' ? PUMP.hav : BOAT.diesel ? PUMP.diesel : PUMP.petrol, l = Math.min(BOAT.fuelCap - b.fuel, Math.max(0, spendable()) / fuelPrice());   // (with the overdraft where there is one, as every other purchase: 16.11.2026)
+  const lpm = (VESSELS[b.type] || {}).cls === 'hav' ? PUMP.hav : BOAT.diesel ? PUMP.diesel : PUMP.petrol;
+  // (with the overdraft where there is one, as every other purchase: 16.11.2026; and with neither the money nor the tank for the trip, what
+  // that takes on credit, the money first: tab, fuelTabL in 02-species-gear.js, 31.12.2026)
+  const tab = fuelTabL(fuelTabNm(ops)), l = tab || Math.min(BOAT.fuelCap - b.fuel, Math.max(0, spendable()) / fuelPrice());
   if (l < 0.5){ log('Har ikke penger til drivstoff.', 'No money for fuel.'); return false; }
   b.fueling = {t0:S.t, pumpAt:S.t + PUMP.hose, until:S.t + PUMP.hose + l / lpm + PUMP.stow, liters:l, lpm, done:0, ops:!!ops};
-  log('Fyller ' + fmt(l, 0) + ' L ' + (BOAT.diesel ? 'diesel' : 'bensin') + ', ferdig ca. kl. ' + hm(b.fueling.until / 60) + '.', 'Filling ' + fmt(l, 0) + ' L of ' + (BOAT.diesel ? 'diesel' : 'petrol') + ', done at about ' + hm(b.fueling.until / 60) + '.');
+  log('Fyller ' + fmt(l, 0) + ' L ' + (BOAT.diesel ? 'diesel' : 'bensin') + (tab ? ' på kreditt' : '') + ', ferdig ca. kl. ' + hm(b.fueling.until / 60) + '.' + (tab ? ' Neste levering dekker det.' : ''), 'Filling ' + fmt(l, 0) + ' L of ' + (BOAT.diesel ? 'diesel' : 'petrol') + (tab ? ' on credit' : '') + ', done at about ' + hm(b.fueling.until / 60) + '.' + (tab ? ' The next landing covers it.' : ''));
   return true;
 }
 // a minute at the quay: the pump runs, the boat moves along, and what was waiting for it starts
@@ -744,7 +767,7 @@ function quayMinute(){
   const b = S.boat, f = b.fueling;
   if (b.landQ) landQueueAsk();   // her turn at the quay (K2): every 15 real seconds
   if (f){
-    if (S.t > f.pumpAt && f.done < f.liters){ const l = Math.min(f.lpm, f.liters - f.done), c = l * fuelPrice(); if (c > spendable()){ f.liters = f.done; f.until = S.t + PUMP.stow; } else { fuelAdd(b, Math.min(BOAT.fuelCap, b.fuel + l) - b.fuel, c); f.done += l; f.paid = (f.paid || 0) + c; book('diesel', -c, 'Bunkring', 'Bunkering'); if (f.done >= f.liters - 0.01) f.until = Math.min(f.until, S.t + PUMP.stow); } }
+    if (S.t > f.pumpAt && f.done < f.liters){ let l = Math.min(f.lpm, f.liters - f.done); if (l * fuelPrice() > spendable()) l = Math.min(l, fuelTabL(fuelTabNm(f.ops), 0)); const c = l * fuelPrice(); if (!(l > 0)){ f.liters = f.done; f.until = S.t + PUMP.stow; } else { fuelAdd(b, Math.min(BOAT.fuelCap, b.fuel + l) - b.fuel, c); f.done += l; f.paid = (f.paid || 0) + c; book('diesel', -c, 'Bunkring', 'Bunkering'); if (f.done >= f.liters - 0.01) f.until = Math.min(f.until, S.t + PUMP.stow); } }
     if (S.t >= f.until){ b.fueling = null; log('Fylte ' + fmt(f.done, 0) + ' L for ' + kr(Math.round(f.paid || 0)) + '.', 'Filled ' + fmt(f.done, 0) + ' L for ' + kr(Math.round(f.paid || 0)) + '.'); }
   }
   const s = b.shift;

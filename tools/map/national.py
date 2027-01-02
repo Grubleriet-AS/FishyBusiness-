@@ -10,9 +10,13 @@
 import os, sys, json, time, numpy as np
 from scipy import ndimage
 import frame
+import ov
 from region import polys_of, fill
 from ov import features
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'out', 'national'); os.makedirs(OUT, exist_ok=True)
+# another coast than Norway's (KYST_KYST names it in kyster.json; VK5, step 346) keeps its results in a folder of its own, and its tiles
+# are built as the islands off the old frame are (XAREAS below): the tiles are the ones kyster.json lists, and all their land counts
+KYST = None if ov.COAST == 'norge' else ov.COAST
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'out', 'national' + (f'-{KYST}' if KYST else '')); os.makedirs(OUT, exist_ok=True)
 C200 = 0.2; NX, NY = round(frame.OLD[2] / C200), round(frame.OLD[3] / C200)   # the old frame at 200 m: 1450 x 1720 km (frame.OLD)
 NYP = round(frame.OLD_Y1 / C200)   # its layers run to 1 750 km (whole tiles)
 
@@ -153,18 +157,17 @@ def wide200():
     M[oy:oy + NY, ox:ox + NX] = mask200()   # the old frame's land as the old core has it
     np.savez_compressed(f, m=np.packbits(M, axis=1)); return M
 
-def coarse():
-    f = os.path.join(OUT, 'coarse.npz')
-    if os.path.exists(f): z = np.load(f); return {k: z[k] for k in z.files}
-    W = wide200(); ny, nx = WNY // 5, WNX // 5
-    L1 = (W.reshape(ny, 5, nx, 5).sum(axis=(1, 3), dtype=np.int16) >= 13); del W
+# the distance to land (dc1k) and the openness (expo2k) from the land on 1 km cells (ny x nx, both even); bare: the 2 km cells to cast the
+# rays for, the rest 0 on land and 255 at sea (kystramme.py takes a coast's window)
+def grovt(L1, bare=None):
+    ny, nx = L1.shape
     D1 = ndimage.distance_transform_edt(~L1)   # km
     DC = np.minimum(np.round(D1 * 2), 255).astype(np.uint8)
     # the openness on 2 km cells: a cell is sea when most of its four 1 km cells are; 48 rays on the 1 km land as expo() casts them
     # on the 200 m land, to 150 km (a ray off the wide frame is open); farther than 150 km from land everything is open
     my, mx = ny // 2, nx // 2; sea2 = (~L1).reshape(my, 2, mx, 2).sum(axis=(1, 3)) >= 2
     D2 = D1.reshape(my, 2, mx, 2).min(axis=(1, 3)); E = np.where(sea2, 255, 0).astype(np.uint8)
-    jj, ii = np.nonzero(sea2 & (D2 < 150)); px = (ii + 0.5) * 2.0; py = (jj + 0.5) * 2.0; K = 48; t0 = time.time()
+    jj, ii = np.nonzero(sea2 & (D2 < 150) & (True if bare is None else bare)); px = (ii + 0.5) * 2.0; py = (jj + 0.5) * 2.0; K = 48; t0 = time.time()
     for a0 in range(0, len(px), 200000):
         x0s, y0s = px[a0:a0 + 200000], py[a0:a0 + 200000]; D = np.zeros((len(x0s), K), np.float32)
         for k in range(K):
@@ -179,7 +182,13 @@ def coarse():
         v = np.clip(EXPO_FIT[0] * np.minimum(D, 10).mean(1) / 10 + EXPO_FIT[1] * (D >= 150).mean(1), 0, 1)
         E[jj[a0:a0 + 200000], ii[a0:a0 + 200000]] = np.round(v * 255).astype(np.uint8)
         print('expo2k', a0 + len(x0s), 'of', len(px), round(time.time() - t0), 's', file=sys.stderr, flush=True)
-    z = dict(land1k=L1.astype(np.uint8), dc1k=DC, expo2k=E); np.savez_compressed(f, **z); return z
+    return DC, E
+def coarse():
+    f = os.path.join(OUT, 'coarse.npz')
+    if os.path.exists(f): z = np.load(f); return {k: z[k] for k in z.files}
+    W = wide200(); ny, nx = WNY // 5, WNX // 5
+    L1 = (W.reshape(ny, 5, nx, 5).sum(axis=(1, 3), dtype=np.int16) >= 13); del W
+    DC, E = grovt(L1); z = dict(land1k=L1.astype(np.uint8), dc1k=DC, expo2k=E); np.savez_compressed(f, **z); return z
 
 # the far heights off the old frame: tiles with land that have the sea in them or next to them (the 3D view sees the far terrain from
 # the sea), as far200() makes them for the coast; {(tx, ty): int16 (hgtEnc)}
@@ -197,20 +206,22 @@ def far_cop(lon, lat):
     x, y = frame.to_nat(lon, lat); o = (np.arange(4) + 0.5) / 4 * C200 - C200 / 2
     X = (np.asarray(x)[:, None, None] + o[None, :, None] + 0 * o[None, None, :]).ravel(); Y = (np.asarray(y)[:, None, None] + 0 * o[None, :, None] + o[None, None, :]).ravel()
     lo, la = frame.to_ll(X, Y); return terrain.sample_cop(lo, la).reshape(-1, 16).mean(1)
+# one tile of them, m its land at 200 m; cop: Copernicus GLO-30 as the tiles' own ground (Svalbard, Jan Mayen, H1b R3, where Terrarium is
+# coarse, and another coast)
+def farxt(tx, ty, m, cop):
+    import terrain
+    from region import hgtEnc
+    X, Y = np.meshgrid((tx * 250 + np.arange(250) + 0.5) * C200, (ty * 250 + np.arange(250) + 0.5) * C200)
+    lon, lat = frame.to_ll(X.ravel(), Y.ravel()); h = terrain.sample(lon, lat, 9).reshape(250, 250)
+    if cop: c = far_cop(lon, lat).reshape(250, 250); h = np.where(np.isfinite(c), c, h)
+    md = ndimage.median_filter(h, 3); h = np.minimum(np.where(h > md + 400, md, h), 3700)   # (Greenland's ice sheet reaches 3 700 m)
+    return hgtEnc(np.where(m, np.maximum(h, 1), np.minimum(h, -2))).astype(np.int16)
 def farx():
     f = os.path.join(OUT, 'farx.npz')
     if os.path.exists(f): z = np.load(f); return {tuple(map(int, k.split('_'))): z[k] for k in z.files}
-    import terrain
-    from region import hgtEnc
     W = wide200(); ox, oy = round(-WX0 / C200), round(-WY0 / C200); out = {}; t0 = time.time()
     for k, (tx, ty) in enumerate(farx_tiles()):
-        X, Y = np.meshgrid((tx * 250 + np.arange(250) + 0.5) * C200, (ty * 250 + np.arange(250) + 0.5) * C200)
-        lon, lat = frame.to_ll(X.ravel(), Y.ravel()); h = terrain.sample(lon, lat, 9).reshape(250, 250)
-        if xarea(tx, ty):   # Svalbard and Jan Mayen: Copernicus GLO-30, as their tiles' ground (H1b R3; Terrarium is coarse there)
-            c = far_cop(lon, lat).reshape(250, 250); h = np.where(np.isfinite(c), c, h)
-        md = ndimage.median_filter(h, 3); h = np.minimum(np.where(h > md + 400, md, h), 3700)   # (Greenland's ice sheet reaches 3 700 m)
-        m = W[ty * 250 + oy:(ty + 1) * 250 + oy, tx * 250 + ox:(tx + 1) * 250 + ox] > 0
-        out[(tx, ty)] = hgtEnc(np.where(m, np.maximum(h, 1), np.minimum(h, -2))).astype(np.int16)
+        out[(tx, ty)] = farxt(tx, ty, W[ty * 250 + oy:(ty + 1) * 250 + oy, tx * 250 + ox:(tx + 1) * 250 + ox] > 0, xarea(tx, ty))
         if k % 50 == 0: print('farx tile', k, tx, ty, round(time.time() - t0), 's', file=sys.stderr, flush=True)
     np.savez_compressed(f, **{f'{tx}_{ty}': v for (tx, ty), v in out.items()}); return out
 
@@ -222,9 +233,10 @@ def farx():
 #                                          the tiles (out/national/xtiles.json: Norwegian land within 3 km of the sea, or sea within
 #                                          20 km of it, as tiles() picks the coast's), and the openness at 500 m on them (xexpo.npz)
 # XAREAS: the lon/lat boxes whose land counts as the islands' (Victoria Island, Russian, lies off Svalbard's box at 36.7 E)
-XAREAS = {'svalbard': (9.0, 74.0, 35.0, 81.0), 'janmayen': (-9.5, 70.5, -7.5, 71.5)}
+XAREAS = {KYST: tuple(ov.COASTS[KYST]['boks'])} if KYST else {'svalbard': (9.0, 74.0, 35.0, 81.0), 'janmayen': (-9.5, 70.5, -7.5, 71.5)}
 XPAD = 170   # km
 def xbox(name):
+    if name == KYST: T = xtiles(); return min(t[0] for t in T), min(t[1] for t in T), max(t[0] for t in T) + 1, max(t[1] for t in T) + 1
     a = XAREAS[name]; lo = np.linspace(a[0], a[2], 41); la = np.linspace(a[1], a[3], 41); LO, LA = np.meshgrid(lo, la)
     x, y = frame.to_nat(LO.ravel(), LA.ravel()); T = frame.TILE
     return int(np.floor(x.min() / T)), int(np.floor(y.min() / T)), int(np.floor(x.max() / T)) + 1, int(np.floor(y.max() / T)) + 1   # tiles
@@ -241,7 +253,11 @@ def xland():
         for cy in range(y0, y1, S):
             for cx in range(x0, x1, S):
                 R = frame.Region('x', cx // 10, cy // 10, min(cx + S, x1) // 10, min(cy + S, y1) // 10)
-                tab = features('base/land', R.lonlat_box(1), ['geometry', 'subtype'], wide='polar')
+                box = R.lonlat_box(1); a = XAREAS[name]
+                if KYST:   # the coast's archive has the land inside its box (150 km and more from the tiles), and no more
+                    box = (max(box[0], a[0]), max(box[1], a[1]), min(box[2], a[2]), min(box[3], a[3]))
+                    if box[0] >= box[2] or box[1] >= box[3]: continue
+                tab = features('base/land', box, ['geometry', 'subtype'], wide='polar')
                 if tab is None or tab.num_rows == 0: continue
                 gx0, gy0, nx, ny = R.grid(C200)
                 M[gy0 - iy0:gy0 - iy0 + ny, gx0 - ix0:gx0 - ix0 + nx] |= fill(polys_of(tab, lambda s: s == 'land'), C200, gx0, gy0, nx, ny)
@@ -251,6 +267,9 @@ def xland():
     return out
 # which group of islands a tile belongs to (None: a coast tile, or none)
 def xarea(tx, ty):
+    if KYST:
+        if [tx, ty] in xtiles(): return KYST
+        raise ValueError(f'{tx},{ty} is not a tile of {KYST} (tools/map/kyster.json)')
     for name in XAREAS:
         tx0, ty0, tx1, ty1 = xbox(name)
         if tx0 <= tx < tx1 and ty0 <= ty < ty1 and not frame.in_old(tx, ty): return name
@@ -264,10 +283,11 @@ def xland_box(name, ix0, iy0, nx, ny, fillv=0):
 # the islands' own land in a window (the cells whose centre lies in the group's lon/lat box)
 def xown(name, ix0, iy0, nx, ny):
     M = xland_box(name, ix0, iy0, nx, ny) > 0; a = XAREAS[name]
-    if not M.any(): return M
+    if KYST or not M.any(): return M   # (a coast of its own: every shore one sees from its sea, England's and Ireland's too)
     X, Y = np.meshgrid((ix0 + np.arange(nx) + 0.5) * C200, (iy0 + np.arange(ny) + 0.5) * C200); lon, lat = frame.to_ll(X, Y)
     return M & (lon >= a[0]) & (lon <= a[2]) & (lat >= a[1]) & (lat <= a[3])
 def xtiles():
+    if KYST: return ov.COASTS[KYST]['fliser']
     f = os.path.join(OUT, 'xtiles.json')
     if os.path.exists(f): return json.load(open(f))
     out = []
@@ -283,7 +303,7 @@ def xtiles():
                 if not frame.in_old(tx, ty) and want[j:j + 250, i:i + 250].any(): out.append([tx, ty])
     json.dump(out, open(f, 'w')); return out
 # the coast's tiles and the islands' (coast.py's parts and packs)
-def all_tiles(): return [tuple(t) for t in tiles()] + [tuple(t) for t in xtiles()]
+def all_tiles(): return ([] if KYST else [tuple(t) for t in tiles()]) + [tuple(t) for t in xtiles()]
 # the openness at 500 m on the islands' tiles, as expo() works it out on the coast's (the rays on the window's 200 m land)
 def xexpo():
     f = os.path.join(OUT, 'xexpo.npz')

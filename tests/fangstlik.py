@@ -18,10 +18,10 @@
 #   lukketl   as lukket, with the sim and chart packs dropped just before the 30 hours and fetched with the delay: what playMinutes
 #             leaves (CATCH_LEFT) is played as the tick plays it once the packs are in
 #   lukketv   as lukket, with the plan's legs forgotten just before the 30 hours: the departure inside them must find its ways while
-#             the time is caught up (drFetch; playMinutes holds the minutes for it, drWaiting, 20 s at most)
+#             the time is caught up (drFetch; playMinutes holds the minutes for it, drWaiting, two minutes for each way at most; 20 s for all of them until D4-1b)
 #   lukketvs  lukketv with the processor throttled FL_CPU times
 #   lukketvt  lukketv with every search answering FL_SOK ms (default 25 000) after it is done: a phone where a long way takes longer
-#             than the 20 s the catch-up holds the minutes for it (drWaiting)
+#             than the 20 s the catch-up held the minutes for it until D4-1b (drWaiting; now two minutes for each way, DRBUSY_MAX)
 #   sanntid   (only when named) the game's own tick in real time, the manoeuvring model on, from just before the departure at 05:00 to
 #             ten minutes of fishing, against the minute step over the same stretch: the minute she starts fishing and where
 #   sanntids  sanntid with the processor throttled FL_CPU times

@@ -62,6 +62,9 @@ async def main():
           return {t, shop:shopBuy('jig', 0, false), mottak:!!portById(S.boat.port).mottak}; })()""")
         check('Hvil' in r['t'] and 'Marked' not in r['t'] and 'Verft' not in r['t'] and r['shop'] and 'rorbua' in r['shop'][0] and not r['mottak'],
               'at the rorbu the dock has «Hvil» and no market, yard or shop', r)
+        # 4b. the price at the rorbu says when the night is on credit: worn out without the money, and only then (31.12.2026)
+        r = await pg.evaluate("""(() => { const k0 = S.cash, e0 = S.energy, at = (cash, en) => { S.cash = cash; S.energy = en; return DOCK.info().place; }, o = {poor:at(0, 30), money:at(5000, 30), rested:at(0, 100)}; S.cash = k0; S.energy = e0; return o; })()""")
+        check(r['poor'].endswith('150 kr natta på kreditt') and r['money'].endswith('150 kr natta') and r['rested'].endswith('150 kr natta'), 'the rorbu\'s price says «på kreditt» when you are worn out without the money for it, and only then', r)
         # 5. a night for 150 kr, full in six hours, the skipper ashore; the next night paid; aboard again when she leaves
         r = await pg.evaluate("""(() => { const b = S.boat; S.cash = 1000; S.energy = 0; S.drowsy = false; const cw = genCrew(); cw.fatigue = 100; S.crew.push(cw); const why = restStart(), c1 = S.cash;
           const t0 = S.t; let n = 0; while (S.energy < 100 && n < 800){ step(); n++; } const full = n, rest = resting(), crewF = Math.round(crewById(cw.id).fatigue);

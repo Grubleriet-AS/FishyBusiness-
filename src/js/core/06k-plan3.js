@@ -136,6 +136,16 @@ function plan3Split(o){
   return {k:'felt', n:split(u, f)};
   function split(u, f){ const a = []; for (let i = 0; i < f; i++) a.push(Math.floor(u / f) + (i < u % f ? 1 : 0)); return a.filter(n => n > 0); }
 }
+// the units a made plan works and those it would share out now, when the boat owns more than it was made with (tubs, nets or pots bought
+// since), else null: the fields keep the numbers from when the plan was made, so 13 tubs more stayed aboard unused, also after Pause and Start
+// (tilbakemelding #1125). A ring with fewer spots than fields wanted is not grown: the kept candidates (o.sok.cand) say how many it has.
+// The coast's plans only; a plan that fetches its gear sets nothing. share: Start shares it out by itself, but not the nets: more of them than
+// the crew haul in time gives a 15- or 21-metre boat less (docs/planer/driftsplan-4-maaling.md), so there the player chooses
+function plan3Grown(o){
+  if (o.v !== DRV3 || !p2Kind(o) || o.fetch || p2Hav() || p2Auto(o) || p2Sno(o) || !o.sok || !o.sok.cand) return null;
+  const F = o.places.filter(q => q.k === 'felt'), sum = a => a.reduce((x, n) => x + n, 0), was = sum(F.map(q => q.n)), now = sum(plan3Split(o).n.slice(0, o.sok.cand.length));
+  return F.length && now > was ? {was, now, share:p2Kind(o) !== 'garn'} : null;
+}
 // the places in the ring: the best spots for the gear by the depth, apart from each other. They are the fields' fixed points, which the
 // legs are kept for (plan2Make, plan2Key); the echo sounder's search (DP3-2, below) puts the gear at a spot of its own in the ring (q.at),
 // and the fixed point is the reserve when the search finds nothing
@@ -174,6 +184,10 @@ function plan3Home(o){
   try { if (siteFits(b.type)) for (const R of rorbuSites(c, DRP3.homeR).filter(R => siteFits(b.type, R.id)).slice(0, 6)) add(R.id); } catch (e){}
   try { for (const q of havnOptions(c, 25).slice(0, 4)) add(q.place.id); } catch (e){}
   for (const q of PORTS.filter(q => !q.rorbu && kmTrue(q.p, c) < 30)) add(q.id);
+  // (a ring on the edge of the shelf, with the boat at sea, lies further out than all of these: the four nearest harbours she can go to and
+  // your own stand in, by the same score. Before, there was no home, and Start asked for one the page has no choice of; tilbakemelding #2029.
+  // A plan that has a home keeps it, plan3Derive)
+  if (!ids.size && !portById(o.home)){ for (const q of PORTS.filter(q => !q.rorbu && !portServices(q).verft && !portGoWhy(q, b.type)).sort((a, q) => kmTrue(a.p, c) - kmTrue(q.p, c)).slice(0, 4)) add(q.id); add(S.home || HOME0); }
   const me = meAboard(), cands = [...ids].map(id => ({id, d:kmTrue(portById(id).p, c), rest:plan2RestOk(id), me:!me || p2MeRate(id, false) > 0, rorbu:isRorbu(id)}));
   cands.sort((a, q) => plan3HomeScore(a) - plan3HomeScore(q) || a.d - q.d);
   return cands.length ? cands[0].id : null;
@@ -265,14 +279,15 @@ function plan3Apply(o){
   return null;
 }
 // make it: the ring's map in, the answers derived, then Driftsplan 2's legs (plan2Make). From anywhere: at sea or in port, aboard or not
-async function plan3Make(o, cb){
+function plan3Make(o, cb){ return p2Bound(S.cur, plan3MakeG(o, cb)); }   // (every slice bound to the plan's own boat, 06h-plan2-engine.js)
+function* plan3MakeG(o, cb){
   if (!o.ring){ const w = gL('Velg et sted for planen: trykk i kartplotteren der båten skal fiske.', 'Choose a place for the plan: tap the chart plotter where the boat is to fish.'); o.err = w; if (cb) cb(w); return; }
   // (out to where a string laid with its middle at the ring's edge ends, plan3Heads)
-  { const S3 = plan3Split(o), D = DRP2.sno, L = p2Sno(o) ? 2 * (6 + D.row * Math.ceil(Math.max(...(S3.n || [1])) / D.cols) + D.cols * D.col / 2) : Math.max(0, ...(S3.n || []).map(n => plan3StrKm(o, {n, lk:p2Auto(o) ? 'auto' : o.lk}))); try { await mapNeed(o.ring, o.ring.r + 2 + L / 2); if (o.ring2) await mapNeed(o.ring2, o.ring2.r + 2 + L / 2); } catch (e){} }
+  { const S3 = plan3Split(o), D = DRP2.sno, L = p2Sno(o) ? 2 * (6 + D.row * Math.ceil(Math.max(...(S3.n || [1])) / D.cols) + D.cols * D.col / 2) : Math.max(0, ...(S3.n || []).map(n => plan3StrKm(o, {n, lk:p2Auto(o) ? 'auto' : o.lk}))); try { yield mapNeed(o.ring, o.ring.r + 2 + L / 2); if (o.ring2) yield mapNeed(o.ring2, o.ring2.r + 2 + L / 2); } catch (e){} }
   // (the skipper and the mate the plan names, put back when the plan is not made)
   const was = (S.crew || []).map(c => [c, !!c.sk, !!c.mate]), back = () => { for (const [c, sk, mt] of was){ if (sk) c.sk = true; else delete c.sk; if (mt) c.mate = true; else delete c.mate; } };
   const why = plan3Derive(o); if (why){ back(); o.err = why; o.made = null; if (cb) cb(why); return; }
-  return plan2Make(o, err => { if (err){ back(); if (cb) cb(err); return; } const w = plan3Apply(o); if (w){ o.err = w; o.made = null; back(); } else o.p3v = 4; if (cb) cb(w || null); });   // (p3v: made by DP3-4's rules, PLAN2UI start)
+  return yield* plan2MakeG(o, err => { if (err){ back(); if (cb) cb(err); return; } const w = plan3Apply(o); if (w){ o.err = w; o.made = null; back(); } else o.p3v = 4; if (cb) cb(w || null); });   // (p3v: made by DP3-4's rules, PLAN2UI start)
 }
 // ---- the old plans when DRIFT3 is on (Jonas 16.11.2026: «Den slåes av og melding gies. Båten kjøres til nærmeste fiskemottak på
 // automatikk, så den ikke driver avgårde», «Trekk først, så lever»): a v4 plan that runs and that someone aboard can sail fetches the gear
@@ -458,7 +473,7 @@ function plan3SokEst(o){
 // the places that want a search before the gear goes out: a field with nothing standing whose gear is ready, never searched or with a
 // haul that fell (q.move); a jig place never searched. None on the ocean vessels (their day is DP3-4's) or when the plan has no search kept
 function plan3SokNeed(o, st){
-  if (!o.sok || !o.sok.cand || !o.sok.cand.length) return [];
+  if (!o.sok || !o.sok.cand || !o.sok.cand.length || plan2NoWayTo(o, o.places[0])) return [];   // (the search begins at the first place: with no way there the others are fished where the plan has them)
   const kind = p2Kind(o), hav = p2Auto(o) || p2Sno(o), out = [], mine = (x, q) => x.fid === q.id || String(x.fid || '').startsWith(q.id + '#');
   for (const q of o.places){
     if (q.k === 'juks'){ if (!kind && (q.sokT == null || q.move)) out.push(q.id); continue; }   // (q.move: its catch fell, plan3JigWatch)
@@ -538,7 +553,7 @@ function plan3JigWatch(o){
 // laid again (the search first). The haul is watched while it runs (o.p3h), since the set is gone from S.sets once it is in. True: cut
 function plan3HaulWatch(o, H){
   const b = S.boat, kind = p2Kind(o); if (!kind) return false;
-  if (b.gop && b.gop.op === 'haul'){ if (!o.p3h || o.p3h.sid !== b.gop.sid){ const s = (S.sets || []).find(x => x.id === b.gop.sid), q = s && s.fid && o.places.find(x => x.id === s.fid && x.k === 'felt'); o.p3h = q ? {sid:b.gop.sid, fid:q.id, m:setMid(s), t:S.t} : null; } return false; }
+  if (b.gop && b.gop.op === 'haul'){ if (!o.p3h || o.p3h.sid !== b.gop.sid){ const s = (S.sets || []).find(x => x.id === b.gop.sid), q = s && s.fid && !s.found && o.places.find(x => x.id === s.fid && x.k === 'felt'); o.p3h = q ? {sid:b.gop.sid, fid:q.id, m:setMid(s), t:S.t} : null; } return false; }
   const w = o.p3h; if (!w) return false; o.p3h = null;
   const m = (S.marks || []).filter(x => x.t >= w.t && x.g === kind && dist(x, w.m) < 0.05).pop(), q = o.places.find(x => x.id === w.fid); if (!m || !q) return false;
   if (q.q1 == null){ q.q1 = m.q; return false; }

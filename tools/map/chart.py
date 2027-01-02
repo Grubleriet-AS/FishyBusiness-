@@ -12,16 +12,18 @@ import os, sys, json, math, numpy as np
 from shapely import from_wkb, box as sbox, intersection, make_valid, unary_union
 from shapely.geometry.polygon import orient
 from shapely.ops import transform as stransform
-import frame
+import frame, ov
 from ov import features
 from vectors import lines, varint
 
 # a feature's name for a Norwegian chart: Bokmål, Norwegian or Nynorsk where Overture has it, else the first of the primary's forms
-# (Northern Sami names come first in the primary in parts of Finnmark and Troms: «Porsáŋgguvuotna - Porsangerfjorden - Porsanginvuono»)
+# (Northern Sami names come first in the primary in parts of Finnmark and Troms: «Porsáŋgguvuotna - Porsangerfjorden - Porsanginvuono»).
+# Another coast has its own language first ('navn' in kyster.json; Shetland is «Shetlandsøyane» in Nynorsk, VK5)
+NAVN = ov.COASTS[ov.COAST].get('navn') or ['nb', 'no', 'nn']
 def pname(n):
     if not n or not n.get('primary'): return None
     d = dict(n.get('common') or [])
-    return d.get('nb') or d.get('no') or d.get('nn') or n['primary'].split(' / ')[0].split(' - ')[0]
+    return next((d[k] for k in NAVN if d.get(k)), None) or n['primary'].split(' / ')[0].split(' - ')[0]
 
 def nat(g, scale=1.0, ox=0.0, oy=0.0):
     def f(x, y, z=None):
