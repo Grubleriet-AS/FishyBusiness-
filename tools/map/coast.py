@@ -46,7 +46,8 @@ def seafloor(out):
 
 # Kartverket's depth over a tile (m, positive down) on the tile's 50 m cells, NaN where it has no data (0 in the coverage, which has
 # the sea's cells negative and drying ground a little over 0, which is kept as half a metre); None without out/depth/
-DEPTHD = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'out', 'depth')
+# (another coast's come from a folder of its own, in the same form: ukflis.py for a British one)
+DEPTHD = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'out', 'depth' + (f'-{national.KYST}' if national.KYST else ''))
 def kartverket(tx, ty):
     f = os.path.join(DEPTHD, f'{tx}_{ty}.npz')
     if not os.path.exists(f): return None
@@ -58,7 +59,7 @@ def kartverket(tx, ty):
 def cover_tile(tx, ty):
     R = frame.Region(f't{tx}_{ty}', tx * 5, ty * 5, tx * 5 + 5, ty * 5 + 5); fx0, fy0, fnx, fny = R.grid(0.05)
     C = cover_box(R.lonlat_box(1), 0.05, fx0, fy0, fnx, fny)
-    xa = national.xarea(tx, ty)   # (Svalbard and Jan Mayen, H1b R3: the islands' own land)
+    xa = national.xarea(tx, ty)   # (Svalbard and Jan Mayen, H1b R3: the islands' own land; another coast than Norway's: all of it)
     NL = national.xown(xa, tx * 250, ty * 250, 250, 250) if xa else national.norway200()[0][ty * 250:(ty + 1) * 250, tx * 250:(tx + 1) * 250]
     return np.where(np.kron(NL, np.ones((4, 4), bool))[:fny, :fnx], C, 0).astype(np.uint8)
 
@@ -214,6 +215,7 @@ VGAME = ('bld', 'road', 'bridge', 'pier', 'quay', 'water', 'shore')
 ND = os.path.join(OUT, 'npc'); os.makedirs(ND, exist_ok=True)
 def npc_tile(t):
     tx, ty = t; f = os.path.join(ND, f'{tx}_{ty}.json')
+    if national.KYST: return b'{"h":[]}', 0   # Norway's fleet and boat names: a coast of its own gets its traffic in VK10
     if not os.path.exists(f):
         import npc
         L = tile(tx, ty); b, n = npc.entry(tx, ty, L, vec(tx, ty, L)['quay'])
