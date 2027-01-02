@@ -226,6 +226,10 @@ export default function (t){
     t.ok(jump < 0.05, 'kravet øker jevnt ut til full margin ved sonens kant, uten sprang (5 cm steg gir under 5 cm endring)', jumpAt);
     t.ok(!K.planSkip(kai(1.9), ...at(9.5), a, b, own, L, zn), 'utenfor sonen slippes ingenting forbi');
     const z2 = {side:2, a:{r:own, n0:0}, b:null}; t.ok(K.planSkip(kai(0), 995, 0, a, b, own, L, z2) && K.planSkip(kai(0), 2, 0, a, b, own, L, z2), 'enden uten manøver har regelen som før (alt innen 0,9 båtlengder); en kaiplass som selv ligger i kaia (n0 0), slipper den forbi der');
+    { const g = (x, keel) => ({what:'grunn', id:'1,2', x, z:0, keel}), zb = {side:2, a:{r:own, n0:0.2, k0:0}, b:null}, na = {side:2, a:{r:own, n0:0.2, k0:-1.2}, b:null}, E = a;   // (a at 1000: her berth; steg 146, Lesund)
+      t.eq([g(E[0] + 1, 0.2), g(E[0] + 1, -0.05), g(E[0] + own - 1, -5.9), g(E[0] + own + 1, 0.2)].map(h => !!K.planSkip(h, h.x, 0, a, b, own, L, zb)), [true, false, false, false], 'ved kaiplassen kan hun ha mindre vann enn margen, men aldri ta bunnen');
+      t.eq([g(E[0] + 1, -1.1), g(E[0] + 1, -1.3)].map(h => !!K.planSkip(h, h.x, 0, a, b, own, L, na)), [true, false], 'der plassen selv er tørr (naustets opptrekk), slipper det som er som der hun ligger');
+      t.eq([g(E[0] + 1, 0.2), g(E[0] + 1, -2)].map(h => !!K.planSkip(h, h.x, 0, a, a, own, L, zb)), [true, false], 'manøverens søk spør om én plass i begge ender: regelen er den samme'); }
     t.ok(K.planSkip({what:'grunn', id:'1,2', x:1001, z:0}, 1000, 0, a, b, own, L, zn) && K.planSkip({what:'båt', id:'båt#1004,0', x:1004, z:0, R:3, box:[1, 0, 3, 1]}, 1000, 0, a, b, own, L, zn), 'vannet og et fartøy som ligger stille, regnes som før'); }
   // a vessel lying still along a floating dock (Urangsvåg with the skiff, steg 142): shut as her own box widened by the margins, not as
   // a circle round her middle as wide as she is long, which shut the only way past her
