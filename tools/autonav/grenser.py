@@ -18,6 +18,9 @@ has a bane for, out to open water and in again, and what each part of the coast 
     python3 tools/autonav/grenser.py --ligger FILE.jsonl [--del i/n] [--bare id,id]   the places where vessels of the game lie by the berth day and night (a ferry quay beside a yard), and the
                                                                           types that never get past them there: a line each, every type the place takes at eight hours of the day (steg 146)
     python3 tools/autonav/grenser.py --ligger-data FILE.jsonl [...]       writes it to «dybde» (trangt), and to «ligger» by itself, as --naboer does
+    python3 tools/autonav/grenser.py --over FILE.jsonl [--del i/n] [--bare id,id]     the ferry quays where one that lies over shuts the way in or out at a place, a winter and a summer week hour
+                                                                          by hour, and the longest she still has to wait with those laid elsewhere (05b-ferje.js ferjeAway; steg 146)
+    python3 tools/autonav/grenser.py --over-data FILE.jsonl [...]         writes the quays to «over»; then --ligger again, for the places they freed
 
 With the chart's own depths nothing is dug, so a place can be too shallow for a coast boat as well. --dybde lays every type the place takes at
 her berth there: with less than half a metre under her keel at the lowest tide the quay itself is too shallow (kai), else the new planner
@@ -90,7 +93,7 @@ DYBDE = r"""async (id) => { const I = typeof INNSEILING !== 'undefined' && INNSE
 
 
 # one place and the vessels that lie by it: {type: 'inn' or 'ut' where her way goes through one of them at every hour asked, and there is none round (17c-plan.js planBane, planMeets)}
-LIGGER = r"""async (id) => { if (!SJO.on) throw new Error('the chart depths are not on: #dybde2'); if (INNSEILING.ligger && INNSEILING.ligger[id]) for (const t in INNSEILING.ligger[id]) delete INNSEILING.dybde[id][t];   /* (not what this made) */
+LIGGER = r"""async (id) => { if (!SJO.on) throw new Error('the chart depths are not on: #dybde2'); PLAN.on = true; if (INNSEILING.ligger && INNSEILING.ligger[id]) for (const t in INNSEILING.ligger[id]) delete INNSEILING.dybde[id][t];   /* (not what this made) */
   BK.ny = true; BK.strek = id; const E = await BK.end({port:id}); if (E.skip) return {skip:E.skip}; await farbNeed([E.p], 1.6); const Z = await BK.end({sea:id}), V = VESSELS, out = {}, t0 = performance.now(), S0 = S.t, day = Math.floor(S.t / 1440) * 1440; let n = 0; S.boat.pos = {x:E.p.x, y:E.p.y}; await BK.ready();
   const T = Object.keys(V).filter(t => !BK.takes(E, t)).sort((a, b) => V[a].len - V[b].len), H = [12, 1, 7, 18, 4, 10, 15, 22]; if (Z.skip || !T.length) return {navn:E.pt.name, bat:{}, n, skip:Z.skip ? undefined : 'tar ingen'};
   const at = h => { S.t = day + h * 60; FIX.boats = null; fixBoats(E.p.x * 1000, E.p.y * 1000); return FIX.boats.all.some(o => Math.hypot(o.x - E.p.x * 1000, o.z - E.p.y * 1000) < 2.6 * V[T[T.length - 1]].len); };
@@ -101,8 +104,34 @@ LIGGER = r"""async (id) => { if (!SJO.on) throw new Error('the chart depths are 
   return {navn:E.pt.name, bat:out, n, s:Math.round((performance.now() - t0) / 100) / 10}; }"""
 
 
+# one place, a winter and a summer week: over: the ferry quays ([x, y (m), name]) where one that lies over shuts her way with none round; rest: per type the longest she waits (min) when those
+# are laid elsewhere, and for whom; fast: who shuts it that is no such ferry. The types that stand for the rest: one that is longer meets what a shorter one meets
+OVER = r"""async (id) => { if (!SJO.on) throw new Error('the chart depths are not on: #dybde2'); PLAN.on = true; if (INNSEILING.ligger && INNSEILING.ligger[id]) for (const t in INNSEILING.ligger[id]) delete INNSEILING.dybde[id][t];
+  BK.ny = true; BK.strek = id; const E = await BK.end({port:id}); if (E.skip) return {skip:E.skip}; await farbNeed([E.p], 1.6); const Z = await BK.end({sea:id}), V = VESSELS, t0 = performance.now(), S0 = S.t, F = ferjeInit(), over0 = F.over; let n = 0; S.boat.pos = {x:E.p.x, y:E.p.y}; await BK.ready();
+  const T = ['sjark', 'kyst15', 'kyst21', 'ringnot38', 'autoliner', 'snokrabbe', 'bunntral', 'pelagisk'].filter(t => !BK.takes(E, t)), out = {navn:E.pt.name, over:[], rest:{}, fast:{}}; if (Z.skip || !T.length) return Object.assign(out, {skip:'tar ingen'});
+  const W = [[], []], over = new Set(), d0 = gDate(S.t / 60), sum = Date.UTC(d0.getUTCFullYear() + 1, 6, 1) - d0.getTime(), weeks = [Math.floor(S.t / 1440) * 1440, Math.floor((S.t + sum / 60000) / 1440) * 1440];
+  try { F.over = over; const B = [];
+    for (const t of T) for (const [dir, A, C] of [['inn', Z, E], ['ut', E, Z]]){ BK.cond([t, 3, 225, 0]); BK.A = A; BK.Z = C; BK.from = BK.put(A); await BK.vecReady([BK.from, C.p]); const pe = planEnd(id, t); if (!pe) continue; globalThis.FB = globalThis.FB || fixBoats; globalThis.fixBoats = () => []; let P; const a = BK.from, o = {kn:BOAT.vmax, exact:true, [dir === 'inn' ? 'to' : 'from']:pe};
+      try { P = await planBane(dir === 'inn' ? a : pe, dir === 'inn' ? pe : C.p, t, o); } finally { globalThis.fixBoats = FB; } n++; if (!P || !P.bane) continue; const Q = []; for (let s = 0; s <= P.bane.len; s += 2){ const q = baneAt(P.bane, s); Q.push([q.X, q.Z, q.psi]); } B.push({t, dir, a, c:C.p, pe, o, Q, boat:planBoat(t, a.x * 1000, a.y * 1000), memo:new Map(), way:new Map()}); }
+    S.boat.pos = {x:E.p.x, y:E.p.y}; S.boat.status = 'port'; S.boat.port = id;   /* (she lies there herself: none of them keeps away for her sake) */
+    const x0 = Math.min(...B.flatMap(b => b.Q.map(q => q[0]))) - 150, x1 = Math.max(...B.flatMap(b => b.Q.map(q => q[0]))) + 150, z0 = Math.min(...B.flatMap(b => b.Q.map(q => q[1]))) - 150, z1 = Math.max(...B.flatMap(b => b.Q.map(q => q[1]))) + 150;
+    // who she meets on the way at the hour of S.t: the vessels there now that her hull comes nearer than the margin, but for those that are as near where she lies (planBoatBy)
+    const met = (b, key) => { if (b.memo.has(key)) return b.memo.get(key); const by = planBeside(b.pe.x * 1000, b.pe.y * 1000, b.pe.hd, b.boat, S.t / 60, FARB.side), M = new Map(), near = h => Math.hypot(h.x - b.pe.x * 1000, h.z - b.pe.y * 1000) < BANE.own * b.boat.L + (h.box ? 0 : h.R || 0);
+      for (const q of b.Q) farbPose(q[0], q[1], q[2], b.boat, S.t / 60, {m:FARB.side - 0.05, boats:true, trafficOnly:true, skip:h => { if (!(near(h) && planBoatBy(h, {by}))) M.set(h.id, h); return true; }}); const r = [...M.values()]; b.memo.set(key, r); return r; };
+    const look = m => { S.t = m; FIX.boats = null; fixBoats(E.p.x * 1000, E.p.y * 1000); return FIX.boats.all.filter(o => o.x > x0 && o.x < x1 && o.z > z0 && o.z < z1).map(o => Math.round(o.x) + ',' + Math.round(o.z) + ',' + Math.round(o.l)).sort().join(';'); };
+    const round = async (b, key) => { if (b.way.has(key)) return b.way.get(key); const m = S.t, p = S.boat.pos; S.boat.type = b.t; planFresh(); const P = await planBane(b.dir === 'inn' ? b.a : b.pe, b.dir === 'inn' ? b.pe : b.c, b.t, Object.assign({}, b.o, {past:false})); S.t = m; S.boat.pos = p; n++; const ok = !!(P && P.bane); b.way.set(key, ok); return ok; };
+    const who = h => { const q = npcStates(S.t / 60).find(k => Math.hypot(k.p.x * 1000 - h.x, k.p.y * 1000 - h.z) < 2), m = q && /^j(\d+)\.(\d+)$/.exec(q.id); if (!m) return [q ? q.id + ' ' + q.name : 'bøye ' + Math.round(h.x) + ',' + Math.round(h.z), null];
+      const s = F.s.find(k => k.i === +m[1]), C = ferjeClock(S.t / 60), v = s.ch[C.sum && s.s ? 's' : 'w'][+m[2]], a = ferjeAt(s, v, C.w, ferjeSailed(s, v, C.H0)); return [q.id + ' ' + q.name, a]; };
+    for (const w of weeks) for (let m = w; m < w + 10080; m += 60){ const key = look(m); if (!key) continue; for (const b of B){ const M = met(b, key); if (!M.length || await round(b, key)) continue; for (const h of M){ const [nm, a] = who(h); if (a && a.lain != null && a.lain + a.left >= FERJE_OVER.min) over.add(a.q); else if (!(a && a.lain != null)) out.fast[nm] = (out.fast[nm] || 0) + 1; } } }
+    for (const q of over) out.over.push([Math.round(F.q[q].p.x * 1000), Math.round(F.q[q].p.y * 1000), F.q[q].name]);
+    for (const b of B) b.memo.clear(); const run = new Map();
+    for (const w of weeks){ for (const b of B) run.set(b, 0); for (let m = w; m < w + 10080; m += 10){ const key = look(m); for (const b of B){ const M = key ? met(b, key) : [], shut = M.length > 0 && !await round(b, key), k = shut ? run.get(b) + 10 : 0; run.set(b, k); const o = out.rest[b.t]; if (k && (!o || k > o[0])) out.rest[b.t] = [k, who(M[0])[0]]; } } }
+  } finally { S.t = S0; FIX.boats = null; F.over = over0; }
+  return Object.assign(out, {n, s:Math.round((performance.now() - t0) / 100) / 10}); }"""
+
+
 async def dybde(path, dele, only, js=DYBDE):
-    """Every place by the chart's own depths (js: LIGGER, by the vessels that lie there), a line each into FILE; the places FILE has already are not taken again."""
+    """Every place by the chart's own depths (js: LIGGER and OVER, by the vessels that lie there), a line each into FILE; the places FILE has already are not taken again."""
     sys.path.insert(0, os.path.join(ROOT, 'tests')); os.environ.setdefault('KYST_DIST', os.path.join(ROOT, 'dist-vec'))
     src = open(os.path.join(ROOT, 'tests', 'allesteder.py'), encoding='utf-8').read().split('\nasync def main():')[0]
     ns = {'__file__': os.path.join(ROOT, 'tests', 'allesteder.py'), '__name__': 'allesteder_js'}; exec(compile(src, ns['__file__'], 'exec'), ns)
@@ -127,6 +156,7 @@ async def dybde(path, dele, only, js=DYBDE):
                 except Exception: pass
                 pg = await page()
             with open(path, 'a', encoding='utf-8') as f: f.write(json.dumps(dict(r, id=q), ensure_ascii=False) + '\n')
+            if js is OVER: print('%-20s %-34s %s' % (q, r.get('navn', '')[:34], r.get('skip') or '%d ruter %.0f s | %s | venter %s %s' % (r['n'], r.get('s', 0), ', '.join(k[2] for k in r['over']) or '-', r['rest'] or '-', r['fast'] or '')), flush=True); continue
             if js is LIGGER: print('%-20s %-34s %s' % (q, r.get('navn', '')[:34], r.get('skip') or '%d ruter %.0f s | %s' % (r['n'], r.get('s', 0), r['bat'] or '')), flush=True); continue
             print('%-20s %-34s %s' % (q, r.get('navn', '')[:34], r.get('skip') or ('%d ruter %.0f s | ' % (r['n'], r['s']) + ' '.join('%s:%s%s' % (t, w[0], '' if w[1] is None else ' %.1f' % w[1]) for t, w in r['bat'].items() if w) + (' | plass ' + json.dumps(r['plass']) if r.get('plass') else ''))), flush=True)
         await br.close()
@@ -188,6 +218,14 @@ def ligger(R):
     J = json.load(open(OUT, encoding='utf-8')); near = J.get('naboer', {}); out = {k: {t: 'trangt' for t in r['bat']} for k, r in sorted(R.items()) if r.get('bat')}
     flett(J, alene(J), near, out); J['liggerOm'] = 'What the vessels of the game that lie by a berth day and night add to «dybde»: the types with no way past them (tools/autonav/grenser.py --ligger). Not edited by hand.'
     json.dump(J, open(OUT, 'w', encoding='utf-8'), ensure_ascii=False, indent=1); print('skrev', OUT, json.dumps(J['ligger'], ensure_ascii=False))
+
+
+def over(R):
+    J = json.load(open(OUT, encoding='utf-8')); Q = {}
+    for r in R.values():
+        for x, y, nm in r.get('over') or []: Q[x, y] = nm
+    J['over'] = [[x, y, nm] for (x, y), nm in sorted(Q.items(), key=lambda q: (q[1], q[0]))]; J['overOm'] = 'The ferry quays ([x, y] in m, the name) where a ferry that lies over shuts the way to one of the places: she is laid elsewhere meanwhile (05b-ferje.js ferjeAway; tools/autonav/grenser.py --over). Not edited by hand.'
+    json.dump(J, open(OUT, 'w', encoding='utf-8'), ensure_ascii=False, indent=1); print('skrev', OUT, len(J['over']), J['over'])
 
 
 def selftest():
@@ -289,10 +327,12 @@ def data(rows, only=()):
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(); ap.add_argument('--tar'); ap.add_argument('--bare', default='', help='with --tar and --data: only these places (ids), measured again into FILE, the rest of it kept'); ap.add_argument('--tabell', nargs='+'); ap.add_argument('--data', nargs='+'); ap.add_argument('--rest', nargs='+', help='the places where a type the place takes is not planned yet, for benk.py --alle --strek'); 
-    ap.add_argument('--dybde'); ap.add_argument('--del', dest='dele', default=''); ap.add_argument('--dybde-tabell', nargs='+'); ap.add_argument('--dybde-data', nargs='+'); ap.add_argument('--naboer', nargs='+'); ap.add_argument('--ligger'); ap.add_argument('--ligger-data', nargs='+'); ap.add_argument('--selftest', action='store_true'); a = ap.parse_args()
+    ap.add_argument('--over'); ap.add_argument('--over-data', nargs='+'); ap.add_argument('--dybde'); ap.add_argument('--del', dest='dele', default=''); ap.add_argument('--dybde-tabell', nargs='+'); ap.add_argument('--dybde-data', nargs='+'); ap.add_argument('--naboer', nargs='+'); ap.add_argument('--ligger'); ap.add_argument('--ligger-data', nargs='+'); ap.add_argument('--selftest', action='store_true'); a = ap.parse_args()
     if a.selftest: selftest()
     if a.tar: asyncio.run(tar(a.tar, [x for x in a.bare.split(',') if x]))
     elif a.dybde: asyncio.run(dybde(a.dybde, a.dele, [x for x in a.bare.split(',') if x]))
+    elif a.over: asyncio.run(dybde(a.over, a.dele, [x for x in a.bare.split(',') if x], OVER))
+    elif a.over_data: over(dlest(a.over_data))
     elif a.ligger: asyncio.run(dybde(a.ligger, a.dele, [x for x in a.bare.split(',') if x], LIGGER))
     elif a.ligger_data: ligger(dlest(a.ligger_data))
     elif a.dybde_tabell: dtabell(dlest(a.dybde_tabell))
