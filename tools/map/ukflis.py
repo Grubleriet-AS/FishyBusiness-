@@ -251,7 +251,7 @@ def prover(k):
     global KY
     KY = Kyst(k, True); t0 = time.time(); R = []; J = [(t, f) for t in KY.fl for f in range(FOLD)]
     with mp.get_context('fork').Pool(3) as P:
-        for i, r in enumerate(P.imap_unordered(_prove, J, 2)):
+        for i, r in enumerate(P.imap(_prove, J, 2)):   # in the tiles' order, not as they finish: laer draws rows by number, so another order is another model (run 2 and 3 of the job, 02.01.2027: 4 % of the cells differed)
             if r: R.append(r)
             if i % 60 == 59: print(i + 1, 'of', len(J), round(time.time() - t0), 's', flush=True)
     F, v, w, t = [np.concatenate(x) for x in zip(*R)]; np.savez(os.path.join(UK, f'{k}-prover.npz'), F=F, v=np.maximum(v, 0), w=w, t=t); print(len(v), 'cells,', round(time.time() - t0), 's')
