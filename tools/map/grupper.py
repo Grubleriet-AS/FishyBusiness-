@@ -303,6 +303,24 @@ def prove():
     P = [(1, 2, 3, 4, 5, 6), (65535, 0, 7, 8, 9, 255)]; sjekk(poster(pakk(P, 'bld'), 'bld') == P, 'the houses packed and read again')
     P = [(1, 2, 3, 4, 5, 6), (65535, 0, 700, 8, 9, 3)]; sjekk(poster(pakk(P, 'quay'), 'quay') == P, 'the quays packed and read again')
     import pack; A = np.random.default_rng(1).integers(-9000, 9000, (40, 40)).astype(np.int16); sjekk(all((unmed(pack.encode(A.astype(pack.DT[q]), q), 40, q) == A.astype(pack.DT[q])).all() for q in pack.DT), 'the predictors undone')
+    # rett.py: the blocks go in where they belong, and a release that has the fault itself is stopped
+    def stopper(f, *a):
+        try: f(*a); return False
+        except (SystemExit, AssertionError): return True
+    h = {'blocks': [['a', 0, 0, 0, 2], ['b', 0, 0, 2, 3, 7], ['a', 1, 0, 5, 1]]}; h2, r2 = rett.bytt(h, b'AABBBC', {('b', 0, 0): (b'xxxx', [9])})
+    sjekk((h2['blocks'], r2) == ([['a', 0, 0, 0, 2], ['b', 0, 0, 2, 4, 9], ['a', 1, 0, 6, 1]], b'AAxxxxC'), 'a block is put in the place of its own, and the others stay')
+    sjekk(stopper(rett.bytt, h, b'AABBBC', {('c', 0, 0): (b'', [])}), 'a block the pack has not: stopped')
+    O, RB = rett.grupper(); fylt = {k: [(0, [(x - 4 * 50000, z - int(z // 50000) * 50000) for x, z in R])] for k, R in O.items()}; fl = {k: (4, int(R[0][1] // 50000)) for k, R in O.items()}
+    sjekk(len(O) == 2 and len(RB) == 8 and all(rett.er_gruppe(fylt[k][0][1], *fl[k], O) for k in O), 'the outlines are known again in the fine coast')
+    sjekk(not rett.er_gruppe([(x + 300, y) for x, y in fylt['Sjernarøyane'][0][1]], *fl['Sjernarøyane'], O), 'a coast that is not the outline is left alone')
+    alle = set(RB); oy_ = {(4, 28): [(0, oy)]}; sjekk(not stopper(rett.ferdig, alle, RB, O, oy_) and not stopper(rett.ferdig, set(), RB, O, oy_), 'the release it was made for, and a later one without the fault, pass')
+    sjekk(stopper(rett.ferdig, set(list(alle)[:3]), RB, O, oy_), 'only some of the packs: stopped'); sjekk(stopper(rett.ferdig, set(), RB, O, {fl['Sjernarøyane']: fylt['Sjernarøyane']}), 'a later release with the sounds still filled: stopped')
+    # the lights that were missing: put in once, and not where a release has them
+    import sjomerker; d = {'lights': [], 'marks': [], 'rocks': []}; n1 = rett.merker(d); n2 = rett.merker(d); sjekk(n1 == {'lights': 5, 'marks': 2} and n2 == {} and [L[7] for L in d['lights']] == ['Andenes', 'Utsira', 'Nedstrand', 'Munkholmen', 'Ona'], 'five lights and two marks in, once')
+    t = {'seamark:type': 'light_minor', 'seamark:name': 'X', 'seamark:light:colour': 'white', 'seamark:light:character': 'Fl', 'seamark:light:period': '6', 'seamark:light:height': '20', 'seamark:light:range': '10'}
+    e = lambda i, lon, **k: {'type': {'n': 'node', 'w': 'way', 'a': 'way'}[i[0]], 'id': i, 'lat': 69.3, 'lon': lon, 'tags': dict(t, **k)}
+    c = lambda *E: (lambda d: (len(d['lights']), len(d['marks'])))(sjomerker.convert(sjomerker.samlet(E)))
+    sjekk([c(e('w5', 16.1), e('a10', 16.1)), c(e('n1', 16.1), e('w5', 16.1001), e('a10', 16.1001)), c(e('w5', 16.1), e('n2', 16.2)), c(e('w5', 16.1, **{'seamark:name': 'Y'}), e('n1', 16.1008))] == [(1, 1), (1, 1), (2, 2), (1, 1)], 'a lighthouse drawn as its building is one light, and none where the point is there')
     return 1 if n else 0
 
 if __name__ == '__main__':
