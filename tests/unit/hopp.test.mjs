@@ -2,7 +2,7 @@
 // (75 øre a minute the first hour, 50 the next three, 25 after, at least 5 kr, no cap), the next stop the hop goes to, the reasons it is
 // refused before anything is run (only with no route under way: Jonas 12.11.2026), and the crew's fatigue an hour at sea (crewSeaFat,
 // the number crewTick uses).
-export default function (t){
+export default async function (t){
   const K = t.K, {hopPrice, hopStop, hopWhy, crewSeaFat, newState, HOP, BOAT} = K;
   // 1. the ladder: Jonas' table (A, 12.11.2026)
   for (const [m, kr] of [[3, 5], [10, 8], [60, 45], [80, 55], [286, 147], [520, 205], [1857, 539]]) t.eq(hopPrice(m), kr, m + ' ekte minutter koster ' + kr + ' kr');
@@ -141,6 +141,17 @@ export default function (t){
           t.eq(estimates, estimates.map((_, i) => minutes - i), 'Hopp includes the head seas in the time left at every minute');
           t.ok(unchanged, 'The estimate preserves the boat, plan, trail and clock without adding fields');
         } finally { K.set('hsAt', calm); K.set('seaDirF', dir); K.FART.R = runs; } }
+      // in slices (steg 146): the card's own run hands the page over between them. The same answer as in one go, also when the clock goes on meanwhile and when her
+      // trim runs out on the way, and everything in the game is as it was each time the page has it
+      { const G = K.get('hopRunG'), A = K.get('hopRunA'), trim = on => { if (on){ S7.trim = {k:'turbo', t0:S7.t, until:S7.t + 7}; b.trim = {...S7.trim}; } else { delete S7.trim; delete b.trim; } K.applyVessel(); };
+        for (const on of [false, true]) for (const bane of [true, false]){ trim(on); const pl = make(); pl.full = false; if (!bane) delete pl.b2; const all = () => JSON.stringify([S7.plan, b, S7.trail, S7.trim, S7.draftSpeed, K.get('BOAT').vmax]), was = all(), t0 = S7.t, one = K.hopRun(false), b20 = pl.b2;
+          t.eq([all() === was, !!one.why, one.min > 10, one.trimMin], [true, false, true, on ? 7 : 0], 'i ett: ' + (bane ? 'langs banen' : 'mellom punktene') + (on ? ', finjusteringen går ut på veien' : ''));
+          const g = G(() => true); let n = 0, kept = true, r; while (!(r = g.next()).done){ n++; if (all() !== was || pl.b2 !== b20) kept = false; S7.t += 3; S7.t -= n % 2 ? 0 : 3; if (n > 1000) break; } S7.t = t0;
+          t.ok(kept && n === one.min + 0, 'i biter: spillet er som det var hver gang siden har det', [kept, n, one.min]); t.eq(r.value, one, 'og svaret er det samme'); trim(false); }
+        // stopped half way, and the plan changed under it
+        { const pl = make(), was = JSON.stringify([S7.plan, b]), g = G(() => true); g.next(); g.next(); g.return(); t.eq(JSON.stringify([S7.plan, b]), was, 'kortet lukket halvveis: alt som det var'); }
+        { const pl = make(), g = G(() => true); g.next(); pl.idx++; const r = g.next(); t.eq([r.done, r.value, pl.idx], [true, {gone:true}, 1], 'ruta endret seg imens: ikke noe svar, og ingenting skrives tilbake'); }
+        { make(); t.eq(await A(), K.hopRun(false), 'kortets egen utregning gir det samme'); make(); let n = 0; t.eq(await A(() => ++n < 1), n ? null : await A(), 'og slutter når kortet er lukket'); } }
       // the hop itself: at the stop, heading as the bane ends, the bane's points one in 250 m in the trail
       const p2 = make(), q2 = K.hopRun(false), n2 = p2.wps.length; K.hopDo(q2);
       t.ok(b.status === 'fishing' && Math.hypot(b.pos.x - km(at(4200, 200)).x, b.pos.y - km(at(4200, 200)).y) < 1e-6 && Math.abs(b.heading - K.baneAt(B2, B2.len).psi) < 1e-6, 'hoppet setter henne på feltet, med kursen banen ender i', b.pos);

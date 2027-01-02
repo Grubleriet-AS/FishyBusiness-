@@ -32,6 +32,16 @@ export default async function (t){
   { const B = browser({dsb_autonav:'{"b":4,"p":10}'}), K = B.open(); K.planOn(); K.planShareTold({p:0, b:4}); K.planShareTold({p:50, b:4}); t.eq(K.planOn(), false, 'inn igjen først på neste start'); t.eq(B.open().planOn(), true, 'og da er hun med'); }
   { const B = browser({dsb_autonav:'{"b":4,"p":10}'}, true), K = B.open(); K.planOn(); K.planShareTold({p:0, b:4}); t.eq(K.planOn(), false, 'en full lagring stopper ikke veien ut'); t.eq(B.open().planOn(), false, 'og det gamle svaret står ikke igjen til neste start'); }
 
+  // the catch says which of the two had her (core/16e-anvtreff.js): at the start, and at the end also where the way was found after she began; a trip with no
+  // bane, whatever the share, was the old one's
+  { const ev = [], K = t.fresh(), had = globalThis.cloudEv; globalThis.cloudEv = (k, d) => ev.push([k, d.ph, d.a, d.how]); const {newState} = K, S = newState(); K.set('S', S); K.ensureFleet(); const b = S.boat, at = (x, z, r) => [9e6 + x, 9e6 + z, r || 0], km = q => ({x:q[0] / 1000, y:q[1] / 1000});
+    b.type = 'sjark'; K.applyVessel(); const B = K.baneBuild([at(0, 0), at(900, 0), at(900, 700)], Object.assign({}, K.baneBoat('sjark', 8), {end:true}));
+    const trip = bane => { const pl = {wps:[Object.assign(km(at(900, 700)), {port:null, fish:0, leia:true})], idx:0, speed:8}; if (bane) K.planInto(pl, {pts:K.banePts(B), bane:B}, 0, 1); S.plan = pl; b.pos = km(at(0, 0)); b.status = 'sailing'; b.port = null; return pl; }, over = () => { b.status = 'idle'; S.plan = null; K.anvTick(); return ev.splice(0); };
+    trip(true); K.anvTick(); t.eq(over(), [['anv_trip', 'start', 'ny', 'autonav'], ['anv_trip', 'end', 'ny', 'autonav']], 'en tur på en bane: den nye');
+    trip(false); K.anvTick(); t.eq(over(), [['anv_trip', 'start', 'gml', 'autonav'], ['anv_trip', 'end', 'gml', 'autonav']], 'en tur uten bane: dagens');
+    { const pl = trip(false); K.anvTick(); K.planInto(pl, {pts:K.banePts(B), bane:B}, 0, 1); for (let i = 0; i < 4; i++) K.anvTick(); t.eq(over().map(q => q[2]), ['gml', 'ny'], 'banen kom etter at hun begynte: slutten sier den nye'); }
+    { const pl = trip(false); pl.b2w = {id:1, t:S.t}; t.eq(K.anvMotor(pl), 'ny', 'mens hun venter på banen: den nye'); } if (had) globalThis.cloudEv = had; else delete globalThis.cloudEv; }
+
   // never in the save
   const src = readFileSync(new URL('../../src/js/core/17c-plan.js', import.meta.url), 'utf8'); t.ok(/key:'dsb_autonav'/.test(src) && !/kystfiske_v2/.test(src), 'nøkkelen er sin egen, ikke spillagringens');
 }

@@ -34,6 +34,11 @@ def main():
           % ('test' if a.test else 'production', a.days, len(trips), len(ends), len(hits), 1000 * len(hits) / n,
              len(set((r['data'] or {}).get('t') for r in hits)), len(agr)))
     C = collections.Counter
+    # which Autonav steered (steg 146, core/16e-anvtreff.js anvMotor): a version from before it says nothing, and had the old one
+    mot = lambda r: (r.get('data') or {}).get('a') or 'gml'
+    for m, nm in (('ny', 'Autonav 2.0'), ('gml', 'the old one')):
+        t, h = sum(mot(r) == m for r in trips), [r for r in hits if mot(r) == m]
+        print('  %-12s trips %d, touches %d (%s per 1000 trips)%s' % (nm, t, len(h), '%.1f' % (1000 * len(h) / t) if t else '-', ' ' + str(dict(C((r['data'] or {}).get('w') for r in h).most_common(6))) if h else ''))
     for name, key in [('what', lambda d: d.get('w')), ('phase', lambda d: d.get('ph')), ('boat', lambda d: d.get('boat')), ('route', lambda d: d.get('how')),
                       ('speed', lambda d: '<1 kn' if (d.get('kn') or 0) < 1 else '1-3 kn' if d.get('kn') < 3 else '>=3 kn')]:
         print('  by %-6s %s' % (name, dict(C(key(r['data'] or {}) for r in hits).most_common(10))))
