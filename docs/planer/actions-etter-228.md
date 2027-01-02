@@ -1,65 +1,100 @@
-# Hva testtrimmingen sparte: regresjonen og porten etter steg 228 (sak #702, 20.12.2026)
+# Hva testtrimmingen sparte: regresjonen og porten etter steg 228 (sak #702, 28.12.2026)
 
 Til Jonas, Magnus og Marius. Denne økta har bare lest og målt. Ingen test, terskel eller avgjørelse i porten er endret.
 
-[Actions-gjennomgangen](actions-gjennomgang.md) (steg 224 og 228, 11.12.2026) regnet ut hva trimmingen **ville** spart, på tallene fra før den kom. Her er det målt etterpå.
+[Actions-gjennomgangen](actions-gjennomgang.md) (steg 224 og 228, 11.12.2026) regnet ut hva trimmingen **ville** spart. Her er det målt etterpå, med 14 døgn på hver side. Dette erstatter målingen fra 20.12.2026, som hadde 15 døgn før og 8 etter; to av konklusjonene derfra holdt ikke (under «Det som ble annerledes»).
 
-- **Tallene:** [actions-etter-228-tall.md](actions-etter-228-tall.md). Fila er laget av verktøyet og rettes ikke for hånd.
-- **Kommandoen:** `python3 tools/ci/actionstid.py --for 2026-11-27..2026-12-11 --etter 2026-12-12..2026-12-19 --ut docs/planer/actions-etter-228-tall.md`. Den leser kjøringene, jobbene med stegene og resultatfilene fra GitHub med `gh`, og holder svarene i `tests/out/actionstid/`, så neste kjøring bare henter lista over kjøringer på nytt og det som er nytt i den (en kjøring som er kjørt om igjen, får et nytt forsøksnummer og leses på nytt). Hver kjøring den har regnet med, står nederst i tallfila.
-- **Fagord:** en *jobb* er én maskin; *jobbminutter* er det GitHub fakturerer, rundet opp per jobb; *veggtid* er klokketiden fra kjøringen starter til siste jobb er ferdig; *køtid* er ventingen på en ledig maskin og faktureres ikke.
+- **Tallene:** [actions-etter-228-tall.md](actions-etter-228-tall.md). Fila er laget av verktøyet og rettes ikke for hånd. Hver kjøring som er regnet med, står nederst i den.
+- **Kommandoen:** `python3 tools/ci/actionstid.py --for 2026-11-28..2026-12-11 --etter 2026-12-12..2026-12-25 --ut docs/planer/actions-etter-228-tall.md`. Svarene fra GitHub holdes i `tests/out/actionstid/`, så en ny kjøring går raskt.
+- **Fagord:** en *jobb* er én maskin; *jobbminutter* er maskintid, rundet opp per jobb; *veggtid* er klokketiden fra kjøringen starter til siste jobb er ferdig; *køtid* er ventingen på en ledig maskin.
+- **Jobbminutter er ikke penger.** Repoet er åpent, og da koster GitHubs vanlige maskiner ingenting. Tallene viser hvor lenge maskinene er opptatt og hvor lenge vi venter, ikke en regning som er blitt mindre.
 
-## Før tallene sammenlignes
+## Konklusjonen
 
-- **Periodene er ikke like lange:** 15 døgn før og 8 døgn etter. Saken ba om 14 på hver side; det finnes ikke ennå. Kommandoen kan kjøres igjen 26.12.2026 med `--etter 2026-12-12..2026-12-25`.
-- **Testomfanget har vokst.** En natt hadde i snitt 229 tester før og 265 etter (16 % flere). En ukesrunde hadde 320 og har 364.
-- **Det ble rettet mer.** Porten hadde 6,1 kjøringer i døgnet som testet noe før, og 9,4 etter. Summer per døgn går derfor opp selv om hver kjøring er blitt billigere; se på tallene per kjøring.
-- **Bare én ukesrunde** ligger i perioden etter (14.12). Tallene for den er én måling.
+**Trimmingen virket der den var rettet: på omkjøringene, på nettenes veggtid og på porten for lav risiko.** Den samlede maskintiden er ikke gått ned. Nettene kjører flere tester, og porten kjører nesten dobbelt så ofte og tyngre for middels og høy risiko.
 
-## Det som er målt
+## Testomfanget
 
-| | Før | Etter | Hva det sier |
+| | Før | Etter |
+|---|---|---|
+| Kjøringer: netter / ukesrunder | 11 / 2 | 12 / 2 |
+| Planlagte tester per natt | 230 | 270 (17 % flere) |
+| Planlagte tester per ukesrunde | 321 | 374 (17 % flere) |
+| Nettene: planlagte tester som fikk et resultat | 2 529 av 2 529 | 3 240 av 3 240 |
+| Ukesrundene: planlagte tester som fikk et resultat | 637 av 641 | 748 av 748 |
+| Mangler resultat (delen ble avbrutt); telles aldri som grønne | 4 tester i 2 deler | 0 |
+| Røde i nettene / i ukesrundene | 197 / 100 | 242 / 110 |
+| Portens kjøringer som testet noe, per døgn | 6,4 | 11,9 |
+
+Et resultat er ikke det samme som grønt: de røde står for seg, og flere av dem i ukesrunden er tester som gikk ut på tid.
+
+## Nettene (uten 3D)
+
+| | Før | Etter | |
 |---|---|---|---|
-| Nettene: røde tester én gang til, per døgn | 79 min | 25 min | Tiltak 1 (en test med åpen sak kjøres ikke på nytt) virker: 68 % ned. Gjennomgangen regnet med 84 % |
-| Nettene: jobbminutter per kjøring | 362 | 311 | 14 % ned, med 16 % flere tester |
-| Nettene: veggtid, median | 175 min | 135 min | |
-| Ukesrunden: ble sakene skrevet? | 0 av 2 | 1 av 1 | Tiltak 3 virker: runden ble ferdig. Før ble begge avbrutt, og ingen saker ble skrevet selv om 99,4 % av testene hadde et resultat i filene |
-| Ukesrunden: jobbminutter per kjøring | 3 080, avbrutt | 3 326, ferdig | Ikke billigere, som gjennomgangen sa. Den anslo rundt 3 560 første gang |
-| Ukesrunden: køtid per jobb, median | 0 min | 27 min (p90 125) | Nytt: 40 maskiner og høyst 16 om gangen. Faktureres ikke, men runden tar fem timer |
-| Porten: jobbminutter per kjøring som testet noe | 94 | 78 | 17 % ned |
-| Porten, lav risiko: jobbminutter per kjøring | 105 | 52 | Halvert etter at 3D-testene gikk ut av porten for lav risiko (valg 4 A) |
-| Porten, middels risiko: jobbminutter per kjøring | 102 | 117 | Ikke billigere. Middels 3D-testes fortsatt, og tester nå også rettingen alene mot `main` |
-| Porten: veggtid, p90 | 117 min | 75 min | |
+| Veggtid, median | 175 min | 135 min | 23 % ned |
+| Veggtid, p90 | 226 min | 209 min | 8 % ned |
+| Køtid per jobb, median / p90 | 0,0 / 0,0 min | 0,1 / 0,1 min | ingen kø |
+| Oppsett per døgn | 7,9 min | 7,8 min | uendret |
+| Testtid per døgn | 198 min | 250 min | opp |
+| Testtid per planlagt test | 1,10 min | 1,08 min | uendret |
+| Omkjøring av røde tester per døgn | 78,2 min | 21,7 min | 72 % ned |
+| Jobbminutter per kjøring | 367 | 332 | 10 % ned |
 
-Det som **ikke** kan leses av tallene: hvor mye av endringen i porten som skyldes trimmingen, og hvor mye som skyldes at rettingene var andre. Periodene har ulike rettinger.
+Hele gevinsten kommer fra omkjøringene (en rød test med åpen sak kjøres ikke på nytt). Testene selv er ikke blitt raskere, og nye tester har spist resten: jobbminuttene per døgn er 285 mot 288.
 
-## De tre største gjenværende kostnadene
+## Ukesrunden (med 3D)
 
-Fra perioden etter, i jobbminutter per døgn (tabellen «De største gjenværende kostnadene» i tallfila):
+| | Før | Etter | |
+|---|---|---|---|
+| Ble runden ferdig, og ble sakene skrevet? | 0 av 2 | 2 av 2 | det viktigste |
+| Veggtid, median | 342 min (stoppet av grensen) | 303 min (ferdig) | |
+| Køtid per jobb, median / p90 | 0 / 0 min | 27 / 101 min | flere deler enn de 16 maskinene som går samtidig |
+| Oppsett per runde | 24 min | 60 min | 77 deler mot 35 på to runder |
+| Testtid per runde | 2 430 min | 2 432 min | |
+| Omkjøring per runde | 612 min | 546 min | 11 % ned |
+| Jobbminutter per runde | 3 080 (avbrutt) | 3 062 (ferdig) | uendret, men nå er alle testene med |
 
-1. **Porten, testene på rettingens bygg og arbeidsgrenen (`tester`): 422 per døgn**, rundt 12 650 på 30 døgn. Middels risiko står for det meste (495 jobbminutter per døgn for hele kjøringene, mot 149 for lav).
-2. **Ukesrundens tester: 2 378 per runde**, rundt 10 000 på 30 døgn med én runde i uka, pluss 859 per runde til røde tester én gang til. De tolv tregeste testene tegner alle 3D og er 41 % av testtiden: `npcshot_fisk` 150 min, `vessel3d` 135, `oppshot` 120.
-3. **Nettenes tester: 234 per døgn**, rundt 7 000 på 30 døgn. Tre tester er 43 % av en natt: `allesteder` 74 min, `engelsk10` 55 og `tut` 40.
+Rundene før ble avbrutt, så testtiden og jobbminuttene deres gjelder færre ferdige tester. Med to runder på hver side er dette enkeltmålinger, ikke en fordeling.
 
-Etter dem kommer røde tester én gang til i porten (`igjen`, 112 per døgn) og jobben `siste` i porten (85 per døgn), som kjører enhetstestene.
+## Porten, etter risikoklasse
 
-## Anbefalt neste tiltak: mål 3D-testene på Mesa (sak #405)
+| | Kjøringer | Veggtid, median | Veggtid, p90 | Jobbminutter per kjøring | Omkjøring per kjøring |
+|---|---|---|---|---|---|
+| Lav: før → etter | 24 → 42 | 52 → 32 min | 182 → 45 min | 105 → 54 | 17 → 4 min |
+| Middels: før → etter | 52 → 65 | 37 → 39 min | 131 → **215** min | 103 → **152** | 15 → 31 min |
+| Høy: før → etter | 13 → 25 | 23 → 39 min | 28 → 117 min | 34 → 99 | 3 → 18 min |
+| Ikke kjent (avbrutt før svaret, eller svaret er utløpt) | 1 → 34 | – → 17 min | – → 32 min | – → 45 | – |
+| **Alle** | 90 → 166 | 35 → 33 min | 117 → 117 min | 95 → 97 | 14 → 16 min |
 
-Det målte grunnlaget: de to største radene er begge 3D-tester på maskiner uten grafikkort. Lav risiko ble halvert per kjøring da 3D-testene gikk ut av porten, og de tolv tregeste testene i ukesrunden er alle 3D. Ingen andre tiltak treffer både rad 1 og rad 2.
+- **Lav risiko er halvert** etter at 3D-testene gikk ut av den (valg 4 A).
+- **Middels og høy er blitt tyngre.** De tester også rettingen alene mot `main` nå, og 3D-testene er med. Tallene kan ikke si hvor mye som skyldes portens regler, og hvor mye som skyldes at rettingene var andre.
+- **Køtiden i porten er rundt null** i alle klassene. Ventetiden der er testtid.
+- 35 av de 166 kjøringene ble avbrutt (6 av 90 før). 60 kjøringer til testet ikke noe (en merkelapp, eller avbrutt først); de kostet 56 jobbminutter til sammen.
 
-#405 foreslår å samle oppstarten av nettleseren ett sted (284 testfiler har i dag sine egne flagg) og så måle fem 3D-tester med begge tegnemåter. Det er ikke målt her om Mesa er raskere i dette spillet; tallene i saken er fra et annet spill med mindre scene. Tiltaket er derfor å måle, ikke å bytte.
+## De tre største gjenværende tidskostnadene
 
-## Det tallene sier om de andre sakene
+I minutter per døgn i perioden etter:
 
-- **#377 (ikke bevis på nytt at røde tester er røde, i porten):** forslaget er det samme som tiltak 1 i porten, som ble bygd og tatt ut 11.12.2026 fordi to kontroller fant hver sin vei det ga falsk grønn (se «Tiltak 1» i gjennomgangen). `igjen` koster fortsatt 112 jobbminutter per døgn. Saken bør enten lukkes med den begrunnelsen eller skrives om til en kilde som ikke kan gi falsk grønn. Det er Jonas' avgjørelse.
-- **#365 (del `allesteder`):** den er 19 % av en natt. Å dele den gir kortere veggtid, ikke færre jobbminutter.
-- **#366 (enhetstestene parallelt, PR #884):** treffer jobben `siste` i porten (85 per døgn) og utrullingen. Lokalt målt fra 242 til 113 s med fire arbeidere.
-- **#362 (del etter tid, ikke antall):** 3D-delene pakkes nå etter tid. De lette delene deles fortsatt etter antall; nettene har en veggtid på 135 min i median og 229 på det verste.
+1. **Portens tester på rettingens bygg og arbeidsgrenen (`tester`): 686.** Middels risiko er det meste. De 25 lengste testjobbene i porten (84–171 min) har alle 3D-tester i seg.
+2. **Ukesrundens tester: 347** (2 432 per runde). Fire 3D-tester topper: `npcshot_fisk` 150 min, `oppshot` 120, `vessel3d` 116 og `sea3d` 104. De to første går ut på tid hver gang.
+3. **Nettenes tester: 250.** `allesteder`, `engelsk10` og `tut` er 44 % av den summerte testtiden (de lette testene går to og to samtidig, så summen er større enn 250).
+
+Etter dem kommer portens omkjøring av røde tester: 207 per døgn.
+
+## Anbefalt neste tiltak: raskere tegning i 3D-testene (sak #405)
+
+Nummer 1 og 2 har samme årsak: 3D-tester på maskiner uten grafikkort. Ingen andre tiltak treffer begge. Tidene for SwiftShader mot Mesa på samme GitHub-maskin måles i sak #405, og `sea3d` alene i #704.
+
+## Det som ble annerledes enn i målingen 20.12.2026
+
+- **«Porten er 17 % billigere per kjøring» holdt ikke.** Over 14 døgn er den uendret (95 mot 97).
+- **«Middels er ikke billigere» er blitt sterkere:** 152 jobbminutter per kjøring mot 103, og p90 opp fra 131 til 215 minutter.
+- Funnene om omkjøringene, nettenes veggtid, lav risiko og ukesrunden som blir ferdig, står.
 
 ## Ikke målt
 
-- En kjøring «testet noe» når et teststeg faktisk gikk på en maskin, også når det bare var enhetstestene i jobben `siste`. En kjøring som ble avbrutt før teststeget, står under «testet ikke noe».
-
-- Tid per test i porten. Resultatfilene der er ikke lest; tallene per jobb er alt.
-- Om en kjøring ble avbrutt av en ny commit eller av en merkelapp. 12 av de 75 kjøringene som testet noe, ble avbrutt i perioden etter (6 av 92 før); de som ble avbrutt før porten skrev svaret, står som «risikoklassen ikke kjent» (56 jobbminutter per døgn). I tillegg ble 16 kjøringer i hver periode avbrutt før de kom til en test; de kostet nesten ingenting.
-- Utrullingen til testadressen (`deploy.yml`) og migreringene er ikke med; saken gjaldt regresjonen og porten.
+- Tid per test i porten. Bare tid per jobb er lest; navnene på testene er hentet fra jobbnavnene.
+- Hvorfor en kjøring i porten ble avbrutt (en ny commit eller en merkelapp).
+- Utrullingen til testadressen (`deploy.yml`) og migreringene; saken gjaldt regresjonen og porten.
 - For en del som ble ferdig, er planen satt lik testene den leverte resultat for. Regresjonen sjekker selv at planen og resultatene stemmer (`tools/regresjon/resultater.py`), men bare for kjøringer etter at den sjekken kom.
