@@ -4,8 +4,9 @@ the names, the waterline) is measured once and kept by itself; and buildLandMask
 on, 2048 x 2048 (16 MB; 4096 x 4096, 64 MB, at the highest quality), after the GPU had its copy. This shows the memory being given back,
 not the crash, which has not been reproduced.
 Checks: the shore's canvas is 0 x 0 once the texture is up, and again after the boat has moved and it was drawn anew; after a collection no
-type's near model is held, and the JS memory with every type met is under the limit; a model asked for again is, number for number, the
-one the file gives, and the places on her (geo) are the same object; no GL error, no page error. Prints OK or FEIL."""
+type's near model is held; a model asked for again is, number for number, the
+one the file gives, and the places on her (geo) are the same object; no GL error, no page error. Prints OK or FEIL.
+The JS memory before and after every type is met is printed (MÅLT), not checked. Needs 3D: run it by itself, or with run.py smoke --3d."""
 import asyncio, json
 from playwright.async_api import async_playwright
 from _env import GAME3D_MIN, boot
