@@ -1,0 +1,160 @@
+{"fra": "Kristiansand S", "til": "Flekkerøy", "bat": "sjark", "vind": 3, "gml": {"min": 22, "real": 4, "kr": 5, "nm": 2.883}, "ny": {"min": 23, "real": 4, "kr": 5, "nm": 2.885}}
+{"fra": "Kristiansand S", "til": "Mandal utstyrsbutikk", "bat": "kyst15", "vind": 9, "gml": {"min": 122, "real": 20, "kr": 15, "nm": 18.422}, "ny": {"min": 124, "real": 21, "kr": 16, "nm": 18.689}}
+{"fra": "Kristiansand S", "til": "Mandal utstyrsbutikk", "bat": "trebat", "vind": 0, "gml": {"min": 175, "real": 29, "kr": 22, "nm": 19.708}, "ny": {"min": 168, "real": 28, "kr": 21, "nm": 18.869}}
+{"fra": "Kristiansand S", "til": "Mandal utstyrsbutikk", "bat": "kyst21", "vind": 9, "gml": {"min": 123, "real": 21, "kr": 16, "nm": 18.412}, "ny": {"min": 131, "real": 22, "kr": 17, "nm": 19.681}}
+{"fra": "Kristiansand S", "til": "Mandal utstyrsbutikk", "bat": "sjark", "vind": 9, "gml": {"min": 145, "real": 24, "kr": 18, "nm": 19.711}, "ny": {"min": 139, "real": 23, "kr": 17, "nm": 18.877}}
+{"fra": "Kristiansand S", "til": "Grimstad småbåtverft", "bat": "kyst21", "vind": 14, "gml": {"min": 191, "real": 32, "kr": 24, "nm": 28.257}, "ny": {"why": "stedet tar ikke båten"}}
+{"fra": "Kristiansand S", "til": "Arendal småbåtverft", "bat": "kyst15", "vind": 3, "gml": {"min": 199, "real": 33, "kr": 25, "nm": 35.547}, "ny": {"min": 206, "real": 34, "kr": 26, "nm": 35.445}}
+{"fra": "Kristiansand S", "til": "Søndeled småbåtverft", "bat": "kyst21", "vind": 0, "gml": {"min": 392, "real": 65, "kr": 48, "nm": 69.822}, "ny": {"min": 387, "real": 65, "kr": 48, "nm": 68.331}}
+{"fra": "Egersund", "til": "Sirevåg", "bat": "sjark", "vind": 3, "gml": {"min": 98, "real": 16, "kr": 12, "nm": 12.904}, "ny": {"min": 74, "real": 12, "kr": 9, "nm": 9.109}}
+{"fra": "Egersund", "til": "Hidrasund", "bat": "kyst15", "vind": 9, "gml": {"min": 147, "real": 25, "kr": 19, "nm": 23.964}, "ny": {"min": 140, "real": 23, "kr": 17, "nm": 23.111}}
+{"fra": "Egersund", "til": "Hidrasund", "bat": "trebat", "vind": 0, "gml": {"min": 207, "real": 35, "kr": 26, "nm": 23.506}, "ny": {"min": 204, "real": 34, "kr": 26, "nm": 23.128}}
+{"fra": "Egersund", "til": "Hidrasund", "bat": "kyst21", "vind": 9, "gml": {"min": 149, "real": 25, "kr": 19, "nm": 23.964}, "ny": {"why": "stedet tar ikke båten"}}
+{"fra": "Egersund", "til": "Hidrasund", "bat": "sjark", "vind": 9, "gml": {"min": 167, "real": 28, "kr": 21, "nm": 24.029}, "ny": {"min": 161, "real": 27, "kr": 20, "nm": 23.133}}
+{"fra": "Egersund", "til": "Hidrasund", "bat": "kyst21", "vind": 14, "gml": {"min": 159, "real": 27, "kr": 20, "nm": 23.964}, "ny": {"why": "stedet tar ikke båten"}}
+{"fra": "Egersund", "til": "Tananger storbåtverft", "bat": "kyst15", "vind": 3, "gml": {"min": 240, "real": 40, "kr": 30, "nm": 41.992}, "ny": {"min": 239, "real": 40, "kr": 30, "nm": 42.326}}
+{"fra": "Egersund", "til": "Bokn småbåtverft", "bat": "kyst21", "vind": 0, "gml": {"min": 535, "real": 89, "kr": 60, "nm": 95.417}, "ny": {"min": 355, "real": 59, "kr": 44, "nm": 61.275}}
+{"fra": "Bergen storbåtverft", "til": "Florvåg storbåtverft", "bat": "sjark", "vind": 3, "gml": {"min": 25, "real": 4, "kr": 5, "nm": 3.268}, "ny": {"min": 24, "real": 4, "kr": 5, "nm": 3.029}}
+{"fra": "Bergen storbåtverft", "til": "Lysekloster småbåtverft", "bat": "kyst15", "vind": 9, "gml": {"min": 125, "real": 21, "kr": 16, "nm": 21.515}, "ny": {"why": "stedet tar ikke båten"}}
+{"fra": "Bergen storbåtverft", "til": "Lysekloster småbåtverft", "bat": "trebat", "vind": 0, "gml": {"min": 190, "real": 32, "kr": 24, "nm": 21.498}, "ny": {"min": 188, "real": 31, "kr": 23, "nm": 20.907}}
+{"fra": "Bergen storbåtverft", "til": "Manger småbåtverft", "bat": "kyst21", "vind": 9, "gml": {"min": 152, "real": 25, "kr": 19, "nm": 26.311}, "ny": {"min": 146, "real": 24, "kr": 18, "nm": 25.355}}
+{"fra": "Bergen storbåtverft", "til": "Manger småbåtverft", "bat": "sjark", "vind": 9, "gml": {"min": 135, "real": 23, "kr": 17, "nm": 21.639}, "ny": {"min": 157, "real": 26, "kr": 20, "nm": 25.258}}
+{"fra": "Bergen storbåtverft", "til": "Bøvågen", "bat": "kyst21", "vind": 14, "gml": {"min": 158, "real": 26, "kr": 20, "nm": 27.387}, "ny": {"min": 163, "real": 27, "kr": 20, "nm": 27.959}}
+{"fra": "Bergen storbåtverft", "til": "Brandasund", "bat": "kyst15", "vind": 3, "gml": {"min": 263, "real": 44, "kr": 33, "nm": 47.086}, "ny": {"min": 202, "real": 34, "kr": 26, "nm": 36.439}}
+{"fra": "Bergen storbåtverft", "til": "Ølen småbåtverft", "bat": "kyst21", "vind": 0, "gml": {"min": 329, "real": 55, "kr": 41, "nm": 58.545}, "ny": {"why": "stedet tar ikke båten"}}
+{"fra": "Florø", "til": "Kalvåg", "bat": "sjark", "vind": 3, "gml": {"why": "stedet tar ikke båten"}, "ny": {"why": "stedet tar ikke båten"}}
+{"fra": "Florø", "til": "Kalvåg", "bat": "kyst15", "vind": 9, "gml": {"why": "stedet tar ikke båten"}, "ny": {"why": "stedet tar ikke båten"}}
+{"fra": "Florø", "til": "Kalvåg", "bat": "trebat", "vind": 0, "gml": {"why": "stedet tar ikke båten"}, "ny": {"why": "stedet tar ikke båten"}}
+{"fra": "Florø", "til": "Måløy", "bat": "kyst21", "vind": 9, "gml": {"why": "stedet tar ikke båten"}, "ny": {"why": "stedet tar ikke båten"}}
+{"fra": "Florø", "til": "Måløy", "bat": "sjark", "vind": 9, "gml": {"why": "stedet tar ikke båten"}, "ny": {"why": "stedet tar ikke båten"}}
+{"fra": "Florø", "til": "Måløy", "bat": "kyst21", "vind": 14, "gml": {"why": "stedet tar ikke båten"}, "ny": {"why": "stedet tar ikke båten"}}
+{"fra": "Florø", "til": "Sandshamn småbåtverft", "bat": "kyst15", "vind": 3, "gml": {"why": "stedet tar ikke båten"}, "ny": {"why": "stedet tar ikke båten"}}
+{"fra": "Florø", "til": "Fosnavåg", "bat": "kyst21", "vind": 0, "gml": {"why": "stedet tar ikke båten"}, "ny": {"why": "stedet tar ikke båten"}}
+{"fra": "Ålesund", "til": "Fiskarstrand", "bat": "sjark", "vind": 3, "gml": {"why": "stedet tar ikke båten"}, "ny": {"why": "stedet tar ikke båten"}}
+{"fra": "Ålesund", "til": "Sykkylven småbåtverft", "bat": "kyst15", "vind": 9, "gml": {"min": 117, "real": 20, "kr": 15, "nm": 21.045}, "ny": {"min": 116, "real": 19, "kr": 14, "nm": 20.684}}
+{"fra": "Ålesund", "til": "Sykkylven småbåtverft", "bat": "trebat", "vind": 0, "gml": {"min": 184, "real": 31, "kr": 23, "nm": 21.037}, "ny": {"min": 121, "real": 20, "kr": 15, "nm": 13.449}}
+{"fra": "Ålesund", "til": "Longva", "bat": "kyst21", "vind": 9, "gml": {"why": "stedet tar ikke båten"}, "ny": {"why": "stedet tar ikke båten"}}
+{"fra": "Ålesund", "til": "Midsund", "bat": "sjark", "vind": 9, "gml": {"min": 147, "real": 25, "kr": 19, "nm": 23.611}, "ny": {"min": 144, "real": 24, "kr": 18, "nm": 22.988}}
+{"fra": "Ålesund", "til": "Sandshamn", "bat": "kyst21", "vind": 14, "gml": {"min": 169, "real": 28, "kr": 21, "nm": 27.727}, "ny": {"min": 161, "real": 27, "kr": 20, "nm": 26.001}}
+{"fra": "Ålesund", "til": "Molde småbåtverft", "bat": "kyst15", "vind": 3, "gml": {"min": 219, "real": 37, "kr": 28, "nm": 40.5}, "ny": {"min": 218, "real": 36, "kr": 27, "nm": 40.448}}
+{"fra": "Ålesund", "til": "Averøy", "bat": "kyst21", "vind": 0, "gml": {"min": 356, "real": 59, "kr": 44, "nm": 63.858}, "ny": {"min": 360, "real": 60, "kr": 45, "nm": 64.096}}
+{"fra": "Kristiansund N storbåtverft", "til": "Averøy utstyrsbutikk", "bat": "sjark", "vind": 3, "gml": {"min": 82, "real": 14, "kr": 11, "nm": 12.388}, "ny": {"why": "stedet tar ikke båten"}}
+{"fra": "Kristiansund N storbåtverft", "til": "Smøla vest", "bat": "kyst15", "vind": 9, "gml": {"min": 117, "real": 20, "kr": 15, "nm": 20.116}, "ny": {"min": 108, "real": 18, "kr": 14, "nm": 18.137}}
+{"fra": "Kristiansund N storbåtverft", "til": "Smøla vest", "bat": "trebat", "vind": 0, "gml": {"min": 180, "real": 30, "kr": 23, "nm": 20.135}, "ny": {"min": 151, "real": 25, "kr": 19, "nm": 17.019}}
+{"fra": "Kristiansund N storbåtverft", "til": "Smøla vest", "bat": "kyst21", "vind": 9, "gml": {"min": 122, "real": 20, "kr": 15, "nm": 20.133}, "ny": {"min": 113, "real": 19, "kr": 14, "nm": 18.125}}
+{"fra": "Kristiansund N storbåtverft", "til": "Smøla utstyrsbutikk", "bat": "sjark", "vind": 9, "gml": {"min": 167, "real": 28, "kr": 21, "nm": 26.351}, "ny": {"min": 131, "real": 22, "kr": 17, "nm": 20.421}}
+{"fra": "Kristiansund N storbåtverft", "til": "Lesund storbåtverft", "bat": "kyst21", "vind": 14, "gml": {"min": 170, "real": 28, "kr": 21, "nm": 28.821}, "ny": {"min": 170, "real": 28, "kr": 21, "nm": 28.005}}
+{"fra": "Kristiansund N storbåtverft", "til": "Titran småbåtverft", "bat": "kyst15", "vind": 3, "gml": {"min": 237, "real": 40, "kr": 30, "nm": 43.914}, "ny": {"why": "stedet tar ikke båten"}}
+{"fra": "Kristiansund N storbåtverft", "til": "Knarrlagsund utstyrsbutikk", "bat": "kyst21", "vind": 0, "gml": {"min": 343, "real": 57, "kr": 43, "nm": 61.825}, "ny": {"min": 360, "real": 60, "kr": 45, "nm": 64.139}}
+{"fra": "Rørvik", "til": "Leka utstyrsbutikk", "bat": "sjark", "vind": 3, "gml": {"min": 128, "real": 21, "kr": 16, "nm": 19.844}, "ny": {"min": 127, "real": 21, "kr": 16, "nm": 19.702}}
+{"fra": "Rørvik", "til": "Leka utstyrsbutikk", "bat": "kyst15", "vind": 9, "gml": {"min": 116, "real": 19, "kr": 14, "nm": 20.175}, "ny": {"min": 114, "real": 19, "kr": 14, "nm": 19.694}}
+{"fra": "Rørvik", "til": "Leka utstyrsbutikk", "bat": "trebat", "vind": 0, "gml": {"min": 176, "real": 29, "kr": 22, "nm": 19.866}, "ny": {"min": 175, "real": 29, "kr": 22, "nm": 19.698}}
+{"fra": "Rørvik", "til": "Leka utstyrsbutikk", "bat": "kyst21", "vind": 9, "gml": {"min": 118, "real": 20, "kr": 15, "nm": 19.808}, "ny": {"min": 121, "real": 20, "kr": 15, "nm": 19.698}}
+{"fra": "Rørvik", "til": "Leka utstyrsbutikk", "bat": "sjark", "vind": 9, "gml": {"min": 128, "real": 21, "kr": 16, "nm": 19.844}, "ny": {"min": 127, "real": 21, "kr": 16, "nm": 19.702}}
+{"fra": "Rørvik", "til": "Nord-Statland utstyrsbutikk", "bat": "kyst21", "vind": 14, "gml": {"min": 159, "real": 27, "kr": 20, "nm": 25.118}, "ny": {"why": "stedet tar ikke båten"}}
+{"fra": "Rørvik", "til": "Steinsdalen småbåtverft", "bat": "kyst15", "vind": 3, "gml": {"min": 221, "real": 37, "kr": 28, "nm": 40.847}, "ny": {"why": "stedet tar ikke båten"}}
+{"fra": "Rørvik", "til": "Roan", "bat": "kyst21", "vind": 0, "gml": {"why": "Fant ingen trygg rute dit."}, "ny": {"min": 295, "real": 49, "kr": 37, "nm": 52.219}}
+{"fra": "Bodø", "til": "Sørarnøy", "bat": "sjark", "vind": 3, "gml": {"min": 95, "real": 16, "kr": 12, "nm": 14.974}, "ny": {"min": 87, "real": 15, "kr": 11, "nm": 13.672}}
+{"fra": "Bodø", "til": "Sørarnøy", "bat": "kyst15", "vind": 9, "gml": {"min": 88, "real": 15, "kr": 11, "nm": 14.966}, "ny": {"min": 83, "real": 14, "kr": 11, "nm": 13.681}}
+{"fra": "Bodø", "til": "Sørarnøy", "bat": "trebat", "vind": 0, "gml": {"min": 133, "real": 22, "kr": 17, "nm": 15.101}, "ny": {"min": 121, "real": 20, "kr": 15, "nm": 13.655}}
+{"fra": "Bodø", "til": "Helligvær", "bat": "kyst21", "vind": 9, "gml": {"min": 111, "real": 19, "kr": 14, "nm": 17.693}, "ny": {"min": 101, "real": 17, "kr": 13, "nm": 16.231}}
+{"fra": "Bodø", "til": "Nordfold småbåtverft", "bat": "sjark", "vind": 9, "gml": {"min": 163, "real": 27, "kr": 20, "nm": 25.834}, "ny": {"min": 164, "real": 27, "kr": 20, "nm": 25.517}}
+{"fra": "Bodø", "til": "Nordfold småbåtverft", "bat": "kyst21", "vind": 14, "gml": {"min": 154, "real": 26, "kr": 20, "nm": 26.208}, "ny": {"why": "stedet tar ikke båten"}}
+{"fra": "Bodø", "til": "Engan", "bat": "kyst15", "vind": 3, "gml": {"min": 221, "real": 37, "kr": 28, "nm": 41.09}, "ny": {"min": 209, "real": 35, "kr": 26, "nm": 38.645}}
+{"fra": "Bodø", "til": "Reine", "bat": "kyst21", "vind": 0, "gml": {"min": 291, "real": 49, "kr": 37, "nm": 51.727}, "ny": {"min": 286, "real": 48, "kr": 36, "nm": 50.481}}
+{"fra": "Svolvær", "til": "Brettesnes utstyrsbutikk", "bat": "sjark", "vind": 3, "gml": {"min": 41, "real": 7, "kr": 5, "nm": 5.985}, "ny": {"min": 41, "real": 7, "kr": 5, "nm": 5.809}}
+{"fra": "Svolvær", "til": "Laukvik", "bat": "kyst15", "vind": 9, "gml": {"min": 172, "real": 29, "kr": 22, "nm": 28.579}, "ny": {"why": "stedet tar ikke båten"}}
+{"fra": "Svolvær", "til": "Henningsvær", "bat": "trebat", "vind": 0, "gml": {"min": 126, "real": 21, "kr": 16, "nm": 14.272}, "ny": {"min": 98, "real": 16, "kr": 12, "nm": 10.895}}
+{"fra": "Svolvær", "til": "Melbu", "bat": "kyst21", "vind": 9, "gml": {"min": 201, "real": 34, "kr": 26, "nm": 34.759}, "ny": {"min": 182, "real": 30, "kr": 23, "nm": 31.12}}
+{"fra": "Svolvær", "til": "Melbu", "bat": "sjark", "vind": 9, "gml": {"min": 222, "real": 37, "kr": 28, "nm": 34.762}, "ny": {"min": 201, "real": 34, "kr": 26, "nm": 31.157}}
+{"fra": "Svolvær", "til": "Bøstad sør", "bat": "kyst21", "vind": 14, "gml": {"min": 336, "real": 56, "kr": 42, "nm": 50.358}, "ny": {"min": 283, "real": 47, "kr": 35, "nm": 42.18}}
+{"fra": "Svolvær", "til": "Leines", "bat": "kyst15", "vind": 3, "gml": {"min": 190, "real": 32, "kr": 24, "nm": 35.17}, "ny": {"min": 180, "real": 30, "kr": 23, "nm": 33.072}}
+{"fra": "Svolvær", "til": "Engan", "bat": "kyst21", "vind": 0, "gml": {"min": 339, "real": 57, "kr": 43, "nm": 60.82}, "ny": {"min": 334, "real": 56, "kr": 42, "nm": 59.806}}
+{"fra": "Andenes", "til": "Bleik", "bat": "sjark", "vind": 3, "gml": {"min": 52, "real": 9, "kr": 7, "nm": 7.484}, "ny": {"why": "stedet tar ikke båten"}}
+{"fra": "Andenes", "til": "Nordmela", "bat": "kyst15", "vind": 9, "gml": {"min": 123, "real": 21, "kr": 16, "nm": 18.522}, "ny": {"min": 115, "real": 19, "kr": 14, "nm": 17.709}}
+{"fra": "Andenes", "til": "Nordmela", "bat": "trebat", "vind": 0, "gml": {"min": 166, "real": 28, "kr": 21, "nm": 18.052}, "ny": {"min": 151, "real": 25, "kr": 19, "nm": 16.526}}
+{"fra": "Andenes", "til": "Nordmela", "bat": "kyst21", "vind": 9, "gml": {"min": 122, "real": 20, "kr": 15, "nm": 18.295}, "ny": {"min": 118, "real": 20, "kr": 15, "nm": 17.531}}
+{"fra": "Andenes", "til": "Kaldfarnes", "bat": "sjark", "vind": 9, "gml": {"min": 124, "real": 21, "kr": 16, "nm": 18.886}, "ny": {"min": 121, "real": 20, "kr": 15, "nm": 18.541}}
+{"fra": "Andenes", "til": "Torsken", "bat": "kyst21", "vind": 14, "gml": {"min": 132, "real": 22, "kr": 17, "nm": 21.396}, "ny": {"min": 129, "real": 22, "kr": 17, "nm": 20.93}}
+{"fra": "Andenes", "til": "Senjahopen", "bat": "kyst15", "vind": 3, "gml": {"min": 187, "real": 31, "kr": 23, "nm": 34}, "ny": {"min": 186, "real": 31, "kr": 23, "nm": 33.708}}
+{"fra": "Andenes", "til": "Straumsjøen", "bat": "kyst21", "vind": 0, "gml": {"min": 362, "real": 60, "kr": 45, "nm": 63.662}, "ny": {"min": 339, "real": 57, "kr": 43, "nm": 58.948}}
+{"fra": "Tromsø utstyrsbutikk", "til": "Kvaløya sør", "bat": "sjark", "vind": 3, "gml": {"min": 49, "real": 8, "kr": 6, "nm": 7.28}, "ny": {"min": 48, "real": 8, "kr": 6, "nm": 6.988}}
+{"fra": "Tromsø utstyrsbutikk", "til": "Kvaløya", "bat": "kyst15", "vind": 9, "gml": {"min": 89, "real": 15, "kr": 11, "nm": 15.838}, "ny": {"min": 89, "real": 15, "kr": 11, "nm": 15.52}}
+{"fra": "Tromsø utstyrsbutikk", "til": "Kvaløya", "bat": "trebat", "vind": 0, "gml": {"min": 140, "real": 23, "kr": 17, "nm": 15.842}, "ny": {"min": 137, "real": 23, "kr": 17, "nm": 15.534}}
+{"fra": "Tromsø utstyrsbutikk", "til": "Vengsøy", "bat": "kyst21", "vind": 9, "gml": {"min": 152, "real": 25, "kr": 19, "nm": 26.147}, "ny": {"min": 140, "real": 23, "kr": 17, "nm": 23.983}}
+{"fra": "Tromsø utstyrsbutikk", "til": "Oldervik", "bat": "sjark", "vind": 9, "gml": {"min": 163, "real": 27, "kr": 20, "nm": 25.998}, "ny": {"min": 155, "real": 26, "kr": 20, "nm": 24.818}}
+{"fra": "Tromsø utstyrsbutikk", "til": "Vangshamn", "bat": "kyst21", "vind": 14, "gml": {"min": 135, "real": 23, "kr": 17, "nm": 23.164}, "ny": {"min": 134, "real": 22, "kr": 17, "nm": 22.91}}
+{"fra": "Tromsø utstyrsbutikk", "til": "Vannvåg utstyrsbutikk", "bat": "kyst15", "vind": 3, "gml": {"min": 171, "real": 29, "kr": 22, "nm": 31.416}, "ny": {"why": "stedet tar ikke båten"}}
+{"fra": "Tromsø utstyrsbutikk", "til": "Stonglandseidet utstyrsbutikk", "bat": "kyst21", "vind": 0, "gml": {"min": 330, "real": 55, "kr": 41, "nm": 59.357}, "ny": {"why": "stedet tar ikke båten"}}
+{"fra": "Hammerfest utstyrsbutikk", "til": "Rypefjord utstyrsbutikk", "bat": "sjark", "vind": 3, "gml": {"min": 31, "real": 5, "kr": 5, "nm": 3.95}, "ny": {"min": 28, "real": 5, "kr": 5, "nm": 3.646}}
+{"fra": "Hammerfest utstyrsbutikk", "til": "Akkarfjord småbåtverft", "bat": "kyst15", "vind": 9, "gml": {"min": 61, "real": 10, "kr": 8, "nm": 10.127}, "ny": {"min": 58, "real": 10, "kr": 8, "nm": 9.67}}
+{"fra": "Hammerfest utstyrsbutikk", "til": "Kokelv småbåtverft", "bat": "trebat", "vind": 0, "gml": {"min": 269, "real": 45, "kr": 34, "nm": 30.876}, "ny": {"min": 245, "real": 41, "kr": 31, "nm": 28.004}}
+{"fra": "Hammerfest utstyrsbutikk", "til": "Kokelv småbåtverft", "bat": "kyst21", "vind": 9, "gml": {"min": 179, "real": 30, "kr": 23, "nm": 30.849}, "ny": {"why": "stedet tar ikke båten"}}
+{"fra": "Hammerfest utstyrsbutikk", "til": "Kokelv småbåtverft", "bat": "sjark", "vind": 9, "gml": {"min": 193, "real": 32, "kr": 24, "nm": 30.849}, "ny": {"min": 175, "real": 29, "kr": 22, "nm": 28.003}}
+{"fra": "Hammerfest utstyrsbutikk", "til": "Tufjord", "bat": "kyst21", "vind": 14, "gml": {"min": 161, "real": 27, "kr": 20, "nm": 26.472}, "ny": {"min": 143, "real": 24, "kr": 18, "nm": 22.928}}
+{"fra": "Hammerfest utstyrsbutikk", "til": "Russenes", "bat": "kyst15", "vind": 3, "gml": {"min": 523, "real": 87, "kr": 59, "nm": 97.029}, "ny": {"min": 491, "real": 82, "kr": 56, "nm": 92.452}}
+{"fra": "Hammerfest utstyrsbutikk", "til": "Kamøyvær", "bat": "kyst21", "vind": 0, "gml": {"min": 459, "real": 77, "kr": 54, "nm": 81.378}, "ny": {"min": 403, "real": 67, "kr": 49, "nm": 72.16}}
+{"fra": "Honningsvåg", "til": "Kamøyvær", "bat": "sjark", "vind": 3, "gml": {"min": 108, "real": 18, "kr": 14, "nm": 17.286}, "ny": {"min": 108, "real": 18, "kr": 14, "nm": 17.16}}
+{"fra": "Honningsvåg", "til": "Skarsvåg", "bat": "kyst15", "vind": 9, "gml": {"min": 129, "real": 22, "kr": 17, "nm": 22.6}, "ny": {"min": 117, "real": 20, "kr": 15, "nm": 20.574}}
+{"fra": "Honningsvåg", "til": "Gjesvær", "bat": "trebat", "vind": 0, "gml": {"min": 262, "real": 44, "kr": 33, "nm": 29.875}, "ny": {"min": 227, "real": 38, "kr": 29, "nm": 25.85}}
+{"fra": "Honningsvåg", "til": "Gjesvær småbåtverft", "bat": "kyst21", "vind": 9, "gml": {"min": 146, "real": 24, "kr": 18, "nm": 25.391}, "ny": {"why": "stedet tar ikke båten"}}
+{"fra": "Honningsvåg", "til": "Børselv storbåtverft", "bat": "sjark", "vind": 9, "gml": {"min": 137, "real": 23, "kr": 17, "nm": 21.454}, "ny": {"why": "stedet tar ikke båten"}}
+{"fra": "Honningsvåg", "til": "Måsøy utstyrsbutikk", "bat": "kyst21", "vind": 14, "gml": {"min": 159, "real": 27, "kr": 20, "nm": 27.553}, "ny": {"why": "stedet tar ikke båten"}}
+{"fra": "Honningsvåg", "til": "Russenes", "bat": "kyst15", "vind": 3, "gml": {"min": 198, "real": 33, "kr": 25, "nm": 36.88}, "ny": {"min": 188, "real": 31, "kr": 23, "nm": 34.739}}
+{"fra": "Honningsvåg", "til": "Hammerfest utstyrsbutikk", "bat": "kyst21", "vind": 0, "gml": {"min": 342, "real": 57, "kr": 43, "nm": 61.273}, "ny": {"min": 348, "real": 58, "kr": 44, "nm": 62.12}}
+{"fra": "Vardø", "til": "Kiberg", "bat": "sjark", "vind": 3, "gml": {"min": 53, "real": 9, "kr": 7, "nm": 7.672}, "ny": {"min": 50, "real": 8, "kr": 6, "nm": 7.328}}
+{"fra": "Vardø", "til": "Båtsfjord småbåtverft", "bat": "kyst15", "vind": 9, "gml": {"min": 152, "real": 25, "kr": 19, "nm": 26.893}, "ny": {"min": 156, "real": 26, "kr": 20, "nm": 27.237}}
+{"fra": "Vardø", "til": "Båtsfjord småbåtverft", "bat": "trebat", "vind": 0, "gml": {"min": 247, "real": 41, "kr": 31, "nm": 26.893}, "ny": {"min": 248, "real": 41, "kr": 31, "nm": 27.085}}
+{"fra": "Vardø", "til": "Båtsfjord småbåtverft", "bat": "kyst21", "vind": 9, "gml": {"min": 157, "real": 26, "kr": 20, "nm": 26.894}, "ny": {"min": 163, "real": 27, "kr": 20, "nm": 27.252}}
+{"fra": "Vardø", "til": "Båtsfjord småbåtverft", "bat": "sjark", "vind": 9, "gml": {"min": 175, "real": 29, "kr": 22, "nm": 26.893}, "ny": {"min": 177, "real": 30, "kr": 23, "nm": 27.052}}
+{"fra": "Vardø", "til": "Båtsfjord småbåtverft", "bat": "kyst21", "vind": 14, "gml": {"min": 163, "real": 27, "kr": 20, "nm": 26.894}, "ny": {"min": 169, "real": 28, "kr": 21, "nm": 27.252}}
+{"fra": "Vardø", "til": "Båtsfjord", "bat": "kyst15", "vind": 3, "gml": {"min": 247, "real": 41, "kr": 31, "nm": 44.701}, "ny": {"min": 217, "real": 36, "kr": 27, "nm": 39.297}}
+{"fra": "Vardø", "til": "Berlevåg", "bat": "kyst21", "vind": 0, "gml": {"min": 310, "real": 52, "kr": 39, "nm": 54.189}, "ny": {"min": 303, "real": 51, "kr": 38, "nm": 52.124}}
+{"fra": "Oslo storbåtverft", "til": "Oslo storbåtverft sør", "bat": "sjark", "vind": 3, "gml": {"min": 32, "real": 5, "kr": 5, "nm": 4.441}, "ny": {"min": 24, "real": 4, "kr": 5, "nm": 2.99}}
+{"fra": "Oslo storbåtverft", "til": "Nesbru småbåtverft", "bat": "kyst15", "vind": 9, "gml": {"min": 55, "real": 9, "kr": 7, "nm": 8.933}, "ny": {"why": "stedet tar ikke båten"}}
+{"fra": "Oslo storbåtverft", "til": "Nærsnes småbåtverft", "bat": "trebat", "vind": 0, "gml": {"min": 101, "real": 17, "kr": 13, "nm": 11.467}, "ny": {"min": 104, "real": 17, "kr": 13, "nm": 11.749}}
+{"fra": "Oslo storbåtverft", "til": "Drøbak småbåtverft", "bat": "kyst21", "vind": 9, "gml": {"min": 99, "real": 17, "kr": 13, "nm": 15.795}, "ny": {"min": 103, "real": 17, "kr": 13, "nm": 15.788}}
+{"fra": "Oslo storbåtverft", "til": "Lierstranda storbåtverft", "bat": "sjark", "vind": 9, "gml": {"min": 293, "real": 49, "kr": 37, "nm": 45.708}, "ny": {"min": 288, "real": 48, "kr": 36, "nm": 45.971}}
+{"fra": "Oslo storbåtverft", "til": "Son småbåtverft", "bat": "kyst21", "vind": 14, "gml": {"min": 171, "real": 29, "kr": 22, "nm": 28.202}, "ny": {"min": 157, "real": 26, "kr": 20, "nm": 25.823}}
+{"fra": "Oslo storbåtverft", "til": "Horten småbåtverft", "bat": "kyst15", "vind": 3, "gml": {"min": 186, "real": 31, "kr": 23, "nm": 32.262}, "ny": {"min": 181, "real": 30, "kr": 23, "nm": 32.341}}
+{"fra": "Oslo storbåtverft", "til": "Sponvika småbåtverft", "bat": "kyst21", "vind": 0, "gml": {"min": 415, "real": 69, "kr": 50, "nm": 70.285}, "ny": {"min": 397, "real": 66, "kr": 48, "nm": 70.28}}
+{"fra": "Stavanger storbåtverft", "til": "Hommersåk storbåtverft", "bat": "sjark", "vind": 3, "gml": {"min": 32, "real": 5, "kr": 5, "nm": 4.551}, "ny": {"min": 31, "real": 5, "kr": 5, "nm": 4.258}}
+{"fra": "Stavanger storbåtverft", "til": "Rennesøy utstyrsbutikk", "bat": "kyst15", "vind": 9, "gml": {"min": 71, "real": 12, "kr": 9, "nm": 12.195}, "ny": {"min": 67, "real": 11, "kr": 8, "nm": 11.131}}
+{"fra": "Stavanger storbåtverft", "til": "Rennesøy utstyrsbutikk", "bat": "trebat", "vind": 0, "gml": {"min": 109, "real": 18, "kr": 14, "nm": 12.188}, "ny": {"min": 100, "real": 17, "kr": 13, "nm": 11.164}}
+{"fra": "Stavanger storbåtverft", "til": "Kvitsøy", "bat": "kyst21", "vind": 9, "gml": {"min": 113, "real": 19, "kr": 14, "nm": 18.376}, "ny": {"min": 106, "real": 18, "kr": 14, "nm": 16.532}}
+{"fra": "Stavanger storbåtverft", "til": "Bokn", "bat": "sjark", "vind": 9, "gml": {"min": 151, "real": 25, "kr": 19, "nm": 22.967}, "ny": {"min": 142, "real": 24, "kr": 18, "nm": 21.026}}
+{"fra": "Stavanger storbåtverft", "til": "Ombo", "bat": "kyst21", "vind": 14, "gml": {"min": 152, "real": 25, "kr": 19, "nm": 26.678}, "ny": {"why": "stedet tar ikke båten"}}
+{"fra": "Stavanger storbåtverft", "til": "Egersund sør", "bat": "kyst15", "vind": 3, "gml": {"why": "stedet tar ikke båten"}, "ny": {"why": "stedet tar ikke båten"}}
+{"fra": "Stavanger storbåtverft", "til": "Skånevik", "bat": "kyst21", "vind": 0, "gml": {"min": 447, "real": 75, "kr": 53, "nm": 79.791}, "ny": {"min": 418, "real": 70, "kr": 50, "nm": 73.764}}
+{"fra": "Måløy", "til": "Raudeberg", "bat": "sjark", "vind": 3, "gml": {"why": "stedet tar ikke båten"}, "ny": {"why": "stedet tar ikke båten"}}
+{"fra": "Måløy", "til": "Selje", "bat": "kyst15", "vind": 9, "gml": {"why": "stedet tar ikke båten"}, "ny": {"why": "stedet tar ikke båten"}}
+{"fra": "Måløy", "til": "Kalvåg utstyrsbutikk", "bat": "trebat", "vind": 0, "gml": {"why": "stedet tar ikke båten"}, "ny": {"why": "stedet tar ikke båten"}}
+{"fra": "Måløy", "til": "Florø storbåtverft", "bat": "kyst21", "vind": 9, "gml": {"why": "stedet tar ikke båten"}, "ny": {"why": "stedet tar ikke båten"}}
+{"fra": "Måløy", "til": "Florø storbåtverft", "bat": "sjark", "vind": 9, "gml": {"why": "stedet tar ikke båten"}, "ny": {"why": "stedet tar ikke båten"}}
+{"fra": "Måløy", "til": "Florø", "bat": "kyst21", "vind": 14, "gml": {"why": "stedet tar ikke båten"}, "ny": {"why": "stedet tar ikke båten"}}
+{"fra": "Måløy", "til": "Bølandet utstyrsbutikk", "bat": "kyst15", "vind": 3, "gml": {"why": "stedet tar ikke båten"}, "ny": {"why": "stedet tar ikke båten"}}
+{"fra": "Måløy", "til": "Ellingsøy", "bat": "kyst21", "vind": 0, "gml": {"why": "stedet tar ikke båten"}, "ny": {"why": "stedet tar ikke båten"}}
+{"fra": "Brønnøysund", "til": "Brønnøysund utstyrsbutikk", "bat": "sjark", "vind": 3, "gml": {"min": 52, "real": 9, "kr": 7, "nm": 7.296}, "ny": {"min": 52, "real": 9, "kr": 7, "nm": 7.119}}
+{"fra": "Brønnøysund", "til": "Vega", "bat": "kyst15", "vind": 9, "gml": {"min": 96, "real": 16, "kr": 12, "nm": 15.214}, "ny": {"min": 80, "real": 13, "kr": 10, "nm": 13.819}}
+{"fra": "Brønnøysund", "til": "Vega", "bat": "trebat", "vind": 0, "gml": {"min": 148, "real": 25, "kr": 19, "nm": 16.387}, "ny": {"min": 122, "real": 20, "kr": 15, "nm": 13.715}}
+{"fra": "Brønnøysund", "til": "Vega", "bat": "kyst21", "vind": 9, "gml": {"min": 89, "real": 15, "kr": 11, "nm": 14.648}, "ny": {"min": 85, "real": 14, "kr": 11, "nm": 13.821}}
+{"fra": "Brønnøysund", "til": "Gutvik", "bat": "sjark", "vind": 9, "gml": {"min": 177, "real": 30, "kr": 23, "nm": 25.997}, "ny": {"min": 179, "real": 30, "kr": 23, "nm": 26.323}}
+{"fra": "Brønnøysund", "til": "Gutvik", "bat": "kyst21", "vind": 14, "gml": {"min": 167, "real": 28, "kr": 21, "nm": 26.537}, "ny": {"min": 169, "real": 28, "kr": 21, "nm": 26.353}}
+{"fra": "Brønnøysund", "til": "Herøy småbåtverft", "bat": "kyst15", "vind": 3, "gml": {"min": 257, "real": 43, "kr": 32, "nm": 46.629}, "ny": {"min": 175, "real": 29, "kr": 22, "nm": 32.303}}
+{"fra": "Brønnøysund", "til": "Lovund utstyrsbutikk", "bat": "kyst21", "vind": 0, "gml": {"min": 345, "real": 58, "kr": 44, "nm": 61.839}, "ny": {"min": 330, "real": 55, "kr": 41, "nm": 59.012}}
+{"fra": "Harstad storbåtverft", "til": "Ånstad utstyrsbutikk", "bat": "sjark", "vind": 3, "gml": {"min": 111, "real": 19, "kr": 14, "nm": 16.789}, "ny": {"min": 110, "real": 18, "kr": 14, "nm": 16.61}}
+{"fra": "Harstad storbåtverft", "til": "Ånstad utstyrsbutikk", "bat": "kyst15", "vind": 9, "gml": {"min": 99, "real": 17, "kr": 13, "nm": 16.814}, "ny": {"min": 98, "real": 16, "kr": 12, "nm": 16.556}}
+{"fra": "Harstad storbåtverft", "til": "Ånstad utstyrsbutikk", "bat": "trebat", "vind": 0, "gml": {"min": 150, "real": 25, "kr": 19, "nm": 16.789}, "ny": {"min": 149, "real": 25, "kr": 19, "nm": 16.594}}
+{"fra": "Harstad storbåtverft", "til": "Ånstad utstyrsbutikk", "bat": "kyst21", "vind": 9, "gml": {"min": 104, "real": 17, "kr": 13, "nm": 16.814}, "ny": {"min": 104, "real": 17, "kr": 13, "nm": 16.557}}
+{"fra": "Harstad storbåtverft", "til": "Frovåg", "bat": "sjark", "vind": 9, "gml": {"min": 147, "real": 25, "kr": 19, "nm": 22.915}, "ny": {"min": 138, "real": 23, "kr": 17, "nm": 21.148}}
+{"fra": "Harstad storbåtverft", "til": "Frovåg", "bat": "kyst21", "vind": 14, "gml": {"min": 139, "real": 23, "kr": 17, "nm": 23.097}, "ny": {"min": 129, "real": 22, "kr": 17, "nm": 21.155}}
+{"fra": "Harstad storbåtverft", "til": "Kaldfarnes småbåtverft", "bat": "kyst15", "vind": 3, "gml": {"min": 194, "real": 32, "kr": 24, "nm": 34.976}, "ny": {"min": 187, "real": 31, "kr": 23, "nm": 33.457}}
+{"fra": "Harstad storbåtverft", "til": "Fjordgard småbåtverft", "bat": "kyst21", "vind": 0, "gml": {"min": 407, "real": 68, "kr": 49, "nm": 71.898}, "ny": {"min": 361, "real": 60, "kr": 45, "nm": 63.525}}
+{"fra": "Båtsfjord", "til": "Båtsfjord småbåtverft", "bat": "sjark", "vind": 3, "gml": {"min": 159, "real": 27, "kr": 20, "nm": 25.799}, "ny": {"min": 163, "real": 27, "kr": 20, "nm": 26.195}}
+{"fra": "Båtsfjord", "til": "Båtsfjord småbåtverft", "bat": "kyst15", "vind": 9, "gml": {"min": 141, "real": 24, "kr": 18, "nm": 25.799}, "ny": {"min": 145, "real": 24, "kr": 18, "nm": 26.135}}
+{"fra": "Båtsfjord", "til": "Berlevåg", "bat": "trebat", "vind": 0, "gml": {"min": 219, "real": 37, "kr": 28, "nm": 23.232}, "ny": {"min": 218, "real": 36, "kr": 27, "nm": 23.055}}
+{"fra": "Båtsfjord", "til": "Berlevåg", "bat": "kyst21", "vind": 9, "gml": {"min": 139, "real": 23, "kr": 17, "nm": 23.232}, "ny": {"min": 140, "real": 23, "kr": 17, "nm": 23.069}}
+{"fra": "Båtsfjord", "til": "Berlevåg", "bat": "sjark", "vind": 9, "gml": {"min": 155, "real": 26, "kr": 20, "nm": 23.232}, "ny": {"min": 156, "real": 26, "kr": 20, "nm": 23.06}}
+{"fra": "Båtsfjord", "til": "Berlevåg småbåtverft", "bat": "kyst21", "vind": 14, "gml": {"min": 265, "real": 44, "kr": 33, "nm": 43.892}, "ny": {"why": "stedet tar ikke båten"}}
+{"fra": "Båtsfjord", "til": "Vardø", "bat": "kyst15", "vind": 3, "gml": {"min": 242, "real": 40, "kr": 30, "nm": 44.691}, "ny": {"min": 213, "real": 36, "kr": 27, "nm": 39.446}}
+{"fra": "Båtsfjord", "til": "Kjøllefjord", "bat": "kyst21", "vind": 0, "gml": {"min": 488, "real": 81, "kr": 56, "nm": 86.043}, "ny": {"min": 423, "real": 71, "kr": 51, "nm": 74.393}}
