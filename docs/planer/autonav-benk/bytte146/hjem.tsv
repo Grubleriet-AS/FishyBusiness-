@@ -1,0 +1,679 @@
+slag	id	navn	par	seilaser	treff	båter uten vei, og hvorfor
+naust	botnhamn	Botnhamn (naustet)	28	34	0	
+naust	brensholmen	Brensholmen (naustet)	28	34	0	
+naust	frovag	Frovåg (naustet)	28	34	0	
+naust	gryllefjord	Gryllefjord (naustet)	28	34	0	
+naust	husoy	Husøy (naustet)	28	34	0	
+naust	mAA61	Grimstad (naustet)	28	34	0	
+naust	mAA74	Arendal (naustet)	28	34	0	
+naust	mAG20	Risør (naustet)	28	34	0	
+naust	mF104	Vardø øst (naustet)	28	34	0	
+naust	mF161	Båtsfjord (naustet)	28	34	0	
+naust	mF201	Berlevåg (naustet)	28	34	0	
+naust	mF226	Skjånes (naustet)	28	34	0	
+naust	mF260	Kjøllefjord (naustet)	28	34	0	
+naust	mF261	Mehamn (naustet)	28	34	0	
+naust	mF293	Russenes (naustet)	28	34	0	
+naust	mF295	Gamvik (naustet)	28	34	0	
+naust	mF313	Kongsfjord (naustet)	28	34	0	
+naust	mF343	Gjesvær (naustet)	28	34	0	
+naust	mF357	Skarsvåg (naustet)	28	34	0	
+naust	mF377	Tufjord (naustet)	28	34	0	
+naust	mF421	Akkarfjord (naustet)	28	34	0	
+naust	mF433	Hasvik (naustet)	28	34	0	
+naust	mF440	Breivikbotn (naustet)	28	34	0	
+naust	mF447	Sørvær (naustet)	28	34	0	
+naust	mF69	Bugøynes (naustet)	28	34	0	
+naust	mF707	Kiberg (naustet)	11	18	0	breisjark: inn ikke et sted for henne, ut grunt; garnsjark: inn ikke et sted for henne, ut trangt; hurtigsjark: inn ikke et sted for henne; juksebat: inn ikke et sted for henne; kyst15: inn ikke et sted for henne, ut grunt; plastsjark: inn ikke et sted for henne; sjark: inn ikke et sted for henne; sjarkny: inn ikke et sted for henne, ut grunt; snekke: inn ikke et sted for henne; snurrevad11: inn ikke et sted for henne, ut trangt; snurrevad15: inn ikke et sted for henne, ut grunt
+naust	mF720	Repvåg (naustet)	28	34	0	
+naust	mF771	Forsøl (naustet)	28	34	0	
+naust	mF804	Veidnes (naustet)	28	56	0	
+naust	mF805	Lebesby (naustet)	28	34	0	
+naust	mF807	Indre Billefjord (naustet)	26	51	0	kyst15: inn ikke et sted for henne; snurrevad15: inn ikke et sted for henne
+naust	mF819	Havøysund øst (naustet)	28	34	0	
+naust	mF827	Varangerbotn (naustet)	28	34	0	
+naust	mF836	Vardø (naustet)	26	52	0	sjarkny: inn grunt, ut grunt
+naust	mF845	Båtsfjord sør (naustet)	28	34	0	
+naust	mF861	Dyfjord (naustet)	28	34	0	
+naust	mH131	Skånevik (naustet)	28	34	0	
+naust	mH81	Brandasund (naustet)	28	34	0	
+naust	mH85	Bøvågen (naustet)	28	34	0	
+naust	mH88	Bremnes (naustet)	28	34	0	
+naust	mM155	Averøy (naustet)	28	34	0	
+naust	mM162	Tustna (naustet)	28	34	0	
+naust	mM2047	Fosnavåg (naustet)	28	34	0	
+naust	mM212	Bud (naustet)	28	34	0	
+naust	mM2186	Midsund (naustet)	28	34	0	
+naust	mM2187	Godøya (naustet)	28	34	0	
+naust	mM2258	Smøla vest (naustet)	28	34	0	
+naust	mM294	Valderøya (naustet)	28	34	0	
+naust	mM317	Ålesund (naustet)	28	34	0	
+naust	mM360	Ellingsøy (naustet)	28	34	0	
+naust	mM416	Sandshamn (naustet)	28	34	0	
+naust	mM75	Smøla nord (naustet)	28	34	0	
+naust	mM89	Smøla (naustet)	28	34	0	
+naust	mM96	Smøla sør (naustet)	26	51	0	kyst15: inn ikke et sted for henne; snurrevad15: inn ikke et sted for henne
+naust	mN1001	Selvær (naustet)	28	34	0	
+naust	mN1003	Nordnesøya (naustet)	28	34	0	
+naust	mN1008	Aldersundet (naustet)	28	34	0	
+naust	mN1009	Indre Kvarøy (naustet)	28	34	0	
+naust	mN1084	Dønna (naustet)	28	34	0	
+naust	mN1098	Seløy (naustet)	28	34	0	
+naust	mN1113	Bolga (naustet)	28	34	0	
+naust	mN112	Nordmela (naustet)	28	34	0	
+naust	mN119	Stø (naustet)	28	34	0	
+naust	mN141	Myre (naustet)	28	34	0	
+naust	mN161	Melbu (naustet)	28	34	0	
+naust	mN2166	Lurøy (naustet)	28	34	0	
+naust	mN217	Straumsjøen vest (naustet)	28	34	0	
+naust	mN2186	Brønnøysund (naustet)	28	34	0	
+naust	mN220	Straumsjøen (naustet)	28	34	0	
+naust	mN2228	Gimsøysand (naustet)	28	34	0	
+naust	mN2285	Sørarnøy (naustet)	28	34	0	
+naust	mN2309	Vega (naustet)	28	34	0	
+naust	mN2320	Sørvågen (naustet)	28	34	0	
+naust	mN2347	Reipå (naustet)	10	16	0	breisjark: inn ikke et sted for henne, ut grunt; garnsjark: inn ikke et sted for henne, ut trangt; hurtigsjark: inn ikke et sted for henne; juksebat: inn ikke et sted for henne; kyst15: inn ikke et sted for henne, ut grunt; plastsjark: inn ikke et sted for henne; sjark: inn ikke et sted for henne, ut trangt; sjarkny: inn ikke et sted for henne, ut grunt; snekke: inn ikke et sted for henne; snurrevad11: inn ikke et sted for henne, ut grunt; snurrevad15: inn ikke et sted for henne, ut grunt
+naust	mN235	Straumsjøen nord (naustet)	28	34	0	
+naust	mN2350	Ramberg (naustet)	28	34	0	
+naust	mN2384	Træna (naustet)	28	34	0	
+naust	mN278	Bøstad sør (naustet)	28	34	0	
+naust	mN289	Napp (naustet)	28	34	0	
+naust	mN304	Bøstad (naustet)	28	34	0	
+naust	mN322	Ballstad (naustet)	28	34	0	
+naust	mN411	Stamsund (naustet)	28	34	0	
+naust	mN439	Fredvang (naustet)	20	36	0	breisjark: inn ikke et sted for henne; garnsjark: inn ikke et sted for henne; kyst15: inn ikke et sted for henne, ut trangt; sjarkny: inn ikke et sted for henne; snurrevad11: inn ikke et sted for henne; snurrevad15: inn ikke et sted for henne, ut trangt
+naust	mN458	Sund i Lofoten (naustet)	28	34	0	
+naust	mN484	Reine (naustet)	28	34	0	
+naust	mN51	Bleik (naustet)	28	34	0	
+naust	mN522	Henningsvær (naustet)	28	34	0	
+naust	mN541	Værøy (naustet)	28	34	0	
+naust	mN555	Røst (naustet)	28	34	0	
+naust	mN581	Laukvik (naustet)	24	48	0	kyst15: inn grunt, ut grunt; snurrevad15: inn grunt, ut grunt
+naust	mN645	Kabelvåg (naustet)	28	34	0	
+naust	mN69	Andenes (naustet)	9	15	0	breisjark: inn ikke et sted for henne, ut trangt; garnsjark: inn ikke et sted for henne, ut trangt; hurtigsjark: inn ikke et sted for henne, ut trangt; juksebat: inn ikke et sted for henne; kyst15: inn ikke et sted for henne, ut grunt; plastsjark: inn ikke et sted for henne; sjark: inn ikke et sted for henne, ut trangt; sjarkny: inn ikke et sted for henne, ut trangt; snekke: inn ikke et sted for henne; snurrevad11: inn ikke et sted for henne, ut trangt; snurrevad15: inn ikke et sted for henne, ut grunt
+naust	mN717	Svolvær (naustet)	28	34	0	
+naust	mN879	Nordfold (naustet)	28	34	0	
+naust	mN880	Leines (naustet)	28	34	0	
+naust	mN891	Bogøy (naustet)	28	34	0	
+naust	mN893	Helligvær (naustet)	28	34	0	
+naust	mN905	Bodø (naustet)	28	34	0	
+naust	mN918	Engan (naustet)	28	34	0	
+naust	mN991	Sleneset (naustet)	28	34	0	
+naust	mN994	Rødøy (naustet)	28	34	0	
+naust	mNT169	Rørvik (naustet)	28	34	0	
+naust	mNT92	Gutvik (naustet)	28	34	0	
+naust	mR129	Sirevåg (naustet)	28	34	0	
+naust	mR40	Egersund (naustet)	28	34	0	
+naust	mR57	Sævelandsvik (naustet)	28	34	0	
+naust	mR88	Skudeneshavn (naustet)	28	34	0	
+naust	mR92	Rennesøy (naustet)	28	34	0	
+naust	mR950	Bokn (naustet)	28	34	0	
+naust	mR960	Kvitsøy (naustet)	28	34	0	
+naust	mR962	Ombo (naustet)	28	34	0	
+naust	mSF98	Raudeberg (naustet)	28	34	0	
+naust	mST135	Vallersund vest (naustet)	28	34	0	
+naust	mST137	Vallersund (naustet)	28	34	0	
+naust	mST150	Uthaug (naustet)	28	34	0	
+naust	mST343	Ansnes (naustet)	28	34	0	
+naust	mST460	Norddyrøy (naustet)	12	24	0	breisjark: inn grunt, ut grunt; garnsjark: inn grunt, ut grunt; hurtigsjark: inn grunt, ut grunt; kyst15: inn grunt, ut grunt; sjark: inn grunt, ut grunt; sjarkny: inn grunt, ut grunt; snurrevad11: inn grunt, ut grunt; snurrevad15: inn grunt, ut grunt
+naust	mST479	Mausund (naustet)	28	34	0	
+naust	mST490	Sørburøy (naustet)	28	34	0	
+naust	mST72	Brandsfjord (naustet)	28	34	0	
+naust	mST845	Trondheim (naustet)	28	34	0	
+naust	mST874	Steinsdalen (naustet)	28	34	0	
+naust	mT105	Årviksand (naustet)	28	34	0	
+naust	mT1073	Kvaløya sør (naustet)	28	34	0	
+naust	mT1079	Krokelvdalen (naustet)	28	56	0	
+naust	mT1094	Vannvåg (naustet)	28	34	0	
+naust	mT119	Havnnes (naustet)	28	34	0	
+naust	mT125	Samuelsberg (naustet)	28	34	0	
+naust	mT1260	Arnøyhamn (naustet)	28	34	0	
+naust	mT127	Olderdalen (naustet)	28	34	0	
+naust	mT1289	Sørkjosen (naustet)	28	34	0	
+naust	mT155	Vannareid (naustet)	15	22	0	breisjark: inn ikke et sted for henne; garnsjark: inn ikke et sted for henne; hurtigsjark: inn ikke et sted for henne; juksebat: inn ikke et sted for henne; kyst15: inn ikke et sted for henne, ut trangt; plastsjark: inn ikke et sted for henne; sjark: inn ikke et sted for henne; sjarkny: inn ikke et sted for henne; snekke: inn ikke et sted for henne; snurrevad11: inn ikke et sted for henne; snurrevad15: inn ikke et sted for henne, ut trangt
+naust	mT212	Tromsdalen (naustet)	20	36	0	breisjark: inn ikke et sted for henne; garnsjark: inn ikke et sted for henne; kyst15: inn ikke et sted for henne, ut trangt; sjarkny: inn ikke et sted for henne; snurrevad11: inn ikke et sted for henne; snurrevad15: inn ikke et sted for henne, ut trangt
+naust	mT221	Oldervik (naustet)	28	34	0	
+naust	mT247	Vengsøy (naustet)	26	51	0	kyst15: inn ikke et sted for henne; snurrevad15: inn ikke et sted for henne
+naust	mT251	Kvaløya (naustet)	28	34	0	
+naust	mT369	Kaldfarnes (naustet)	28	34	0	
+naust	mT63	Burfjord (naustet)	28	34	0	
+naust	mT82	Skjervøy (naustet)	28	34	0	
+naust	mTF107	Bergsfjord (naustet)	28	34	0	
+naust	mTF14	Engenes (naustet)	28	34	0	
+naust	mTF23	Honningsvåg (naustet)	28	34	0	
+naust	mTF4	Øksfjord (naustet)	28	34	0	
+naust	mTF57	Vadsø (naustet)	28	34	0	
+naust	mTF66	Kvaløya vest (naustet)	28	34	0	
+naust	mTF70	Havøysund (naustet)	28	34	0	
+naust	mTF76	Tana (naustet)	28	34	0	
+naust	mTF9	Kamøyvær (naustet)	28	34	0	
+naust	mTL25	Roan (naustet)	28	34	0	
+naust	mTL41	Revsnes (naustet)	28	34	0	
+naust	mTL55	Flatanger (naustet)	28	34	0	
+naust	mTL7	Dyrvik (naustet)	28	56	0	
+naust	mVA2	Lindesnes (naustet)	28	34	0	
+naust	mVA204	Flekkerøy (naustet)	28	34	0	
+naust	mVA69	Hidrasund (naustet)	28	34	0	
+naust	mVA90	Mandal (naustet)	28	34	0	
+naust	mVA94	Kristiansand S (naustet)	28	56	0	
+naust	mVL187	Kalvåg (naustet)	28	34	0	
+naust	senjahopen	Senjahopen (naustet)	28	34	0	
+naust	sommaroy	Sommarøy (naustet)	28	34	0	
+naust	torsken	Torsken (naustet)	28	34	0	
+rorbu	rb0	Mehamn	28	34	0	
+rorbu	rb10	Ivarsfjord	28	34	0	
+rorbu	rb100	Skjervøy	28	34	0	
+rorbu	rb101	Buktenes	28	34	0	
+rorbu	rb102	Engvika	28	34	0	
+rorbu	rb103	Dåfjord	26	52	0	snurrevad15: inn trangt, ut trangt
+rorbu	rb104	Sandnes	28	34	0	
+rorbu	rb105	Hamn	28	34	0	
+rorbu	rb106	Klauvnes	28	34	0	
+rorbu	rb107	Nordeidet	28	34	0	
+rorbu	rb108	Storvoll	28	34	0	
+rorbu	rb109	Kjækan	28	34	0	
+rorbu	rb11	Stikkelvåg	28	34	0	
+rorbu	rb110	Finnkroken	28	34	0	
+rorbu	rb111	Hamnnes	28	34	0	
+rorbu	rb112	Trondjorda	28	34	0	
+rorbu	rb113	Sørkjosen	28	34	0	
+rorbu	rb114	Vengsøy	28	34	0	
+rorbu	rb116	Oldervik	28	34	0	
+rorbu	rb117	Åsheim	28	34	0	
+rorbu	rb118	Tønsvika	28	34	0	
+rorbu	rb119	Sessøya	28	34	0	
+rorbu	rb12	Kongsfjord	28	34	0	
+rorbu	rb120	Årøybukta	26	52	0	snurrevad15: inn trangt, ut trangt
+rorbu	rb121	Håkøya	28	34	0	
+rorbu	rb122	Tromsø	28	34	0	
+rorbu	rb123	Storsteinneset	28	34	0	
+rorbu	rb124	Austein	28	34	0	
+rorbu	rb125	Sandneshamn	28	34	0	
+rorbu	rb126	Steinnes	28	34	0	
+rorbu	rb127	Skognes	28	34	0	
+rorbu	rb128	Fagerelva	28	34	0	
+rorbu	rb129	Kvalvik	24	48	0	kyst15: inn trangt, ut trangt; snurrevad15: inn trangt, ut trangt
+rorbu	rb13	Havøysund	28	34	0	
+rorbu	rb130	Husa	28	34	0	
+rorbu	rb131	Hundberget	28	34	0	
+rorbu	rb132	Blomdalen	28	34	0	
+rorbu	rb133	Sletta	28	34	0	
+rorbu	rb134	Senjahopen	28	34	0	
+rorbu	rb135	Spildran	28	34	0	
+rorbu	rb136	Kantornes	24	48	0	kyst15: inn trangt, ut trangt; snurrevad15: inn trangt, ut trangt
+rorbu	rb137	Ytre Berg	28	34	0	
+rorbu	rb138	Nordby	28	34	0	
+rorbu	rb139	Torsken	28	34	0	
+rorbu	rb14	Båtsfjord	28	34	0	
+rorbu	rb140	Torsken	28	34	0	
+rorbu	rb141	Veidmannen	28	34	0	
+rorbu	rb142	Finnjorda	28	34	0	
+rorbu	rb143	Rakeljorda	28	34	0	
+rorbu	rb144	Grunnes	28	34	0	
+rorbu	rb145	Skarstein	28	34	0	
+rorbu	rb146	Gammelsæter	28	34	0	
+rorbu	rb147	Bakkejorda	28	34	0	
+rorbu	rb148	Elleskjæret	28	34	0	
+rorbu	rb149	Myre	28	34	0	
+rorbu	rb15	Eidsfjorden	28	34	0	
+rorbu	rb150	Sæter	28	34	0	
+rorbu	rb151	Krøttøya	28	34	0	
+rorbu	rb152	Hals	28	34	0	
+rorbu	rb153	Åse	24	48	0	kyst15: inn trangt, ut trangt; snurrevad15: inn trangt, ut trangt
+rorbu	rb154	Grøtavær	28	34	0	
+rorbu	rb155	Fenes	24	48	0	kyst15: inn trangt, ut trangt; snurrevad15: inn trangt, ut trangt
+rorbu	rb156	Rognså	28	34	0	
+rorbu	rb157	Straumen	28	34	0	
+rorbu	rb158	Langryggen	28	34	0	
+rorbu	rb159	Stor-Sandnes	24	48	0	kyst15: inn trangt, ut trangt; snurrevad15: inn trangt, ut trangt
+rorbu	rb16	Havøysund	28	34	0	
+rorbu	rb160	Gapøy	28	34	0	
+rorbu	rb161	Skjærstad	28	34	0	
+rorbu	rb162	Lavangnes	28	34	0	
+rorbu	rb164	Harstad	28	34	0	
+rorbu	rb165	Jektbogen	28	34	0	
+rorbu	rb166	Straumsnes	24	48	0	kyst15: inn trangt, ut trangt; snurrevad15: inn trangt, ut trangt
+rorbu	rb167	Holand	28	34	0	
+rorbu	rb168	Forøya	28	34	0	
+rorbu	rb169	Myklevoll	28	34	0	
+rorbu	rb17	Båtsfjord	28	34	0	
+rorbu	rb170	Fleinnes	28	34	0	
+rorbu	rb171	Olderskogan	28	34	0	
+rorbu	rb172	Rise	28	34	0	
+rorbu	rb173	Laukvik	24	48	0	kyst15: inn trangt, ut trangt; snurrevad15: inn trangt, ut trangt
+rorbu	rb174	Rødberg	28	34	0	
+rorbu	rb175	Bogen	28	34	0	
+rorbu	rb176	Lonkan	24	48	0	kyst15: inn trangt, ut trangt; snurrevad15: inn trangt, ut trangt
+rorbu	rb177	Ongstad	28	34	0	
+rorbu	rb178	Øyjorda	28	34	0	
+rorbu	rb179	Bukta	28	34	0	
+rorbu	rb18	Ytre Kåfjord	28	34	0	
+rorbu	rb180	Katterat	28	34	0	
+rorbu	rb181	Lønset	28	34	0	
+rorbu	rb182	Myklebostad	28	34	0	
+rorbu	rb183	Nygård	24	48	0	kyst15: inn trangt, ut trangt; snurrevad15: inn trangt, ut trangt
+rorbu	rb184	Vatnfjorden	28	34	0	
+rorbu	rb185	Øksnes	28	34	0	
+rorbu	rb186	Ytterstad	28	34	0	
+rorbu	rb187	Kjerringvika	24	48	0	kyst15: inn bru, ut bru; snurrevad15: inn bru, ut bru
+rorbu	rb188	Tøa	28	34	0	
+rorbu	rb189	Evjen	28	34	0	
+rorbu	rb19	Tufjord	28	34	0	
+rorbu	rb190	Elvegården	28	34	0	
+rorbu	rb191	Risvær	28	34	0	
+rorbu	rb192	Korsnes	28	34	0	
+rorbu	rb193	Svolvær	28	34	0	
+rorbu	rb194	Sortland	28	34	0	
+rorbu	rb195	Ørsvågvær	24	48	0	kyst15: inn trangt, ut trangt; snurrevad15: inn trangt, ut trangt
+rorbu	rb196	Stefjordbotn	28	34	0	
+rorbu	rb197	Henningsvær	28	34	0	
+rorbu	rb198	Sommarsel	28	34	0	
+rorbu	rb199	Haug	24	48	0	kyst15: inn trangt, ut trangt; snurrevad15: inn trangt, ut trangt
+rorbu	rb2	Skarsvåg	28	34	0	
+rorbu	rb20	Syltefjord	28	34	0	
+rorbu	rb200	Øver-Steine	28	34	0	
+rorbu	rb201	Brekka	28	34	0	
+rorbu	rb202	Fitje	28	34	0	
+rorbu	rb203	Hestvika	28	34	0	
+rorbu	rb204	Krystad	28	34	0	
+rorbu	rb205	Strumpvika	28	34	0	
+rorbu	rb206	Krystad	28	34	0	
+rorbu	rb207	Valen	27	54	0	juksebat: ut trangt
+rorbu	rb208	Rostad	24	48	0	kyst15: inn trangt, ut trangt; snurrevad15: inn trangt, ut trangt
+rorbu	rb209	Forsan	28	34	0	
+rorbu	rb21	Tømmervik	24	48	0	kyst15: inn trangt, ut trangt; snurrevad15: inn trangt, ut trangt
+rorbu	rb210	Leirelva	28	34	0	
+rorbu	rb211	Steigen	28	34	0	
+rorbu	rb212	Røtnes	28	34	0	
+rorbu	rb213	Moskenes	28	34	0	
+rorbu	rb214	Djupholman	28	34	0	
+rorbu	rb215	Nordbukta	28	34	0	
+rorbu	rb216	Kjeholmen	28	34	0	
+rorbu	rb217	Hopen	28	34	0	
+rorbu	rb218	Åbornes	28	34	0	
+rorbu	rb219	Skår	28	34	0	
+rorbu	rb22	Rorbua	28	34	0	
+rorbu	rb220	Sildhopen	28	34	0	
+rorbu	rb221	Sørland	28	34	0	
+rorbu	rb222	Rørstad	28	34	0	
+rorbu	rb223	Kjerringøy	28	34	0	
+rorbu	rb224	Røst	28	34	0	
+rorbu	rb225	Inner-Kalvika	28	34	0	
+rorbu	rb226	Sjunkan	28	34	0	
+rorbu	rb227	Misten	28	34	0	
+rorbu	rb228	Høyvika	28	34	0	
+rorbu	rb229	Helland	28	34	0	
+rorbu	rb23	Gulgofjorden	28	34	0	
+rorbu	rb230	Bodø	28	34	0	
+rorbu	rb231	Kvalvåg	28	34	0	
+rorbu	rb232	Mjønes - Mævva - Mävva	28	34	0	
+rorbu	rb233	Bliksvær	28	34	0	
+rorbu	rb234	Knurvika	28	34	0	
+rorbu	rb235	Oldereid	28	34	0	
+rorbu	rb236	Sør-Arnøy	28	34	0	
+rorbu	rb237	Saksenvika	28	34	0	
+rorbu	rb238	Evja	28	34	0	
+rorbu	rb239	Stor-Steinsøya	28	34	0	
+rorbu	rb240	Forstranda	28	34	0	
+rorbu	rb241	Stigen	28	34	0	
+rorbu	rb242	Bolga	28	34	0	
+rorbu	rb243	Glomfjord	28	34	0	
+rorbu	rb244	Myken	28	34	0	
+rorbu	rb245	Kjettvika	28	34	0	
+rorbu	rb246	Esvåg	28	34	0	
+rorbu	rb247	Nordnesøya	28	34	0	
+rorbu	rb248	Olderstad	28	34	0	
+rorbu	rb249	Steinsland	28	34	0	
+rorbu	rb25	Hamna i Ryggefjord	28	34	0	
+rorbu	rb250	Melfjordbotn	28	34	0	
+rorbu	rb251	Sanna	28	34	0	
+rorbu	rb252	Innerkvarøy	28	34	0	
+rorbu	rb253	Onøya	28	34	0	
+rorbu	rb254	Haugland	28	34	0	
+rorbu	rb255	Sørsolvær	28	34	0	
+rorbu	rb256	Fuglstad	24	48	0	kyst15: inn trangt, ut trangt; snurrevad15: inn trangt, ut trangt
+rorbu	rb257	Litl-Alteren	28	34	0	
+rorbu	rb258	Åsværgården	28	34	0	
+rorbu	rb259	Haugen	18	36	0	breisjark: inn trangt, ut trangt; garnsjark: inn trangt, ut trangt; hurtigsjark: inn trangt, ut trangt; sjark: inn trangt, ut trangt; snurrevad11: inn trangt, ut trangt
+rorbu	rb26	Langfjordnes	28	34	0	
+rorbu	rb260	Sund	28	34	0	
+rorbu	rb261	Sandnes	28	34	0	
+rorbu	rb262	Skibbåtsvær	28	34	0	
+rorbu	rb263	Sandstrak	28	34	0	
+rorbu	rb264	Leland	28	34	0	
+rorbu	rb265	Sørstaulen	28	34	0	
+rorbu	rb266	Vistvågan	28	34	0	
+rorbu	rb267	Sandværet	26	52	0	kyst15: inn grunt, ut grunt
+rorbu	rb268	Skaland	28	34	0	
+rorbu	rb269	Rødøya	28	34	0	
+rorbu	rb27	Vesterelva	28	34	0	
+rorbu	rb270	Hestøya	28	34	0	
+rorbu	rb271	Hysværet	28	34	0	
+rorbu	rb272	Grimsøya	26	52	0	snurrevad15: inn grunt, ut grunt
+rorbu	rb273	Ausen	28	34	0	
+rorbu	rb274	Høyholm	24	48	0	kyst15: inn trangt, ut trangt; snurrevad15: inn trangt, ut trangt
+rorbu	rb275	Muddværet	28	34	0	
+rorbu	rb276	Brønnøysund	28	34	0	
+rorbu	rb277	Nevernes	28	34	0	
+rorbu	rb278	Torgvikran	28	34	0	
+rorbu	rb279	Navan	28	34	0	
+rorbu	rb28	Vardø	28	34	0	
+rorbu	rb280	Nordhorsvær	28	34	0	
+rorbu	rb281	Forvika	28	34	0	
+rorbu	rb282	Gaupa	28	34	0	
+rorbu	rb283	Sklinna	28	34	0	
+rorbu	rb284	Horta	24	48	0	kyst15: inn trangt, ut trangt; snurrevad15: inn trangt, ut trangt
+rorbu	rb285	Vennesund	28	34	0	
+rorbu	rb286	Helstad	28	34	0	
+rorbu	rb287	Kalvika	28	34	0	
+rorbu	rb289	Hasfjord	24	48	0	kyst15: inn trangt, ut trangt; snurrevad15: inn trangt, ut trangt
+rorbu	rb29	Vardø	28	34	0	
+rorbu	rb290	Risvær	28	34	0	
+rorbu	rb291	Sjølstad	28	34	0	
+rorbu	rb292	Urstad	24	48	0	kyst15: inn trangt, ut trangt; snurrevad15: inn trangt, ut trangt
+rorbu	rb293	Kongsmoen	28	34	0	
+rorbu	rb294	Storvollen	28	34	0	
+rorbu	rb295	Skagamoen	28	34	0	
+rorbu	rb296	Sør-Gjæslingan	28	34	0	
+rorbu	rb297	Østtun	24	48	0	kyst15: inn trangt, ut trangt; snurrevad15: inn trangt, ut trangt
+rorbu	rb298	Aunet	28	34	0	
+rorbu	rb299	Utvorda	28	34	0	
+rorbu	rb3	Tyfjorden	28	34	0	
+rorbu	rb30	Lággu	28	34	0	
+rorbu	rb300	Duna	28	34	0	
+rorbu	rb301	Ganes	28	34	0	
+rorbu	rb302	Glasøya	28	34	0	
+rorbu	rb303	Ytre Hoddøya	28	34	0	
+rorbu	rb304	Laukvika	28	34	0	
+rorbu	rb305	Fjær	28	34	0	
+rorbu	rb306	Vika	28	34	0	
+rorbu	rb307	Halten	28	34	0	
+rorbu	rb308	Hauknes	28	34	0	
+rorbu	rb309	Beskeland	28	34	0	
+rorbu	rb31	Skavika	28	34	0	
+rorbu	rb311	Lunnfjorden	28	34	0	
+rorbu	rb312	Viset	28	34	0	
+rorbu	rb313	Gjæsingen	28	34	0	
+rorbu	rb314	Tua	28	34	0	
+rorbu	rb315	Kåvik	28	34	0	
+rorbu	rb316	Øyn	28	34	0	
+rorbu	rb317	Leset	28	34	0	
+rorbu	rb318	Valøya	28	34	0	
+rorbu	rb319	Melem	28	34	0	
+rorbu	rb32	Stranda	28	34	0	
+rorbu	rb320	Stølan	28	34	0	
+rorbu	rb321	Kvamsfjæra	28	34	0	
+rorbu	rb322	Hove	28	34	0	
+rorbu	rb323	Innerråksjøen	24	48	0	kyst15: inn trangt, ut trangt; snurrevad15: inn trangt, ut trangt
+rorbu	rb324	Sørskaget	24	48	0	kyst15: inn trangt, ut trangt; snurrevad15: inn trangt, ut trangt
+rorbu	rb325	Verdalsøra	28	34	0	
+rorbu	rb326	Hoøya	28	34	0	
+rorbu	rb327	Fevåg	28	34	0	
+rorbu	rb328	Kammen	28	34	0	
+rorbu	rb329	Vikstrøm	28	34	0	
+rorbu	rb33	Veidnes	28	34	0	
+rorbu	rb330	Støre	28	34	0	
+rorbu	rb331	Mastad	28	34	0	
+rorbu	rb332	Tømmervika	0	0	0	breisjark: inn trangt, ut trangt; garnsjark: inn trangt, ut trangt; hurtigsjark: inn trangt, ut trangt; juksebat: inn trangt, ut grunt; kyst15: inn trangt, ut trangt; plastsjark: inn trangt, ut trangt; sjark: inn trangt, ut trangt; sjarkny: inn trangt, ut trangt; skiff: inn grunt, ut grunt; snekke: inn trangt, ut trangt; snurrevad11: inn trangt, ut trangt; snurrevad15: inn trangt, ut trangt; teinekat: inn grunt, ut grunt; trebat: inn trangt, ut trangt
+rorbu	rb333	Hopen	28	34	0	
+rorbu	rb334	Steggavika	28	34	0	
+rorbu	rb335	Feneset	28	34	0	
+rorbu	rb336	Mostad	28	34	0	
+rorbu	rb337	Furuvika	28	34	0	
+rorbu	rb338	Selbekken	28	34	0	
+rorbu	rb339	Morvollan	28	34	0	
+rorbu	rb34	Lavonjarg	28	34	0	
+rorbu	rb340	Heimsjøen	28	34	0	
+rorbu	rb341	Hjellberget	24	48	0	kyst15: inn trangt, ut trangt; snurrevad15: inn trangt, ut trangt
+rorbu	rb342	Hellesfjorden	28	34	0	
+rorbu	rb343	Munkaunet	28	34	0	
+rorbu	rb344	Muruvika	28	34	0	
+rorbu	rb345	Leirvika	17	23	0	
+rorbu	rb346	Nordaunet	28	34	0	
+rorbu	rb347	Gjela	28	34	0	
+rorbu	rb348	Skograndan	28	34	0	
+rorbu	rb349	Aure	28	34	0	
+rorbu	rb35	Rorbua	28	34	0	
+rorbu	rb350	Reitan	28	34	0	
+rorbu	rb351	Furuvika	28	34	0	
+rorbu	rb352	Ørbogen	28	34	0	
+rorbu	rb353	Jektvika	28	34	0	
+rorbu	rb354	Hofset	28	34	0	
+rorbu	rb355	Leirvika	28	34	0	
+rorbu	rb356	Henda	28	34	0	
+rorbu	rb357	Reitan	28	34	0	
+rorbu	rb358	Breivika	28	34	0	
+rorbu	rb359	Bele	28	34	0	
+rorbu	rb36	Kalak	28	34	0	
+rorbu	rb360	Holten	28	34	0	
+rorbu	rb361	Eide	24	48	0	kyst15: inn trangt, ut trangt; snurrevad15: inn trangt, ut trangt
+rorbu	rb362	Stavika	28	34	0	
+rorbu	rb363	Rimstad	28	34	0	
+rorbu	rb364	Orta	28	34	0	
+rorbu	rb365	Morsund	28	34	0	
+rorbu	rb366	Hjellnes	28	34	0	
+rorbu	rb367	Sotåa	28	34	0	
+rorbu	rb368	Høvika	24	48	0	kyst15: inn trangt, ut trangt; snurrevad15: inn trangt, ut trangt
+rorbu	rb369	Jordalsgrenda	28	34	0	
+rorbu	rb37	Akkarfjord	28	34	0	
+rorbu	rb370	Molde	28	34	0	
+rorbu	rb371	Midsund	28	34	0	
+rorbu	rb372	Nesjestranda	28	34	0	
+rorbu	rb373	Hildrestranda	24	48	0	kyst15: inn trangt, ut trangt; snurrevad15: inn trangt, ut trangt
+rorbu	rb374	Sunndalsøra	28	34	0	
+rorbu	rb375	Fiksdalsstranda	24	48	0	kyst15: inn trangt, ut trangt; snurrevad15: inn trangt, ut trangt
+rorbu	rb376	Nordstranda	28	34	0	
+rorbu	rb377	Torvika	28	34	0	
+rorbu	rb378	Alvika	28	34	0	
+rorbu	rb379	Godøylandet	28	34	0	
+rorbu	rb38	Indre Kiberg	28	34	0	
+rorbu	rb380	Eidhammar	28	34	0	
+rorbu	rb381	Håem	28	34	0	
+rorbu	rb382	Sandvika	28	34	0	
+rorbu	rb383	Espeset	28	34	0	
+rorbu	rb384	Hovsstranda	28	34	0	
+rorbu	rb385	Stranda	28	34	0	
+rorbu	rb386	Årsneset	28	34	0	
+rorbu	rb387	Røyset	28	34	0	
+rorbu	rb388	Eika	28	34	0	
+rorbu	rb389	Linge	28	34	0	
+rorbu	rb39	Lillefjord	28	34	0	
+rorbu	rb390	Hoddevika	28	34	0	
+rorbu	rb391	Sæbø	28	34	0	
+rorbu	rb392	Aksnes	28	34	0	
+rorbu	rb393	Slagnes	28	34	0	
+rorbu	rb394	Årset	28	34	0	
+rorbu	rb395	Homlung	28	34	0	
+rorbu	rb396	Osmundsvåg	28	34	0	
+rorbu	rb397	Lund	28	34	0	
+rorbu	rb398	Hestevik	28	34	0	
+rorbu	rb399	Frøya	0	0	0	breisjark: inn trangt, ut trangt; garnsjark: inn trangt, ut trangt; hurtigsjark: inn trangt, ut trangt; juksebat: inn trangt, ut trangt; kyst15: inn trangt, ut trangt; plastsjark: inn trangt, ut trangt; sjark: inn trangt, ut trangt; sjarkny: inn trangt, ut trangt; skiff: inn grunt, ut grunt; snekke: inn trangt, ut trangt; snurrevad11: inn trangt, ut trangt; snurrevad15: inn trangt, ut trangt; teinekat: inn trangt, ut trangt; trebat: inn grunt, ut trangt
+rorbu	rb4	Gjesvær	28	34	0	
+rorbu	rb40	Tarmfjord	28	34	0	
+rorbu	rb400	Bruagrenda	28	34	0	
+rorbu	rb401	Devik	28	34	0	
+rorbu	rb402	Sølvberg	28	34	0	
+rorbu	rb403	Vaulen	28	34	0	
+rorbu	rb404	Haukå	28	34	0	
+rorbu	rb405	Kinn	28	34	0	
+rorbu	rb406	Leknes	28	34	0	
+rorbu	rb407	Stavestranda	28	34	0	
+rorbu	rb408	Hornnes	28	34	0	
+rorbu	rb409	Helle	28	34	0	
+rorbu	rb41	Ytre Nordmannset	28	34	0	
+rorbu	rb410	Sauesundet	28	34	0	
+rorbu	rb411	Haugland	28	34	0	
+rorbu	rb412	Værlandet	28	34	0	
+rorbu	rb413	Ottom	28	34	0	
+rorbu	rb414	Teigen	24	48	0	kyst15: inn trangt, ut trangt; snurrevad15: inn trangt, ut trangt
+rorbu	rb415	Krakhella	28	34	0	
+rorbu	rb416	Råke	28	34	0	
+rorbu	rb417	Høyanger	28	34	0	
+rorbu	rb418	Solvorn	28	34	0	
+rorbu	rb42	Forsøl	28	34	0	
+rorbu	rb420	Lavik	28	34	0	
+rorbu	rb421	Ylvisåker	28	34	0	
+rorbu	rb422	Årdalstangen	28	34	0	
+rorbu	rb423	Kalvvik	28	34	0	
+rorbu	rb424	Kolgrov	28	34	0	
+rorbu	rb425	Vindedal	28	34	0	
+rorbu	rb427	Otterskreda	28	34	0	
+rorbu	rb428	Vassvika	28	34	0	
+rorbu	rb429	Buene	28	34	0	
+rorbu	rb43	Komagvær	28	34	0	
+rorbu	rb430	Eikemo	28	34	0	
+rorbu	rb431	Steine	28	34	0	
+rorbu	rb432	Fedje	28	34	0	
+rorbu	rb433	Gudvangen	28	34	0	
+rorbu	rb434	Åtnes	28	34	0	
+rorbu	rb435	Marøy	28	34	0	
+rorbu	rb436	Straumen	28	34	0	
+rorbu	rb437	Jordal	28	34	0	
+rorbu	rb438	Herdla	25	50	0	kyst15: inn trangt, ut trangt; snurrevad15: inn trangt
+rorbu	rb439	Veo	28	34	0	
+rorbu	rb44	Rorbua	28	34	0	
+rorbu	rb440	Fjellskål	28	34	0	
+rorbu	rb441	Litleholten	28	34	0	
+rorbu	rb442	Turøyna	28	34	0	
+rorbu	rb443	Ytre Bruvik	28	34	0	
+rorbu	rb444	Erdal	28	34	0	
+rorbu	rb445	Klyve	28	34	0	
+rorbu	rb446	Djønno	28	34	0	
+rorbu	rb447	Lokøyna	28	34	0	
+rorbu	rb448	Hilleren	28	34	0	
+rorbu	rb449	Indre Alsåker	28	34	0	
+rorbu	rb45	Lyngøya	24	48	0	kyst15: inn grunt, ut grunt; snurrevad15: inn grunt, ut grunt
+rorbu	rb450	Solesnes	28	34	0	
+rorbu	rb451	Tofta	28	34	0	
+rorbu	rb452	Holsund	28	34	0	
+rorbu	rb453	Bakka	28	34	0	
+rorbu	rb454	Nordstrøno	28	34	0	
+rorbu	rb455	Gjertveit	28	34	0	
+rorbu	rb456	Hjartnes	28	34	0	
+rorbu	rb457	Gjetingsdalen	28	34	0	
+rorbu	rb458	Kalvaneset	28	34	0	
+rorbu	rb459	Odda	28	34	0	
+rorbu	rb46	Ifjord	28	34	0	
+rorbu	rb460	Ruglebarm	28	34	0	
+rorbu	rb461	Beltestad	28	34	0	
+rorbu	rb462	Herøysund	28	34	0	
+rorbu	rb463	Klubbo	28	34	0	
+rorbu	rb464	Nordhuglo	28	34	0	
+rorbu	rb465	Hallaråker	28	34	0	
+rorbu	rb466	Eikemo	28	34	0	
+rorbu	rb467	Tungesvik	28	34	0	
+rorbu	rb468	Dyrnes	28	34	0	
+rorbu	rb469	Økland	28	34	0	
+rorbu	rb47	Langstrand	28	34	0	
+rorbu	rb470	Oslo	28	34	0	
+rorbu	rb471	Honganvik	28	34	0	
+rorbu	rb472	Vollen	28	34	0	
+rorbu	rb474	Nebba	28	34	0	
+rorbu	rb475	Tengesdal	28	34	0	
+rorbu	rb476	Kvitanes	28	34	0	
+rorbu	rb477	Stokka	28	34	0	
+rorbu	rb478	Røvær	28	34	0	
+rorbu	rb479	Imslandsjøen	28	34	0	
+rorbu	rb48	Mellafjorden	28	34	0	
+rorbu	rb480	Sand	28	34	0	
+rorbu	rb481	Grimsrud	28	34	0	
+rorbu	rb482	Austrheim	24	48	0	kyst15: inn trangt, ut trangt; snurrevad15: inn trangt, ut trangt
+rorbu	rb483	Hattarvågen	28	34	0	
+rorbu	rb484	Sund	28	34	0	
+rorbu	rb485	Ekra	28	34	0	
+rorbu	rb486	Ødegården	28	34	0	
+rorbu	rb487	Seltveit	28	34	0	
+rorbu	rb488	Tøtlandsvik	28	34	0	
+rorbu	rb489	Sunnaland	28	34	0	
+rorbu	rb49	Brenna	28	34	0	
+rorbu	rb490	Syre	28	34	0	
+rorbu	rb491	Nordre Fuglevik	28	34	0	
+rorbu	rb492	Selvåg	28	34	0	
+rorbu	rb493	Voll	28	34	0	
+rorbu	rb494	Ydstebø	28	34	0	
+rorbu	rb495	Lysebotn	27	54	0	kyst15: inn trangt
+rorbu	rb496	Songesand	28	34	0	
+rorbu	rb497	Husøy	28	34	0	
+rorbu	rb498	Botnehagen	28	34	0	
+rorbu	rb499	Søre Sunde	28	34	0	
+rorbu	rb5	Kjøllefjord	28	34	0	
+rorbu	rb50	Solbakken	28	34	0	
+rorbu	rb500	Skjærvika	28	34	0	
+rorbu	rb501	Slevik	28	34	0	
+rorbu	rb502	Rambekk	28	34	0	
+rorbu	rb503	Oltesvika	28	34	0	
+rorbu	rb504	Kviet	28	34	0	
+rorbu	rb505	Sandnes	0	0	0	breisjark: inn grunt, ut grunt; garnsjark: inn grunt, ut grunt; hurtigsjark: inn grunt, ut grunt; juksebat: inn grunt, ut grunt; kyst15: inn grunt, ut grunt; plastsjark: inn grunt, ut grunt; sjark: inn grunt, ut grunt; sjarkny: inn grunt, ut grunt; skiff: inn grunt, ut grunt; snekke: inn grunt, ut grunt; snurrevad11: inn grunt, ut grunt; snurrevad15: inn grunt, ut grunt; teinekat: inn grunt, ut grunt; trebat: inn grunt, ut grunt
+rorbu	rb506	Bjønnes	28	34	0	
+rorbu	rb507	Sofienberg	28	34	0	
+rorbu	rb508	Buvika	28	34	0	
+rorbu	rb509	Valle	28	34	0	
+rorbu	rb51	Sørvær	28	34	0	
+rorbu	rb510	Ørvik	28	34	0	
+rorbu	rb511	Risør	28	34	0	
+rorbu	rb512	Leidland	0	0	0	
+rorbu	rb513	Bota	28	34	0	
+rorbu	rb514	Bu	28	34	0	
+rorbu	rb515	Revesand	28	34	0	
+rorbu	rb516	Hesnes	28	34	0	
+rorbu	rb517	Rasvåg	28	34	0	
+rorbu	rb518	Åpta	28	34	0	
+rorbu	rb519	Lillesand	28	34	0	
+rorbu	rb52	Nordmannsneset	28	34	0	
+rorbu	rb520	Gamle Hellesund	28	34	0	
+rorbu	rb521	Kristiansand	28	34	0	
+rorbu	rb522	Austre Tranevåg	28	34	0	
+rorbu	rb523	Lindalen	28	34	0	
+rorbu	rb524	Holmen	28	34	0	
+rorbu	rb525	Holskogen	24	38	0	kyst15: inn trangt, ut trangt; snurrevad15: inn trangt, ut trangt
+rorbu	rb526	Mandal	0	0	0	breisjark: inn trangt, ut trangt; garnsjark: inn trangt, ut trangt; hurtigsjark: inn trangt, ut trangt; juksebat: inn trangt, ut trangt; kyst15: inn trangt, ut trangt; plastsjark: inn trangt, ut trangt; sjark: inn trangt, ut trangt; sjarkny: inn trangt, ut trangt; skiff: inn trangt, ut trangt; snekke: inn trangt, ut trangt; snurrevad11: inn trangt, ut trangt; snurrevad15: inn trangt, ut trangt; teinekat: inn trangt, ut trangt; trebat: inn trangt, ut trangt
+rorbu	rb53	Sommarset	28	34	0	
+rorbu	rb54	Nordre Hansvoll	28	34	0	
+rorbu	rb55	Kaggelv	28	34	0	
+rorbu	rb56	Mårnes	28	34	0	
+rorbu	rb57	Golnes	28	34	0	
+rorbu	rb58	Vatnan	24	48	0	kyst15: inn trangt, ut trangt; snurrevad15: inn trangt, ut trangt
+rorbu	rb59	Tomaselv	28	34	0	
+rorbu	rb6	Skipsfjord	28	34	0	
+rorbu	rb60	Russelv	28	34	0	
+rorbu	rb61	Abelsborg	28	34	0	
+rorbu	rb62	Hasfjord	28	34	0	
+rorbu	rb63	Ytre Billefjord	28	34	0	
+rorbu	rb64	Byluft	28	34	0	
+rorbu	rb65	Hestnes	28	34	0	
+rorbu	rb66	Bugøynes	28	34	0	
+rorbu	rb67	Lille Lerresfjord	28	34	0	
+rorbu	rb68	Kjerringfjordskjæran	28	34	0	
+rorbu	rb69	Olanes	28	34	0	
+rorbu	rb7	Nordmannset	28	34	0	
+rorbu	rb70	Grense Jakobselv	28	34	0	
+rorbu	rb71	Mattisholman	28	34	0	
+rorbu	rb72	Vággi	28	34	0	
+rorbu	rb73	Mevær	28	34	0	
+rorbu	rb74	Nuvsvåg	28	34	0	
+rorbu	rb75	Reaššet	28	34	0	
+rorbu	rb76	Ytre Lamvik	24	48	0	kyst15: inn trangt, ut trangt; snurrevad15: inn trangt, ut trangt
+rorbu	rb77	Småholman	28	34	0	
+rorbu	rb78	Vintervollen	28	34	0	
+rorbu	rb79	Bergsfjord	28	34	0	
+rorbu	rb8	Brenngam	28	34	0	
+rorbu	rb80	Vassdalen	28	34	0	
+rorbu	rb81	Nordfugløya	28	34	0	
+rorbu	rb82	Nord-Rekvika	28	34	0	
+rorbu	rb83	Flatværet	28	34	0	
+rorbu	rb84	Torsvåg	28	34	0	
+rorbu	rb85	Vegnes	28	34	0	
+rorbu	rb86	Laukvik	28	34	0	
+rorbu	rb87	Olderfjord	28	34	0	
+rorbu	rb88	Goddevik	28	34	0	
+rorbu	rb89	Bjørnøya	28	34	0	
+rorbu	rb9	Store Molvik	24	48	0	kyst15: inn trangt, ut trangt; snurrevad15: inn trangt, ut trangt
+rorbu	rb91	Rafsbotn	28	34	0	
+rorbu	rb92	Kristoffervalen	28	34	0	
+rorbu	rb93	Langfjord	28	34	0	
+rorbu	rb94	Hersøygård	28	34	0	
+rorbu	rb95	Ravelsnes	28	34	0	
+rorbu	rb96	Hamre	28	34	0	
+rorbu	rb97	Haukøya	28	34	0	
+rorbu	rb98	Langfjorden	28	34	0	
+rorbu	rb99	Haugen	28	34	0	

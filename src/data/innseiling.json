@@ -1803,5 +1803,251 @@
    "Øksfjord"
   ]
  ],
- "overOm": "The ferry quays ([x, y] in m, the name) where a ferry that lies over shuts the way to one of the places: she is laid elsewhere meanwhile (05b-ferje.js ferjeAway; tools/autonav/grenser.py --over). Not edited by hand."
+ "overOm": "The ferry quays ([x, y] in m, the name) where a ferry that lies over shuts the way to one of the places: she is laid elsewhere meanwhile (05b-ferje.js ferjeAway; tools/autonav/grenser.py --over). Not edited by hand.",
+ "hjem": {
+  "mF836": {
+   "sjarkny": "grunt"
+  },
+  "mN581": {
+   "kyst15": "grunt",
+   "snurrevad15": "grunt"
+  },
+  "mST460": {
+   "breisjark": "grunt",
+   "garnsjark": "grunt",
+   "hurtigsjark": "grunt",
+   "kyst15": "grunt",
+   "sjark": "grunt",
+   "sjarkny": "grunt",
+   "snurrevad11": "grunt",
+   "snurrevad15": "grunt"
+  },
+  "rb103": {
+   "snurrevad15": "trangt"
+  },
+  "rb120": {
+   "snurrevad15": "trangt"
+  },
+  "rb129": {
+   "kyst15": "trangt",
+   "snurrevad15": "trangt"
+  },
+  "rb136": {
+   "kyst15": "trangt",
+   "snurrevad15": "trangt"
+  },
+  "rb153": {
+   "kyst15": "trangt",
+   "snurrevad15": "trangt"
+  },
+  "rb155": {
+   "kyst15": "trangt",
+   "snurrevad15": "trangt"
+  },
+  "rb159": {
+   "kyst15": "trangt",
+   "snurrevad15": "trangt"
+  },
+  "rb166": {
+   "kyst15": "trangt",
+   "snurrevad15": "trangt"
+  },
+  "rb173": {
+   "kyst15": "trangt",
+   "snurrevad15": "trangt"
+  },
+  "rb176": {
+   "kyst15": "trangt",
+   "snurrevad15": "trangt"
+  },
+  "rb183": {
+   "kyst15": "trangt",
+   "snurrevad15": "trangt"
+  },
+  "rb187": {
+   "kyst15": "bru",
+   "snurrevad15": "bru"
+  },
+  "rb195": {
+   "kyst15": "trangt",
+   "snurrevad15": "trangt"
+  },
+  "rb199": {
+   "kyst15": "trangt",
+   "snurrevad15": "trangt"
+  },
+  "rb208": {
+   "kyst15": "trangt",
+   "snurrevad15": "trangt"
+  },
+  "rb21": {
+   "kyst15": "trangt",
+   "snurrevad15": "trangt"
+  },
+  "rb256": {
+   "kyst15": "trangt",
+   "snurrevad15": "trangt"
+  },
+  "rb259": {
+   "breisjark": "trangt",
+   "garnsjark": "trangt",
+   "hurtigsjark": "trangt",
+   "sjark": "trangt",
+   "snurrevad11": "trangt"
+  },
+  "rb267": {
+   "kyst15": "grunt"
+  },
+  "rb272": {
+   "snurrevad15": "grunt"
+  },
+  "rb274": {
+   "kyst15": "trangt",
+   "snurrevad15": "trangt"
+  },
+  "rb284": {
+   "kyst15": "trangt",
+   "snurrevad15": "trangt"
+  },
+  "rb289": {
+   "kyst15": "trangt",
+   "snurrevad15": "trangt"
+  },
+  "rb292": {
+   "kyst15": "trangt",
+   "snurrevad15": "trangt"
+  },
+  "rb297": {
+   "kyst15": "trangt",
+   "snurrevad15": "trangt"
+  },
+  "rb323": {
+   "kyst15": "trangt",
+   "snurrevad15": "trangt"
+  },
+  "rb324": {
+   "kyst15": "trangt",
+   "snurrevad15": "trangt"
+  },
+  "rb332": {
+   "breisjark": "trangt",
+   "garnsjark": "trangt",
+   "hurtigsjark": "trangt",
+   "juksebat": "grunt",
+   "kyst15": "trangt",
+   "plastsjark": "trangt",
+   "sjark": "trangt",
+   "sjarkny": "trangt",
+   "skiff": "grunt",
+   "snekke": "trangt",
+   "snurrevad11": "trangt",
+   "snurrevad15": "trangt",
+   "teinekat": "grunt",
+   "trebat": "trangt"
+  },
+  "rb341": {
+   "kyst15": "trangt",
+   "snurrevad15": "trangt"
+  },
+  "rb361": {
+   "kyst15": "trangt",
+   "snurrevad15": "trangt"
+  },
+  "rb368": {
+   "kyst15": "trangt",
+   "snurrevad15": "trangt"
+  },
+  "rb373": {
+   "kyst15": "trangt",
+   "snurrevad15": "trangt"
+  },
+  "rb375": {
+   "kyst15": "trangt",
+   "snurrevad15": "trangt"
+  },
+  "rb399": {
+   "breisjark": "trangt",
+   "garnsjark": "trangt",
+   "hurtigsjark": "trangt",
+   "juksebat": "trangt",
+   "kyst15": "trangt",
+   "plastsjark": "trangt",
+   "sjark": "trangt",
+   "sjarkny": "trangt",
+   "skiff": "grunt",
+   "snekke": "trangt",
+   "snurrevad11": "trangt",
+   "snurrevad15": "trangt",
+   "teinekat": "trangt",
+   "trebat": "trangt"
+  },
+  "rb414": {
+   "kyst15": "trangt",
+   "snurrevad15": "trangt"
+  },
+  "rb438": {
+   "kyst15": "trangt",
+   "snurrevad15": "trangt"
+  },
+  "rb45": {
+   "kyst15": "grunt",
+   "snurrevad15": "grunt"
+  },
+  "rb482": {
+   "kyst15": "trangt",
+   "snurrevad15": "trangt"
+  },
+  "rb495": {
+   "kyst15": "trangt"
+  },
+  "rb505": {
+   "breisjark": "grunt",
+   "garnsjark": "grunt",
+   "hurtigsjark": "grunt",
+   "juksebat": "grunt",
+   "kyst15": "grunt",
+   "plastsjark": "grunt",
+   "sjark": "grunt",
+   "sjarkny": "grunt",
+   "skiff": "grunt",
+   "snekke": "grunt",
+   "snurrevad11": "grunt",
+   "snurrevad15": "grunt",
+   "teinekat": "grunt",
+   "trebat": "grunt"
+  },
+  "rb525": {
+   "kyst15": "trangt",
+   "snurrevad15": "trangt"
+  },
+  "rb526": {
+   "breisjark": "trangt",
+   "garnsjark": "trangt",
+   "hurtigsjark": "trangt",
+   "juksebat": "trangt",
+   "kyst15": "trangt",
+   "plastsjark": "trangt",
+   "sjark": "trangt",
+   "sjarkny": "trangt",
+   "skiff": "trangt",
+   "snekke": "trangt",
+   "snurrevad11": "trangt",
+   "snurrevad15": "trangt",
+   "teinekat": "trangt",
+   "trebat": "trangt"
+  },
+  "rb58": {
+   "kyst15": "trangt",
+   "snurrevad15": "trangt"
+  },
+  "rb76": {
+   "kyst15": "trangt",
+   "snurrevad15": "trangt"
+  },
+  "rb9": {
+   "kyst15": "trangt",
+   "snurrevad15": "trangt"
+  }
+ },
+ "hjemOm": "By the chart's own depths: the boats of up to 15 m with no way in to or out from a rorbu (its id) or the naust by a plant (the plant's id), and why (benk.py --hjem, then grenser.py --hjem-data). Not edited by hand."
 }
