@@ -10,10 +10,24 @@ from _env import boot
 import _planlab as LAB
 
 # what: flytt = the ring moved some 8 km, redskap = from nets to line (and back), slett = deleted and a new one made at another place, hent = moved, then «Hent redskapet»
-CASES = [('flytt', 'sjark', 'garn', 58.0, 7.45), ('flytt', 'plastsjark', 'line', 63.7, 8.7), ('linetype', 'sjark', 'line', 69.5, 17.3), ('slett', 'kyst15', 'garn', 64.9, 11.2), ('hent', 'sjark', 'garn', 69.5, 17.3), ('hent', 'plastsjark', 'line', 58.0, 7.45)]
+CASES = [('flytt', 'sjark', 'garn', 58.0, 7.45), ('flytt', 'plastsjark', 'line', 63.7, 8.7), ('linetype', 'sjark', 'line', 69.5, 17.3), ('slett', 'kyst15', 'garn', 64.9, 11.2), ('hent', 'sjark', 'garn', 69.5, 17.3), ('hent', 'plastsjark', 'line', 58.0, 7.45),
+         # (D4-2, 02.01.2027: the three orders, given at sea with the plan running, tapped in the game's own dialogs)
+         ('ordreflytt', 'sjark', 'garn', 58.0, 7.45), ('ordreflytt', 'plastsjark', 'line', 63.7, 8.7), ('ordreflytt', 'teinekat', 'teiner', 69.5, 17.3), ('ordrestopp', 'sjark', 'garn', 69.5, 17.3), ('ordrestopp', 'plastsjark', 'line', 58.0, 7.45), ('ordrestopp', 'kyst15', 'garn', 64.9, 11.2),
+         # (the ocean vessels: the plant, the ground the ring is looked for round, and the days)
+         ('ordreflytt', 'autoliner', 'line', 62.47, 6.15, 62.9, 5.2, 5), ('ordrestopp', 'autoliner', 'line', 70.3, 19.0, 71.0, 17.0, 5), ('ordreflytt', 'snokrabbe', 'teiner', 70.63, 29.72, 75.0, 34.0, 12), ('ordrestopp', 'snokrabbe', 'teiner', 70.63, 29.72, 75.0, 34.0, 8)]
 JS = """async J => { const w0 = performance.now(); LAB.fresh(5, Math.round((Date.UTC(2028, 5, 5, 3) - EPOCH) / 6e4));
   const M = LAB.plantAt(J.la, J.lo, J.t); LAB.seedRnd(5); S.home = M.id; LAB.boat(J.t, M.id, false, true); S.me = null; LAB.gear(J.rig); Math.random = LAB.NAT; S.cash = 200000;
-  const pl = await LAB.plan(J.rig, M.id, null, false); if (pl.why || !S.ops) return {M:M.name, why:pl.why || '?'};
+  const pl = await LAB.plan(J.rig, M.id, J.gla != null ? P(J.gla, J.glo) : null, J.gla != null); if (pl.why || !S.ops) return {M:M.name, why:pl.why || '?'};
+  // the plan runs until she is at sea with gear out; then the button over «Nå», and the order in the dialog
+  if (/^ordre/.test(J.what)){ const o = S.ops, mine = () => (S.sets || []).filter(s => s.vid === S.cur && !s.lost), q$ = s => document.querySelector(s), nap = ms => new Promise(r => setTimeout(r, ms)); LAB.count(); plan2Start(o);
+    for (let k = 0; k < 24 * 12 && !(mine().length && S.boat.status !== 'port' && !S.boat.gop); k++) await LAB.play(20, 'closed', 5); if (!mine().length) return {M:M.name, why:'satte ingenting'};
+    console.log('time satt', Math.round(performance.now() - w0)); const old = mine().map(s => ({id:s.id, kind:s.kind, n:s.n})), at = {st:S.boat.status, sets:old.length}, ring0 = {...o.ring}, t1 = S.t; $('modal').hidden = true; PLAN2UI.act('p2-order', {}); const ask = q$('#modal .box').innerText; let moved = null, movedTo = null; const sagt = [], T0 = window.toast; window.toast = x => { sagt.push(String(x).slice(0, 160)); return T0(x); };
+    if (J.what === 'ordrestopp') q$('#p2Home').click();
+    else { q$('#p2Move').click(); let ok = false; for (let a = 0; a < 24 && !ok; a++){ const R = Math.max(8, ring0.r * 1.3) + 3 * Math.floor(a / 12), q = {x:ring0.x + R * Math.sin(a * 0.5236), y:ring0.y - R * Math.cos(a * 0.5236)}; try { await mapNeed(q, 8); if (isLand(q) || depthF(q) < 25) continue; } catch (e){ continue; } const w = await new Promise(r => PLAN2UI.ringPut(o, q, r, 1)); ok = !w && !!q$('#p2MoveGo'); }
+      if (!ok) return {M:M.name, why:'fant ikke et nytt sted'}; const still = () => o.ring.x === ring0.x && o.ring.y === ring0.y, same = still() && o.on; movedTo = q$('#modal .box').innerText; console.log('time spurt', Math.round(performance.now() - w0), ring0.x.toFixed(1), ring0.y.toFixed(1)); q$('#p2MoveGo').click(); for (let k = 0; k < 600 && still(); k++) await nap(200); moved = [same, !still(), o.on, !!plan2Made(o)]; if (!moved[1]) return {M:M.name, why:'planen ble ikke flyttet', sagt, at, ring0, fraHavn:kmTrue(M.p, ring0)}; }
+    console.log('time flyttet', Math.round(performance.now() - w0)); let gone = null, off = null, newSet = null; const near = s => o.places.some(q => q.id === s.fid || String(s.fid).startsWith(q.id + '#'));
+    for (let h = 0; h < J.days * 24; h++){ await LAB.play(60, 'closed', 5); const L = mine(); if (gone == null && !old.some(x => L.some(s => s.id === x.id))) gone = Math.round((S.t - t1) / 60); if (newSet == null && L.some(s => near(s) && !old.some(x => x.id === s.id))) newSet = Math.round((S.t - t1) / 60); if (off == null && !o.on) off = Math.round((S.t - t1) / 60); }
+    const L = mine(), A = LAB.answer(S.cur, J.days); return {M:M.name, at, ask:ask.split('\\n').filter(Boolean).slice(0, 2), movedTo, moved, old:old.length, igjen:old.filter(x => L.some(s => s.id === x.id)).length, sets:L.length, gone, newSet, off, on:o.on, hold:Math.round(holdTotal()), land:A.landed, st:S.boat.status, port:S.boat.port, home:o.home, tapt:old.filter(x => (S.sets || []).some(s => s.id === x.id && s.lost)).length, log:(o.log || []).slice(-3).map(e => e.no.slice(0, 90))}; }
   // the gear set at the plan's own places, as its trip leaves it, a day ago; the plan off, the boat at her plant
   const o0 = S.ops, b = S.boat, sets = () => (S.sets || []).filter(s => s.vid === S.cur && !s.lost), kind = {garn:'garn', line:'line'}[J.rig]; let k = 0;
   for (const q of o0.places.filter(q => q.k === 'felt')){ await mapNeed(q, 4); b.status = 'idle'; b.port = null; b.pos = {x:q.x, y:q.y}; const sp = cycleSpec(kind, kind === 'line' ? {lk:q.lk || 'hyse'} : null, q.n); if (!sp) continue; sp.fid = q.id; let why = null; for (let h = 0; h < 360 && !b.gop; h += 30){ b.heading = h; why = startSet(kind, sp, 0); } if (!b.gop) return {M:M.name, why:'satte ikke: ' + why}; const g = b.gop, s = Object.assign(g.s, {id:'g' + k++, vid:S.cur, a:g.a, b:g.b, tSet:S.t - 1440, acc:{}, dead:0, lost:null, rep:false, warn:0}); s.depth = Math.round(depthF(setMid(s))); S.sets.push(s); S.gearLog = (S.gearLog || []).concat([gearLogEntry(s)]); b.gop = null; }
@@ -38,8 +52,8 @@ async def main():
         async def work():
             b, pg = await LAB.page(p, errs, boot)
             if A.tid: pg.on('console', lambda m: print('  ', m.text[:200], flush=True) if m.text[:4] in ('satt', 'plan', 'time') else None)
-            for what, t, rig, la, lo in it:
-                r = await pg.evaluate(JS, dict(what=what, t=t, rig=rig, la=la, lo=lo, days=A.dager)); out.append((what + ' ' + t, r)); print(what, t, rig, json.dumps(r, ensure_ascii=False)[:1200], flush=True)
+            for what, t, rig, la, lo, *hav in it:
+                r = await pg.evaluate(JS, dict(what=what, t=t, rig=rig, la=la, lo=lo, days=hav[2] if hav else A.dager, gla=hav[0] if hav else None, glo=hav[1] if hav else None)); out.append((what + ' ' + t, r)); print(what, t, rig, json.dumps(r, ensure_ascii=False)[:1200], flush=True)
             await b.close()
         await asyncio.gather(*[work() for _ in range(A.arb)])
     bad = [k for k, r in out if r.get('igjen') != 0]

@@ -749,6 +749,24 @@ function plan2AccessWarn(o, me){
   return S.cur !== openVesselId() ? ['Båten har ikke adgang til å fiske torsk, hyse og sei. De kan bare være bifangst, høyst 10 % av landingen, og ' + rest[0] + '.' + free[0] + ' Med kveiteutstyr fisker planen kveite.', 'The boat has no access to fish cod, haddock and saithe. They can only be bycatch, at most 10% of the landing, and ' + rest[1] + '.' + free[1] + ' With halibut gear the plan fishes halibut.']
     : ['I åpen gruppe må du være om bord for å fiske torsk, hyse og sei. Uten deg kan de bare være bifangst, høyst 10 % av landingen, og ' + rest[0] + '. Kjøp kveiteutstyr i butikken, så fisker planen kveite når du ikke er med.', 'In the open group you must be aboard to fish cod, haddock and saithe. Without you they can only be bycatch, at most 10% of the landing, and ' + rest[1] + '. Buy halibut gear at the shop, and the plan fishes halibut when you are not along.'];
 }
+// «Trekk og flytt» (D4-2, Jonas 30.12.2026; the page's askOrder, ui/05d-plan2.js): the plan moved while it runs. n is a copy of it made at the
+// new place (plan3Make) while the old one went on; what it found goes into the plan, which keeps its log, its figures and whether it is on,
+// and the day is laid again from where she is. What stands at the old place is hauled when due (plan2Old). Held by you, it waits as before
+const P2KEEP = ['on', 'log', 'stats', 'dag', 't0', 'held', 'hold', 'stop', 'paused', 'fetch', 'run', 'building', 'blk', 'tiDay'];
+function p2MoveTo(o, n){
+  const hm = o.home; if (o.on && !o.held) plan2Abort(o); for (const k in n) if (!P2KEEP.includes(k)) o[k] = n[k];
+  o.p3h = o.p3j = null; if (o.on){ o.hold = 0; o.fetch = null; o.blk = null; o.run = {day:null, i:0, trip:null, wait:null, replan:true, dayN:(o.run && o.run.dayN) || 0}; }
+  if (hm !== o.home && isBerth(hm)) havnFree(hm);
+  plan2Note(o, 'order', 'flytt', 'Du flyttet planen til et nytt sted.', 'You moved the plan to a new place.');
+}
+// «Trekk, lever og stopp», and «Hent redskapet» of a plan that is off: the boat hauls all that stands out, lands, goes home, and the plan is
+// off (plan2Minute, o.fetch). Given at the helm or on a route of your own it gives her back first, as Start does
+function p2FetchAll(o){
+  const was = o.on; if (drTook() || plan2HandJig()) plan2Resume(o); plan2Abort(o);
+  o.fetch = true; o.on = true; o.stop = null; o.held = null; o.hold = 0; o.run = null; o.paused = null;
+  if (was) plan2Note(o, 'order', 'hent', 'Du ba båten trekke redskapet, levere og stoppe.', 'You told the boat to haul the gear, land and stop.');
+  return was;
+}
 // What it costs to go aboard another boat of yours (D4-2, Jonas 30.12.2026: «Båtbyttet sier hva det koster før du går»): the boat you leave
 // without you and the boat you come to with you, each asked by the rules her plan goes by, so the dialog never says something else than what
 // happens. [no, en] lines; none when the change costs her nothing. Both boats lie in port (vboard, ui/phone/14-act.js)
