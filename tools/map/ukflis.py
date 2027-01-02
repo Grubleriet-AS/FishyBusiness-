@@ -6,7 +6,7 @@
 #   python3 tools/map/ukflis.py malt <dir>                every survey on the 50 m cells, once each, into out/uk50/ (<dir> holds the
 #                                                         release's files, or the tars unpacked: <id>.zip and <id>.npz)
 #   python3 tools/map/ukflis.py kilder <coast>            the land, its heights, EMODnet's model and what that is built on, 50 m cells
-#   python3 tools/map/ukflis.py prover <coast>            what is known round cells whose survey is held back (7 min for Scotland)
+#   python3 tools/map/ukflis.py prover <coast>            what is known round cells whose survey is held back (15-20 min for Scotland)
 #   python3 tools/map/ukflis.py flis <coast> [tx,ty ...]  the tiles, into out/depth-<coast>/
 #   python3 tools/map/ukflis.py port <coast> tx,ty ...    how wrong those tiles are (the plan's gate, point 1): a quarter of the
 #                                                         surveys held back at a time, from the map and from what the model learns;
