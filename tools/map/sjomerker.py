@@ -137,7 +137,7 @@ def mark_of(t, ty):
 
 def convert(els):
     lights, marks, rocks, seen = [], [], [], set()
-    # a light of a shape that a point within 50 m has too: the same name or the same character and height
+    # a light of a shape that a point within 50 m has too: the same name or the same character and height (and no mark on a mark, 10 m)
     samme = lambda L: any(abs(L[0] - q[0]) < .05 and abs(L[1] - q[1]) < .05 and ((L[7] and L[7] == q[7]) or (L[4] == q[4] and L[2] == q[2])) for q in lights)
     for el in sorted(els, key=lambda e: bool(e.get('flate'))):
         t = el.get('tags') or {}
@@ -150,7 +150,7 @@ def convert(els):
         ty = t.get('seamark:type', '')
         if ty == 'rock': rocks.append([x, y]); continue
         mk, cat, arrow = mark_of(t, ty); L = light_of(t, x, y, 'M' if ty == 'light_major' else 'm')
-        if L and el.get('flate') and samme(L): continue
+        if el.get('flate') and ((L and samme(L)) or any(abs(x - q[0]) < .01 and abs(y - q[1]) < .01 for q in marks)): continue
         if mk: marks.append([x, y, mk, cat] + ([arrow] if arrow is not None else []))
         if L: lights.append(L)
     return {'lights': lights, 'marks': marks, 'rocks': rocks}

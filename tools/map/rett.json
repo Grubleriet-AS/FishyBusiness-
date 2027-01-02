@@ -27,7 +27,7 @@
   }
  ],
  "merker": {
-  "hvorfor": "Steg 347 (02.01.2027): five lighthouses and five small lights' marks that sjomerker-8 lacks, because OpenStreetMap has them as their building and sjomerker.py passed the shapes by. Made from the source that release keeps (sjomerker-kilde.geojsonseq.gz) with sjomerker.py as it is now; the format is sjomerker.py's. A later sjomerker- release has them itself, and rett.py does not add one that is there.",
+  "hvorfor": "Steg 347 (02.01.2027): five lighthouses, two of them with a mark of their own, that sjomerker-8 lacks, because OpenStreetMap has them as their building and sjomerker.py passed the shapes by. Made from the source that release keeps (sjomerker-kilde.geojsonseq.gz) with sjomerker.py as it is now; the format is sjomerker.py's. A later sjomerker- release has them itself, and rett.py does not add one that is there.",
   "lights": [
    [793.9702, 359.1085, 40.0, 17.8, [0.5, -5.5], [[0, 360, "w"]], "m", "Andenes"],
    [174.7146, 1431.8779, 80.0, 10.6, [0.5, -5.5], [[0, 360, "w"]], "m", "Utsira"],
@@ -37,10 +37,7 @@
   ],
   "marks": [
    [231.94, 1436.7921, "m", ""],
-   [519.8778, 1005.8638, "m", ""],
-   [774.539, -667.4432, "m", ""],
-   [867.2952, 373.0917, "m", ""],
-   [869.1039, 370.8283, "m", ""]
+   [519.8778, 1005.8638, "m", ""]
   ]
  }
 }

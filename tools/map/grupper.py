@@ -252,20 +252,23 @@ def spill_maske(d):
                 if l == 'mask': i, j = (by - t[1] * 5) * 400, (bx - t[0] * 5) * 400; M[i:i + 400, j:j + 400] = np.frombuffer(raa(z), np.uint8).reshape(400, 400) > 0
         return M
     return sorted(P), les
-def land(k=0, n=1, d=os.path.join(HER, 'out', 'game')):
+def land(k=0, n=1, *mapper):   # (several joined maps at once: the source is fetched once)
     os.environ.setdefault('KYST_OV', UTGAVE); import ov, frame; from shapely import from_wkb; from region import fill
-    T, les = spill_maske(d); galt = {}; sett = set(); t0 = time.time(); sum_ = [0., 0.]
+    mapper = mapper or (os.path.join(HER, 'out', 'game'),); K = [spill_maske(d) for d in mapper]; T = K[0][0]; galt = [{} for _ in K]; sum_ = [[0., 0.] for _ in K]; sett = set(); t0 = time.time(); km2 = .000625
     for x, y in T[k::n]:
-        t = ov._features('base/land', frame.Region('t', x * 5, y * 5, x * 5 + 5, y * 5 + 5).lonlat_box(.6), ['id', 'geometry', 'subtype', 'class', 'names'], workers=3); A = [[], []]; M = les((x, y))
-        for g, s, c, nm in zip(t.column('geometry').to_pylist(), t.column('subtype').to_pylist(), t.column('class').to_pylist(), t.column('names').to_pylist()):
-            if s == 'land' and g is not None:
-                g = from_wkb(g)
-                if g.geom_type in ('Polygon', 'MultiPolygon'): A[c == 'archipelago'].append((g, (nm or {}).get('primary')))
-        L = fill([g for g, _ in A[0]], .025, x * 2000, y * 2000, 2000, 2000) > 0; sum_[0] += float((M & ~L).sum()) * .000625; sum_[1] += float((L & ~M).sum()) * .000625
-        for g, nm in A[1]:
-            q = float((M & ~L & (fill([g], .025, x * 2000, y * 2000, 2000, 2000) > 0)).sum()) * .000625; sett.add(nm); galt[nm] = galt.get(nm, 0) + q
-    print(json.dumps({'del': f'{k}/{n}', 'fliser': len(T[k::n]), 'grupper': len(sett), 'sjø som er land i en gruppe (km2)': {a: round(b, 2) for a, b in galt.items() if b >= HOLD}, 'land for mye, for lite (km2)': [round(v, 1) for v in sum_], 's': round(time.time() - t0)}, ensure_ascii=False))
-    return 1 if any(b >= HOLD for b in galt.values()) else 0
+        t = ov._features('base/land', frame.Region('t', x * 5, y * 5, x * 5 + 5, y * 5 + 5).lonlat_box(.6), ['id', 'geometry', 'subtype', 'class', 'names'], workers=3); A = [[], []]
+        for r in (t.to_pylist() if t is not None else ()):   # (None: no land in the source there)
+            if r['subtype'] == 'land' and r['geometry'] is not None:
+                g = from_wkb(r['geometry'])
+                if g.geom_type in ('Polygon', 'MultiPolygon'): A[r['class'] == 'archipelago'].append((g, (r['names'] or {}).get('primary')))
+        F = lambda g: fill(g, .025, x * 2000, y * 2000, 2000, 2000) > 0
+        L = F([g for g, _ in A[0]]) if A[0] else np.zeros((2000, 2000), bool); G = [(nm, F([g])) for g, nm in A[1]]; sett |= {nm for nm, _ in G}
+        for i, (_, les) in enumerate(K):
+            M = les((x, y)); sum_[i][0] += float((M & ~L).sum()) * km2; sum_[i][1] += float((L & ~M).sum()) * km2
+            for nm, g in G: galt[i][nm] = galt[i].get(nm, 0) + float((M & ~L & g).sum()) * km2
+    for d, q, u in zip(mapper, galt, sum_):
+        print(json.dumps({'kart': d[-60:], 'del': f'{k}/{n}', 'fliser': len(T[k::n]), 'grupper': len(sett), 'sjø som er land i en gruppe (km2)': {a: round(b, 2) for a, b in q.items() if b >= HOLD}, 'land for mye, for lite (km2)': [round(v, 1) for v in u], 's': round(time.time() - t0)}, ensure_ascii=False))
+    return 1 if any(b >= HOLD for q in galt for b in q.values()) else 0
 
 # ---- the blocks that differ between two joined maps
 def tell(a, b):
@@ -309,7 +312,7 @@ if __name__ == '__main__':
     elif a[:1] == ['_npc']: _npc(t(a[1]), a[2], a[3])
     elif a[:1] == ['bygg']: bygg()
     elif a[:1] == ['lag']: lag()
-    elif a[:1] == ['land']: sys.exit(land(*(map(int, a[1:3]) if len(a) > 2 else (0, 1)), *a[3:4]))
+    elif a[:1] == ['land']: sys.exit(land(*(map(int, a[1:3]) if len(a) > 2 else (0, 1)), *a[3:]))
     elif a[:1] == ['tell']: tell(a[1], a[2])
     elif a[:1] == ['prove']: sys.exit(prove())
     else: print(open(os.path.abspath(__file__), encoding='utf-8').read().split('import os, sys')[0])

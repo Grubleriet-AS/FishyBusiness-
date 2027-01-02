@@ -20,6 +20,8 @@
 # narrows fill; ro and ri the reach out and in, km; U the stream at the springs, m/s; A0 the whole basin behind, km2), which the page
 # takes in at build (core/06e-anchor.js).
 #   python3 tools/strom/strom.py [--only x0,y0,x1,y1]     (needs numpy, scipy and numba; about ten minutes for the whole coast)
+#   python3 tools/strom/strom.py --only x0,y0,x1,y1 --flett     the sounds there into strom.json in the place of its own there, the rest as it
+#      is (steg 347: where the map has been put right; on the map before, the same run gives the very lines the file has)
 import os, sys, json, zlib, time, math, argparse
 import numpy as np
 from scipy import ndimage
@@ -153,7 +155,7 @@ def other_exit(s, par, act, edt, lvl, nx, ny, dx, dy, mark, tag, rb, lim):
     return cv[:m], ca[:m], cb[:m], n
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument('--only', help='x0,y0,x1,y1 km: only the sounds there (a check)'); ap.add_argument('--out', default=OUT)
+    ap = argparse.ArgumentParser(); ap.add_argument('--only', help='x0,y0,x1,y1 km: only the sounds there (a check)'); ap.add_argument('--out', default=OUT); ap.add_argument('--flett', action='store_true', help='with --only: into the file that is there')
     ap.add_argument('--probe', help='x,y km: what became of the candidates within 4 km (a check)')
     a = ap.parse_args(); t0 = time.time()
     log = lambda *m: print(*m, f'({time.time() - t0:.0f} s)', file=sys.stderr, flush=True)
@@ -369,6 +371,9 @@ def main():
     fin.sort(key=lambda r: (r[1], r[0]))
     D = {'src': 'tools/strom/strom.py: the 25 m mask and the 50 m depth of tools/map/out/game, tide.json M2+S2', 'made': time.strftime('%Y-%m-%d'),
          'cols': ['x', 'y', 'ax', 'ay', 'w', 'd', 'A', 'ro', 'ri', 'U', 'A0'], 's': fin}
+    if a.flett and only:
+        H = json.load(open(a.out)); ute = [r for r in H['s'] if not (only[0] <= r[0] <= only[2] and only[1] <= r[1] <= only[3])]; n = len(H['s']) - len(ute)
+        H['s'] = sorted(ute + fin, key=lambda r: (r[1], r[0])); H.setdefault('rettet', []).append(D['made']); D = H; print('in the box:', n, '->', len(fin))
     json.dump(D, open(a.out, 'w'), separators=(',', ':'))
     st['final'] = len(fin); st['s'] = round(time.time() - t0); st['kB'] = os.path.getsize(a.out) // 1024
     print(json.dumps(st))
