@@ -141,9 +141,10 @@ function chartFlush(){
 }
 // one tile: its raster at 1/q of the resolution (q = 4 coarse, 1 fine) on its own canvas; prov when some of its packs had not come
 function chartTile(V, i, j, q){
-  const TS = CT.TS, n = TS / q, k = V.kr * q, img = new ImageData(n, n), st = {prov:false};
-  chartRaster(img.data, n, n, i * TS * V.kr, j * TS * V.kr, k, k, V, st);
-  const cv = document.createElement('canvas'); cv.width = cv.height = n; cv.getContext('2d').putImageData(img, 0, 0);
+  // (a fine tile is painted m samples wider on each side and cut: the depth lines ask their neighbours, and broke at every tile's edge)
+  const TS = CT.TS, n = TS / q, k = V.kr * q, m = q > 1 ? 0 : 3, img = new ImageData(n + 2 * m, n + 2 * m), st = {prov:false};
+  chartRaster(img.data, n + 2 * m, n + 2 * m, i * TS * V.kr - m * k, j * TS * V.kr - m * k, k, k, V, st);
+  const cv = document.createElement('canvas'); cv.width = cv.height = n; cv.getContext('2d').putImageData(img, -m, -m);
   // the packs it waited for (its box and a kilometre round it): it is painted again when they have all come, not at every pack that
   // comes (feedback #55); a tile at the edge of the detail, with no pack to wait for, is not painted again
   const e = TS * V.kr, wait = st.prov ? mapPacksIn('sim', i * e - 1, j * e - 1, (i + 1) * e + 1, (j + 1) * e + 1).filter(pk => !pk.buf) : null;
@@ -365,6 +366,9 @@ function chartRasterJob(d, PW, PH, x0, y0, pkx, pky, V, st, scr){
             else { h = D(CX[q], ro) * CW[q] + D(CX[q + 1], ro) * CW[q + 1] + D(CX[q + 2], ro) * CW[q + 2] + D(CX[q + 3], ro) * CW[q + 3]; if (HOK){ HC[hk] = h; HOK[hk] = 1; } }
             v += RW[a] * h; } }
         else v = (D(ix, iy) * (1 - fx) + D(ix + 1, iy) * fx) * (1 - fy) + (D(ix, iy + 1) * (1 - fx) + D(ix + 1, iy + 1) * fx) * fy;
+        // the game's own depth: where the tile has the model's filling in place of soundings, the sea floor offshore (tileDepth asks only
+        // from 150 m, within 8 m of the model, and the model is never over 260 m: the rest of the deep is not asked, which took half the time)
+        if (v >= 150 && v <= 268) v = tileDepth(pt, v);
       } catch (e){
         // a cell across the edge of a tile whose pack has not come (or has none): the depth model here, painted again when it comes
         if (st) st.prov = true; land = 0; sv = 0; const q = pt; if (isLandFar(q)){ put(o, FAR); prev[i] = NaN; left = NaN; continue; } v = offDepth(q);
@@ -384,8 +388,8 @@ function chartRasterJob(d, PW, PH, x0, y0, pkx, pky, V, st, scr){
   // the depth lines, in a pass over the finished depth (Jonas 08.10.2026, tilbakemelding #43: «samme dybdelinjer som rundt senja langs
   // hele kysten ned til 1000 meter»): a pixel is a line where its depth falls in another class than its left or upper neighbour's, from the
   // same source (the tiles' or the offshore layer's). Not where the stored depth steps steeper than a sea floor can (10 pixels across), as
-  // where the sources were joined
-  const lim = (3 + 150 * pkx) * 10, at = (i, j) => (i < 0 || j < 0 || i >= PW || j >= PH || !MK[j * PW + i]) ? NaN : VV[j * PW + i];
+  // where the sources were joined (600 m a km; at 150 the lines broke into dashes down every fjord side, tilbakemelding #2216)
+  const lim = (3 + 600 * pkx) * 10, at = (i, j) => (i < 0 || j < 0 || i >= PW || j >= PH || !MK[j * PW + i]) ? NaN : VV[j * PW + i];
   const lineRow = j => {
     for (let i = 1; i < PW; i++){
       const o = j * PW + i; if (!MK[o]) continue; const a = CK[o], l = MK[o - 1] && SV[o - 1] === SV[o] && CK[o - 1] !== a, u = MK[o - PW] && SV[o - PW] === SV[o] && CK[o - PW] !== a;
@@ -396,11 +400,28 @@ function chartRasterJob(d, PW, PH, x0, y0, pkx, pky, V, st, scr){
       if (fish){ d[p] *= 0.5; d[p + 1] *= 0.5; d[p + 2] *= 0.5; } else { d[p] = CC[0]; d[p + 1] = CC[1]; d[p + 2] = CC[2]; }
     }
   };
+  // At level 1 a sample is as coarse as the depth's cells or coarser, and rough ground gave a speck or a dash for every cell: the lines
+  // follow the depth smoothed over BR samples to each side (the same source's water only); the colours keep the depth as it is
+  // (tilbakemelding #2216, tests/dybdekart.py)
+  const BR = 2, smoothLines = () => {
+    const A1 = own('LS1', Float32Array, N), A2 = own('LS2', Float32Array, N);
+    // (running sums, one for each source: a sample comes in BR ahead and goes out BR behind)
+    const pass = (A, B, s, len, rows, rs) => { for (let q = 0; q < rows; q++){
+      const o0 = q * rs, a = [0, 0, 0], n = [0, 0, 0];
+      for (let p = -BR; p < len; p++){
+        const i = p + BR, h = p - BR - 1, o = o0 + p * s;
+        if (i < len){ const z = o0 + i * s; if (MK[z]){ a[SV[z]] += A[z]; n[SV[z]]++; } }
+        if (h >= 0){ const z = o0 + h * s; if (MK[z]){ a[SV[z]] -= A[z]; n[SV[z]]--; } }
+        if (p >= 0 && MK[o]) B[o] = a[SV[o]] / n[SV[o]];
+      } } };
+    pass(VV, A1, 1, PW, PH, PW); pass(A1, A2, PW, PH, PW, 1);
+    for (let o = 0; o < N; o++) if (MK[o]) CK[o] = cls(A2[o]);
+  };
   // the steps: the coarse grid's rows (when there is one), the samples' rows, the depth lines 16 rows a step (at levels over 0)
   let ph = G ? 0 : 1, k = 0;
   return () => {
     if (ph === 0){ if (k * GS < PH + GS){ gridRow(k++); return true; } ltx = NaN; ph = 1; k = 0; }
-    if (ph === 1){ if (k < PH){ pixRow(k++); return true; } ph = 2; k = 1; if (!lv) return false; }
+    if (ph === 1){ if (k < PH){ pixRow(k++); return true; } ph = 2; k = 1; if (!lv) return false; if (lv === 1) smoothLines(); }
     const e = Math.min(PH, k + 16); while (k < e) lineRow(k++); return k < PH;
   };
 }
