@@ -21,6 +21,7 @@ has a bane for, out to open water and in again, and what each part of the coast 
     python3 tools/autonav/grenser.py --over FILE.jsonl [--del i/n] [--bare id,id]     the ferry quays where one that lies over shuts the way in or out at a place, a winter and a summer week hour
                                                                           by hour, and the longest she still has to wait with those laid elsewhere (05b-ferje.js ferjeAway; steg 146)
     python3 tools/autonav/grenser.py --over-data FILE.jsonl [...]         writes the quays to «over»; then --ligger again, for the places they freed
+    python3 tools/autonav/grenser.py --hjem-data TURER.jsonl [...]        the rorbuer and the naust a boat of up to 15 m has no way in to or out from, by benk.py --hjem --uten-grenser: written to «hjem» (steg 146)
 
 With the chart's own depths nothing is dug, so a place can be too shallow for a coast boat as well. --dybde lays every type the place takes at
 her berth there: with less than half a metre under her keel at the lowest tide the quay itself is too shallow (kai), else the new planner

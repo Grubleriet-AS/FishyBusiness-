@@ -18,7 +18,7 @@ One line per stretch and boat goes to --ut/turer.jsonl (simulation only, no play
 Needs the whole coast and the vec packs in dist-vec/ (tools/map/release.py, tools/map/game.py, KYST_VEC=1 KYST_DIST=dist-vec node
 build.mjs) and playwright. No 3D, one browser; --del i/n takes every n-th stretch, so several can run side by side.
     python3 tools/autonav/benk.py --ut DIR [--strek id,id] [--bat skiff,sjark] [--motor modell,bakgrunn] [--vind 3] [--del 1/3] [--timer 0,6,12]
-                                  [--uten-cpu] [--uten-fasit] [--uten-grenser] [--bare-rute] [--bare-cpu] [--bilde DIR] [--liste] [--lange]
+                                  [--uten-cpu] [--uten-fasit] [--uten-grenser] [--bare-rute] [--bare-cpu] [--bilde DIR] [--liste] [--lange] [--alle] [--hjem]
     python3 tools/autonav/benk.py --rapport DIR [DIR ...]
     python3 tools/autonav/benk.py --sammenlign DIR_A DIR_B      (the old Autonav against the new, or one run against itself)
 """
