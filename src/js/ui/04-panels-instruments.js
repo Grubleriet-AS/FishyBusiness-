@@ -2,7 +2,8 @@
 function estimate(){
   const b = S.boat, H = S.t / 60, W = windAt(H);
   let km = 0, fishH = 0, bad = -1, a = quayPos(b);   // from where she lies (at Father's naust its berth, not the plant's harbour point)
-  S.draft.forEach((w, i) => { km += kmTrue(a, w); if (bad < 0 && !legClearMemo(a, w)) bad = i; fishH += w.fish || 0; a = w; });
+  const own = planOn() && draftPlotCurrent();   // (checked with all of her hull by Autonav 2.0: the straight lines between its points are not asked about land again, 03b-route.js)
+  S.draft.forEach((w, i) => { km += kmTrue(a, w); if (!own && bad < 0 && !legClearMemo(a, w)) bad = i; fishH += w.fish || 0; a = w; });
   const v = Math.min(S.draftSpeed, speedCap(hsAt(b.pos, H)));
   // (the hours with the stream along the way at the time she is there, Ø9 F8b: curLegH, 16b-dyn.js; nm / v where none runs)
   let hours = 0; { let q = quayPos(b); const H0 = (S.draftDep && S.draftDep > S.t ? S.draftDep : S.t) / 60; for (const w of S.draft){ hours += curLegH(q, w, Math.max(1, v), H0 + hours) + (w.fish || 0); q = w; } hours -= fishH; }
@@ -20,6 +21,8 @@ $('tabs').addEventListener('click', e => { const bt = e.target.closest('[data-ta
 
 function statusText(){
   const b = S.boat;
+  if (b.halt) return GL('Ligger i ro etter en feil', 'At rest after a fault');   // (core/03-simulation.js vesselHalt: «Start igjen» under Company)
+  if (S.plan && planOn() && (S.plan.b2w || styrHeld(S.plan))) return GL('Autonav finner veien', 'Autonav is finding the way');   // (she lies still till it is found, 17d-styr.js)
   if (S.plan && S.plan.depAt) return t('st_waiting', hm(S.plan.depAt / 60));
   if (b.status === 'aground') return t('st_aground');
   if (b.status === 'port') return t(b.land ? 'st_landing' : b.shift ? 'st_shift' : b.fueling ? 'st_fueling' : 'st_port', portById(b.port).name);
@@ -36,9 +39,9 @@ function statusText(){
 }
 // the most imminent event for the boat you are looking at: what and when (game minutes)
 function nextEvent(){
-  const b = S.boat, T = S.t, ev = [], L = (no, en) => S.lang === 'no' ? no : en;
+  const b = S.boat, T = S.t, ev = [], L = (no, en) => S.lang === 'no' ? no : en; if (b.halt) return null;   // (nothing comes till she is started again)
   const add = (t, txt) => { if (t != null && Number.isFinite(t) && t >= T) ev.push({t, txt}); };
-  if (S.plan && S.plan.depAt && (b.status === 'port' || b.status === 'idle')) add(S.plan.depAt, L('Avgang', 'Departure'));
+  if (S.plan && S.plan.depAt && !styrHeld(S.plan) && (b.status === 'port' || b.status === 'idle')) add(S.plan.depAt, L('Avgang', 'Departure'));
   if (b.land) add(b.land.until, L('Sluttseddelen', 'The landing note'));
   if (b.fueling) add(b.fueling.until, L('Bunkringen er ferdig', 'Fuelling done'));
   if (b.shift) add(b.shift.until, L('Forhalingen er ferdig', 'Shifting done'));
@@ -291,8 +294,8 @@ function livePose(frac){
   const lh = b.lieHd && b.lieHd.t === S.t ? b.lieHd.h0 + dynAng(b.lieHd.h0, b.lieHd.h1) * frac : b.heading;
   if (b.drv && b.drv.st === b.status && b.drv.t === S.t) return {p:{x:b.pos.x + b.drv.x * frac, y:b.pos.y + b.drv.y * frac}, hd:b.drv.up ? Math.atan2(b.drv.x, -b.drv.y) : lh, frac, idx};
   if (b.lieHd && b.lieHd.t === S.t && ['fishing', 'idle', 'adrift'].includes(b.status)) hd = lh;
-  // (held for a hop, core/06j-hopp.js: she lies where she is, never crept on along the route between the minute steps)
-  if (b.status === 'sailing' && S.plan && !(b.hopHold && typeof hopHeld === 'function' && hopHeld(b))){
+  // (held for a hop, core/06j-hopp.js, or at rest after a fault: she lies where she is, never crept on along the route between the minute steps)
+  if (b.status === 'sailing' && S.plan && !b.halt && !(b.hopHold && typeof hopHeld === 'function' && hopHeld(b))){
     let left = sailV(S.t / 60) * NM / 60 * frac * sailSogF(b);   // (over the ground: the stream's share of the last minute, Ø9 F8b)
     while (left > 1e-9 && idx < S.plan.wps.length){
       const w = S.plan.wps[idx], d = dist(p, w);

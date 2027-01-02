@@ -102,13 +102,15 @@ function pushItems(now){
       if (w && w.until && w.until * 60 - S.t > 60){ const T = {wx:['Været har løyet. ' + nm + ' går ut.', 'The weather has eased. ' + nm + ' goes out.'], rest:['Mannskapet er uthvilt. ' + nm + ' går ut.', 'The crew are rested. ' + nm + ' goes out.'], jobs:['Arbeidet på ' + nm + ' er ferdig. Hun går ut.', 'The work on ' + nm + ' is done. She goes out.'], closed:['Feltet er åpent igjen. ' + nm + ' går ut.', 'The field is open again. ' + nm + ' goes out.'], off:['Fridagen er over. ' + nm + ' går ut.', 'The day off is over. ' + nm + ' goes out.']}[w.k];
         if (T) add(w.until * 60, 'p2-' + w.k + '-' + tag, nm, T[0], T[1], 6, 2); }
       // the plan stops (Jonas 23.10.2026): when it has just stopped, and when the rules close one of its places
-      // within the days ahead for longer than the plan waits (a month, plan2RulesOpenAt); one closed for less is the wait above
+      // within the days ahead for good, or for longer than a month (plan2RulesOpenAt); one closed for less is the wait above
       if (o && !o.on && o.stop && S.t - o.stop.t < 120) add(S.t + 1, 'ops-' + tag, nm, 'Driftsplanen for ' + nm + ' har stoppet: ' + o.stop.no, 'The plan for ' + nm + ' has stopped: ' + o.stop.en, 24, 1);
       // (the rules go by the date: each day is looked at from its first minute; a short closing is passed over to the day it opens, so a
       // long one after it is still found, and plan2RulesOpenAt is asked once per closing)
       else if (o && o.on && !p2Sno(o) && typeof plan2RulesWhy === 'function'){ const g0 = gDate(S.t / 60), D0 = S.t / 60 - g0.getUTCHours() - g0.getUTCMinutes() / 60 + 1 / 60, n = Math.floor(PUSH_AHEAD / 1440);
         for (let d = 1; d <= n; d++){ const H = D0 + d * 24, st = plan2RulesWhy(o, H, true); if (!st || st.k !== 'closed') continue;
-          const at = plan2RulesOpenAt(o, H); if (at != null){ d = Math.max(d, Math.floor((at - D0) / 24) - 1); continue; }
+          const at = plan2RulesOpenAt(o, H); if (at != null && at - H <= 31 * 24){ d = Math.max(d, Math.floor((at - D0) / 24) - 1); continue; }
+          // (a season closed for longer, the monkfish's five months: the plan waits for its date, and is told once, D4-1b)
+          if (at != null){ if (!(w0 && w0.k === 'closed')){ const g = gDate(at + 1), dd = g.getUTCDate() + '.' + (g.getUTCMonth() + 1) + '.'; add(H * 60, 'ops-' + tag, nm, nm + ' venter ved kai fra i dag: ' + st.no + ' Planen går videre ' + dd, nm + ' waits at the quay from today: ' + st.en + ' The plan goes on ' + dd, 24, 1); } break; }
           add(H * 60, 'ops-' + tag, nm, 'Driftsplanen for ' + nm + ' stopper: ' + st.no.replace(/ er stengt:.*/, '').toLowerCase() + ' er stengt etter reglene fra i dag. Velg en ny plass.', 'The plan for ' + nm + ' stops: ' + st.en.replace(/ is closed:.*/, '').toLowerCase() + ' is closed by the rules from today. Choose a new place.', 24, 1);
           break; } } }
     if (P && P.idx < P.wps.length && out_ && !onPlan){

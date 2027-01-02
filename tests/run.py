@@ -45,6 +45,7 @@ LITE += ['lagrefeiltest']   # the save to the account when the cloud fails (klyn
 LITE += ['meglerside']   # Kystmegleren and Kvote → Marked: 20 at a time, drawn only on a change (issue #1083)
 LITE += ['lagerfulltest']   # the device's storage full: cleared, the account gets the game from the page, the player is told (steg 227, 11.12.2026)
 LITE += ['planstartkai']   # the plan started at a quay that is not its home has the ways from there (06h-plan2-engine.js plan2Make, 25.11.2026)
+LITE += ['planflerestamper']   # gear bought after the plan was made is shared out at the next Start (06k-plan3.js plan3Grown, tilbakemelding 1125, D4-1b)
 LITE += ['fdownadm']   # the fished-down sea for admins only, behind the Admin app's switch, off by default (Jonas 14.12.2026)
 LITE += ['toppliste']   # the leaderboard: at most 500 rows, fresh places further down (issue #1084)
 # OPP1 (07.11.2026): the knives and the gaff in tiers at the tackle shop
@@ -522,6 +523,7 @@ for _f in ('src/js/deckcrew.js', 'src/js/figpose.js', 'src/js/view3d/08-plants.j
 # Driften billig og stabil (D1–D2, 17.11.2026): cloudRpc's wait and time limit, save_beat every 15 s, pos_put once a minute with the relay
 for _f in ('src/js/ui/10f-cloud.js', 'src/js/ui/10h-world.js', 'tests/nedetest.py'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['nedetest']))
 for _f in ('src/js/core/06h-plan2-engine.js', 'tests/planstartkai.py'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['planstartkai']))
+for _f in ('src/js/core/06k-plan3.js', 'src/js/ui/05d-plan2.js', 'tests/planflerestamper.py'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['planflerestamper']))
 # Out through the door again after being inside (deckcrew.js, 25.12.2026; PR #1038).
 LITE += ['dorut']
 for _f in ('src/js/deckcrew.js', 'tests/dorut.py'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['dorut']))
@@ -999,6 +1001,11 @@ D3 += ['pubchatstille']   # the pub's chat writes only on a change (issue #1085)
 # an answer in the background that changes nothing writes nothing in the phone (PHONE.renderQuiet; issue #1085)
 for _f in ('src/js/ui/phone/06-render.js', 'src/js/ui/phone/14-act.js', 'src/js/ui/10x-lag.js', 'src/js/ui/10k-friends.js', 'tests/stilletegning.py'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['stilletegning']))
 for _f in ('src/js/ui/09b-pub.js', 'tests/pubchatstille.py'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['pubchatstille']))
+
+# a save this version cannot open, and the other players on another coast (steg 345)
+LITE += ['kystlagringtest']
+for _f in ('src/js/core/01f-land.js', 'src/js/core/03-simulation.js', 'src/js/core/09k-market.js', 'src/js/ui/02-format-state.js', 'src/js/ui/10f-cloud.js', 'src/js/ui/10s-broker.js', 'src/js/ui/11-boot.js', 'tests/kystlagringtest.py'):
+    COVER[_f] = COVER.get(_f, []) + ['kystlagringtest']
 
 # (last in the file, steg 225, 11.12.2026: it stood above the lines from «S5» on, so run as a script the tests registered below it
 # (leppetest, ordkvalitet, landfast, chunkstart) were in no list and covered no file: «changed» and «all» never ran them, and chunkstart,

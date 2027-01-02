@@ -561,7 +561,7 @@ function fjordUse(sets, H){
   const day = S.pgear?.fjordDay, today = day?.day === hookDay(H) ? day.hooks : 0;
   return {nets, hooks:Math.max(hooks, today)};
 }
-function gearRules(kind, spec, p, hdg){
+function gearRules(kind, spec, p, hdg, dir){
   const b = S.boat, pg = S.pgear;
   const lep = kind === 'teine' && spec && spec.pot === 'lep';   // (S5: the wrasse pots go out whatever the rig, by hand, on 2 m of water or more)
   if (!rigKindOk(kind) && !lep) return rigWrong(kind);
@@ -590,7 +590,7 @@ function gearRules(kind, spec, p, hdg){
   const rb = ruBlockMsg({p, len:BOAT.len, gear:kind === 'teine' ? 'teiner' : kind, sp:kind === 'teine' ? potSp(spec.pot, specRig(spec, p) || false, p) : null, egn:kind === 'line' && isAuto(spec.lk), mesh:kind === 'garn' ? ((pg.nets.find(x => x.id === spec.nid) || {}).mesh || undefined) : undefined}); if (rb) return [rb];   // (mesh: the nursery areas south of 62° N take nets of 160 mm and more only, Ø10c)
   if (nets || hooks){
     const km = nets ? nets * GEAR.garn.km : lineKm(spec.lk, hooks);
-    const geo = hdg != null ? setGeomExact(p, hdg, km) : setGeom(p, b.heading || 0, km);
+    const geo = hdg != null ? setGeomExact(p, hdg, km) : setGeom(p, dir != null ? dir : b.heading || 0, km);
     const lim = fjordLimits(geo ? setMid(geo) : p);
     if (lim){
       const used = fjordUse(mySets(), S.t / 60);
@@ -641,14 +641,15 @@ function gopUnitMin(g, H, hs){
   const up = g.op === 'haul' ? upgSum(g.kind === 'line' ? -hookX('haul') : 0, hand === 1 ? -haulerX(g.kind) : 0) : upgSum(-setterX(g.kind));
   return base * up * hand * sort * (1 + coldPen(H, hs)) / crewF;
 }
-// hdg: the course drawn on the chart; the gear goes out exactly there or not at all. Without it the string follows the course
-function startSet(kind, spec, fishAfter, hdg){
-  const b = S.boat, pg = S.pgear, why = gearRules(kind, spec, b.pos, hdg); if (why) return why;
+// hdg: the course drawn on the chart; the gear goes out exactly there or not at all. Without it the string follows the course: the boat's own
+// as she comes, or the one the plan laid (dir, plan2SetDir), which is the same with the game open and shut
+function startSet(kind, spec, fishAfter, hdg, dir){
+  const b = S.boat, pg = S.pgear, why = gearRules(kind, spec, b.pos, hdg, dir); if (why) return why;
   let n, km, s = {kind};
   if (kind === 'garn'){ const l = pg.nets.find(x => x.id === spec.nid); n = l.n; km = n * GEAR.garn.km; Object.assign(s, {mesh:l.mesh, ty:l.ty, lid:l.id, cond:l.cond, max:l.max}); }
   else if (kind === 'line'){ n = spec.n; km = lineKm(spec.lk, n * LINE_KINDS[spec.lk].hooks); { const L1 = isAuto(spec.lk) ? autoL() : careG().lines[spec.lk]; Object.assign(s, {lk:spec.lk, hooks:n * LINE_KINDS[spec.lk].hooks, cond:L1.cond, miss:L1.miss, bent:L1.bent, sharp:L1.sharp > 0}); } }
   else { n = spec.n; km = n * ((POTS[spec.pot] || {}).km || GEAR.teine.km); Object.assign(s, {pot:spec.pot, cond:careG().potc.cond}); const rg = !(POTS[spec.pot] || {}).sno && specRig(spec, b.pos); if (rg === 'kreps') s.kr = 1; else if (rg === 'hummer') s.hu = 1; }
-  const dMin = isLepSet(s) ? 2 : 5, geo = hdg != null ? setGeomExact(b.pos, hdg, km, dMin) : setGeom(b.pos, b.heading || 0, km, dMin); if (!geo) return [gL('Det er ikke plass til redskapet her. Prøv lenger ut.', 'There is no room for the gear here. Try further out.')];
+  const dMin = isLepSet(s) ? 2 : 5, geo = hdg != null ? setGeomExact(b.pos, hdg, km, dMin) : setGeom(b.pos, dir != null ? dir : b.heading || 0, km, dMin); if (!geo) return [gL('Det er ikke plass til redskapet her. Prøv lenger ut.', 'There is no room for the gear here. Try further out.')];
   if (kind !== 'teine'){ const sn = snvBoatNear(geo.a, geo.b, S.t / 60); if (sn) return [sn]; }   // (10g-snurrevad.js)
   RB.paamelding(s);   // Norway's sign-up for the lobster (S4) and agreement for the wrasse (S5), once the pots can go out, not before a set that is stopped (the independent check)
   // the gear leaves the deck as it goes over the side; it is reserved now
@@ -1011,9 +1012,9 @@ function finishHaul(g, H){
 // larger (it is split), else the largest (planFjord asks too, 06g-plan2.js: the plan and the setting must mean the same string)
 function cycleNet(nets, want, n){ const ok = x => !want || (x.mesh === want.mesh && netTy(x) === netTy(want)), L = nets.filter(ok).length ? nets.filter(ok) : nets;
   return n ? L.find(x => x.n === n) || L.filter(x => x.n > n).sort((a, c) => a.n - c.n)[0] || L.slice().sort((a, c) => c.n - a.n)[0] : L[0]; }
-function cycleSpec(kind, want, n){
+function cycleSpec(kind, want, n, q){   // (q: the plan's field, for the monkfish's closed season, 06g-plan2.js p2BrfNets)
   const pg = S.pgear;
-  if (kind === 'garn'){ let l = cycleNet(pg.nets, want, n);
+  if (kind === 'garn'){ let l = cycleNet(q && !want ? p2BrfNets(pg.nets, q, S.t / 60) : pg.nets, want, n);
     if (l && n && l.n > n && splitNets(l.id, n)) l = pg.nets[pg.nets.length - 1];
     return l ? {nid:l.id} : null; }
   // all the baited tubs of the kind go out, those with the bait the station named first (startSet)
@@ -1041,10 +1042,10 @@ function gearCycle(w, fishAfter){
   if (s){ b.pos = dist(b.pos, s.a) <= dist(b.pos, s.b) ? {...s.a} : {...s.b}; const why = startHaul(s.id, (a.kind !== 'line' || isAuto(s.lk)) && !gale && !a.final, fishAfter); if (!why && gale) log('Kuling i varselet. Tar redskapet med hjem.', 'A gale in the forecast. Taking the gear home.'); return why; }
   if (!s && !rigKindOk(a.kind)) return rigWrong(a.kind);
   if (gale) return [gL('Kuling i varselet. Setter ikke ut redskap nå.', 'A gale in the forecast. Not setting gear now.')];
-  const spec = cycleSpec(a.kind, a.spec && (a.kind === 'garn' ? {mesh:(S.pgear.nets.find(l => l.id === a.spec.nid) || {}).mesh, ty:(S.pgear.nets.find(l => l.id === a.spec.nid) || {}).ty} : a.spec), a.n);
+  const spec = cycleSpec(a.kind, a.spec && (a.kind === 'garn' ? {mesh:(S.pgear.nets.find(l => l.id === a.spec.nid) || {}).mesh, ty:(S.pgear.nets.find(l => l.id === a.spec.nid) || {}).ty} : a.spec), a.n, a.fid && S.ops ? (S.ops.places || []).find(x => x.id === a.fid) : null);
   if (!spec) return [gL('Ikke noe ' + GEAR[a.kind].no.toLowerCase() + ' klart om bord.', 'No ' + GEAR[a.kind].en.toLowerCase() + ' ready aboard.')];
   if (a.fid) spec.fid = a.fid;
-  return startSet(a.kind, spec, fishAfter, a.hdg != null ? a.hdg : undefined);   // (Driftsplan 2: the string's heading from the chart's card, 03g-planmap.js)
+  return startSet(a.kind, spec, fishAfter, a.hdg != null ? a.hdg : undefined, a.dir != null ? a.dir : undefined);   // (Driftsplan 2: the string's heading from the chart's card, 03g-planmap.js)
 }
 // what the standing plan needs before it leaves: two aboard for nets, bait for the pots (bought at the plant), line baited
 function opsGearNeeds(o){

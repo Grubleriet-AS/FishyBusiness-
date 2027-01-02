@@ -228,6 +228,7 @@ function plan2Delete(o){ const hm = o.home, cut = !!(S.plan && S.plan.ops); if (
 // Start: a plan paused at sea (or started there) lays the day from where she lies, after the rest if the day's work is spent (plan2Spent);
 // an anchor Pause dropped comes up when she goes (depart weighs it), so she lies at anchor through that rest instead of drifting
 function plan2Start(o){
+  if (o === S.ops) vesselWake();   // (at rest after a fault, vesselTry: the player's Start starts her)
   const sea = S.boat.status !== 'port' && !(o.homeA && dist(S.boat.pos, o.homeA) < 0.4);
   o.on = true; o.stop = null; o.held = null; o.hold = 0; o.paused = null; o.blk = null; if (o.t0 == null) o.t0 = S.t;
   o.run = sea ? {day:null, i:0, trip:null, wait:null, replan:true, dayN:(o.run && o.run.dayN) || 0} : null;
@@ -366,21 +367,23 @@ function plan2WxHome(o, H, wx){
 // naust may then lie further off, as far as the tank takes her. miss: how many beds no way was found to within the hour. {to, pend, dry, miss}: the place (to.credit: the night there is on credit), a
 // rorbu whose map is still being fetched, or that the tank does not last to one
 const P2_BEDMAP = new Map();   // (rorbu id: when its map was last asked for; not saved)
-// how far she gets on the way to a bed (km): what is in the tank and what the pump here can add for the money left when the bed is paid
-// (keep), at the full speed she goes home in
-const plan2BedKm = keep => { const b = S.boat, pt = b.status === 'port' ? portById(b.port) : null, v = Math.max(1, BOAT.vmax || 7), buy = pt && pt.fuel ? Math.max(0, spendable() - keep) / Math.max(0.1, fuelPrice()) : 0; return Math.min(BOAT.fuelCap || 0, (b.fuel || 0) + buy) / Math.max(0.2, fuelLph(v, 6)) * v * NM; };
+// how far she gets on the way to a bed (km), at the full speed she goes home in: on what is in the tank, or a full one with a pump here, for
+// what the money does not last to there is on credit (fuelTabL, 02-species-gear.js; before, what was left when the bed was paid)
+const plan2Pump = (b = S.boat) => { const pt = b.status === 'port' ? portById(b.port) : null; return !!(pt && pt.fuel) && berthKind(b) !== 'naust'; };
+const plan2TankKm = (l, v = BOAT.vmax) => { v = Math.max(1, v || 7); return Math.max(0, l || 0) / Math.max(0.2, fuelLph(v, 6)) * v * NM; };
+const plan2BedKm = () => plan2TankKm(plan2Pump() ? BOAT.fuelCap : S.boat.fuel);
 // how far the tank must take her to get there (km): the way when it is known, with some to spare, else the straight line and four tenths. Asked
 // of a bed and of the plant before it (plan2BedSell): never sent out on what does not take her there
 const plan2BedNeed = (o, here, id, p) => { const L = o.legs && o.legs[drLK(here.p, here.port, p, id)]; return L && !L.none && L.d != null ? L.d * 1.15 : kmTrue(here.p, p) * 1.4; };
 function plan2Bed(o, here = plan2Here(o)){
-  const b = S.boat, R0 = DRP2.bedKm, got = [], credit = rorbuPoor(), R1 = credit ? Math.max(R0, DRP2.bedKmPoor) : R0, km = p => kmTrue(here.p, p), far0 = plan2BedKm(0), far1 = plan2BedKm(credit ? 0 : RORBU.kr); let dry = false, miss = 0;
-  const lasts = (id, p, far) => { const ok = plan2BedNeed(o, here, id, p) <= far; if (!ok) dry = true; return ok; };
+  const b = S.boat, R0 = DRP2.bedKm, got = [], credit = rorbuPoor(), R1 = credit ? Math.max(R0, DRP2.bedKmPoor) : R0, km = p => kmTrue(here.p, p), far = plan2BedKm(); let dry = false, miss = 0;
+  const lasts = (id, p) => { const ok = plan2BedNeed(o, here, id, p) <= far; if (!ok) dry = true; return ok; };
   const noWay = (id, p) => { const L = o.legs && o.legs[drLK(here.p, here.port, p, id)]; if (!(L && L.none && S.t - (L.t || 0) < 60)) return false; miss++; return true; };   // (no way there was found: the next nearest, tried again after an hour)
-  for (const id of new Set([S.home || HOME0, o.home])){ const p = portById(id); if (p && id !== here.port && !isRorbu(id) && p2MeRate(id, false) > 0 && km(p.p) <= R1 && !noWay(id, p.p) && lasts(id, p.p, far0)) got.push({id, p:p.p, name:p.name, d:km(p.p)}); }
+  for (const id of new Set([S.home || HOME0, o.home])){ const p = portById(id); if (p && id !== here.port && !isRorbu(id) && p2MeRate(id, false) > 0 && km(p.p) <= R1 && !noWay(id, p.p) && lasts(id, p.p)) got.push({id, p:p.p, name:p.name, d:km(p.p)}); }
   got.sort((a, q) => a.d - q.d); const near = got[0] || null, less = d => !near || d + DRP3.homeKm.rorbu < near.d;
   let n = 0;
   if (siteFits(b.type) && MAPD.man) for (const {R} of rorbuNear(here.p, R0)){   // (MAPD.man: before the map's index is in, no rorbu's shore can be judged)
-    if (R.id === here.port) continue; if (!less(km(R.cand))) break; if (!lasts(R.id, R.cand, far1)) continue;
+    if (R.id === here.port) continue; if (!less(km(R.cand))) break; if (!lasts(R.id, R.cand)) continue;
     if (!mapReadyAt(R.cand, 0.8 + NAUST_WAY.km)){ const t0 = P2_BEDMAP.get(R.id); if (t0 != null && S.t - t0 >= 0 && S.t - t0 < 60 && !DRBUSY.has(S.cur)) continue; return {to:null, pend:R, dry, miss}; }
     if (rorbuUsable(R) && siteFits(b.type, R.id) && !noWay(R.id, R.p)) return {to:{id:R.id, p:R.p, name:R.name, d:km(R.p), rorbu:true, credit}, pend:null, dry, miss}; if (++n >= 12) break; }
   return {to:near, pend:null, dry, miss};
@@ -389,12 +392,59 @@ const plan2BedName = to => ['rorbua i ' + to.name + ' (' + kr(RORBU.kr) + ' natt
 // the map at a rorbu fetched before its shore can be judged
 function plan2BedMap(o, R, H){
   const vid = S.cur; plan2Wait(o, 'route', 'Finner nærmeste sted du kan hvile …', 'Finding the nearest place you can rest …', H + 10 / 60);
-  if (!DRBUSY.has(vid)){ P2_BEDMAP.set(R.id, S.t); DRBUSY_T.set(vid, Date.now()); DRBUSY.set(vid, mapNeed(R.cand, 0.8 + NAUST_WAY.km).catch(() => {}).finally(() => { DRBUSY.delete(vid); DRBUSY_T.delete(vid); })); } return true;
+  if (!DRBUSY.has(vid)){ P2_BEDMAP.set(R.id, S.t); DRBUSY_T.set(vid, Date.now()); DRBUSY.set(vid, mapNeed(R.cand, 0.8 + NAUST_WAY.km).then(() => drFound(o, []), () => {}).finally(() => { DRLATE.delete(vid); DRBUSY.delete(vid); DRBUSY_T.delete(vid); })); } return true;
 }
-// fish aboard and no money for the bed (or not for the fuel there): the plan's plant, landed first, so the night is paid and not owed; null
+// fish aboard and no money for the bed, or not for the fuel there with the bed paid (plan2BedTab; it would be on credit, 31.12.2026): the plan's plant, landed first, so the night is paid and not owed; null
 // when there is nothing to land, when she lies at a plant (landed there, plan2BedGo), the tank does not last to it or no way there was found
-const plan2BedShort = B => (B.to ? !!B.to.credit : B.dry) && holdTotal() >= 0.5;
-function plan2BedSell(o, B, here){ const M = plan2BedShort(B) && portById(o.M) || null; return M && o.M !== here.port && !(here.port && plantFor(portById(here.port), S.boat.type)) && plan2BedNeed(o, here, o.M, M.p) <= plan2BedKm(0) && !plan2Dead(o, {a:here.p, ap:here.port, b:M.p, bp:o.M}) ? {id:o.M, p:M.p, name:M.name, sell:true} : null; }
+const plan2BedTab = (o, to, here) => plan2Pump() && (fuelTripL(plan2BedNeed(o, here, to.id, to.p) / NM) - S.boat.fuel) * fuelPrice() > Math.max(0, spendable() - (to.rorbu ? RORBU.kr : 0));
+const plan2BedShort = (o, B, here) => holdTotal() >= 0.5 && (B.to ? !!B.to.credit || plan2BedTab(o, B.to, here) : B.dry);
+function plan2BedSell(o, B, here){ const M = plan2BedShort(o, B, here) && portById(o.M) || null; return M && o.M !== here.port && !(here.port && plantFor(portById(here.port), S.boat.type)) && plan2BedNeed(o, here, o.M, M.p) <= plan2BedKm() && !plan2Dead(o, {a:here.p, ap:here.port, b:M.p, bp:o.M}) ? {id:o.M, p:M.p, name:M.name, sell:true} : null; }
+// ---- the tank before she casts off (31.12.2026) ----
+// The plan never looked: with no money and a litre left she went out on the day's trip and lay adrift for good, at six places of six along the
+// coast (tests/driftsplan4/plantank.py). Now the trip's fuel is taken on credit where there is a pump (fuelTabL), and from a quay with none she
+// goes to the nearest pump first when the tank does not last the trip
+const plan2LegKm = (o, a, ap, p, pid) => { const L = drLeg(o, a, ap, p, pid); return L && L.d != null ? L.d : kmTrue(a, p) * 1.4; };
+// how far she is to go from here on the way pl (km), to where it ends; and when there is no pump there, the next trip too: over the place of
+// the plan furthest off and in to the plant
+function plan2WayKm(pl, from){ let a = from, km = 0; for (const w of pl.wps.slice(pl.idx || 0)){ km += kmTrue(a, w); a = w; } return km; }
+function plan2FuelNm(o, pl){
+  const z = pl.wps[pl.wps.length - 1], pt = z && z.port ? portById(z.port) : null, M = plan2P(o, 'M'); let km = plan2WayKm(pl, S.boat.pos);
+  if (z && !(pt && pt.fuel) && M) km += Math.max(plan2LegKm(o, z, z.port || null, M, o.M), ...o.places.map(q => plan2LegKm(o, z, z.port || null, q, null) + plan2LegKm(o, q, null, M, o.M)));
+  return km / NM * FUELTAB.spare + FUELTAB.more;
+}
+// (what the pump asks when the plan fills, startFueling in 07-harbours.js: the trip it is about to go on; none, and nothing is on credit)
+const plan2TabNm = () => { const o = S.plan && S.plan.p2 ? plan2Ops() : null; return o ? plan2FuelNm(o, S.plan) : 0; };
+// fuel for the way S.plan at the pump here, on credit when the money does not last to it (startFueling); true when that is under way
+function plan2FuelTab(o){
+  const b = S.boat, l = S.plan && plan2Pump(b) ? fuelTabL(plan2FuelNm(o, S.plan)) : 0, f = b.fueling; if (!(l > 0)) return false;
+  if (f){ f.ops = true; if (f.liters - f.done < l){ f.liters = f.done + l; f.until = Math.max(S.t, f.pumpAt) + l / f.lpm + PUMP.stow; } }   // (the pump at it already, for what the money lasted to: now for the trip)
+  else if (b.shift ? b.after !== 'fuelops' : !startFueling(true)) return false;
+  plan2Say(o, 'Pengene rekker ikke til drivstoffet turen trenger (' + fmt(l, 0) + ' L i ' + portById(b.port).name + '). Resten er på kreditt, og neste levering dekker det.', 'The money does not last to the fuel the trip takes (' + fmt(l, 0) + ' L at ' + portById(b.port).name + '). The rest is on credit, and the next landing covers it.'); return true;
+}
+// from where a trip ends to the nearest pump (km; 0 with one there): a tank with less left than that is one she never gets filled by herself
+const plan2Pumps = p => PORTS.filter(q => q.fuel && !q.rorbu && !portWhy(q, S.boat.type)).map(q => ({q, d:kmTrue(p, q.p)})).sort((x, y) => x.d - y.d);
+function plan2LastKm(pl){ const z = pl.wps[pl.wps.length - 1], pt = z && z.port ? portById(z.port) : null, q = pt && pt.fuel ? null : plan2Pumps(z)[0]; return q ? q.d * 1.4 : 0; }
+// km: what the trip takes at the least; last: from its end to a pump. False when the tank lasts, or there is a pump here; else she is on her way to the nearest pump, or
+// waits for the way, the weather or you, and says so. At the speed that takes her furthest on what there is, the cruise
+function plan2PumpGo(o, H, km, last = 0){
+  const b = S.boat, here = plan2Here(o), v = Math.min(BOAT.vmax || 7, BOAT.vcruise || 7), sf = o.seaFrom; if (BOAT.cls === 'hav' || plan2Pump(b) || plan2TankKm(b.fuel) >= km + last) return false;
+  const from = here.port ? here.p : sf && dist(here.p, sf) < 0.3 ? {x:sf.x, y:sf.y} : (o.seaFrom = {x:here.p.x, y:here.p.y});   // (she drifts while the way is fetched, #166)
+  const far = plan2TankKm(b.fuel, v) * 0.95, r = o.run || (o.run = {day:null, i:0, trip:null, wait:null}), none = plan2TankKm(b.fuel) >= km ? ['Tanken holder ikke til turen og til en pumpe etterpå', 'The tank does not last the trip and on to a pump after it'] : ['Tanken holder ikke til turen', 'The tank does not last the trip'];
+  for (const {q} of plan2Pumps(here.p).filter(e => e.q.id !== here.port && e.d <= far).slice(0, 6)){
+    const w = {a:from, ap:here.port, b:q.p, bp:q.id}, K = o.legs && o.legs[drLK(w.a, w.ap, w.b, w.bp)], L = drLeg(o, w.a, w.ap, w.b, w.bp); if (!L && K && K.none && S.t - (K.t || 0) < 60) continue;
+    if (!L){ plan2Wait(o, 'route', none[0] + '. Finner veien til pumpa i ' + q.name + ' …', none[1] + '. Finding the way to the pump at ' + q.name + ' …', H + 10 / 60); drFetch(o, [w]); return true; }
+    const pts = (L.w || []).map(z => ({x:z[0], y:z[1]})), wps = pts.map(z => ({x:z.x, y:z.y, port:null, fish:0, leia:true})).concat([{x:q.p.x, y:q.p.y, port:q.id, fish:0}]); if (plan2WayKm({wps}, here.p) > far) continue;
+    const dur = Math.max(1, L.h || 1), at0 = [here.p].concat(pts, [q.p]), wx = plan2WxAhead(o, H, Math.min(dur, DRP2.fcH), at0);
+    if (!wx.ok){ const at = plan2WxFirstOk(o, H, dur, at0), t1 = at != null ? at : H + DRP2.late; plan2Wait(o, 'wx', none[0] + ', og nærmeste pumpe er i ' + q.name + '. Venter på været. Prøver igjen kl. ' + driftClock(driftHod(t1)) + '.', none[1] + ', and the nearest pump is at ' + q.name + '. Waiting for the weather. Trying again at ' + driftClock(driftHod(t1)) + '.', t1); r.replan = true; return true; }
+    if (r.day && !r.replan && r.closed !== r.t0){ r.closed = r.t0; plan2CostDay(o, r); } r.i = r.day ? r.day.steps.length : 0; r.day = null; r.trip = null; r.replan = true;
+    S.plan = {wps, idx:0, speed:v, full:false, returning:true, ops:true, opsK:'ly', unsafe:wps.map(() => false), p2:{from:r.i, to:r.i, ly:true, start:{x:here.p.x, y:here.p.y, port:here.port}}};
+    plan2Wait(o, 'fuel', none[0] + '. Går til ' + q.name + ' og fyller drivstoff først.', none[1] + '. Going to ' + q.name + ' for fuel first.', null);
+    if (!depart() && !(S.plan && S.plan.depAt)){ S.plan = null; plan2Wait(o, 'cant', 'Båten kom ikke av sted. Prøver igjen om en halv time.', 'The boat could not leave. Trying again in half an hour.', H + 0.5); }
+    return true; }
+  if (!here.port || km === Infinity || plan2TankKm(b.fuel) >= km) return false;   // (out there with no pump in reach, or none in reach but the trip is: on, as before)
+  if (portById(here.port).fuel){ plan2Wait(o, 'fuel', none[0] + ', og båten ligger ved naustet. Seil bort til kaia i ' + portById(here.port).name + ' og fyll drivstoff.', none[1] + ', and the boat lies at the boathouse. Sail over to the quay in ' + portById(here.port).name + ' and fill fuel.', H + 1); return true; }   // (plan2Pump: no pump at the naust)
+  plan2Wait(o, 'fuel', none[0] + ', og det er ingen pumpe i ' + portById(here.port).name + ' eller så nær at hun når den. Kast loss selv og tilkall slep når hun er tom: redningsskøyta gir deg drivstoff til å komme videre.', none[1] + ', and there is no pump at ' + portById(here.port).name + ' or near enough to reach. Cast off yourself and call a tow when she runs dry: the rescue boat leaves you fuel to get on.', H + 1); return true;
+}
 const plan2NoBed = port => !!port && BOAT.cls !== 'hav' && meAboard() && S.energy != null && !energyOff() && !skipOn() && !(p2MeRate(port) > 0);   // (you aboard, and this quay gives you no rest)
 const plan2StockKr = pt => { const b = S.boat; return (pt.fuel ? Math.max(0, BOAT.fuelCap - b.fuel) * fuelPrice() : 0) + (pt.ice ? Math.max(0, BOAT.iceCap - b.ice) * PRICE.ice : 0) + (b.gear ? 0 : PRICE.gear); };   // (what autoRestock buys here when the money lasts)
 // off to that bed. True when she is on her way, or waits for the way, the weather or the money and says so; false when the quay she lies
@@ -407,8 +457,9 @@ function plan2BedGo(o, H){
   // looked for again after it)
   const poor = !!(B.to && B.to.credit), lack = poor ? ['har ikke ' + kr(RORBU.kr) + ' til en natt på rorbua', 'do not have ' + kr(RORBU.kr) + ' for a night at the rorbu'] : ['tanken holder ikke til et sted du kan hvile', 'the tank does not last to a place you can rest'];
   const sell = plan2BedSell(o, B, here), to = sell || B.to;
-  if (!sell && plan2BedShort(B) && portById(o.M) && startLanding(true)){ plan2Wait(o, 'open', 'Leverer fisken her først: du må hvile, og ' + lack[0] + '.', 'Landing the fish here first: you must rest, and ' + lack[1] + '.', H + 0.5); r.replan = true; return true; }
-  if (!to){ const w = B.dry ? ['tanken holder ikke til et sted du kan hvile. Fyll drivstoff, så går hun av seg selv', 'the tank does not last to a place you can rest. Fill it, and she goes by herself'] : ['her får du ikke hvilt, og det er ingen rorbu i nærheten som tar båten. Ta henne selv til et sted du kan hvile', 'there is no rest for you here, and no rorbu near by takes the boat. Take her to a place you can rest yourself'];
+  if (!sell && plan2BedShort(o, B, here) && portById(o.M) && startLanding(true)){ plan2Wait(o, 'open', 'Leverer fisken her først: du må hvile, og ' + lack[0] + '.', 'Landing the fish here first: you must rest, and ' + lack[1] + '.', H + 0.5); r.replan = true; return true; }
+  if (!to && B.dry && plan2PumpGo(o, H, Infinity)) return true;
+  if (!to){ const w = B.dry ? ['tanken holder ikke til et sted du kan hvile, og ingen pumpe er nær nok. Kast loss selv, og tilkall slep når hun er tom: redningsskøyta gir deg drivstoff til å komme videre', 'the tank does not last to a place you can rest, and no pump is near enough. Cast off yourself, and call a tow when she runs dry: the rescue boat leaves you fuel to get on'] : ['her får du ikke hvilt, og det er ingen rorbu i nærheten som tar båten. Ta henne selv til et sted du kan hvile', 'there is no rest for you here, and no rorbu near by takes the boat. Take her to a place you can rest yourself'];
     plan2Wait(o, 'energy', 'Du må hvile før neste tur (' + en + ' % energi), men ' + w[0] + '.', 'You must rest before the next trip (' + en + ' % energy), but ' + w[1] + '.', H + 1); return true; }
   const L = drLeg(o, here.p, here.port, to.p, to.id);
   if (!L){ plan2Wait(o, 'route', 'Finner veien til ' + to.name + ' …', 'Finding the way to ' + to.name + ' …', H + 10 / 60); drFetch(o, [{a:here.p, ap:here.port, b:to.p, bp:to.id}]); return true; }
@@ -416,11 +467,12 @@ function plan2BedGo(o, H){
   if (!wx.ok){ const at = plan2WxFirstOk(o, H, dur, at0), t1 = at != null ? at : H + DRP2.late, why = ['sjøen på veien blir ' + fmt(wx.h, 1) + ' m, og grensen er ' + fmt(wx.lim, 1) + ' m', 'the sea on the way gets to ' + fmt(wx.h, 1) + ' m, and the limit is ' + fmt(wx.lim, 1) + ' m'];
     plan2Wait(o, 'wx', 'Du må hvile, og ' + (to.sell ? 'fisken må leveres først, i ' : 'nærmeste sted er ') + to.name + '. Venter på været: ' + why[0] + '. Prøver igjen kl. ' + driftClock(driftHod(t1)) + '.', 'You must rest, and ' + (to.sell ? 'the fish must be landed first, at ' : 'the nearest place is ') + to.name + '. Waiting for the weather: ' + why[1] + '. Trying again at ' + driftClock(driftHod(t1)) + '.', t1); r.replan = true; return true; }
   if (r.day && !r.replan && r.closed !== r.t0){ r.closed = r.t0; plan2CostDay(o, r); } r.i = r.day ? r.day.steps.length : 0; r.day = null; r.trip = null; r.replan = true;
-  // (ice, fuel and a jig as before a trip when the money for the bed is left after it; else only fuel, for what is over: plan2BedKeep)
-  const pt = portById(here.port) || {}, keep = to.rorbu && !to.credit ? RORBU.kr : 0, room = Math.max(0, BOAT.fuelCap - b.fuel), left = spendable() - keep;
-  if (left >= plan2StockKr(pt)) autoRestock(); else if (pt.fuel && room > 0.5 && left / fuelPrice() >= 1) startFueling(true);
   const wps = pts.map(z => ({x:z.x, y:z.y, port:null, fish:0, leia:true})).concat([{x:to.p.x, y:to.p.y, port:to.id, fish:0}]);
   S.plan = {wps, idx:0, speed:BOAT.vmax, full:true, returning:true, ops:true, opsK:'ly', unsafe:wps.map(() => false), p2:{from:r.i, to:r.i, ly:true, start:{x:here.p.x, y:here.p.y, port:here.port}}};
+  // (ice, fuel and a jig as before a trip when the money for the bed is left after it; else only fuel, for what is over (plan2BedKeep), or on credit)
+  const pt = portById(here.port) || {}, keep = to.rorbu && !to.credit ? RORBU.kr : 0, room = Math.max(0, BOAT.fuelCap - b.fuel), left = spendable() - keep;
+  if (left >= plan2StockKr(pt)) autoRestock(); else if (pt.fuel && room > 0.5 && left / fuelPrice() >= 1) startFueling(true);
+  plan2FuelTab(o);
   if (to.sell) plan2Wait(o, 'mehome', 'Du må hvile, og ' + lack[0] + '. Går til ' + to.name + ' og leverer fisken først.', 'You must rest, and ' + lack[1] + '. Going to ' + to.name + ' to land the fish first.', null);
   else plan2Wait(o, 'mehome', 'Du må hvile før neste tur, og her får du ikke det. Går til ' + (to.rorbu ? plan2BedName(to)[0] + '.' : to.name + ' og hviler der.'), 'You must rest before the next trip, and there is no rest for you here. Going to ' + (to.rorbu ? plan2BedName(to)[1] + '.' : to.name + ' to rest.'), null);
   if (!depart() && !(S.plan && S.plan.depAt)){ S.plan = null; plan2Wait(o, 'cant', 'Båten kom ikke av sted. Prøver igjen om en halv time.', 'The boat could not leave. Trying again in half an hour.', H + 0.5); }
@@ -481,17 +533,34 @@ function plan2Cut(o, why){
     else log('Mannskapet er utslitt. Resten av redskapet står til de har hvilt, og båten går inn.', 'The crew are worn out. The rest of the gear stands until they have rested, and the boat goes in.'); return; }
   log(why === 'energy' ? 'Du er tom for energi. Avslutter fisket, trekker det som skal trekkes og går inn.' : 'Mannskapet er slitne. Avslutter juksinga, trekker det som skal trekkes og går inn.', why === 'energy' ? 'You are out of energy. Stopping the fishing, hauling what is due and going in.' : 'The crew are tired. Stopping the jigging, hauling what is due and going in.');
 }
+// what the plan has left to bring in before it waits for an opening: fish in the hold, or gear in the sea that it hauls (its own fields', and
+// what plan2Old takes; not the wrasse pots or a string she cannot haul, which would keep her from ever saying that it is closed)
+function plan2ToBring(o, H){ if (holdTotal() >= 0.5) return true; if (!mySets().length) return false; const st = plan2State(o);
+  return st.sets.some(s => !s.found && o.places.some(q => q.id === String(s.fid || '').split('#')[0])) || plan2Old(o, st, H).some(q => !q.no); }
+// the first of the plan's fields closed by the rules of the place at H (n, its number, and why), or null: one of them closed closes the plan
+function plan2AreaWhy(o, H){ const kind = p2Kind(o); let n = 0;
+  for (const f of o.places){ if (f.k !== 'felt') continue; n++; const why = ruBlockMsg({p:f, len:BOAT.len, gear:o.rig === 'teiner' ? 'teiner' : kind, sp:kind === 'teine' ? potSp(undefined, undefined, f) : null, H}); if (why) return {n, why}; }
+  return null; }
 // the rules at an hour: a closed place, or the cod quota used up (as drRulesWhy in 06d-plan-felles.js, with the quota), and the first day within a month a closed place opens
 function plan2RulesWhy(o, H, placesOnly){
   const kind = p2Kind(o), hand = !(S.equip && S.equip.jukse > 0), F = o.places.filter(q => q.k === 'felt'), J = o.places.filter(q => q.k === 'juks');
-  for (const [i, f] of F.entries()){ const why = ruBlockMsg({p:f, len:BOAT.len, gear:o.rig === 'teiner' ? 'teiner' : kind, sp:kind === 'teine' ? potSp(undefined, undefined, f) : null, H}); if (why) return {k:'closed', fix:'places', no:'Felt ' + (i + 1) + ' er stengt: ' + why, en:'Field ' + (i + 1) + ' is closed: ' + why}; }
+  // (with gear of hers standing she hauls it first, and sets nothing again, and what is in the hold is landed: planDay, p2Shut)
+  const done = () => placesOnly || !plan2ToBring(o, H);
+  { const w = plan2AreaWhy(o, H); if (w && done()) return {k:'closed', fix:'places', no:'Felt ' + w.n + ' er stengt: ' + w.why, en:'Field ' + w.n + ' is closed: ' + w.why}; }
+  // (monkfish nets in the closed season: when no field can be set, nothing of hers stands and there is no jig besides, 06g-plan2.js P2BRF)
+  if (kind === 'garn' && F.length && !(p2Jig(o) && J.length)){ const T = p2NetTys(o, placesOnly ? [] : mySets(), H); if (F.every(f => (T[f.id] === 'breiflabb' || (placesOnly && !T[f.id] && mySets().some(s => netTy(s) === 'breiflabb'))) && p2BrfShut(f, H, o)) && done()) return {k:'closed', fix:'places', no:P2BRF[0][0].toUpperCase() + P2BRF[0].slice(1) + '.', en:P2BRF[1][0].toUpperCase() + P2BRF[1].slice(1) + '.'}; }
   // (a plan with gear and the jig besides, Driftsplan 3: a jig place closed by the rules stops nothing, the day passes it by, planDay; the
   // independent check 09.12.2026: one closed jig place held a line plan for up to a month with the line in the sea)
   if (p2Jig(o) && !(o.v === DRV3 && kind)) for (const [i, j] of J.entries()){ const why = ruBlockMsg({p:j, len:BOAT.len, gear:'juksa', sp:null, hand, H}); if (why) return {k:'closed', fix:'places', no:'Juksplass ' + (i + 1) + ' er stengt: ' + why, en:'Jig place ' + (i + 1) + ' is closed: ' + why}; }
   // (the cod quota is not the plan's business, Jonas 27.10.2026: a used-up quota stopped a halibut line plan. Cod over the bycatch share is confiscated at the landing, as the rules say, and the statistics show it)
   return null;
 }
-function plan2RulesOpenAt(o, H){ for (let k = 1; k <= 31; k++) if (!plan2RulesWhy(o, H + 24 * k, true)) return H + 24 * k; return null; }
+// the date it opens again, within a year: one closed the year round has none, and the plan stops and asks for another place. (31 days until
+// D4-1b: the monkfish's five months, or a coastal cod closing of three, stopped the plan as if it were for good)
+function plan2RulesOpenAt(o, H){ for (let k = 1; k <= 366; k++) if (!plan2RulesWhy(o, H + 24 * k, true)) return H + 24 * k; return null; }
+// the wait for the opening, at both the places that ask: the date, and how long it is on the player's own clock when it is long
+function plan2ClosedWait(o, st, at, H){ const d = gDate(at + 1), dd = d.getUTCDate() + '.' + (d.getUTCMonth() + 1) + '.', D = Math.round((at - H) / 144), l = D >= 2;   // (144 game hours in a day on the clock)
+  plan2Wait(o, 'closed', st.no + ' Planen venter til ' + dd + (l ? ', om ' + D + ' døgn på klokka. Endre planen om hun skal fiske noe annet imens.' : ''), st.en + ' The plan waits until ' + dd + (l ? ', ' + D + ' days from now on the clock. Change the plan if she is to fish something else meanwhile.' : ''), Math.min(at, H + 24), at); }
 // ---- the engine: each minute, on each vessel (05-vessels.js calls it)
 let P2_DEPTH = 0;
 function plan2Step(H){
@@ -516,6 +585,7 @@ function plan2Minute(o, H, b){
   const g = plan2Guard(b); if (g) return 'g:' + g;
   if (b.status === 'port' && b.landWait && b.port === b.landWait) return 'land';
   plan2MeRest(o, H);
+  if (plan2Late(o)) return 'stop';
   if (o.hold && H < o.hold) return 'w:' + (o.run && o.run.wait ? o.run.wait.k : 'hold');
   if (!plan2Made(o)){ if (plan2Building(o)) return 'w:make'; const C = plan2Check(o); if (!C.ok){ plan2Stop(o, 'check', C.errors[0], C.errors[0]); return 'stop'; }
     plan2Wait(o, 'make', 'Lager planen på nytt …', 'Making the plan again …', H + 1 / 60); plan2Make(o, plan2MakeFail(o, S.cur)); return 'w:make'; }
@@ -523,6 +593,13 @@ function plan2Minute(o, H, b){
   if (o.run && o.run.trip){ const tr = o.run.trip; o.run.trip = null; plan2Caught(o, tr); if (tr.sok) plan3SokEnd(o, tr, H); if (tr.anchor && b.anch) o.run.i = tr.to + 1; else o.run.replan = true; }
   P2_DEPTH = 0; plan2Decide(o, H);
   return 'act';
+}
+// a way that took longer to find than the time away waits for it (drWaiting, DRBUSY_MAX): the plan stops and says so, rather than play the
+// rest of the time away «Finner veien …» (V3 A in docs/planer/fangst-lik.md). The search goes on, so the next Start has its way
+function plan2Late(o){
+  if (!DRLATE.has(S.cur)) return false; if (!DRBUSY.has(S.cur)){ DRLATE.delete(S.cur); return false; }
+  if (!o.run || !o.run.wait || o.run.wait.k !== 'route') return false;
+  DRLATE.delete(S.cur); plan2Stop(o, 'slow', 'Det tok for lang tid å finne veien på denne enheten. Vent litt og start planen igjen, så leter den videre.', 'It took too long to find the way on this device. Wait a little and start the plan again, and it goes on searching.'); return true;
 }
 // what keeps the plan from its day at the quay or lying still, in the order the engine asks it; null when nothing does
 const plan2Guard = b => !['port', 'idle'].includes(b.status) ? 'st:' + b.status : shelterBusy() ? 'shelter' : S.plan ? 'route' : b.land ? 'landing' : b.shift ? 'shift' : b.status === 'port' && portBusy(b) ? 'busy' : null;
@@ -597,7 +674,7 @@ function plan2Boundary(o, H){
   if (r && r.replan && !spent) return plan2NewDay(o, H);
   const from = spent ? H + spent : r && r.day ? p2DayEnd(r.day) : H, dep = plan2NextDep(o, H, from);
   // the rules at the next departure: a closed place waits for its date, a used-up quota stops the plan now, not tomorrow morning
-  { const st = plan2RulesWhy(o, dep); if (st){ if (st.k === 'closed'){ const at = plan2RulesOpenAt(o, dep); if (at != null){ const d = gDate(at); plan2Wait(o, 'closed', st.no + ' Planen venter til ' + d.getUTCDate() + '.' + (d.getUTCMonth() + 1) + '.', st.en + ' The plan waits until ' + d.getUTCDate() + '.' + (d.getUTCMonth() + 1) + '.', Math.min(at, H + 24), at); return; } } plan2Stop(o, st.k, st.no, st.en, st.fix); return; } }
+  { const st = plan2RulesWhy(o, dep); if (st){ if (st.k === 'closed'){ const at = plan2RulesOpenAt(o, dep); if (at != null){ plan2ClosedWait(o, st, at, H); return; } } plan2Stop(o, st.k, st.no, st.en, st.fix); return; } }
   // (your rest is needed and she lies at sea, not at anchor: the plan gives you no bunk there (plan2MeRest), so home first; before, she
   // waited out there hour after hour, your energy ran down to 0 and the gear stood, tilbakemelding #1653)
   // (and lying at a quay with no rest for you: to the nearest place that has, plan2BedGo)
@@ -643,6 +720,9 @@ function plan2NewDay(o, H){
     // (the baiting the day holds at home is done now, where she lies: before, a line plan with the tubs unbaited and the bait aboard waited
     // for baited tubs and never baited them, «Ikke noe å gjøre i dag: lina er ikke egnet» every day, tilbakemelding #1419)
     const eg = day.steps.find(s => s.k === 'egning'); if (eg) plan2Egn(o, eg);
+    // (round the clock she comes here without the look ahead in plan2Boundary: nothing to sail because the season is closed waits for its date)
+    { const cl = p2Sno(o) ? null : plan2RulesWhy(o, H), at = cl && cl.k === 'closed' ? plan2RulesOpenAt(o, H) : null; if (at != null){ o.run.i = day.steps.length; plan2ClosedWait(o, cl, at, H); return; }
+      if (cl && cl.k === 'closed'){ plan2Stop(o, cl.k, cl.no, cl.en, cl.fix); return; } }   // (closed the year round: another place is needed)
     const egn = p2Kind(o) === 'line' && !!S.pgear && S.pgear.shore.some(j => j.kind === 'egnself' || (j.kind === 'egn' && j.ready > S.t)), one = a => [...new Set(a)].join('; ');   // (the tubs away being baited; a reason once, not once a field)
     const why = one(day.skipped.map(x => x.no)) || day.why[0], whyEn = one(day.skipped.map(x => x.en)) || day.why[1];
     // Snow crab days already carry their own deadline. At the coastal quay, wake for the haul or the baiting, whichever comes first.
@@ -660,6 +740,15 @@ function plan2CostDay(o, r){ const d = gDate(r.t0).toISOString().slice(0, 10), D
 function plan2Caught(o, tr){ if (!tr || tr.kg0 == null) return; const kg = Math.round(holdTotal() - tr.kg0); if (kg <= 0) return; const D = plan2StatDay(o, gDate(S.t / 60).toISOString().slice(0, 10)); for (const X of [D, o.stats.sum]){ X.caught = (X.caught || 0) + kg; X.out = (X.out || 0) + 1; } }
 function plan2StatDay(o, d){ let D = o.stats.days.find(x => x.d === d); if (!D){ D = {d, trips:0, kg:0, kr:0, lott:0, cost:0, conf:0, sp:{}, port:{}}; o.stats.days.push(D); while (o.stats.days.length > 60) o.stats.days.shift(); } return D; }
 // ---- a trip: the steps from i0 to the next port call, as waypoints on the kept legs
+// the heading a string is tried on first where the place has none of its own: the way she comes in to it by the plan's own points, so it lies
+// the same with the game open (the manoeuvring model brings her in on another course) and shut (docs/planer/fangst-lik.md, V1 A). A build
+// from before does not know it and goes by the boat's course, as it did. Rounded to a degree; north when there is nothing to come from.
+// It lies in the trip (S.plan.wps[].act.dir) and so in the player's save, kystfiske_v2: player data, `hoy` in tools/ci/risiko.py (Jonas said
+// yes to the field and to the test address 31.12.2026; the release to the players waits for him)
+function plan2SetDir(wps, from, a){
+  for (let k = wps.length; k >= 0; k--){ const p = k ? wps[k - 1] : from; if (p && dist(p, a) > 0.05) return Math.round(Math.atan2(a.x - p.x, -(a.y - p.y)) * 180 / Math.PI) * Math.PI / 180; }
+  return 0;
+}
 function plan2Trip(o, D, i0){
   const here = plan2Here(o), kind = p2Kind(o), auto = !!D.auto, wps = [], need = [], pts = here.port ? [here.p] : []; let prev = here.p, prevPort = here.port, h = 0, to = i0, kindK = 'fish', noJig = false, ended = false;
   // (out at sea the first leg begins where she lies, and the legs are kept by their ends to the metre (drLK): she drifts while it is
@@ -715,7 +804,7 @@ function plan2Trip(o, D, i0){
     // (the autoline is set again by the haul from the hauling port as before, also on Driftsplan 3: a field is one string of up to 13 km,
     // and the haul that fell is not searched again on the ocean vessels)
     if (s.k === 'sett'){ const q = P(s.pid), pv = D.steps[i - 1]; if ((!v5 || auto) && pv && pv.k === 'trekk' && !pv.old && pv.pid === s.pid && (kind !== 'line' || s.again)) continue;   // nets, pots and the autoline are set again by the haul
-      const a = goQ(q); pts.push(a); wps.push({x:a.x, y:a.y, port:null, fish:0, act:{op:'cycle', kind, n:s.n, fid:s.pid, final:true, only:'set', spec:kind === 'line' ? {lk:s.lk || q.lk || 'hyse'} : null, hdg:q.hdg != null ? q.hdg : null}}); h += s.h; }
+      const a = goQ(q); pts.push(a); wps.push({x:a.x, y:a.y, port:null, fish:0, act:{op:'cycle', kind, n:s.n, fid:s.pid, final:true, only:'set', spec:kind === 'line' ? {lk:s.lk || q.lk || 'hyse'} : null, hdg:q.hdg != null ? q.hdg : null, ...(q.hdg == null ? {dir:plan2SetDir(wps, here.p, a)} : {})}}); h += s.h; }
     else if (s.k === 'trekk'){ const q = P(s.old || s.pid); if (!q) continue; const a = goQ(q); pts.push(a);   // (a string from before that is no longer in the sea, plan2OldAt)
       if (s.wait > 1 / 60){ wps.push({x:a.x, y:a.y, port:null, fish:Math.max(0.1, Math.round(s.wait * 10) / 10)}); if (!p2Jig(o)) noJig = true; h += s.wait; }   // she is there before the soak is up: jigs (or waits) by the gear until then
       wps.push({x:a.x, y:a.y, port:null, fish:0, act:{op:'cycle', kind:q.old ? q.kind : kind, n:s.n, fid:q.old ? q.fid : s.pid, final:q.old || (v5 && !auto) || !(s.reset && (kind !== 'line' || s.lk === 'auto')), only:'haul', due:s.due != null ? s.due : s.t, ...(q.old ? {old:s.old} : {})}}); h += s.h; }   // (old: the string itself; its own field id as well, for a build from before that takes the trip on from the save)
@@ -799,8 +888,9 @@ function plan2Go(o, H, i0){
   if (cw){ if (cw.wait) plan2Wait(o, cw.k, cw.no, cw.en, H + 1); else plan2Stop(o, cw.k, cw.no, cw.en, cw.fix); return; }
   // (the crew's own jobs at anchor too: a string of nets mended while she rests is back aboard before she sets, 10b-gearcare.js)
   if (plan2JobsHold()){ const until = Math.max(H + 5 / 60, (jobsDone() || S.t) / 60 + 1 / 60); plan2Wait(o, 'jobs', jobsFreight() ? 'Lasta tas om bord eller i land. Går kl. ' + driftClock(driftHod(until)) + '.' : jobsCrewOnly() ? 'Mannskapet gjør ferdig arbeidet ' + (S.boat.status === 'port' ? 'på kaia' : 'om bord') + '. Går kl. ' + driftClock(driftHod(until)) + '.' : 'Verkstedet jobber på båten, så den venter.', jobsFreight() ? 'The freight goes aboard or ashore. Leaving at ' + driftClock(driftHod(until)) + '.' : jobsCrewOnly() ? 'The crew finish the work ' + (S.boat.status === 'port' ? 'at the quay' : 'aboard') + '. Leaving at ' + driftClock(driftHod(until)) + '.' : 'The yard is working on the boat, so she waits.', until); return; }
-  if (!p2Sno(o)){ const st = plan2RulesWhy(o, H); if (st){   // (the snow crab's day keeps the season and the rules itself: a string held by the ice must still come in, H3c)
-      if (st.k === 'closed'){ const at = plan2RulesOpenAt(o, H); if (at != null){ const d = gDate(at); plan2Wait(o, 'closed', st.no + ' Planen venter til ' + d.getUTCDate() + '.' + (d.getUTCMonth() + 1) + '.', st.en + ' The plan waits until ' + d.getUTCDate() + '.' + (d.getUTCMonth() + 1) + '.', Math.min(at, H + 24), at); return; } }
+  // (the rest of the day with no fishing in it, the landing and the way home, is never held by a closed place: she waited at the plant)
+  if (!p2Sno(o) && D.steps.slice(i0).some(s => P2_SEA.includes(s.k))){ const st = plan2RulesWhy(o, H); if (st){   // (the snow crab's day keeps the season and the rules itself: a string held by the ice must still come in, H3c)
+      if (st.k === 'closed'){ const at = plan2RulesOpenAt(o, H); if (at != null){ plan2ClosedWait(o, st, at, H); return; } }
       plan2Stop(o, st.k, st.no, st.en, st.fix); return; } }
   // the day was laid for an earlier departure (the weather, the quay): it is made again from now, so the soak and the hours are right
   if (i0 === 1 && D.t0 < H - 0.5 && !r.remade){ r.remade = true; return plan2NewDay(o, H); }
@@ -839,13 +929,15 @@ function plan2Go(o, H, i0){
     const dep = plan2NextDep(o, H + DRP2.late + 0.01, H + 1); r.i = D.steps.length; r.day = null;
     plan2Wait(o, 'wx', 'Dagen går ut: ' + why[0] + '. Neste tur går kl. ' + driftClock(driftHod(dep)) + (dep - H > 20 ? ' i morgen' : '') + '.', 'The day is lost: ' + why[1] + '. The next trip goes at ' + driftClock(driftHod(dep)) + (dep - H > 20 ? ' tomorrow' : '') + '.', dep); return;
   }
-  autoRestock();
+  // (a tank that does not last the trip, and no pump here: there first)
+  if (plan2PumpGo(o, H, plan2WayKm(T, plan2Here(o).p), plan2LastKm(T))) return;
   if (plan3Tackle(o) !== plan3Tackle(o, true)) plan3JigWatch(o);   // (right after a landing, before the plan's next minute: the mackerel quota was taken, #1644)
   const tk = plan3Target(o);   // (#340: a plan with its own jig tackle fishes it on every trip; the halibut pilk below only for a plan without)
   if (tk) S.target = tk === 'kveite' && kveiteClosed(H) ? 'mix' : tk; else if (!meAboard() && !S.lic && b.kgear && !kveiteClosed(H)) S.target = 'kveite';
   const here = plan2Here(o);
   if (S.rest && S.rest.w === 'koye' && !p2Watch(o)) restEnd();   // up from the bunk at anchor (ashore the departure ends the rest, depart)
   S.plan = {wps:T.wps, idx:0, speed:BOAT.vmax, full:true, returning:false, depAt:null, ops:true, opsK:T.kind, unsafe:[], noJig:!!T.noJig, p2:{from:i0, to:T.to, start:{x:here.p.x, y:here.p.y, port:here.port}}};
+  autoRestock(); plan2FuelTab(o);
   if (T.sokIds){ S.plan.sok = T.sok; S.plan.speed = Math.min(BOAT.vmax, BOAT.vcruise || BOAT.vmax); }   // (the first waypoint of the search's pattern, for «Nå»; the search at cruising speed, as the day reckons it)
   r.trip = {from:i0, to:T.to, t0:S.t, kg0:holdTotal(), anchor:!!T.wps[T.wps.length - 1].anchor}; if (T.sokIds){ r.trip.sok = T.sokIds; r.trip.sokEnd = T.sokEnd; } r.wait = null; o.hold = 0; o.stop = null;
   if (T.kind === 'home') log('Går hjem til ' + (portById(o.home) || {name:'?'}).name + (o.homeA && T.wps[T.wps.length - 1].anchor ? ' og legger seg til ankers' : '') + '.', 'Going home to ' + (portById(o.home) || {name:'?'}).name + (o.homeA && T.wps[T.wps.length - 1].anchor ? ' to lie at anchor' : '') + '.');
@@ -859,7 +951,8 @@ function plan2Go(o, H, i0){
 // out on a trip: the soak is kept (a haul never starts before its hour), and a hold that fills lands before the day is over
 // on the way to a rorbu the pump fills for what is left when the night is paid, not for all of it (Codex' review of #1186, 31.12.2026)
 function plan2BedKeep(pl){ const f = S.boat.fueling, w = pl.wps[pl.wps.length - 1]; if (!f || !f.ops || !pl.returning || !pl.p2.ly || !w || !isRorbu(w.port) || rorbuPoor()) return;   // (no money for the night: it is on credit, and what there is goes on the fuel)
-  const most = f.done + Math.max(0, spendable() - RORBU.kr) / Math.max(0.1, fuelPrice()); if (f.liters > most + 1e-6){ f.liters = most; f.until = Math.max(S.t, f.pumpAt) + (most - f.done) / f.lpm + PUMP.stow; } }
+  // (never less than the way there takes: then it is the night that is on credit)
+  const most = Math.max(f.done + Math.max(0, spendable() - RORBU.kr) / Math.max(0.1, fuelPrice()), f.done + fuelTripL(plan2FuelNm(plan2Ops(), pl)) - S.boat.fuel); if (f.liters > most + 1e-6){ f.liters = most; f.until = Math.max(S.t, f.pumpAt) + (most - f.done) / f.lpm + PUMP.stow; } }
 function plan2Sea(o, H){
   const b = S.boat, pl = S.plan; if (!pl || !pl.p2) return; if (b.fueling) plan2BedKeep(pl);
   if (o.v === DRV3 && !p2Auto(o) && !p2Sno(o) && plan3HaulWatch(o, H)) return;   // (Driftsplan 3, DP3-2: a haul that fell, searched again before the set)

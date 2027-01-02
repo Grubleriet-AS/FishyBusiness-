@@ -1,10 +1,10 @@
 // ===== fleet: each vessel keeps its own state; the company holds the rest. The simulation steps through the vessels one at a
 // time and binds S.boat, S.hold, S.crew and the others to the vessel it is working on, so the rest of the code is unchanged. =====
-const VKEYS = ['meal', 'sayT', 'boat', 'plan', 'hold', 'crew', 'equip', 'jobs', 'cevt', 'ops', 'lic', 'quota', 'draft', 'draftSpeed', 'draftFull', 'draftDep', 'marks', 'target', 'trail', 'fsess', 'facc', 'fnext', 'fishPlanH', 'workLog', 'clothes', 'tripBuff', 'prep', 'svcTold', 'boatName', 'lastSale', 'restWarn', 'kvRel', 'codWarn', 'lastIceWarn', 'navrows', 'tripOwner', 'pgear', 'cargo', 'team', 'lag'];
+const VKEYS = ['meal', 'sayT', 'boat', 'plan', 'hold', 'crew', 'equip', 'jobs', 'cevt', 'ops', 'lic', 'quota', 'draft', 'draftSpeed', 'draftFull', 'draftDep', 'marks', 'target', 'trail', 'fsess', 'facc', 'fnext', 'fishPlanH', 'workLog', 'clothes', 'tripBuff', 'prep', 'svcTold', 'boatName', 'lastSale', 'restWarn', 'kvRel', 'codWarn', 'lastIceWarn', 'navrows', 'tripOwner', 'pgear', 'cargo', 'team', 'lag', 'kyst'];
 function curVessel(){ return S.fleet.find(v => v.id === S.cur) || S.fleet[0]; }
 function storeVessel(v){ for (const k of VKEYS) v[k] = S[k]; }
 function bindVessel(v){ for (const k of VKEYS) S[k] = v[k]; S.cur = v.id; applyVessel(); }
-function ensureFleet(){ if (!S.fleet || !S.fleet.length){ const v = {id:'v1'}; storeVessel(v); S.fleet = [v]; S.cur = 'v1'; } else bindVessel(curVessel()); if (!S.fleet.some(v => v.id === S.me)) S.me = S.cur; }
+function ensureFleet(){ if (!S.fleet || !S.fleet.length){ const v = {id:'v1'}; kystMerk(S); storeVessel(v); S.fleet = [v]; S.cur = 'v1'; } else bindVessel(curVessel()); if (!S.fleet.some(v => v.id === S.me)) S.me = S.cur; }
 function withVessel(v, fn){ const c = curVessel(); if (v === c) return fn(); storeVessel(c); bindVessel(v); try { return fn(); } finally { storeVessel(v); bindVessel(c); } }
 // log lines written while the fleet loop works on a vessel get its name, once the company has more than one
 let VTAG = false, VFOL = null;
@@ -13,7 +13,61 @@ function onVessel(v, fn){ const was = VTAG, wf = VFOL; if (!VTAG) VFOL = S.cur; 
 // works on that vessel (VFOL, the vessel bound when the loop began; steg 162, kontrollen 05.12.2026: the fleet loop sets VTAG for every
 // vessel, so `!VTAG` kept these words off the screen for your own boat too), and not while the time away is played (LANDQ.away)
 const vSeen = () => (!VTAG || S.cur === VFOL) && !(typeof LANDQ !== 'undefined' && LANDQ.away);
-function eachVessel(fn){ for (const v of S.fleet.slice()) onVessel(v, fn); }
+function eachVessel(fn){ const was = S.cur; for (const v of S.fleet.slice()) if (!vHalted(v)) try { onVessel(v, () => vesselTry(fn)); } catch (e){ vesselLost(v, was, e); } }
+// A fault on one boat never stops the others (Driftsplan 4 D4-1b no. 4; before, a minute that threw took the minute of every boat after her in
+// the list, minute after minute, and a payment made just before the fault was made again each time). The cash, the catch and the quota are noted
+// before each boat's part. It fails with one of them changed: she is laid at rest at once, so nothing is paid twice. Nothing changed: one
+// more try, and at rest if that fails too. The map round her not being in is no fault of hers: she waits for it. At rest (S.boat.halt, in the
+// save, so also after the game is closed) she is not played at all until the player starts her (vesselWake: Rederi, the plan's Start or a
+// departure). The fault goes to the error list once, with the boat type and what she was doing. soft: a fault that changed nothing is only told,
+// for the one who asks has another way to carry her (dynTry)
+const VFAIL = new Map(), VFAIL_TOLD = new Set();   // (the boat and the job, its fault that changed nothing, S.t, till that job goes well; what the list has been told: neither saved)
+const vHalted = v => { const b = vget(v, 'boat'); return !!(b && b.halt); };
+// (it bears a broken save: a hold that is no list, a box that is gone)
+function vesselTally(){ let kg = 0, q = 0; for (const x of Array.isArray(S.hold) ? S.hold : []) kg += (x && x.kg) || 0; const Q = S.quota; if (Q) for (const k in Q) if (typeof Q[k] === 'number') q += Q[k]; return [S.cash, kg, q, (S.sales || []).length]; }
+function vesselTry(fn, soft){
+  const vid = S.cur, was = vesselTally(), job = () => vid + '|' + (fn.name || fn);   // (the job: its name, or its own text, the same each minute)
+  try { const r = fn(); if (VFAIL.size) VFAIL.delete(job()); return r; } catch (e){
+    const now = vesselTally(), moved = was.some((x, i) => Math.abs((now[i] || 0) - (x || 0)) > 1e-6), F = VFAIL.get(job()), again = F != null && S.t - F >= 0 && S.t - F <= 120;
+    vesselTell(vid, e, moved);
+    if (!moved && (soft || e && e.pk)) return;   // (e.pk: rcell, 01b-mapdata.js, the pack is on its way)
+    if (!moved && !again){ VFAIL.set(job(), S.t); return; }
+    VFAIL.delete(job()); vesselHalt();
+  }
+}
+function vesselTell(vid, e, moved, b = S.boat || {}){
+  const m = 'Båtens minutt feilet (' + [b.type, b.status, b === S.boat && S.plan && S.plan.opsK, b.gop && b.gop.op, moved ? 'tall endret' : null].filter(Boolean).join(', ') + '):', k = vid + m + (e && e.message);
+  if (VFAIL_TOLD.has(k)) return false; if (VFAIL_TOLD.size > 200) VFAIL_TOLD.clear(); VFAIL_TOLD.add(k); console.error(m, e); return true;
+}
+const haltSays = name => ['Noe gikk galt om bord på «' + name + '». Båten ligger i ro til du starter den igjen under Rederi. Feilen er meldt inn av seg selv.',
+  'Something went wrong aboard the «' + name + '». The boat lies at rest until you start it again under Company. The fault has been reported by itself.'];
+function vesselHalt(){
+  const b = S.boat; b.halt = {t:S.t};   // (in the save, kystfiske_v2: she is still at rest when the game is opened again)
+  // (no way on, in the boat model either, dynTry; the boat you follow lets go of your wheel, and taking it again starts her)
+  b.v = 0; if (b.dyn) b.dyn.u = b.dyn.v = b.dyn.r = 0; if (S.cur === (VFOL || S.cur) && S.helm && S.helm.on) helmOff();
+  const [no, en] = haltSays(S.boatName);
+  const o = S.ops; try { if (o && o.on && typeof plan2Stop === 'function'){ plan2Stop(o, 'halt', no, en); return; } } catch (e){ if (o) o.on = false; }
+  try { msg(gL('Rederiet', 'The company'), no, en); } catch (e){}
+}
+// She could not be taken up at all, or the guard itself failed (a save with a part of her gone): the boat you follow is bound again, and she is
+// laid at rest where she lies in the fleet, her plan too
+function vesselLost(v, was, e){
+  if (S.cur !== was) try { bindVessel(vesselById(was)); } catch (x){}
+  const b = vget(v, 'boat'), o = vget(v, 'ops'), [no, en] = haltSays(vget(v, 'boatName')), first = vesselTell(v.id, e, false, b || {});
+  if (b) b.halt = {t:S.t}; if (o && o.on){ o.on = false; o.stop = {t:S.t, k:'halt', no, en, fix:null}; }
+  if (b || first) try { msg(gL('Rederiet', 'The company'), no, en); } catch (x){}
+}
+// the player starts her again (the bound vessel): she plays from the next minute, and has her one more try anew
+function vesselWake(){ const b = S.boat; if (!b || !b.halt) return false; delete b.halt; for (const k of [...VFAIL.keys()]) if (k.startsWith(S.cur + '|')) VFAIL.delete(k); return true; }
+// The boat you follow is moved between the minutes too, by the boat model (16b-dyn.js dynTick), and the game's tick asks for it here
+// (ui/08-actions.js): at rest it has her not, and a fault in it never stops the clock all the boats go by. On a route the minute step carries
+// her instead, with the model off till the next tick; by hand nothing else moves her, so she is laid at rest as for her minute
+function dynTry(dt){
+  if (!S.boat.halt && vesselTry(() => { dynTick(dt); return true; }, !helmOn())) return;
+  DYN.on = false; DYN.b = null; DYN.hold = false; HELM.pace = null;
+}
+// the parts of the minute that are the player's or the followed boat's own (05-vessels.js step): a fault there stops none of the boats
+function stepPart(fn){ try { return fn(); } catch (e){ vesselTell('step', e, false); } }
 // a vessel's own field; the bound vessel's live values are in S
 function vget(v, k){ return v.id === S.cur ? S[k] : v[k]; }
 function vesselById(id){ return S.fleet.find(v => v.id === id) || null; }
@@ -56,7 +110,7 @@ function vesselGone(v){
 const VNAMES = ['Kystværing', 'Nordlys', 'Vestfjord', 'Nordkyn', 'Havglimt', 'Skreien', 'Fjordbris', 'Straumen', 'Hekkingen', 'Kvitskjær'];
 function newVesselObj(type, pid, lic){
   const d = newState(), V = VESSELS[type], p = portById(pid).p, n = vesselSeq(), v = {id:'v' + n};
-  for (const k of VKEYS) v[k] = d[k];
+  for (const k of VKEYS) v[k] = d[k]; kystMerk(v);   // (the coast she is bought on, core/01f-land.js)
   Object.assign(v.boat, {type, pos:{x:p.x, y:p.y}, port:pid, fuel:V.fuelCap * 0.4});
   v.trail = [{x:p.x, y:p.y, port:pid}]; v.lic = lic || null;
   for (const k of VESSELS[type].std || []) v.equip[k] = true;
@@ -419,7 +473,8 @@ let CLIMQ = {k:'', w:null};
 function climW(p){ if (!CLIM) return null; const q = p || herePos(); if (!q) return [[CLIM.ref, 1]];
   const k = Math.round(q.x / 5) + ':' + Math.round(q.y / 5); if (CLIMQ.k === k) return CLIMQ.w;
   const cx = Math.round(q.x / 5) * 5, cy = Math.round(q.y / 5) * 5, near = CLIM.pts.map(c => [c, Math.hypot(c.at.x - cx, c.at.y - cy)]).sort((a, b) => a[1] - b[1]).slice(0, 3);
-  let w = near[0][1] < 1 ? [[near[0][0], 1]] : near.map(([c, d]) => [c, 1 / (d * d)]); const s = w.reduce((a, x) => a + x[1], 0); w = w.map(([c, x]) => [c, x / s]);
+  // (a measuring point in the cell is the whole cell's: Senja, which the game was calibrated on, is exactly itself, tests/climtest.py)
+  const own = near.find(([c]) => Math.round(c.at.x / 5) * 5 === cx && Math.round(c.at.y / 5) * 5 === cy); let w = own ? [[own[0], 1]] : near.map(([c, d]) => [c, 1 / (d * d)]); const s = w.reduce((a, x) => a + x[1], 0); w = w.map(([c, x]) => [c, x / s]);
   CLIMQ = {k, w}; return w; }
 // a monthly series (key) at p and H, between the months as seasonal() does, and its difference from Senja
 function climV(key, H, p){ const w = climW(p); if (!w) return null; let v = 0, s = 0; for (const [c, x] of w){ const a = c[key]; if (!a || a.some(x => x == null)) continue; v += seasonal(a, H) * x; s += x; } return s ? v / s : null; }

@@ -33,16 +33,19 @@ function drLeg(o, a, ap, b, bp){
   if (!ap && !bp){ let clean = false; try { clean = !groundCheck(a, b); } catch (e){} if (clean){ const d = dist(a, b); return {w:[], h:drH(d), d}; } }
   return null;
 }
-// the ways that were searched for and are not there, told apart from a search that failed itself (the map was not in). Not in the save:
+// the ways that were searched for and are not there, told apart from a search that failed itself (the map was not in; autoVei: unsure). Not in the save:
 // after a reload the plan asks once more
 const DR_NOWAY = new WeakSet();
 function drLegPut(o, key, r, a, b){
-  o.legs[key] = r && r.wps && !r.why && r.wps.length ? {w:r.wps.slice(0, -1).map(q => [+q.x.toFixed(4), +q.y.toFixed(4)]), d:Math.round(drLegD(r.wps, a) * 1000) / 1000, t:S.t} : {none:true, t:S.t}; if (r && r.why) DR_NOWAY.add(o.legs[key]);
+  o.legs[key] = r && r.wps && !r.why && r.wps.length ? {w:r.wps.slice(0, -1).map(q => [+q.x.toFixed(4), +q.y.toFixed(4)]), d:Math.round((r.R ? r.nm * NM : drLegD(r.wps, a)) * 1000) / 1000, t:S.t} : {none:true, t:S.t}; if (r && r.why && !r.unsure) DR_NOWAY.add(o.legs[key]);
   const ks = Object.keys(o.legs); if (ks.length > DRP.legsMax){ ks.sort((x, y) => (o.legs[x].t || 0) - (o.legs[y].t || 0)); for (const k of ks.slice(0, ks.length - DRP.legsMax)) delete o.legs[k]; }
 }
 // a way for one boat of the company, begun while she is bound: the search keeps her draught and height, whichever boat is followed
-// (11-route.js leiaDrive)
-const drRoute = (vid, a, b, ap, bp) => p2On(vid, () => leiaRoute(a, b, ap || null, bp || null));
+// (11-route.js leiaDrive; 17d-styr.js autoVei takes them as it begins)
+const drRoute = (vid, a, b, ap, bp) => p2On(vid, () => autoVei(a, b, ap || null, bp || null));
+// every way asked for is there: the plan that stands «Finner veien …» goes on in this minute, not when its ten are over (V2 A in
+// docs/planer/fangst-lik.md: they cost 2.3 % of the catch each time a way was missing, however fast it was found)
+function drFound(o, pairs){ const w = o.run && o.run.wait; if (o.on && w && w.k === 'route' && o.hold && pairs.every(q => { const L = o.legs[drLK(q.a, q.ap, q.b, q.bp)]; return L && !L.none; })) o.hold = 0; }
 // the legs still missing are found in the background, one vessel at a time (the plan waits for them meanwhile)
 const DRBUSY = new Map();
 function drFetch(o, pairs, vid){
@@ -50,14 +53,17 @@ function drFetch(o, pairs, vid){
   const job = (async () => {
     for (const q of pairs){ const key = drLK(q.a, q.ap, q.b, q.bp), L0 = o.legs[key]; if (L0 && (!L0.none || S.t - (L0.t || 0) < 60)) continue;
       let r = null; try { r = await drRoute(vid, q.a, q.b, q.ap, q.bp); } catch (e){ console.error(e); }
-      drLegPut(o, key, r, q.a, q.b); }
-  })().finally(() => { DRBUSY.delete(vid); DRBUSY_T.delete(vid); });
+      drLegPut(o, key, r, q.a, q.b); if (DRBUSY_T.has(vid)) DRBUSY_T.set(vid, Date.now()); }   // (the wait below is for one way at a time)
+    drFound(o, pairs);
+  })().finally(() => { DRBUSY.delete(vid); DRBUSY_T.delete(vid); DRLATE.delete(vid); });
   DRBUSY.set(vid, job); DRBUSY_T.set(vid, Date.now()); return job;
 }
 // (a plan waits for a leg being fetched: the catch-up while the game was closed stops until it is in, as for the sailing's replan,
-// sailWaiting, so the boat does not lie «Finding the way …» for the rest of a chunk of up to 3000 minutes; 20 s at most; DP3-4)
-const DRBUSY_T = new Map();
-function drWaiting(){ const now = Date.now(); for (const r of SHELTER.run.values()) if (now - r.t < SHELTER_MAX) return true; for (const t of DRBUSY_T.values()) if (now - t < 20000) return true; return false; }
+// sailWaiting, so the boat does not lie «Finding the way …» for the rest of a chunk of up to 3000 minutes; DP3-4. DRBUSY_MAX for each way:
+// 20 s for all of them until D4-1b, and a phone that took longer played the rest of the time away with her at the quay, V3 A in
+// docs/planer/fangst-lik.md. One that takes longer than that is given up, and the plan says so and stops, plan2Late)
+const DRBUSY_T = new Map(), DRBUSY_MAX = 120000, DRLATE = new Set();
+function drWaiting(){ const now = Date.now(); for (const r of SHELTER.run.values()) if (now - r.t < SHELTER_MAX) return true; for (const [vid, t] of DRBUSY_T){ if (now - t < DRBUSY_MAX) return true; DRLATE.add(vid); } return false; }
 // a way to shelter being found (06-services.js shelterReturn, S.shelter): the plan waits for it (plan2Guard), and so does the time away
 // (drWaiting): before 20.12.2026 it did not, so the hours away played on with her lying idle in the sea she was to leave. S.shelter is
 // saved with the state, and the search lives only in the page that began it: a page closed while it ran came back with the flag on and

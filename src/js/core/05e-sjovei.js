@@ -207,21 +207,29 @@ function sjvLagAt(E, H){
   const end = E.t1 == null ? H : Math.min(H, E.t1), l1 = Math.max(0, end - E.t0) * (1 - E.f);
   return E.t1 == null || H <= E.t1 ? l1 : Math.max(0, l1 - (H - E.t1) * 0.3);
 }
+// One behind her course (n as the clock has her now, q as it had her when she was where she is shown, k the part of that speed she
+// goes at): her speed, what she is doing and the quay she is bound for are q's, that quay k times as near in time. With the clock's own
+// an express boat that had slackened off was «moored» at 0 knots, by a timetable that had her at the quay, while she made up the time
+// at 48, and Autonav held still in her way (the bench, 31.12.2026, Sørsundet)
+function sjvThen(n, q, k){
+  const m = Object.assign({}, n, {v:q.v, st:q.st, dock:q.dock && {x:q.dock.x, y:q.dock.y, t:q.dock.t / k}, cls:q.cls});
+  m.cls = colregCls(m); return m;
+}
 function sjvPose(n, E, H){
   // (standing by after a collision, Ø11.3: where she was at the blow, as the whole list had her, till the stand-by ends; after it she is
   // behind her course by the time she stood, and makes it up as after slackening off)
   if (E.p0){
     if (H <= E.t1) return Object.assign({}, n, {p:E.p0, hd:E.hd0, cog:E.hd0, v:0, give:E.why, hd0:E.hd0});
     const lag = sjvLagAt(E, H), off = sjvOffAt(E, H); let p = n.p, hd = n.hd, cog = n.cog != null ? n.cog : n.hd;
-    if (lag > 1e-6){ const q = npcStates(H - lag, n.id)[0]; if (q && q.p){ p = q.p; hd = q.hd; cog = q.cog != null ? q.cog : q.hd; } }
+    if (lag > 1e-6){ const q = npcStates(H - lag, n.id)[0]; if (q && q.p){ p = q.p; hd = q.hd; cog = q.cog != null ? q.cog : q.hd; n = sjvThen(n, q, 1.3); } }
     if (off > 1e-6) p = {x:p.x + E.nx * off, y:p.y + E.ny * off};
     return Object.assign({}, n, {p, hd, cog, v:Math.round((n.v || 0) * (lag > 1e-6 ? 1.3 : 1) * 10) / 10, give:E.why, hd0:hd});
   }
   const off = sjvOffAt(E, H), lag = sjvLagAt(E, H);
   if (off <= 1e-6 && lag <= 1e-6) return n;
   let p = n.p, hd = n.hd, cog = n.cog != null ? n.cog : n.hd, v = n.v;
-  if (lag > 1e-6){ const q = npcStates(H - lag, n.id)[0]; if (q && q.p){ p = q.p; hd = q.hd; cog = q.cog != null ? q.cog : q.hd; }
-    v = n.v * (E.t1 == null || H <= E.t1 ? E.f : 1.3); }
+  if (lag > 1e-6){ const q = npcStates(H - lag, n.id)[0], k = E.t1 == null || H <= E.t1 ? E.f : 1.3; if (q && q.p){ p = q.p; hd = q.hd; cog = q.cog != null ? q.cog : q.hd; n = sjvThen(n, q, k); }
+    v = n.v * k; }
   if (off > 1e-6){ p = {x:p.x + E.nx * off, y:p.y + E.ny * off}; const ph = sjvPhase(E, H); if (ph){ hd = hd + ph * E.side * SJV_TH; cog = hd; v = n.v / Math.cos(SJV_TH); } }
   return Object.assign({}, n, {p, hd, cog, v:Math.round(v * 10) / 10, give:E.why, hd0:n.hd});   // (hd0: her course on the shared clock, Ø11.3)
 }

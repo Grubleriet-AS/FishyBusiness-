@@ -1,6 +1,6 @@
 # Autonav 2.0: ny ruteplanlegger og ny styring fra bunnen av
 
-Status: **F0, F1, F2, F3 og F4 er ferdige, F5 (steg 145, trafikken) er neste** (31.12.2026). F2 (steg 142) er avsluttet med ventetiden (PR #1158, 31.12.2026): ruta vises med en gang, og en kortere hentes bak («Ventetiden» sist i fila). Den nye Autonav er bak `#autonav2` til hele planen er ferdig (Jonas' valg 13). Valgene er tatt (Jonas 23.11.2026, alle sju som anbefalt), fasene står i køen som steg 140–147, og grunnlinja for dagens Autonav står i «Grunnlinja» og «Det benken fant» under.
+Status: **F0 til F4 er ferdige. F5 (steg 145) har trafikken og alle kallene ferdig (PR #1188); «Hopp» er igjen, i en egen PR som Jonas fletter. F6 (steg 146, bytte og slipp) er neste** (31.12.2026). F2 (steg 142) er avsluttet med ventetiden (PR #1158, 31.12.2026): ruta vises med en gang, og en kortere hentes bak («Ventetiden» sist i fila). Den nye Autonav er bak `#autonav2` til hele planen er ferdig (Jonas' valg 13). Valgene er tatt (Jonas 23.11.2026, alle sju som anbefalt), fasene står i køen som steg 140–147, og grunnlinja for dagens Autonav står i «Grunnlinja» og «Det benken fant» under.
 
 ## Hva Jonas ba om
 
@@ -1679,3 +1679,53 @@ Fila hentes fortsatt bare når den nye Autonav er på.
 ### Åpent etter dette
 
 - **Berøringene med fartøy i fart** (14 på 726 seilaser) er trafikken, steg 145. Vakta ombord venter og går rundt, men ikke alltid i tide.
+
+## Trafikken og resten av kallene (F5, steg 145, 31.12.2026)
+
+Bak `#autonav2` som resten. Hvordan det virker, står i `docs/systemer/autonav.md` 4.12z.
+
+### Kallene, ett for ett
+
+Alle stedene i spillet som spurte den gamle Autonav (`leiaRoute`), hva svaret brukes til, og hva som skjer når det ikke er noen vei. **Fører** betyr at båten seiler svaret; det skal være en kontrollert bane. **Anslag** betyr at bare lengden eller formen brukes; der holder den raske runden, og hun får sin egen bane når hun kaster loss.
+
+| Hvem spør | Hva svaret brukes til | Med flagget | Når det ikke er noen vei |
+|---|---|---|---|
+| Kartplotteren (`ui/03b-route.js`, `leiaTo`, `draftPlot`) | Fører | Banen legges på kartet før avgang (steg 142 og 143) | Grunnen vises, og ingen rute legges |
+| «Kast loss» (`06-services.js` `depart`) | Fører | `styrFirst`: alle turer uten ferdig bane får den her, fortøyd | Spillerens egen tur går tilbake til kartplotteren. Driftsplanen prøver igjen om en halv time |
+| Driftsplanens tur (`06h-plan2-engine.js`) | Fører | Søkes i `depart`, før turen er talt og noe er kjøpt | Som over, med grunnen i planens «Venter» |
+| Hjem og i ly (`06-services.js` `startReturn`, `shelterReturn`) | Fører | `styrAsk`: hun ligger stille til banen er søkt, og går så | Hjem samme vei: over vannet hun kom over, som før, for hun kan ikke bli liggende i uværet. Hun spør igjen etter 20 minutter, høyst tre ganger |
+| Ny vei når leden er stengt underveis (`05-vessels.js` `sailReplan`) | Fører | Banen er prøvd på forhånd, så dette skjer bare med en tegnet rute; svaret er en kontrollert bane | Den gamle Autonav (`last`), som før flagget |
+| Turene (`ui/05f-turer.js` `turSail`) | Fører | `turStyr`: hele turen søkes, så går hun | Oppdraget står, og grunnen vises |
+| Bøya og «Fortøy» (`ui/10c-dock.js` `buoyGo`, `moorGo`) | Fører | `styrTur` | Grunnen vises, og hun blir der hun er |
+| Mann over bord (`ui/10s-mob.js` `auto`) | Fører | `styrTur` | Grunnen vises, og spilleren styrer selv |
+| Redningsskøyta (`05-vessels.js` `towRoutes`) | Fører henne og båten på slep | Kontrollert bane for redningsskøytas eget skrog, 20 m | Den gamle Autonav (`last`): hjelpen skal alltid komme |
+| Driftsplanens etapper (`06d-plan-felles.js` `drFetch`, `06h-plan2-engine.js` `plan2Make`) | Anslag: tid, vær og drivstoff for turen, og hvilket mottak som er nærmest | `autoVei`, med lengden av banen | Etappen er «ingen vei», og planen velger bort stedet |
+| Værvinduet hjem (`06-services.js` `shelterReturn`) | Anslag: hvilken havn er nærmest i ly | `autoVei`, rask | Neste havn på lista |
+| Sammenligningen i kartplotteren (`ui/03b-route.js` `leiaCompare`) | Anslag: hvor mye kortere Autonav er enn den tegnede | `autoVei`, rask | Linja vises ikke |
+| Første hjemsted (`ui/08c-start.js` `chooseStart`) | Anslag: om feltet kan nås fra havna | `autoVei`, rask | Neste felt på lista |
+| «Hopp» (`06j-hopp.js` `hopRun`) | Tid og pris, og plassen hun settes på | Egen PR til Jonas (ekte penger) | Står der |
+
+`grep -rn "leiaRoute(" src/js` utenfor `core/11-route.js`: alle er enten bak `if (planOn()) return …` eller inne i `autoVei`, som spør den nye først. De tre som fortsatt kan ende i den gamle når den nye ikke finner noe (`last`), er de tre der alternativet er at båten blir liggende i sjøen: redningsskøyta (to veier) og en tegnet rute som er stengt underveis.
+
+### Det benken fant om trafikken (31.12.2026)
+
+Første runde hadde tre berøringer, alle av ferjer, og ingen av land, bunn, kai eller bru. Tre ting lå bak:
+
+1. **Ferja som så ut til å ligge fortøyd (Bru–Sørsundet, pelagisk tråler).** Et av spillets fartøy som har veket, henter inn ruta etterpå. Mens hun gjør det, vises hun der rutetabellen hadde henne litt før, men farten og det hun gjorde, kom fra klokka nå. En hurtigbåt i 48 knop sto derfor som fortøyd med 0 knop, og Autonav stoppet i veien for henne. Nå følger farten, det hun gjør og kaia hun skal til, stedet hun vises på (`sjvThen` i `core/05e-sjovei.js`). Feilen var også hos spillerne og er rettet for alle, ikke bare bak flagget.
+2. **Ferja ved siden av kaiplassen (Dønna, kystbåten).** Vakta lot et fartøy nær endene være i fred når det rakk inn i ringen rundt hennes egen plass, og la til hele rekkevidden til fartøyet. Ei ferje på 64 m som la til 40 m unna, ble dermed seilt gjennom. Nå gjelder planleggerens regel: bare et fartøy med midten i hennes egen plass.
+3. **Benken selv.** Flagget var bare på mens ruta ble lagt, så kaiplassene og ferjene var som uten flagget under seilasen. Nå er det på hele turen (`benk.py`). Tallene for trafikken fra før 31.12.2026 er målt uten.
+
+**De lange turene (41 stykker, den lengste 1 420 nautiske mil) fant det fjerde,** som strekningslista ikke hadde: 11 gjennomseilinger på de første 44 turene, alle med spillet åpent og alle av skip som kom rett imot på samme linje, eller av ei ferje bakfra. I ei trang lei har den andre ikke plass til å svinge og saktner bare, og ingen fart Autonav kan holde, åpner avstanden. Nå går hun til styrbord for banen der skroget er kontrollert fritt, og blir der til den andre er forbi (`styrVik`, «Møtt rett forfra» i 4.12z). Møtene er så prøvd ett for ett, hvert med sju ankomsttider (fire minutter før til fire etter): 77 møter i Tromsøysundet, Brønnøysund, Rørvik, Bodø, Lurøy, Meløy, Tjeldsundet og ved Skjervøy, 0 berøringer. Det tok fire runder, og hver fant noe: to skip etter hverandre (hun gikk tilbake på banen mellom dem), et skip som saktnet etter at hun var gått ut, og ei lang ferje som svingte midt i et minutt. Målingen etterpå fant den femte varianten ved Skjervøy: hun lå bak et tregere skip i samme lei til vikepliktens kvarter gikk ut, og seilte gjennom det. Nå går hun forbi når det er plass, og holder seg ellers bak.
+
+**Tiden viste det siste.** Skiffen brukte 37 minutter fra Ålesund verft til Ålesund med spillet åpent og 17 med det lukket, uten å røre noe. Et skip lå i banen, og hun så så langt fram som hun trengte for å stoppe: når hun hadde stoppet, så hun det ikke lenger, gikk videre, så det og stoppet, 23 ganger. Omveien ble aldri søkt, for hun lå aldri stille i to minutter. Nå leter hun etter det hun har sett til det er borte, slakker jevnt og stopper én gang (`styrWatch`): 14 minutter. To av de lange turene hadde det samme, 28 minutter hver.
+
+**Tilfeldige møter fant det kartet ikke hadde.** Møter trukket med frø i enhetstestens åpne vann (4–18 knop, 15–120 m, kurs inntil 10° av linja hennes, en sving på inntil 40° underveis), der de andre aldri viker selv.
+
+| Møter | Spillet åpent | Spillet lukket |
+|---|---|---|
+| Ett skip | 1 berøring av 954 | 0 av 383 |
+| To skip samtidig | 5 av 1 626 | 1 av 1 626 |
+
+Uten vikeplikt rører 79 av de 383 henne, så prøven kan bli rød. Med to skip fant den tre hull som er tettet: farten så bare på ett skip om gangen (`styrMost`), hun gikk tilbake på banen uten å se på den neste (`W.look`), og et sidesteg kunne gå nærmere en tredje. Det som er igjen, er tre oppsett (ett av dem kom igjen i tre av trekningene). I alle tre kommer et raskere skip bakfra fra starten av og holder fart og kurs rett gjennom henne; det skal vike for henne (regel 13), og i spillet gjør det det når spillet er åpent.
+
+Punkt 1 er en feil alle spillere har når spillet er åpent (AIS-kortet kan si at en ferje i fart er fortøyd). Den er rettet bak flagget her, fordi punkt 5 i steget sier at ingenting skal være annerledes for spillerne, og slippes til alle i en egen PR.

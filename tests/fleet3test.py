@@ -55,5 +55,25 @@ async def main():
         print(ok(r['equip']['v2jobs'] == ['fit:chirp'] and r['equip']['v1jobs'] == [] and r['equip']['cur'] == 'v1'), 'equipment bought with the selector goes to the selected vessel')
         print(ok(r['sale']['v'] == 'v2' and r['incomeShown']), 'the landing is booked on the vessel and shows as its income today')
         print(ok(any(m.startswith('«Kystværing»') for m in r['svcMsgs']) and any(m.startswith('«Havbris»') for m in r['svcMsgs'])), 'service reminders per vessel, with the vessel name')
+        # a fault aboard the boat you follow, under way (Driftsplan 4 D4-1b no. 4): the game's own clock runs on, and she lies still between the
+        # minutes too, with «Start igjen» in the Company app, tapped as the player does
+        h = await pg.evaluate("""(async ()=>{
+          const R = {}, wait = ms => new Promise(r => setTimeout(r, ms)), b = S.boat, c = PORTS.find(p => p.id === 'husoy').p; await mapNeed(c, 12); let leg = null;
+          for (let r = 2; r < 9 && !leg; r += 0.5) for (let a = 0; a < 24 && !leg; a++){ const p = {x:c.x + Math.sin(a * Math.PI / 12) * r, y:c.y - Math.cos(a * Math.PI / 12) * r}, q = {x:p.x + Math.sin(a * Math.PI / 12) * 2, y:p.y - Math.cos(a * Math.PI / 12) * 2};
+            try { if (!isLand(p) && depthF(p) > 40 && !groundCheck(p, q)) leg = [p, q]; } catch (e){} }
+          if (!leg) return {leg:null}; DOCK.close(); S.ops = null; S.jobs = []; S.boat.svcAt = 400; b.fuel = BOAT.fuelCap;
+          const off = m => Math.hypot(b.pos.x - m.x, b.pos.y - m.y) * 1000, at = () => ({x:b.pos.x, y:b.pos.y});
+          Object.assign(b, {status:'sailing', port:null, anch:null, pos:leg[0], v:6, heading:Math.atan2(leg[1].x - leg[0].x, -(leg[1].y - leg[0].y))}); b.dyn = null; S.plan = {wps:[leg[1]], idx:0, speed:6}; S.me = S.cur;
+          let m = at(); await wait(2500); R.sails = Math.round(off(m));
+          const real = window.holdMinute; window.holdMinute = (H, p) => { if (S.boat === b){ S.cash -= 100; throw new Error('prøvefeil'); } return real(H, p); };
+          const k0 = S.cash; for (let i = 0; i < 300 && !b.halt; i++) await wait(100); window.holdMinute = real; R.halt = !!b.halt; R.kr = k0 - S.cash;
+          m = at(); const t0 = S.t, f0 = b.fuel; await wait(12000); R.minutes = S.t - t0; R.still = Math.round(off(m) * 10) / 10; R.pose = Math.round(Math.hypot(livePose(0.9).p.x - m.x, livePose(0.9).p.y - m.y) * 1000); R.fuel = f0 - b.fuel; R.says = statusText(); R.plan = !!S.plan;
+          PHONE.open('rederi'); const e = document.querySelector('[data-pa="p2-wake"]'); R.button = !!e; if (e) e.click(); m = at(); await wait(2500); R.again = Math.round(off(m)); R.wake = !b.halt;
+          return R; })()""")
+        print(json.dumps(h, ensure_ascii=False))
+        print(ok(h.get('sails', 0) > 5 and h['halt'] and h['kr'] == 100), 'a fault under way after a payment: she is laid at rest, and it is drawn once')
+        print(ok(h['minutes'] > 0 and h['still'] == 0 and h['pose'] == 0 and h['fuel'] == 0), 'the clock runs on, and she lies still, in the boat model and on the chart, and burns nothing')
+        print(ok('i ro' in h['says'] and h['plan'] and h['button']), 'the status line says so, and the Company app has «Start igjen»')
+        print(ok(h['wake'] and h['again'] > 5), 'started again, she sails on along the same route')
         print('errors:', errs[:4]); await b.close()
 asyncio.run(main())

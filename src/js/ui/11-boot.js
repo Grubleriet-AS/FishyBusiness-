@@ -231,7 +231,7 @@ async function coastGet(){
   const els = coastEls(); if (!els.length) return;
   await Promise.all(els.map(el => dataGet(el)));
   const read = id => { const t = new TextDecoder().decode(DATAB.get(id)); DATAB.delete(id); return JSON.parse(t); };
-  coastStart(read('kyst-' + COAST_PACK.id), read('kyst-ramme'));
+  coastStart(read('kyst-' + COAST_PACK.id), read('kyst-ramme')); kystHavner();
 }
 async function bootData(){
   const early = dataEarly(), els = dataEls().filter(early);
@@ -355,15 +355,17 @@ function catchText(ms, pct, en){
 function catchTick(){
   const ld = document.getElementById('loader'), left = typeof CATCH_LEFT !== 'undefined' ? CATCH_LEFT : 0;
   // (no minute played for 30 s, the waters of a boat that do not come: the screen goes and the game shows, as before, so it never stands
-  // for good; longer than Autonav's own wait, 20 s, sailWaiting. A page out of sight plays nothing, so that time does not count)
+  // for good; longer than Autonav's own wait, 20 s, sailWaiting. A page out of sight plays nothing, so that time does not count; nor does
+  // the search for a plan's way, which has its own end, drWaiting)
   if (left !== CATCHS.last || document.hidden){ CATCHS.last = left; CATCHS.moved = performance.now(); }
-  if (!ld || !left || performance.now() - CATCHS.moved > 30000){ if (left) CATCHS.quit = true; clearInterval(CATCHS.timer); CATCHS.timer = 0; if (!CATCHS.on) return; CATCHS.on = false;
+  const still = performance.now() - CATCHS.moved, way = still > 3000 && typeof drWaiting === 'function' && drWaiting();
+  if (!ld || !left || (still > 30000 && !way)){ if (left) CATCHS.quit = true; clearInterval(CATCHS.timer); CATCHS.timer = 0; if (!CATCHS.on) return; CATCHS.on = false;
     const then = CATCHS.then; CATCHS.then = null; if (then) then(); else if (!OWNW.on) ld.classList.add('gone'); if (OWNW.on) ldCover(true); return; }
   const f = Math.min(1, Math.max(0, 1 - left / CATCHS.left0)), pct = Math.round(f * 100), now = performance.now();
   // (at the start the bar is near its end already and only goes forward: the last 5 %; a tab that woke has the whole bar)
   const p = CATCHS.boot ? Math.max(LDBAR.p, 95 + 5 * f) : Math.max(4, 100 * f); if (CATCHS.boot) LDBAR.p = p;
   ld.style.setProperty('--ldp', p.toFixed(1) + '%');
-  const s = ld.querySelector('.ld-s'), tx = typeof simAreaReady === 'function' && !simAreaReady() ? (ldEn() ? 'Loading the map round the boat …' : 'Laster kartet rundt båten …') : catchText(CATCHS.away, pct, ldEn());
+  const s = ld.querySelector('.ld-s'), tx = typeof simAreaReady === 'function' && !simAreaReady() ? (ldEn() ? 'Loading the map round the boat …' : 'Laster kartet rundt båten …') : way ? (ldEn() ? 'Finding the way for your boats …' : 'Finner veien for båtene dine …') : catchText(CATCHS.away, pct, ldEn());
   if (s && s.textContent !== tx) s.textContent = tx;
   if (LDBAR.tips) ldTip(ld, now);
 }
@@ -710,7 +712,16 @@ function bootFail(e){
   const safe = /safe/.test(location.hash), prev = (() => { try { return !!localStorage.getItem(KEY_PREV); } catch (e2){ return false; } })();
   loaderGone();   // the loading screen lies over the dialog otherwise
   const m = document.getElementById('modal'); if (!m) return; m.hidden = false;
-  m.innerHTML = '<div class="box"><h2>' + L('Spillet startet ikke', 'The game did not start') + '</h2><p class="note">' + msg.replace(/</g, '&lt;') + '</p>' +
+  // a save this version cannot open (saveFremmed, core/01f-land.js; steg 345): a page from before its coast came, or the version the
+  // emergency brake put back. The save lies as it was, so all there is to do is to get the newest version; the save before is not offered (a
+  // forced start with it would go over the newer game on the account), nor the safe start, which opens the same save
+  if (e && e.fremmed) m.innerHTML = '<div class="box"><h2>' + L('Spillet må oppdateres', 'The game needs an update') + '</h2><p>' +
+    (/^v\d/.test(e.fremmed) ? L('Spillet ditt er lagret i en nyere utgave av spillet enn denne.', 'Your game was saved in a newer version of the game than this one.')
+      : L('Spillet ditt er på en kyst som ikke er med i denne utgaven.', 'Your game is on a coast that is not in this version.')) + '</p><p>' +
+    L('Last siden på nytt for å få den nyeste utgaven. Hjelper ikke det, så prøv igjen om en stund. Lagringen din er trygg, og ingenting er endret.',
+      'Load the page again to get the newest version. If that does not help, try again in a while. Your save is safe, and nothing has been changed.') +
+    '</p><div class="btns"><button id="bfRetry" class="btn">' + L('Last på nytt', 'Load again') + '</button></div></div>';
+  else m.innerHTML = '<div class="box"><h2>' + L('Spillet startet ikke', 'The game did not start') + '</h2><p class="note">' + msg.replace(/</g, '&lt;') + '</p>' +
     '<p>' + L('Feilen er sendt til oss. Lagringen din er trygg.', 'The error has been sent to us. Your save is safe.') + '</p><div class="btns">' +
     '<button id="bfRetry" class="btn">' + L('Prøv igjen', 'Try again') + '</button>' +
     (safe ? '' : '<button id="bfSafe" class="btn">' + L('Start i sikker modus (uten 3D)', 'Start in safe mode (no 3D)') + '</button>') +
