@@ -169,8 +169,69 @@ async def run(p, w, h, tag, full):
     check(Z['tapNear'] is True and Z['tapFar'] is False, 'et trykk på et sted går dit når stedet vises, og ikke langt ute der det er skjult', [Z['tapNear'], Z['tapFar']])
     check(Z['z2'][0] == 0 and Z['z2'][1] > 5 and Z['zb'][0] == 0 and Z['z6'][0] > 0, f'Hammerfest: Kartverkets sjønavn står først fra view.z {Z["sz"]} (feltnavnene fra 2)', [Z['z2'], Z['zb'], Z['z6']])
     check(Z['zmax'] == 320, 'kartet kan zoomes inn til view.z 320', Z['zmax'])
+    await check_queue(pg)
     check(not errs, 'ingen sidefeil', errs[:3])
     await b.close()
+
+
+async def check_queue(pg):
+    # Move before the first six loads can finish (one JS task). The chart can drop its own waiting
+    # tiles, never a load already shared with the simulation or a route's separate warm-up queue.
+    await pg.wait_for_function("!CHQ.n && !CHQ.q.length && !CT.came")
+    q = await pg.evaluate("""() => {
+      const show = (p, km) => { view.cx = p.x; view.cy = p.y; view.z = MAP_H / km;
+        applyView(); clearTimeout(chartTimer); paintChart(1); };
+      const bergen = P(60.393, 5.312), south = P(58.146, 8);
+      show(bergen, 140);
+      const queued = CHQ.q.length, active = [...CT.want].filter(pk => !CHQ.q.includes(pk));
+      chartWarm([P(64.86, 11.24), P(64.9, 11.34)]);
+      const route = CHQ.warm.slice();
+      show(south, 140);
+      const {x0, y0, ww, hh} = CT.v;
+      const need = ['sim','chart'].flatMap(k => mapPacksIn(k, x0-ww/2, y0-hh/2, x0+1.5*ww, y0+1.5*hh)).filter(p => !p.buf);
+      const stale = CHQ.q.filter(p => !need.includes(p)).length, missing = need.filter(p => !CT.want.has(p)).length;
+      show(south, 1800);
+      const overview = CHQ.q.length, hidden = CHQ.el.hidden;
+      show(bergen, 140);
+      const back = CHQ.q.length;
+      setBodyView(true);
+      const closed = CHQ.q.length, kept = active.every(p => CT.want.has(p)) && active.length === CT.want.size,
+        count = CHQ.tot - CHQ.done, warm = route.length > 0 && route.every(p => CHQ.warm.includes(p));
+      setBodyView(false); show(bergen, 140);
+      return {queued, active:active.length, need:need.length, stale, missing, overview, hidden, back, closed, kept, count, warm};
+    }""")
+    check(q['queued'] > 0 and q['need'] > 0 and not q['stale'] and not q['missing'],
+          'a move keeps all and only the new chart and its margin in the queue', q)
+    check(q['overview'] == q['closed'] == 0 and q['hidden'] and q['back'] == q['queued'] and q['kept'] and q['count'] == q['active'] > 0 and q['warm'],
+          'overview and 3D drop waiting tiles, keeping active loads and the route', q)
+    await pg.wait_for_function("!CHQ.n && !CHQ.q.length && !CHQ.warmOn && !CHQ.warm.length", timeout=60000)
+    check(await pg.evaluate(READY) and await pg.evaluate("CHQ.el.hidden && !CT.want.size && !CHQ.tot && !CHQ.done"),
+          'back in the chart the area loads again and the progress line clears')
+    # The last image is old enough for a mid-gesture repaint. A centred zoom in can use
+    # it immediately and still has to sharpen the new view after the gesture stops.
+    reused = await pg.evaluate("""() => {
+      view.z = MAP_H / 20; applyView(); clearTimeout(chartTimer); paintChart(1); chartFlush();
+      const before = CT.v; CT.paintT = performance.now() - 500;
+      view.z *= 1.5; applyView();
+      return CT.v === before && new DOMMatrix(chartCv.style.transform).a === 1.5;
+    }""")
+    await pg.wait_for_function("CT.v.z === view.z && !CT.job.length && !CT.came && !CHQ.n")
+    check(reused and await pg.evaluate("!chartCv.style.transform && CT.tiles.size > 0"),
+          'a centred zoom follows the gesture without a full repaint and finishes at full resolution')
+    # Free a slot between a zoom and its delayed paint. Uncover the old queue with no real
+    # downloads in flight, so even a fast local server cannot race this check.
+    moving = await pg.evaluate("""() => {
+      const max = CHQ.max, p = P(70.66, 23.68);
+      CHQ.max = 0;
+      try {
+        view.cx = p.x; view.cy = p.y; view.z = MAP_H / 120; applyView(); clearTimeout(chartTimer); paintChart(1);
+      } finally { CHQ.max = max; }
+      const waiting = CHQ.q.length;
+      view.z = MAP_H / 1800; applyView(); chartPump();
+      return {waiting, started:CHQ.n, left:CHQ.q.length};
+    }""")
+    check(moving['waiting'] > 0 and moving['started'] == moving['left'] == 0,
+          'no old download starts between the zoom gesture and the next paint', moving)
 
 
 async def main():
