@@ -199,7 +199,7 @@ function fleetU(sp, p, H){ const s = TRK_SP.indexOf(sp); return s < 0 ? 0 : trkC
 // the baseline at a point: the balance between the fleet's take and the regrowth, in closed form (r / (r + u)); 1 where nobody fishes
 function baseAt(p, sp, H){
   const s = TRK_SP.indexOf(sp); if (s < 0 || !fkData() || !RU.ok) return 1;
-  const u = trkCell(trkCellOf(p), H).tU[s]; return TRK.r / (TRK.r + u);
+  let v = 0; for (const [c, w] of lokOfCell.near(p)) v += w * TRK.r / (TRK.r + trkCell(c, H).tU[s]); return v;   // (between the four cells, discord:54)
 }
 // the share of the year's skrei not yet taken at an hour: the skrei season's catch so far (the national cod over the summer level in
 // January-May, scaled to this year's quotas, the month in progress counted by its days) against the skrei that came (the spawning stock)
