@@ -64,7 +64,8 @@ async def tar(path, only=()):
 
 
 # one place by the chart's own depths: {type: null (a bane both ways) or [why, the least depth by her berth in m below chart datum, the planner's own words]}
-DYBDE = r"""async (id) => { const I = typeof INNSEILING !== 'undefined' && INNSEILING; if (I){ I.steder = {}; I.dybde = {}; }   /* (none of the limits this makes) */
+DYBDE = r"""async (id) => { const I = typeof INNSEILING !== 'undefined' && INNSEILING; if (I){ I.steder = {}; I.dybde = {}; I.plass = {}; }   /* (none of the limits this makes, and her berth in the middle of the face) */
+  for (const q in BERTHPOSE) if (q.startsWith(id + '|')) delete BERTHPOSE[q];
   if (!SJO.on) throw new Error('the chart depths are not on: #dybde2'); BK.ny = true; BK.strek = id;
   globalThis.fixBoats = () => [];   /* (a vessel that happens to lie still in the way at this hour is no limit of the place, as in data()) */
   const E = await BK.end({port:id}); if (E.skip) return {skip:E.skip}; await farbNeed([E.p], 1.6); const Z = await BK.end({sea:id}), out = {}, V = VESSELS, t0 = performance.now(); let n = 0;
@@ -72,13 +73,17 @@ DYBDE = r"""async (id) => { const I = typeof INNSEILING !== 'undefined' && INNSE
   const bed = b => { let m = Infinity, on = 0; const c = Math.cos(b.hd), s = Math.sin(b.hd); for (let i = 0; i <= 6; i++) for (let j = 0; j <= 2; j++){ const a = (i / 6 - 0.5) * b.Lb, w = (j / 2 - 0.5) * b.Bb, q = {x:b.x + (a * s + w * c) / 1000, y:b.y + (-a * c + w * s) / 1000}; const d = depthNav(q); if (d <= 0 && !(depthFine(q) || {k:1}).k) on++; else m = Math.min(m, d === 0 ? -9 : d); } return on > 2 || m === Infinity ? -9 : m; };
   // (the game's own depths: over the chart's own quay the water just outside it, 07-harbours.js quayFoot. A corner of her on the chart's land, two of the 21 points, is its 5 m cells; with more of her there she cannot lie)
   for (const t of T){ const v = V[t]; let bp = null; for (let k = 0; k < 40; k++){ bp = berthPose(id, t, 'main'); if (Object.keys(BERTHPOSE).some(q => q.startsWith(id + '|' + t + '|main'))) break; await sleep(100); }
-    const d = bp ? +bed(bp).toFixed(1) : null;
+    let d = bp ? +bed(bp).toFixed(1) : null;
+    /* (too shallow at the middle of a unit's own face: the nearest place along it with water enough, 07-harbours.js berthSlide. Her whole hull within the face, and no nearer its ends than unitAlong lets her) */
+    if (bp && d < v.draft + 0.5 - 0.05 && UNITS[id] && bp.face.unit){ const U = UNITS[id], g = ugeo(U), lx = g.berth.main[0] + (bp.a || 0), r = g.E - v.len / 2 - UNIT_END; let at = 0;
+      for (let k = 1; k <= 2 * g.E && !at; k++) for (const h of [k, -k]){ if (Math.abs(lx + h) > r) continue; const q = Object.assign({}, bp, {x:bp.x + U.u[0] * h / 1000, y:bp.y + U.u[1] * h / 1000}), e = +bed(q).toFixed(1); if (e >= v.draft + 0.5 - 0.05){ at = h; d = e; break; } }
+      if (at){ (I.plass[id] || (I.plass[id] = {}))[t] = at; for (const q in BERTHPOSE) if (q.startsWith(id + '|' + t + '|')) delete BERTHPOSE[q]; (out.plass || (out.plass = {}))[t] = at; } }
     if (!bp){ out[t] = ['kai', null, 'no berth']; continue; } if (d < v.draft + 0.5 - 0.05){ out[t] = ['kai', d, '']; continue; }
     if (Z.skip){ out[t] = ['trangt', d, Z.skip]; continue; }
     BK.cond([t, 3, 225, 0]); let bad = null;
     for (const [A, B] of [[E, Z], [Z, E]]){ BK.A = A; BK.Z = B; BK.from = BK.put(A); await BK.vecReady([BK.from, B.p]); const q = await BK.route(A, B, BK.from); n++; if (!q.r){ const w = String(q.cause || '') + ' ' + q.why; bad = [/bru/.test(w) ? 'bru' : /grunt|grunn|land|strand/.test(w) ? 'grunt' : 'trangt', d, (A === E ? 'ut: ' : 'inn: ') + q.why + (q.cause ? ' (' + q.cause + ')' : '')]; break; } }
     out[t] = bad; }
-  return {navn:E.pt.name, slag:E.pt.mottak || E.pt.havOnly ? 'mottak' : E.pt.sted || 'annet', lat:+natLL(E.pt.p).lat.toFixed(3), p:[+E.pt.p.x.toFixed(3), +E.pt.p.y.toFixed(3)], bat:out, n, s:Math.round((performance.now() - t0) / 100) / 10}; }"""
+  const plass = out.plass; delete out.plass; return {plass, navn:E.pt.name, slag:E.pt.mottak || E.pt.havOnly ? 'mottak' : E.pt.sted || 'annet', lat:+natLL(E.pt.p).lat.toFixed(3), p:[+E.pt.p.x.toFixed(3), +E.pt.p.y.toFixed(3)], bat:out, n, s:Math.round((performance.now() - t0) / 100) / 10}; }"""
 
 
 async def dybde(path, dele, only):
@@ -107,7 +112,7 @@ async def dybde(path, dele, only):
                 except Exception: pass
                 pg = await page()
             with open(path, 'a', encoding='utf-8') as f: f.write(json.dumps(dict(r, id=q), ensure_ascii=False) + '\n')
-            print('%-20s %-34s %s' % (q, r.get('navn', '')[:34], r.get('skip') or ('%d ruter %.0f s | ' % (r['n'], r['s']) + ' '.join('%s:%s%s' % (t, w[0], '' if w[1] is None else ' %.1f' % w[1]) for t, w in r['bat'].items() if w))), flush=True)
+            print('%-20s %-34s %s' % (q, r.get('navn', '')[:34], r.get('skip') or ('%d ruter %.0f s | ' % (r['n'], r['s']) + ' '.join('%s:%s%s' % (t, w[0], '' if w[1] is None else ' %.1f' % w[1]) for t, w in r['bat'].items() if w) + (' | plass ' + json.dumps(r['plass']) if r.get('plass') else ''))), flush=True)
         await br.close()
     print('ferdig', len(P), 'sidefeil', err[:3], flush=True)
 
@@ -145,7 +150,8 @@ def dtabell(R):
 
 def ddata(R):
     J = json.load(open(OUT, encoding='utf-8')); D = {k: {t: w[0] for t, w in r['bat'].items() if w} for k, r in sorted(R.items()) if not r.get('skip')}
-    flett(J, {k: v for k, v in D.items() if v}, J.get('naboer', {})); J['dybdeOm'] = "By the chart's own depths (#dybde2): every boat type a place is shut to, and why: kai (under half a metre of water under her keel by the quay), grunt, trangt, bru (tools/autonav/grenser.py --dybde). Not edited by hand."
+    flett(J, {k: v for k, v in D.items() if v}, J.get('naboer', {})); J['plass'] = {k: r['plass'] for k, r in sorted(R.items()) if r.get('plass')}; J['plassOm'] = "By the chart's own depths: how far along the face (m) from the middle a boat lies where the middle is too shallow for her, the nearest place with half a metre under her keel (07-harbours.js berthSlide; tools/autonav/grenser.py --dybde). Not edited by hand."
+    J['dybdeOm'] = "By the chart's own depths (#dybde2): every boat type a place is shut to, and why: kai (under half a metre of water under her keel by the quay), grunt, trangt, bru (tools/autonav/grenser.py --dybde). Not edited by hand."
     json.dump(J, open(OUT, 'w', encoding='utf-8'), ensure_ascii=False, indent=1); print('skrev', OUT, len(J['dybde']))
 
 

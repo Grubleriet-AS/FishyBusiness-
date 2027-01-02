@@ -442,6 +442,10 @@ const CAST_MIN = 1;   // game minutes to take the lines in before the boat moves
 // models, tests/unit/lossing.test.mjs checks it against kit.crane. side is 1 with the quay to starboard and -1 to port; the mooring, the landing and
 // the freight in the 3D view read it, and the Coast Guard lies on her other side, 09j-kystvakt.js kvPose)
 const berthSide = type => (VESSELS[type] || {}).quay === -1 ? -1 : 1;
+// By the chart's own depths (SJO.on) the middle of a unit's face can be too shallow for her while there is water farther along it: how far along she lies then (m, + along the
+// unit's u), the nearest place with half a metre under her keel at the lowest tide, measured beforehand (src/data/innseiling.json «plass», tools/autonav/grenser.py --dybde), so she
+// lies at the same place whatever part of the map is in. Without those depths she lies where she lay (steg 146, 02.01.2027: 1.45 m under the bed at Vengsøy, and she was to lie there)
+function berthSlide(pid, type, kind){ if (!SJO.on || kind !== 'main') return 0; const I = INNSEILING, q = I && I.plass && I.plass[pid]; return q && q[type] || 0; }
 const BERTHPOSE = {}; let BERTHPOSEV = 0;
 function berthPose(pid, type, kind = 'main'){
   if (BERTHPOSEV !== SJO.ver){ BERTHPOSEV = SJO.ver; for (const k in BERTHPOSE) delete BERTHPOSE[k]; }   // (a window of the chart's depths has come: the quay out to her, siteOut)
@@ -453,7 +457,7 @@ function berthPose(pid, type, kind = 'main'){
   // carry it, the naust's, a rorbu's, a berth held before 03.11.2026, gets it here, and is not kept until the coast is in)
   if (qf && qf.nocache) nocache = true;
   let qo = 0; if (qf && !qf.unit){ qo = qf.out; if (qo === undefined){ qo = quayOut(qf, 0, Lb); if (qo !== qo){ qo = 0; nocache = true; } else if (qo < 0) qo = QOUT.max; } }
-  const sh = qf && qf.unit ? unitAlong(UNITS[pid], kind, Lb) : 0;   // (a long vessel at a unit's quay lies nearer the middle of it, so she does not stick out past the end)
+  const sh = qf && qf.unit ? unitAlong(UNITS[pid], kind, Lb) + berthSlide(pid, type, kind) : 0;   // (a long vessel at a unit's quay lies nearer the middle of it, so she does not stick out past the end)
   if (qf) best = {d:0, cx:qf.x + qf.ux * sh + qf.nx * (Bb / 2 + 0.4 + qo), cz:qf.z + qf.uz * sh + qf.nz * (Bb / 2 + 0.4 + qo), fx:qf.x, fz:qf.z, ux:qf.ux, uz:qf.uz, Nx:qf.nx, Nz:qf.nz, hl:qf.hl, a:sh, depth:qf.depth, unit:qf.unit, out:qo, kind:qf.kind, tre:!!(qf.naust || qf.rorbu)};
   else if (kind !== 'main'){ BERTHPOSE[key] = null; return null; }
   if (!qf) for (const q of PIERBOX){

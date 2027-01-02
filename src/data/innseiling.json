@@ -269,40 +269,19 @@
    "ringnot38": "grunt",
    "autoliner": "trangt"
   },
-  "m100191": {
-   "bunntral": "kai"
-  },
-  "mAA61": {
-   "bunntral": "kai"
-  },
-  "mAA74": {
-   "bunntral": "kai"
-  },
   "mF161": {
    "pelagisk": "trangt"
   },
-  "mF226": {
-   "kyst21": "kai",
-   "kyst15": "kai",
-   "snurrevad15": "kai"
-  },
-  "mF357": {
-   "kyst21": "kai"
-  },
   "mF377": {
-   "ringnot38": "kai",
    "autoliner": "kai"
   },
   "mF707": {
    "kyst21": "kai",
-   "kyst15": "kai",
-   "snurrevad15": "kai",
+   "kyst15": "grunt",
+   "snurrevad15": "grunt",
    "sjarkny": "grunt",
    "breisjark": "grunt",
    "snurrevad11": "grunt"
-  },
-  "mF771": {
-   "kyst21": "kai"
   },
   "mF804": {
    "kyst21": "kai",
@@ -322,9 +301,7 @@
    "teinekat": "kai"
   },
   "mF807": {
-   "kyst21": "kai",
-   "kyst15": "kai",
-   "snurrevad15": "kai"
+   "kyst21": "kai"
   },
   "mF827": {
    "kyst21": "kai",
@@ -390,26 +367,7 @@
    "skiff": "kai",
    "teinekat": "kai"
   },
-  "mN1001": {
-   "kyst21": "kai"
-  },
   "mN1003": {
-   "kyst21": "kai",
-   "kyst15": "kai",
-   "snurrevad15": "kai"
-  },
-  "mN1113": {
-   "kyst21": "kai",
-   "kyst15": "kai",
-   "snurrevad15": "kai"
-  },
-  "mN141": {
-   "autoliner": "kai"
-  },
-  "mN161": {
-   "bunntral": "kai"
-  },
-  "mN2166": {
    "kyst21": "kai"
   },
   "mN2347": {
@@ -422,18 +380,17 @@
    "kyst15": "kai",
    "snurrevad15": "kai",
    "sjarkny": "kai",
-   "breisjark": "kai",
-   "snurrevad11": "kai",
-   "garnsjark": "kai",
-   "hurtigsjark": "kai",
-   "sjark": "kai",
-   "plastsjark": "kai"
+   "breisjark": "grunt",
+   "snurrevad11": "grunt",
+   "garnsjark": "grunt",
+   "hurtigsjark": "grunt",
+   "sjark": "grunt"
   },
   "mN439": {
    "kyst21": "trangt"
   },
   "mN51": {
-   "kyst21": "kai",
+   "kyst21": "trangt",
    "kyst15": "trangt",
    "snurrevad15": "trangt",
    "sjarkny": "grunt",
@@ -442,9 +399,6 @@
    "garnsjark": "grunt",
    "hurtigsjark": "grunt",
    "sjark": "grunt"
-  },
-  "mN541": {
-   "autoliner": "kai"
   },
   "mN555": {
    "ringnot38": "kai",
@@ -459,10 +413,6 @@
   },
   "mN69": {
    "snokrabbe": "kai"
-  },
-  "mN717": {
-   "ringnot38": "kai",
-   "autoliner": "kai"
   },
   "mN879": {
    "snokrabbe": "kai",
@@ -488,25 +438,13 @@
    "ringnot38": "kai",
    "autoliner": "kai"
   },
-  "mN994": {
-   "ringnot38": "kai"
-  },
   "mR88": {
    "snokrabbe": "trangt"
-  },
-  "mR946": {
-   "autoliner": "trangt"
-  },
-  "mR960": {
-   "ringnot38": "kai"
   },
   "mR962": {
    "kyst21": "kai",
    "kyst15": "kai",
-   "snurrevad15": "kai",
-   "sjarkny": "kai",
-   "breisjark": "kai",
-   "snurrevad11": "kai"
+   "snurrevad15": "kai"
   },
   "mSF72": {
    "pelagisk": "kai"
@@ -529,9 +467,9 @@
    "teinekat": "kai"
   },
   "mST460": {
-   "kyst21": "kai",
-   "kyst15": "kai",
-   "snurrevad15": "kai",
+   "kyst21": "grunt",
+   "kyst15": "grunt",
+   "snurrevad15": "grunt",
    "sjarkny": "grunt",
    "breisjark": "grunt",
    "snurrevad11": "grunt",
@@ -607,33 +545,22 @@
    "skiff": "kai",
    "teinekat": "kai"
   },
-  "mT125": {
-   "kyst21": "kai",
-   "kyst15": "kai",
-   "snurrevad15": "kai"
-  },
   "mT127": {
    "kyst21": "kai",
    "kyst15": "kai",
    "snurrevad15": "kai"
   },
-  "mT212": {
-   "bunntral": "kai"
-  },
   "mT221": {
    "ringnot38": "kai"
   },
   "mT369": {
-   "ringnot38": "kai",
+   "ringnot38": "grunt",
    "kyst21": "grunt"
   },
   "mTF14": {
    "kyst21": "kai",
    "kyst15": "kai",
    "snurrevad15": "kai"
-  },
-  "mTF66": {
-   "kyst21": "kai"
   },
   "mTL55": {
    "kyst21": "kai",
@@ -642,25 +569,13 @@
    "sjarkny": "kai",
    "breisjark": "kai",
    "snurrevad11": "kai",
-   "garnsjark": "kai",
-   "hurtigsjark": "kai",
-   "sjark": "kai"
-  },
-  "mTL7": {
-   "kyst21": "kai"
+   "garnsjark": "grunt",
+   "hurtigsjark": "grunt",
+   "sjark": "grunt"
   },
   "mVA2": {
    "ringnot38": "kai",
    "autoliner": "kai"
-  },
-  "mVA204": {
-   "kyst21": "kai"
-  },
-  "mVA69": {
-   "kyst21": "kai"
-  },
-  "sb1017438_265548": {
-   "kyst21": "kai"
   },
   "sb1069485_191974": {
    "kyst21": "kai",
@@ -685,23 +600,7 @@
    "teinekat": "kai"
   },
   "sb1111959_156917": {
-   "kyst21": "kai",
-   "kyst15": "kai",
-   "snurrevad15": "kai",
-   "sjarkny": "kai",
-   "breisjark": "kai",
-   "snurrevad11": "kai"
-  },
-  "sb1193142_176489": {
-   "kyst21": "kai",
-   "kyst15": "kai",
-   "snurrevad15": "kai",
-   "sjarkny": "kai",
-   "breisjark": "kai",
-   "snurrevad11": "kai",
-   "garnsjark": "kai",
-   "hurtigsjark": "kai",
-   "sjark": "kai"
+   "kyst21": "kai"
   },
   "sb1197292_132829": {
    "kyst21": "kai",
@@ -709,18 +608,8 @@
    "snurrevad15": "kai",
    "sjarkny": "kai"
   },
-  "sb1219017_144547": {
-   "kyst21": "kai",
-   "kyst15": "kai",
-   "snurrevad15": "kai"
-  },
   "sb1232526_177284": {
-   "kyst21": "kai",
-   "kyst15": "kai",
-   "snurrevad15": "kai",
-   "sjarkny": "kai",
-   "breisjark": "kai",
-   "snurrevad11": "kai"
+   "kyst21": "kai"
   },
   "sb1274565_141010": {
    "kyst21": "kai",
@@ -740,11 +629,6 @@
    "teinekat": "kai"
   },
   "sb193458_1435753": {
-   "kyst21": "kai",
-   "kyst15": "kai",
-   "snurrevad15": "kai"
-  },
-  "sb219148_1463882": {
    "kyst21": "kai"
   },
   "sb238313_1135618": {
@@ -754,17 +638,17 @@
    "sjarkny": "kai",
    "breisjark": "kai",
    "snurrevad11": "kai",
-   "garnsjark": "kai",
-   "hurtigsjark": "kai",
-   "sjark": "kai",
-   "plastsjark": "kai",
-   "snekke": "kai",
-   "juksebat": "kai",
+   "garnsjark": "grunt",
+   "hurtigsjark": "grunt",
+   "sjark": "grunt",
+   "plastsjark": "grunt",
+   "snekke": "grunt",
+   "juksebat": "grunt",
    "trebat": "grunt",
    "skiff": "grunt"
   },
   "sb340594_1049543": {
-   "kyst21": "kai",
+   "kyst21": "trangt",
    "kyst15": "trangt",
    "snurrevad15": "trangt"
   },
@@ -788,22 +672,7 @@
   "sb445075_959755": {
    "kyst21": "kai",
    "kyst15": "kai",
-   "snurrevad15": "kai",
-   "sjarkny": "kai",
-   "breisjark": "kai",
-   "snurrevad11": "kai",
-   "garnsjark": "kai",
-   "hurtigsjark": "kai",
-   "sjark": "kai",
-   "plastsjark": "kai",
-   "snekke": "kai",
-   "juksebat": "kai",
-   "trebat": "kai",
-   "skiff": "kai",
-   "teinekat": "kai"
-  },
-  "sb565668_892303": {
-   "kyst21": "kai"
+   "snurrevad15": "kai"
   },
   "sb623865_666688": {
    "kyst21": "kai",
@@ -815,9 +684,7 @@
    "garnsjark": "kai",
    "hurtigsjark": "kai",
    "sjark": "kai",
-   "plastsjark": "kai",
-   "snekke": "kai",
-   "juksebat": "kai"
+   "plastsjark": "kai"
   },
   "sb663111_680146": {
    "kyst21": "kai",
@@ -839,11 +706,7 @@
   "sb666383_510661": {
    "kyst21": "kai",
    "kyst15": "kai",
-   "snurrevad15": "kai",
-   "sjarkny": "kai",
-   "breisjark": "kai",
-   "snurrevad11": "kai",
-   "garnsjark": "kai"
+   "snurrevad15": "kai"
   },
   "sb668837_645099": {
    "kyst21": "kai",
@@ -862,11 +725,6 @@
    "skiff": "kai",
    "teinekat": "kai"
   },
-  "sb695082_584007": {
-   "kyst21": "kai",
-   "kyst15": "kai",
-   "snurrevad15": "kai"
-  },
   "sb702399_491400": {
    "kyst21": "kai",
    "kyst15": "kai",
@@ -884,14 +742,6 @@
    "skiff": "kai",
    "teinekat": "kai"
   },
-  "sb740929_417362": {
-   "kyst21": "kai"
-  },
-  "sb742645_481328": {
-   "kyst21": "kai",
-   "kyst15": "kai",
-   "snurrevad15": "kai"
-  },
   "sb748969_409304": {
    "kyst21": "kai",
    "kyst15": "kai",
@@ -905,52 +755,25 @@
    "plastsjark": "kai",
    "snekke": "kai",
    "juksebat": "kai",
-   "trebat": "kai",
-   "skiff": "kai",
    "teinekat": "kai"
   },
   "sb836864_384622": {
-   "kyst21": "kai",
-   "kyst15": "kai",
-   "snurrevad15": "kai"
+   "kyst21": "kai"
   },
   "sb871789_320357": {
    "kyst21": "kai",
    "kyst15": "kai",
-   "snurrevad15": "kai",
-   "sjarkny": "kai",
-   "breisjark": "kai",
-   "snurrevad11": "kai",
-   "garnsjark": "kai",
-   "hurtigsjark": "kai",
-   "sjark": "kai",
-   "plastsjark": "kai",
-   "snekke": "kai",
-   "juksebat": "kai",
-   "trebat": "kai",
-   "skiff": "kai",
-   "teinekat": "kai"
+   "snurrevad15": "kai"
   },
   "sb934635_270801": {
    "kyst21": "kai",
    "kyst15": "kai",
    "snurrevad15": "kai"
   },
-  "sb953125_322722": {
-   "kyst21": "kai"
-  },
   "sb968646_290023": {
    "kyst21": "kai",
    "kyst15": "kai",
-   "snurrevad15": "kai",
-   "sjarkny": "kai",
-   "breisjark": "kai",
-   "snurrevad11": "kai",
-   "garnsjark": "kai",
-   "hurtigsjark": "kai",
-   "sjark": "kai",
-   "plastsjark": "kai",
-   "snekke": "kai"
+   "snurrevad15": "kai"
   },
   "senjahopen": {
    "pelagisk": "kai"
@@ -972,21 +795,7 @@
    "skiff": "kai",
    "teinekat": "kai"
   },
-  "sv1022748_242941": {
-   "snokrabbe": "kai",
-   "bunntral": "kai"
-  },
-  "sv1057144_175807": {
-   "pelagisk": "kai",
-   "snokrabbe": "kai",
-   "bunntral": "kai"
-  },
   "sv1081559_147434": {
-   "pelagisk": "kai",
-   "snokrabbe": "kai",
-   "bunntral": "kai",
-   "ringnot38": "kai",
-   "autoliner": "kai",
    "kyst21": "kai",
    "kyst15": "kai",
    "snurrevad15": "kai",
@@ -1004,20 +813,9 @@
    "teinekat": "kai"
   },
   "sv1105444_187427": {
-   "snokrabbe": "kai",
-   "ringnot38": "kai",
-   "autoliner": "kai",
    "kyst21": "kai",
    "kyst15": "kai",
-   "snurrevad15": "kai",
-   "sjarkny": "kai"
-  },
-  "sv1123557_129168": {
-   "snokrabbe": "kai",
-   "bunntral": "kai",
-   "ringnot38": "kai",
-   "autoliner": "kai",
-   "kyst21": "kai"
+   "snurrevad15": "kai"
   },
   "sv1140762_209475": {
    "kyst21": "kai",
@@ -1032,9 +830,9 @@
    "plastsjark": "kai",
    "snekke": "kai",
    "juksebat": "kai",
-   "trebat": "kai",
-   "skiff": "kai",
-   "teinekat": "kai"
+   "trebat": "grunt",
+   "skiff": "grunt",
+   "teinekat": "grunt"
   },
   "sv1147500_174505": {
    "ringnot38": "kai",
@@ -1054,11 +852,6 @@
    "skiff": "kai",
    "teinekat": "kai"
   },
-  "sv1192293_188320": {
-   "pelagisk": "kai",
-   "snokrabbe": "kai",
-   "bunntral": "kai"
-  },
   "sv1196366_124639": {
    "snokrabbe": "kai",
    "ringnot38": "kai",
@@ -1071,27 +864,15 @@
    "snurrevad11": "kai",
    "garnsjark": "kai",
    "hurtigsjark": "kai",
-   "sjark": "kai",
-   "plastsjark": "kai",
-   "snekke": "kai",
-   "juksebat": "kai"
+   "sjark": "kai"
   },
   "sv1248477_151462": {
-   "snokrabbe": "kai",
-   "ringnot38": "kai",
-   "autoliner": "kai",
    "kyst21": "kai",
    "kyst15": "kai",
    "snurrevad15": "kai",
    "sjarkny": "kai",
    "breisjark": "kai",
-   "snurrevad11": "kai",
-   "garnsjark": "kai",
-   "hurtigsjark": "kai",
-   "sjark": "kai",
-   "plastsjark": "kai",
-   "snekke": "kai",
-   "juksebat": "kai"
+   "snurrevad11": "kai"
   },
   "sv1307392_207983": {
    "pelagisk": "kai",
@@ -1108,44 +889,12 @@
    "garnsjark": "kai",
    "hurtigsjark": "kai",
    "sjark": "kai",
-   "plastsjark": "kai",
-   "snekke": "kai",
-   "juksebat": "kai",
-   "trebat": "kai",
-   "skiff": "kai",
-   "teinekat": "kai"
-  },
-  "sv198840_1429275": {
-   "pelagisk": "kai"
-  },
-  "sv198880_1437223": {
-   "snokrabbe": "kai"
-  },
-  "sv206639_1447501": {
-   "pelagisk": "kai",
-   "snokrabbe": "kai",
-   "bunntral": "kai"
-  },
-  "sv208981_1367934": {
-   "pelagisk": "kai",
-   "bunntral": "kai",
-   "ringnot38": "kai",
-   "autoliner": "kai"
-  },
-  "sv211695_1362585": {
-   "kyst21": "grunt",
-   "kyst15": "grunt",
-   "snurrevad15": "grunt"
-  },
-  "sv216830_1340454": {
-   "pelagisk": "kai",
-   "snokrabbe": "kai",
-   "bunntral": "kai"
+   "plastsjark": "grunt",
+   "snekke": "grunt",
+   "juksebat": "grunt"
   },
   "sv217535_1468134": {
-   "pelagisk": "kai",
-   "snokrabbe": "kai",
-   "bunntral": "kai"
+   "pelagisk": "kai"
   },
   "sv217683_1316727": {
    "snokrabbe": "kai",
@@ -1155,66 +904,19 @@
   "sv217707_1482183": {
    "snokrabbe": "kai"
   },
-  "sv218372_1335482": {
-   "kyst21": "kai",
-   "kyst15": "kai",
-   "snurrevad15": "kai",
-   "sjarkny": "kai",
-   "breisjark": "kai",
-   "snurrevad11": "kai",
-   "garnsjark": "kai",
-   "hurtigsjark": "kai",
-   "sjark": "kai",
-   "plastsjark": "kai",
-   "snekke": "kai",
-   "juksebat": "kai"
-  },
   "sv220101_1473964": {
    "pelagisk": "kai",
    "snokrabbe": "kai",
    "bunntral": "kai"
-  },
-  "sv221002_1532990": {
-   "pelagisk": "kai",
-   "snokrabbe": "kai",
-   "bunntral": "kai",
-   "ringnot38": "kai",
-   "autoliner": "kai",
-   "kyst21": "kai",
-   "kyst15": "kai",
-   "snurrevad15": "kai"
   },
   "sv222369_1179688": {
    "pelagisk": "kai",
    "snokrabbe": "kai"
   },
   "sv222736_1463203": {
-   "pelagisk": "kai",
-   "snokrabbe": "kai",
-   "bunntral": "kai",
-   "ringnot38": "kai",
-   "autoliner": "kai",
-   "kyst21": "kai",
-   "kyst15": "kai",
-   "snurrevad15": "kai"
-  },
-  "sv229576_1455294": {
-   "snokrabbe": "kai",
-   "bunntral": "kai",
-   "autoliner": "kai"
-  },
-  "sv232105_1406520": {
-   "snokrabbe": "kai",
-   "ringnot38": "kai",
-   "autoliner": "kai",
    "kyst21": "kai"
   },
   "sv256224_1113043": {
-   "pelagisk": "kai",
-   "snokrabbe": "kai",
-   "bunntral": "kai",
-   "ringnot38": "kai",
-   "autoliner": "kai",
    "kyst21": "kai",
    "kyst15": "kai",
    "snurrevad15": "kai",
@@ -1227,23 +929,15 @@
    "plastsjark": "kai",
    "snekke": "kai",
    "juksebat": "kai",
-   "trebat": "kai",
-   "skiff": "kai",
-   "teinekat": "kai"
+   "trebat": "grunt",
+   "skiff": "grunt",
+   "teinekat": "grunt"
   },
   "sv284568_1589866": {
    "pelagisk": "kai",
-   "snokrabbe": "kai"
-  },
-  "sv292732_1091800": {
-   "ringnot38": "kai"
+   "snokrabbe": "grunt"
   },
   "sv301334_1094351": {
-   "pelagisk": "kai",
-   "snokrabbe": "kai",
-   "bunntral": "kai",
-   "ringnot38": "kai",
-   "autoliner": "kai",
    "kyst21": "kai",
    "kyst15": "kai",
    "snurrevad15": "kai",
@@ -1260,51 +954,12 @@
    "skiff": "kai",
    "teinekat": "kai"
   },
-  "sv315609_1103293": {
-   "pelagisk": "kai"
-  },
   "sv336455_1585944": {
-   "pelagisk": "kai",
-   "snokrabbe": "kai",
-   "bunntral": "kai",
-   "autoliner": "kai"
-  },
-  "sv336810_1591224": {
-   "pelagisk": "kai",
-   "bunntral": "kai"
-  },
-  "sv341098_1582097": {
-   "snokrabbe": "kai"
-  },
-  "sv375206_1566241": {
-   "snokrabbe": "kai",
-   "bunntral": "kai",
-   "ringnot38": "kai",
-   "autoliner": "kai",
-   "kyst21": "kai",
-   "kyst15": "kai",
-   "snurrevad15": "kai",
-   "sjarkny": "kai",
-   "breisjark": "kai",
-   "snurrevad11": "kai",
-   "garnsjark": "kai",
-   "hurtigsjark": "kai",
-   "sjark": "kai",
-   "plastsjark": "kai",
-   "snekke": "kai",
-   "juksebat": "kai"
-  },
-  "sv380431_1562494": {
-   "snokrabbe": "kai"
-  },
-  "sv416472_1527255": {
    "pelagisk": "kai",
    "snokrabbe": "kai",
    "bunntral": "kai"
   },
   "sv419232_972796": {
-   "ringnot38": "kai",
-   "autoliner": "kai",
    "kyst21": "kai",
    "kyst15": "kai",
    "snurrevad15": "kai",
@@ -1323,24 +978,17 @@
   },
   "sv422503_1010231": {
    "pelagisk": "kai",
-   "snokrabbe": "kai",
-   "ringnot38": "kai",
-   "autoliner": "kai"
+   "snokrabbe": "kai"
   },
   "sv439132_1485554": {
    "pelagisk": "kai",
    "snokrabbe": "kai",
-   "bunntral": "kai"
+   "bunntral": "trangt"
   },
   "sv443667_978429": {
    "pelagisk": "kai",
    "snokrabbe": "kai",
    "bunntral": "kai"
-  },
-  "sv445873_1492613": {
-   "snokrabbe": "kai",
-   "ringnot38": "kai",
-   "autoliner": "kai"
   },
   "sv446078_967789": {
    "pelagisk": "trangt"
@@ -1349,16 +997,10 @@
    "snokrabbe": "kai",
    "ringnot38": "trangt",
    "autoliner": "trangt",
-   "kyst21": "trangt",
    "kyst15": "trangt",
    "snurrevad15": "trangt"
   },
   "sv455456_1501427": {
-   "pelagisk": "kai",
-   "snokrabbe": "kai",
-   "bunntral": "kai",
-   "ringnot38": "kai",
-   "autoliner": "kai",
    "kyst21": "kai",
    "kyst15": "kai",
    "snurrevad15": "kai",
@@ -1391,11 +1033,6 @@
    "snokrabbe": "kai",
    "bunntral": "kai"
   },
-  "sv485695_1447372": {
-   "snokrabbe": "kai",
-   "ringnot38": "kai",
-   "autoliner": "kai"
-  },
   "sv486145_962295": {
    "pelagisk": "kai",
    "snokrabbe": "kai",
@@ -1403,16 +1040,25 @@
   },
   "sv486249_1472574": {
    "ringnot38": "kai",
-   "autoliner": "kai",
-   "kyst21": "kai"
-  },
-  "sv487712_1488978": {
-   "snokrabbe": "kai",
-   "bunntral": "kai",
-   "ringnot38": "kai",
    "autoliner": "kai"
   },
   "sv492340_1432970": {
+   "kyst21": "kai",
+   "kyst15": "kai",
+   "snurrevad15": "kai"
+  },
+  "sv497780_1406590": {
+   "kyst21": "kai"
+  },
+  "sv501300_1402404": {
+   "snokrabbe": "kai",
+   "ringnot38": "kai",
+   "autoliner": "kai"
+  },
+  "sv512738_1405836": {
+   "pelagisk": "kai"
+  },
+  "sv513443_1483244": {
    "kyst21": "kai",
    "kyst15": "kai",
    "snurrevad15": "kai",
@@ -1420,83 +1066,7 @@
    "breisjark": "kai",
    "snurrevad11": "kai"
   },
-  "sv497780_1406590": {
-   "kyst21": "kai",
-   "kyst15": "kai",
-   "snurrevad15": "kai",
-   "sjarkny": "kai"
-  },
-  "sv501300_1402404": {
-   "snokrabbe": "kai",
-   "ringnot38": "kai",
-   "autoliner": "kai",
-   "kyst21": "kai",
-   "kyst15": "kai",
-   "snurrevad15": "kai"
-  },
-  "sv502613_1426268": {
-   "pelagisk": "kai",
-   "snokrabbe": "kai",
-   "bunntral": "kai",
-   "ringnot38": "kai",
-   "autoliner": "kai"
-  },
-  "sv504217_1452809": {
-   "autoliner": "trangt",
-   "kyst15": "trangt"
-  },
-  "sv505679_1444506": {
-   "pelagisk": "kai",
-   "snokrabbe": "kai",
-   "bunntral": "kai",
-   "ringnot38": "kai",
-   "autoliner": "kai"
-  },
-  "sv507351_938129": {
-   "pelagisk": "kai",
-   "snokrabbe": "kai",
-   "bunntral": "kai",
-   "ringnot38": "kai",
-   "autoliner": "kai",
-   "kyst21": "kai",
-   "kyst15": "kai",
-   "snurrevad15": "kai",
-   "sjarkny": "kai",
-   "breisjark": "kai",
-   "snurrevad11": "kai",
-   "garnsjark": "kai",
-   "hurtigsjark": "kai",
-   "sjark": "kai"
-  },
-  "sv512738_1405836": {
-   "pelagisk": "kai",
-   "snokrabbe": "kai",
-   "bunntral": "kai",
-   "ringnot38": "kai",
-   "autoliner": "kai"
-  },
-  "sv513443_1483244": {
-   "pelagisk": "kai",
-   "snokrabbe": "kai",
-   "bunntral": "kai",
-   "ringnot38": "kai",
-   "autoliner": "kai",
-   "kyst21": "kai",
-   "kyst15": "kai",
-   "snurrevad15": "kai",
-   "sjarkny": "kai",
-   "breisjark": "kai",
-   "snurrevad11": "kai",
-   "garnsjark": "kai",
-   "hurtigsjark": "kai",
-   "sjark": "kai"
-  },
   "sv518604_1497508": {
-   "pelagisk": "kai",
-   "snokrabbe": "kai",
-   "bunntral": "kai",
-   "ringnot38": "kai",
-   "autoliner": "kai",
    "kyst21": "kai",
    "kyst15": "kai",
    "snurrevad15": "kai",
@@ -1513,16 +1083,7 @@
    "skiff": "kai",
    "teinekat": "kai"
   },
-  "sv520573_1007674": {
-   "ringnot38": "kai",
-   "autoliner": "kai"
-  },
   "sv528708_907049": {
-   "pelagisk": "kai",
-   "snokrabbe": "kai",
-   "bunntral": "kai",
-   "ringnot38": "kai",
-   "autoliner": "kai",
    "kyst21": "kai",
    "kyst15": "kai",
    "snurrevad15": "kai",
@@ -1558,34 +1119,19 @@
    "autoliner": "grunt",
    "bunntral": "grunt",
    "ringnot38": "grunt",
-   "pelagisk": "kai"
+   "pelagisk": "grunt"
   },
   "sv581274_896576": {
    "pelagisk": "kai"
   },
-  "sv623225_669159": {
-   "pelagisk": "kai",
-   "snokrabbe": "kai",
-   "bunntral": "kai"
-  },
-  "sv626660_729626": {
-   "pelagisk": "kai"
-  },
   "sv642429_725635": {
-   "pelagisk": "kai",
-   "snokrabbe": "kai",
-   "bunntral": "kai",
-   "ringnot38": "kai",
-   "autoliner": "kai"
+   "pelagisk": "kai"
   },
   "sv652844_684586": {
    "snokrabbe": "kai",
    "bunntral": "kai"
   },
   "sv653261_540239": {
-   "snokrabbe": "kai",
-   "ringnot38": "kai",
-   "autoliner": "kai",
    "kyst21": "kai",
    "kyst15": "kai",
    "snurrevad15": "kai",
@@ -1597,65 +1143,40 @@
    "sjark": "kai",
    "plastsjark": "kai",
    "snekke": "kai",
-   "juksebat": "kai",
+   "juksebat": "grunt",
    "trebat": "grunt",
    "skiff": "grunt",
    "teinekat": "grunt"
-  },
-  "sv677226_637447": {
-   "pelagisk": "kai",
-   "snokrabbe": "kai",
-   "bunntral": "kai",
-   "ringnot38": "kai",
-   "autoliner": "kai",
-   "kyst21": "kai",
-   "kyst15": "kai",
-   "snurrevad15": "kai",
-   "sjarkny": "kai",
-   "breisjark": "kai",
-   "snurrevad11": "kai",
-   "garnsjark": "kai"
   },
   "sv688953_498869": {
    "ringnot38": "kai",
    "kyst21": "kai",
    "kyst15": "kai",
    "snurrevad15": "kai",
-   "sjarkny": "kai",
-   "breisjark": "kai",
-   "snurrevad11": "kai",
-   "garnsjark": "kai",
-   "hurtigsjark": "kai",
-   "sjark": "kai",
-   "plastsjark": "kai",
-   "snekke": "kai",
-   "juksebat": "kai"
+   "sjarkny": "grunt",
+   "breisjark": "grunt",
+   "snurrevad11": "grunt",
+   "garnsjark": "grunt",
+   "hurtigsjark": "grunt",
+   "sjark": "grunt",
+   "plastsjark": "grunt",
+   "snekke": "grunt",
+   "juksebat": "grunt"
   },
   "sv692336_491476": {
    "snokrabbe": "kai"
   },
-  "sv723702_585543": {
-   "pelagisk": "kai"
-  },
   "sv739680_544219": {
-   "pelagisk": "kai",
-   "snokrabbe": "kai",
-   "bunntral": "kai",
-   "ringnot38": "kai",
-   "autoliner": "kai",
-   "kyst21": "kai",
-   "kyst15": "kai",
-   "snurrevad15": "kai"
+   "kyst21": "kai"
   },
   "sv749933_407344": {
-   "kyst21": "kai",
-   "kyst15": "kai",
-   "snurrevad15": "kai"
+   "kyst21": "kai"
   },
-  "sv757611_517436": {
-   "pelagisk": "kai",
-   "snokrabbe": "kai",
-   "bunntral": "kai"
+  "sv762463_-634964": {
+   "pelagisk": "grunt",
+   "snokrabbe": "trangt",
+   "bunntral": "trangt",
+   "ringnot38": "grunt"
   },
   "sv767658_550802": {
    "kyst21": "kai",
@@ -1666,18 +1187,9 @@
    "snurrevad11": "kai",
    "garnsjark": "kai",
    "hurtigsjark": "kai",
-   "sjark": "kai",
-   "plastsjark": "kai",
-   "snekke": "kai",
-   "juksebat": "kai",
-   "trebat": "kai",
-   "skiff": "kai",
-   "teinekat": "kai"
+   "sjark": "kai"
   },
   "sv775988_398185": {
-   "snokrabbe": "kai",
-   "ringnot38": "kai",
-   "autoliner": "kai",
    "kyst21": "kai",
    "kyst15": "kai",
    "snurrevad15": "kai",
@@ -1694,34 +1206,9 @@
    "skiff": "kai",
    "teinekat": "kai"
   },
-  "sv812487_418897": {
-   "snokrabbe": "kai"
-  },
-  "sv831286_363086": {
-   "pelagisk": "kai",
-   "snokrabbe": "kai",
-   "bunntral": "kai"
-  },
-  "sv836112_402897": {
-   "pelagisk": "kai",
-   "snokrabbe": "kai",
-   "bunntral": "kai",
-   "ringnot38": "kai",
-   "autoliner": "kai",
-   "kyst21": "kai"
-  },
   "sv848971_456929": {
    "pelagisk": "kai",
-   "snokrabbe": "kai",
-   "bunntral": "kai"
-  },
-  "sv852662_336515": {
-   "pelagisk": "kai"
-  },
-  "sv891000_297728": {
-   "snokrabbe": "kai",
-   "ringnot38": "kai",
-   "autoliner": "kai"
+   "bunntral": "trangt"
   },
   "sv964928_318793": {
    "pelagisk": "kai",
@@ -1752,5 +1239,534 @@
    "bunntral": "grunt",
    "ringnot38": "grunt"
   }
- }
+ },
+ "plass": {
+  "mAA61": {
+   "bunntral": 1
+  },
+  "mAA74": {
+   "bunntral": 2
+  },
+  "mF226": {
+   "kyst21": 7,
+   "kyst15": 3,
+   "snurrevad15": 3
+  },
+  "mF357": {
+   "kyst21": 2
+  },
+  "mF377": {
+   "ringnot38": 7
+  },
+  "mF707": {
+   "kyst15": -5,
+   "snurrevad15": -5
+  },
+  "mF771": {
+   "kyst21": 1
+  },
+  "mF807": {
+   "kyst15": -11,
+   "snurrevad15": -11
+  },
+  "mN1001": {
+   "kyst21": 9
+  },
+  "mN1003": {
+   "kyst15": -1,
+   "snurrevad15": -1
+  },
+  "mN1113": {
+   "kyst21": -4,
+   "kyst15": -1,
+   "snurrevad15": -1
+  },
+  "mN141": {
+   "autoliner": 2
+  },
+  "mN2166": {
+   "kyst21": 1
+  },
+  "mN304": {
+   "breisjark": 10,
+   "snurrevad11": 8,
+   "garnsjark": 6,
+   "hurtigsjark": 4,
+   "sjark": 4,
+   "plastsjark": 1
+  },
+  "mN51": {
+   "kyst21": 3
+  },
+  "mN541": {
+   "autoliner": 3
+  },
+  "mN717": {
+   "ringnot38": 2,
+   "autoliner": 6
+  },
+  "mN994": {
+   "ringnot38": 7
+  },
+  "mR960": {
+   "ringnot38": 9
+  },
+  "mR962": {
+   "sjarkny": 12,
+   "breisjark": 7,
+   "snurrevad11": 1
+  },
+  "mST460": {
+   "kyst21": -9,
+   "kyst15": -4,
+   "snurrevad15": -4
+  },
+  "mT125": {
+   "kyst21": 9,
+   "kyst15": 3,
+   "snurrevad15": 3
+  },
+  "mT369": {
+   "ringnot38": -1
+  },
+  "mTF66": {
+   "kyst21": 1
+  },
+  "mTL55": {
+   "garnsjark": 21,
+   "hurtigsjark": 15,
+   "sjark": 15
+  },
+  "mTL7": {
+   "kyst21": -3
+  },
+  "mVA204": {
+   "kyst21": 3
+  },
+  "mVA69": {
+   "kyst21": 14
+  },
+  "sb1017438_265548": {
+   "kyst21": 1
+  },
+  "sb1111959_156917": {
+   "kyst15": 22,
+   "snurrevad15": 22,
+   "sjarkny": 5,
+   "breisjark": 4,
+   "snurrevad11": 3
+  },
+  "sb1193142_176489": {
+   "kyst21": -9,
+   "kyst15": -5,
+   "snurrevad15": -5,
+   "sjarkny": -2,
+   "breisjark": -2,
+   "snurrevad11": -2,
+   "garnsjark": -1,
+   "hurtigsjark": -1,
+   "sjark": -1
+  },
+  "sb1219017_144547": {
+   "kyst21": -8,
+   "kyst15": -4,
+   "snurrevad15": -4
+  },
+  "sb1232526_177284": {
+   "kyst15": -8,
+   "snurrevad15": -8,
+   "sjarkny": -2,
+   "breisjark": -1,
+   "snurrevad11": -1
+  },
+  "sb193458_1435753": {
+   "kyst15": 17,
+   "snurrevad15": 17
+  },
+  "sb219148_1463882": {
+   "kyst21": -2
+  },
+  "sb238313_1135618": {
+   "garnsjark": -14,
+   "hurtigsjark": -13,
+   "sjark": -13,
+   "plastsjark": -8,
+   "snekke": -6,
+   "juksebat": -5
+  },
+  "sb340594_1049543": {
+   "kyst21": -1
+  },
+  "sb445075_959755": {
+   "sjarkny": -13,
+   "breisjark": -12,
+   "snurrevad11": -12,
+   "garnsjark": -10,
+   "hurtigsjark": -10,
+   "sjark": -9,
+   "plastsjark": -7,
+   "snekke": -5,
+   "juksebat": -6,
+   "trebat": -1,
+   "skiff": -1,
+   "teinekat": -2
+  },
+  "sb565668_892303": {
+   "kyst21": -3
+  },
+  "sb623865_666688": {
+   "snekke": -15,
+   "juksebat": -13
+  },
+  "sb666383_510661": {
+   "sjarkny": -3,
+   "breisjark": -3,
+   "snurrevad11": -2,
+   "garnsjark": -1
+  },
+  "sb695082_584007": {
+   "kyst21": -8,
+   "kyst15": -2,
+   "snurrevad15": -2
+  },
+  "sb740929_417362": {
+   "kyst21": 3
+  },
+  "sb742645_481328": {
+   "kyst21": -6,
+   "kyst15": -1,
+   "snurrevad15": -1
+  },
+  "sb748969_409304": {
+   "trebat": 27,
+   "skiff": 27
+  },
+  "sb836864_384622": {
+   "kyst15": -7,
+   "snurrevad15": -7
+  },
+  "sb871789_320357": {
+   "sjarkny": 21,
+   "breisjark": 20,
+   "snurrevad11": 19,
+   "garnsjark": 16,
+   "hurtigsjark": 15,
+   "sjark": 15,
+   "plastsjark": 11,
+   "snekke": 9,
+   "juksebat": 9,
+   "trebat": 2,
+   "skiff": 2,
+   "teinekat": 2
+  },
+  "sb953125_322722": {
+   "kyst21": -2
+  },
+  "sb968646_290023": {
+   "sjarkny": -15,
+   "breisjark": -14,
+   "snurrevad11": -8,
+   "garnsjark": -7,
+   "hurtigsjark": -6,
+   "sjark": -5,
+   "plastsjark": -3,
+   "snekke": -1
+  },
+  "sv1022748_242941": {
+   "kyst21": -2
+  },
+  "sv1105444_187427": {
+   "sjarkny": -9,
+   "breisjark": -8,
+   "snurrevad11": -6,
+   "garnsjark": -2,
+   "hurtigsjark": -1,
+   "sjark": -1
+  },
+  "sv1140762_209475": {
+   "trebat": 27,
+   "skiff": 26,
+   "teinekat": 27
+  },
+  "sv1196366_124639": {
+   "plastsjark": -17,
+   "snekke": -13,
+   "juksebat": -11
+  },
+  "sv1248477_151462": {
+   "garnsjark": -26,
+   "hurtigsjark": -25,
+   "sjark": -25,
+   "plastsjark": -21,
+   "snekke": -20,
+   "juksebat": -20,
+   "trebat": -10,
+   "skiff": -9,
+   "teinekat": -8
+  },
+  "sv1307392_207983": {
+   "plastsjark": 53,
+   "snekke": 51,
+   "juksebat": 51,
+   "trebat": 46,
+   "skiff": 45,
+   "teinekat": 46
+  },
+  "sv198880_1437223": {
+   "snokrabbe": 21
+  },
+  "sv217535_1468134": {
+   "snokrabbe": 51,
+   "bunntral": 18
+  },
+  "sv218372_1335482": {
+   "kyst21": -16,
+   "kyst15": -12,
+   "snurrevad15": -12,
+   "sjarkny": -7,
+   "breisjark": -6,
+   "snurrevad11": -6,
+   "garnsjark": -5,
+   "hurtigsjark": -5,
+   "sjark": -5,
+   "plastsjark": -3,
+   "snekke": -2,
+   "juksebat": -3,
+   "teinekat": -1
+  },
+  "sv221002_1532990": {
+   "kyst21": 4
+  },
+  "sv222736_1463203": {
+   "kyst15": 4,
+   "snurrevad15": 4
+  },
+  "sv229576_1455294": {
+   "snokrabbe": -1,
+   "bunntral": 3,
+   "autoliner": -2
+  },
+  "sv256224_1113043": {
+   "teinekat": 1
+  },
+  "sv284568_1589866": {
+   "snokrabbe": -4
+  },
+  "sv336455_1585944": {
+   "autoliner": -2
+  },
+  "sv336810_1591224": {
+   "pelagisk": 11,
+   "bunntral": 1
+  },
+  "sv341098_1582097": {
+   "snokrabbe": 51
+  },
+  "sv344681_1587667": {
+   "kyst21": -11,
+   "kyst15": -5,
+   "snurrevad15": -5
+  },
+  "sv375206_1566241": {
+   "kyst21": 7,
+   "kyst15": 3,
+   "snurrevad15": 3
+  },
+  "sv422503_1010231": {
+   "ringnot38": 5,
+   "autoliner": 9
+  },
+  "sv439132_1485554": {
+   "bunntral": 8
+  },
+  "sv485695_1447372": {
+   "kyst21": -11,
+   "kyst15": -7,
+   "snurrevad15": -7,
+   "sjarkny": -3,
+   "breisjark": -3,
+   "snurrevad11": -2,
+   "garnsjark": -2,
+   "hurtigsjark": -2,
+   "sjark": -2,
+   "plastsjark": -1
+  },
+  "sv486249_1472574": {
+   "kyst21": -8
+  },
+  "sv487712_1488978": {
+   "kyst21": -17,
+   "kyst15": -6,
+   "snurrevad15": -6
+  },
+  "sv492340_1432970": {
+   "sjarkny": -4,
+   "breisjark": -2,
+   "snurrevad11": -1
+  },
+  "sv492895_1453545": {
+   "kyst21": -18,
+   "kyst15": -12,
+   "snurrevad15": -12,
+   "sjarkny": -5,
+   "breisjark": -5,
+   "snurrevad11": -5,
+   "garnsjark": -3,
+   "hurtigsjark": -2,
+   "sjark": -2
+  },
+  "sv497615_1416732": {
+   "kyst21": -5
+  },
+  "sv497780_1406590": {
+   "kyst15": -24,
+   "snurrevad15": -24,
+   "sjarkny": -19,
+   "breisjark": -19,
+   "snurrevad11": -18,
+   "garnsjark": -17,
+   "hurtigsjark": -17,
+   "sjark": -16,
+   "plastsjark": -13,
+   "snekke": -12,
+   "juksebat": -9,
+   "trebat": -5,
+   "skiff": -4,
+   "teinekat": -5
+  },
+  "sv501300_1402404": {
+   "kyst21": -10,
+   "kyst15": -2,
+   "snurrevad15": -2
+  },
+  "sv507351_938129": {
+   "kyst21": 24,
+   "kyst15": 19,
+   "snurrevad15": 19,
+   "sjarkny": 15,
+   "breisjark": 14,
+   "snurrevad11": 14,
+   "garnsjark": 13,
+   "hurtigsjark": 13,
+   "sjark": 13,
+   "plastsjark": 11,
+   "snekke": 10,
+   "juksebat": 10,
+   "trebat": 3,
+   "skiff": 3
+  },
+  "sv512738_1405836": {
+   "snokrabbe": 35,
+   "bunntral": 27,
+   "ringnot38": 7,
+   "autoliner": 11
+  },
+  "sv513443_1483244": {
+   "garnsjark": -26,
+   "hurtigsjark": -25,
+   "sjark": -24,
+   "plastsjark": -15,
+   "snekke": -12,
+   "juksebat": -11,
+   "trebat": -1,
+   "skiff": -1
+  },
+  "sv520573_1007674": {
+   "kyst21": 16,
+   "kyst15": 10,
+   "snurrevad15": 10
+  },
+  "sv538400_1491817": {
+   "pelagisk": 4
+  },
+  "sv642429_725635": {
+   "snokrabbe": 36,
+   "bunntral": 34,
+   "ringnot38": 11,
+   "autoliner": 14
+  },
+  "sv677226_637447": {
+   "kyst21": 24,
+   "kyst15": 17,
+   "snurrevad15": 17,
+   "sjarkny": 4,
+   "breisjark": 1
+  },
+  "sv688953_498869": {
+   "sjarkny": 44,
+   "breisjark": 42,
+   "snurrevad11": 40,
+   "garnsjark": 37,
+   "hurtigsjark": 36,
+   "sjark": 36,
+   "plastsjark": 13,
+   "snekke": 12,
+   "juksebat": 12
+  },
+  "sv723702_585543": {
+   "pelagisk": 7
+  },
+  "sv739680_544219": {
+   "kyst15": -15,
+   "snurrevad15": -15,
+   "sjarkny": -9,
+   "breisjark": -8,
+   "snurrevad11": -8,
+   "garnsjark": -6,
+   "hurtigsjark": -6,
+   "sjark": -6,
+   "plastsjark": -3,
+   "snekke": -2,
+   "juksebat": -2
+  },
+  "sv749933_407344": {
+   "kyst15": -20,
+   "snurrevad15": -19,
+   "sjarkny": -15,
+   "breisjark": -14,
+   "snurrevad11": -14,
+   "garnsjark": -14,
+   "hurtigsjark": -13,
+   "sjark": -13,
+   "plastsjark": -12,
+   "snekke": -11,
+   "juksebat": -12,
+   "trebat": -9,
+   "skiff": -9,
+   "teinekat": -10
+  },
+  "sv767658_550802": {
+   "plastsjark": 30,
+   "snekke": 29,
+   "juksebat": 30,
+   "trebat": 26,
+   "skiff": 25,
+   "teinekat": 26
+  },
+  "sv812487_418897": {
+   "snokrabbe": 27
+  },
+  "sv848971_456929": {
+   "snokrabbe": 10,
+   "bunntral": 8
+  },
+  "sv891000_297728": {
+   "kyst21": -14,
+   "kyst15": -10,
+   "snurrevad15": -10,
+   "sjarkny": -8,
+   "breisjark": -8,
+   "snurrevad11": -8,
+   "garnsjark": -8,
+   "hurtigsjark": -8,
+   "sjark": -8,
+   "plastsjark": -7,
+   "snekke": -7,
+   "juksebat": -8,
+   "trebat": 4,
+   "skiff": 4,
+   "teinekat": 4
+  }
+ },
+ "plassOm": "By the chart's own depths: how far along the face (m) from the middle a boat lies where the middle is too shallow for her, the nearest place with half a metre under her keel (07-harbours.js berthSlide; tools/autonav/grenser.py --dybde). Not edited by hand."
 }

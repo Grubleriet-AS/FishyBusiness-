@@ -17,4 +17,14 @@ export default function (t){
   t.ok(py.sort().join() === lang.map(p => p.id).sort().join(), 'verktøyet som setter ned stedene (fotavtrykk.py), har den samme lista');
   t.ok(lang.every(p => p.mk.q[0] >= 70), 'der er kaia på ekte også over 70 m');
   t.ok(lang.every(p => { const U = UNITS[p.id]; return U.f[0] === K.UNIT_L.E && Math.min(...U.f.filter((v, i) => !(i % 2))) === -K.UNIT_L.E; }), 'fyllingen bak følger kaia ut');
+  // by the chart's own depths she lies where there is water along the face, innseiling.json's «plass» (07-harbours.js berthSlide, steg 146): only with them on, her whole hull within the face, the
+  // same side to and the same way out from it, and the fuel berth where it was
+  { const SJO = K.get('SJO'), INN = K.get('INNSEILING'), on = SJO.on, p0 = INN.plass, fresh = () => { for (const k in K.BERTHPOSE) delete K.BERTHPOSE[k]; }; try {
+      const y = PORTS.find(p => UNITS[p.id] && UNITS[p.id].vs), U = UNITS[y.id], at = (kind = 'main') => { fresh(); const b = K.berthPose(y.id, 'kyst15', kind); return [...unitL(U, b.x * 1000, b.y * 1000).map(v => +v.toFixed(2)), +b.hd.toFixed(3), +b.a.toFixed(2)]; };
+      INN.plass = {[y.id]:{kyst15:-12}}; SJO.on = false; const a = at(); SJO.on = true; const b = at(), f = at('bunker'); INN.plass = {}; const c = at(), g = at('bunker');
+      t.ok(Math.abs(b[0] - a[0] + 12) < 0.05 && Math.abs(b[1] - a[1]) < 0.05 && b[2] === a[2] && Math.abs(b[3] - a[3] + 12) < 0.05, 'med sjøkartets dybder ligger hun 12 m lenger vest langs den samme kaia', [a, b]);
+      t.eq(c.join(), a.join(), 'et sted uten en slik plass: der hun lå'); t.eq(f.join(), g.join(), 'og drivstoffkaia er den samme');
+      const bad = []; let m = 0; for (const [id, o] of Object.entries(p0 || {})) for (const [ty, h] of Object.entries(o)){ m++; const u = UNITS[id], V = VESSELS[ty]; if (!u || !V || !Number.isFinite(h) || !h || (INN.dybde[id] || {})[ty] === 'kai'){ bad.push([id, ty, h]); continue; } const q = ugeo(u), lx = q.berth.main[0] + K.unitAlong(u, 'main', V.len) + h; if (Math.abs(lx) + V.len / 2 > q.E) bad.push([id, ty, h, lx]); }
+      t.ok(m > 0 && !bad.length, 'innseiling.json «plass»: ' + m + ' båter ved ' + Object.keys(p0 || {}).length + ' steder, alle innenfor kaia og på et sted som ikke er stengt for dem', bad.slice(0, 5));
+  } finally { SJO.on = on; INN.plass = p0; fresh(); } }
 }
