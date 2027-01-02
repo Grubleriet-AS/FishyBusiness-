@@ -479,13 +479,15 @@ const IDLE_ACTS = {
   quay:['Slår av en prat på kaia', 'Chatting on the quay'], shop:['Er en tur på butikken', 'Gone up to the shop'], worry:['Ser etter grunnen', 'Looking at the ground she sits on']};
 // smoke, snus or neither, from who they are (about one in seven smokes and three in ten take snus): set once, kept
 function crewVice(c){ if (!c) return null; if (c.vice === undefined){ const h = hashStr(c.id + ':vice') % 100; c.vice = h < 15 ? 'smoke' : h < 45 ? 'snus' : null; } return c.vice; }
+// (kept for the minute and the boat that asks: by the minute alone every boat of a company had the first one's weather, house and galley,
+// D4-1c, 02.01.2027)
 let IDLE_ENV = {t:-1};
 function idleEnv(){
-  if (IDLE_ENV.t === S.t) return IDLE_ENV;
+  if (IDLE_ENV.t === S.t && IDLE_ENV.v === S.cur) return IDLE_ENV;
   const b = S.boat, H = S.t / 60, p = b.pos, F = BOAT.fac || {}, hr = gDate(H).getUTCHours(); let dark = false, aur = 0, W = 0, hs = 0, cold = 0;
   try { dark = sunAt(H, p).el < -6; aur = dark && typeof auroraAt === 'function' ? auroraAt(H, p) : 0; W = windAt(H, p); hs = hsWork(p, H); cold = coldPen(H, hs); } catch (e) { /* a block not loaded */ }
   const M = S.meal, hungry = !!(M && M.due != null && S.t > M.due + 10) || (F.galley === 'none' && (hr === 11 || hr === 12 || hr === 18));
-  return IDLE_ENV = {t:S.t, hr, dark, aur, W, hs, cold, open:F.house === 'open', bunks:typeof bunks === 'function' && !!bunks(b), hungry, mess:b.deckT != null && S.t - b.deckT < 40,
+  return IDLE_ENV = {t:S.t, v:S.cur, hr, dark, aur, W, hs, cold, open:F.house === 'open', bunks:typeof bunks === 'function' && !!bunks(b), hungry, mess:b.deckT != null && S.t - b.deckT < 40,
     gear:typeof rigOf === 'function' && rigOf() !== 'juksa', team:typeof crewTeam === 'function' ? crewTeam().v : 50, shop:hr >= 8 && hr < 20};
 }
 function idleWeights(p, ctx, E, mates){
