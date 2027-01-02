@@ -226,7 +226,7 @@ async def main():
         still = await pg.evaluate(MOORED); print('båt som ligger stille', json.dumps(still, ensure_ascii=False))
         check(all(r.get('found') and r['berth'] and r['gap'] > still['B'] / 2 + 1.1 for r in still['out']) and len(still['out']) == 2, 'a vessel lying still just past the berth manoeuvre is gone round, out and in, and the manoeuvre is kept')
         cap = await pg.evaluate(CAP); print('taket', json.dumps(cap))
-        check(cap['last']['found'] and cap['last']['berth'] and cap['last']['seen'] == [[1, 1], [1.5, 2], [4, 2], [1.5, 6]], 'where the search for the manoeuvre comes to its cap, a plotted trip gets the greedier and then the bigger one', cap['last']['seen'])
+        check(cap['last']['found'] and cap['last']['berth'] and cap['last']['seen'] == [[1, 1], [1.5, 2], [4, 2], [1.5, 8]], 'where the search for the manoeuvre comes to its cap, a plotted trip gets the greedier and then the bigger one', cap['last']['seen'])
         check(not cap['none']['found'] and cap['none']['seen'] == [[1, 1], [1.5, 2], [4, 2]] and cap['free']['seen'] == [[1, 1], [1.5, 2]], 'the big one is not run past PLAN.havn.big in a plan, and neither where the harbour point is there to end at', [cap['none']['seen'], cap['free']['seen']])
         off = await pg.evaluate(OFF); print('uten flagget', json.dumps(off))
         check(off['dep'] and not off['wait'] and not off['b2'] and off['n'] == 1, 'without the flag «Kast loss» leaves the plan as it was (no bane, no wait)')

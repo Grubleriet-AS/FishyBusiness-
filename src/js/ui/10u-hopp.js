@@ -24,15 +24,15 @@ const hopShown = () => { const b = S.boat, pl = S.plan;
 function hopUi(){ hopHoldTick(); const btn = $('hopBtn'); if (!btn) return; const on = hopShown() || HOPUI.busy; if (btn.hidden === on) btn.hidden = !on; }
 const hopL = (no, en) => S.lang === 'en' ? en : no;
 const hopEsc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;'})[c]);
-// the card: open at once with «working it out», and filled when the dry run (a few hundred ms on a long route) is done, so the tap
-// never freezes the screen before anything shows
+// the card: open at once with «working it out», and filled when the dry run is done. It runs in slices (core hopRunA), so the screen
+// goes on however long the route is; closed meanwhile, it stops
 function hopOpen(){
   if (HOPUI.busy) return;
   hopHoldOn(); HOPUI.card = true; HOPUI.payAt = 0;   // (the boat stops at once, before the card: the price is for where she stands)
   const n = ++HOPUI.open, title = '<h3>' + hopL('Hopp over resten av ruta', 'Skip the rest of the route') + '</h3>';
   modal(title + '<p class="hop-calc">' + hopL('Regner ut turen …', 'Working out the trip …') + '</p>');
   // (the time away still being played in: the card waits for it, a few seconds, rather than say no)
-  const t0 = Date.now(), go = () => { if (n !== HOPUI.open || $('modal').hidden) return; if (hopCatching() && Date.now() - t0 < 15000) return setTimeout(go, 400); hopCard(title, hopQuote(false)); };
+  const t0 = Date.now(), on = () => n === HOPUI.open && !$('modal').hidden, go = async () => { if (!on()) return; if (hopCatching() && Date.now() - t0 < 15000) return setTimeout(go, 400); const q = await hopQuoteA(on); if (q && on()) hopCard(title, q); };
   setTimeout(go, 30);
 }
 function hopCard(h, q){

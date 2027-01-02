@@ -106,10 +106,13 @@
       try { if (S.naust && one(S.naust)) return true; for (const Rb of rorbuIn(x / 1000 - 0.7, z / 1000 - 0.7, x / 1000 + 0.7, z / 1000 + 0.7)) if (one(Rb.site)) return true; } catch (e){} return false; },
     // ---- a trip's log ----
     begin(to, from, r, strek){ const pl = S.plan, endP = to && to.p ? to.p : (pl && pl.wps.length ? pl.wps[pl.wps.length - 1] : from);
-      BK.cur = {to:to ? to.name : null, toPort:!!(to && to.id), from:{x:from.x, y:from.y}, endP:{x:endP.x, y:endP.y}, seen:new Map(), hits:[], left:false, rpAt:-1e9, st:{}, own:0, jumps:0, m:0, tN:0, tSum:0, tMax:0, fuel0:S.boat.fuel, bg:null, berth:new Set()}; },
+      BK.cur = {to:to ? to.name : null, toPort:!!(to && to.id), from:{x:from.x, y:from.y}, endP:{x:endP.x, y:endP.y}, seen:new Map(), hits:[], left:false, rpAt:-1e9, st:{}, own:0, jumps:0, m:0, tN:0, tSum:0, tMax:0, fuel0:S.boat.fuel, bg:null, berth:new Set(),
+        lie:BK.ny && typeof planEnd === 'function' ? [BK.A, BK.Z].map(e => { try { return e && e.kind !== 'll' && e.id ? planEnd(e.id, S.boat.type, e.kind === 'naust' ? 'naust' : 'main') : null; } catch (e2){ return null; } }).filter(q => q && q.hd != null) : null}; },
     // what a touch is of, for her own berth: the land, a unit's quay, the foreshore and the bottom as such, a thing as itself
     bkey(h){ return h.what === 'land' || h.what === 'kai' || h.what === 'fjære' || h.what === 'strand' || h.what === 'grunn' ? h.what : h.what + '|' + h.id; },
-    hit(c, h, kn, pose){ const b = S.boat, key = h.what + '|' + h.id, o = c.seen.get(key);
+    // (the new Autonav: the ground is her own berth's only where she lies, the point within 1.5 m of her hull there, c.lie. With all of it within a length and a half let pass, a hull over the
+    // beach beside a rorbu's pit was not counted on the way out, and on the way in by chance, steg 146 02.01.2027. The id of a touch of the ground is a cell of 50 m, so the two are kept apart)
+    hit(c, h, kn, pose){ const b = S.boat, gr = c.lie && (h.what === 'strand' || h.what === 'fjære' || h.what === 'grunn'), by = !gr || c.lie.some(l => { const dx = h.x - l.x * 1000, dz = h.z - l.y * 1000, sn = Math.sin(l.hd), cs = Math.cos(l.hd); return Math.abs(dx * sn - dz * cs) <= BOAT.len / 2 + 1.5 && Math.abs(dx * cs + dz * sn) <= BOAT.beam / 2 + 1.5; }), key = h.what + '|' + h.id + (by ? '' : '|ute'), o = c.seen.get(key);
       if (o){ if (kn > o.knMax) o.knMax = +kn.toFixed(1); o.n++; return; }
       const pl = S.plan, T = DYN.line, L = BOAT.len || 10, p = km(h.x, h.z), dS = Math.round(dist(p, c.from) * 1000), dE = Math.round(dist(p, c.endP) * 1000), ll = natLL(p), model = BK.eng === 'modell';
       const hands = model && !!(T && T.assist > T.s), rp = !!(pl && pl.replan) || BK.f - c.rpAt < 480;
@@ -120,7 +123,7 @@
       // (by where her hull is too, not only the thing's own point: a long quay's point is its middle, 36 m from the skiff that
       // lies along it at Vangshamn, and her own quay was counted as struck, --alle 27.11.2026)
       const hp = pose ? km(pose.X, pose.Z) : null, dH = hp ? Math.min(dist(hp, c.from), dist(hp, c.endP)) * 1000 : 1e9, at = dS < 1.5 * L || dE < 1.5 * L || (dH < 1.5 * L && (h.what === 'kai' || h.what === 'land' || h.what === 'brygge'));
-      const own = h.what !== 'grunnstøting' && ((at && (!model || kn < 1)) || (dS < 1.5 * L && c.berth.has(BK.bkey(h))));
+      const own = by && h.what !== 'grunnstøting' && ((at && (!model || kn < 1)) || (dS < 1.5 * L && c.berth.has(BK.bkey(h))));
       const r = {what:h.what, id:String(h.id).slice(0, 60), lat:+ll.lat.toFixed(5), lon:+ll.lon.toFixed(5), near:nearPort(p), kn:+kn.toFixed(1), knMax:+kn.toFixed(1), phase, own, dS, dE, leg:pl ? [pl.idx, pl.wps.length] : null, harb:inHarbour(p), n:1};
       if (h.keel != null) r.keel = +h.keel.toFixed(2); if (h.o){ if (h.o.lying != null){ r.lying = h.o.lying; r.other = h.o.other; } if (h.o.under != null){ r.under = +h.o.under.toFixed(1); r.air = +obsAir().toFixed(1); } }
       if (h.how) r.how = h.how;
@@ -169,7 +172,8 @@
       if (w0 && (arrived || (pl && pl.wps === w0.a && pl.wps.length === w0.n && pl.idx >= i0))){ const i1 = arrived ? w0.n : pl.idx; for (let i = i0; i < i1; i++) path.push({x:w0.pts[i].x, y:w0.pts[i].y}); }
       if (dist(path[path.length - 1], p1) > 1e-6) path.push(p1);
       const P = dynCalOf(b).P, kn = b.v || 0; BK.squat = dynSquat(P, kn * KN_MS, false);
-      for (let i = 1; i < path.length; i++){ const a = path[i - 1], q = path[i], L = dist(a, q); if (!(L > 1e-6)) continue; const psi = Math.atan2(q.x - a.x, -(q.y - a.y)); c.m += L * 1000;
+      for (let i = 1; i < path.length; i++){ const a = path[i - 1], q = path[i], L = dist(a, q); if (!(L > (bn ? 5e-4 : 1e-6))) continue;   // (on a bane, the centimetres from the berth's point to where it begins are no way sailed, and give no heading: she was seen swung across the slip at nine naust, kn 0, 02.01.2027)
+        const psi = Math.atan2(q.x - a.x, -(q.y - a.y)); c.m += L * 1000;
         c.st.last = {X:a.x * 1000, Z:a.y * 1000, psi}; BK.sweep(c, {X:q.x * 1000, Z:q.y * 1000, psi}, kn); } },
     finish(R, r){ const c = BK.cur; if (!c) return null; BK.cur = null; const b = S.boat, hits = c.hits;
       return {end:R.end || b.status, at:!!R.at, why:R.why ? String(R.why).slice(0, 200) : null, min:R.min, nmRoute:r && r.nm != null ? +r.nm.toFixed(2) : null, nmSailed:+(c.m / 1852).toFixed(2), fuel:+(c.fuel0 - b.fuel).toFixed(1),
@@ -184,7 +188,7 @@
       // any direction lay 2.2 km off across a peninsula from Vallersund, in another fjord, and the way round it was too long a search
       // for the planner, 10.12.2026; the nearest in any direction where none is, as before)
       // (with the chart's own depths on they are read in first: a point chosen by the 50 m model lay on a shoal by Vadsø, steg 289)
-      if (e.sea){ const pt = await ALS.place('port', e.sea); if (typeof farbNeed === 'function') await farbNeed([pt.p], 1.6); let open = null, any = null; const G = 0.03, R = Math.ceil(3.1 / G), W = 2 * R + 1, wet = new Uint8Array(W * W);
+      if (e.sea){ const pt = await ALS.place(e.art || 'port', e.sea); if (!pt) return {skip:'no shore found for the rorbu'}; if (typeof farbNeed === 'function') await farbNeed([pt.p], 1.6); let open = null, any = null; const G = 0.03, R = Math.ceil(3.1 / G), W = 2 * R + 1, wet = new Uint8Array(W * W);
         const at = (i, j) => { try { return !isLand({x:pt.p.x + (i - R) * G, y:pt.p.y + (j - R) * G}); } catch (e2){ return false; } };
         const Qf = [R * W + R]; wet[R * W + R] = 1;
         while (Qf.length){ const k = Qf.pop(), i = k % W, j = (k - i) / W; for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]){ const a = i + di, b = j + dj, n = b * W + a; if (a < 0 || b < 0 || a >= W || b >= W || wet[n]) continue; wet[n] = 2; if (at(a, b)){ wet[n] = 1; Qf.push(n); } } }
@@ -204,7 +208,7 @@
     // rorbuer and the naust boats up to SITE_MAXLEN and what their sill lets out)
     takes(E, type){ const V = VESSELS[type]; if (E.kind === 'll') return null;
       if (E.kind === 'port'){ if (E.pt.havOnly && V.cls !== 'hav') return 'bare for havfiskefartøy'; const w = placeWhy(E.pt, type); return w ? String(Array.isArray(w) ? w[0] : w).slice(0, 80) : null; }
-      if (V.len > SITE_MAXLEN) return 'over ' + SITE_MAXLEN + ' m'; if (typeof SITE_SILL !== 'undefined' && SITE_SILL[E.id] != null && !siteFits(type, E.id)) return 'terskelen'; return null; },
+      if (V.len > SITE_MAXLEN) return 'over ' + SITE_MAXLEN + ' m'; if (!siteFits(type, E.id)) return String((siteWhy(type, E.id, E.kind === 'naust') || ['?'])[0]).slice(0, 120); return null; },   // (the sill, the depths and innseiling.json «hjem» as the game asks them, steg 146)
     // she is put at the stretch's start, the clock at the bench's hour
     put(A){ const b = S.boat; S.t = BK.T0; BK.eng = 'modell'; DYN.on = true;
       if (A.kind === 'll'){ S.plan = null; S.draft = []; S.jobs = []; b.status = 'idle'; b.port = null; b.berth = null; b.v = 0; b.land = null; b.landQ = null; b.dyn = null; b.anch = null; b.pos = {x:A.p.x, y:A.p.y}; b.fuel = BOAT.fuelCap; b.damage = 0; b.dmg = null; b.tow = null; b.tripBad = false; b.engineUntil = null; b.prev = null; b.engH = 0; b.svcAt = 0; b.hits = [];

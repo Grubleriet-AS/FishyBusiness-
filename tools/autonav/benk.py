@@ -18,7 +18,7 @@ One line per stretch and boat goes to --ut/turer.jsonl (simulation only, no play
 Needs the whole coast and the vec packs in dist-vec/ (tools/map/release.py, tools/map/game.py, KYST_VEC=1 KYST_DIST=dist-vec node
 build.mjs) and playwright. No 3D, one browser; --del i/n takes every n-th stretch, so several can run side by side.
     python3 tools/autonav/benk.py --ut DIR [--strek id,id] [--bat skiff,sjark] [--motor modell,bakgrunn] [--vind 3] [--del 1/3] [--timer 0,6,12]
-                                  [--uten-cpu] [--uten-fasit] [--uten-grenser] [--bare-rute] [--bare-cpu] [--bilde DIR] [--liste] [--lange]
+                                  [--uten-cpu] [--uten-fasit] [--uten-grenser] [--bare-rute] [--bare-cpu] [--bilde DIR] [--liste] [--lange] [--alle] [--hjem]
     python3 tools/autonav/benk.py --rapport DIR [DIR ...]
     python3 tools/autonav/benk.py --sammenlign DIR_A DIR_B      (the old Autonav against the new, or one run against itself)
 """
@@ -57,6 +57,24 @@ FASIT = r"""async () => { BK.put(BK.A); if (BK.R && BK.R.pa) BK.from = BK.R.pa; 
   f.grid = BK.G.ms; f.widen = BK.G.widen; return f; }"""
 
 
+# the players' own routes (--ruter, steg 146): the place in the fishing field (the statistics area's location, «04-26», as the sale has it) nearest the quay she left where there is room
+# and water for any boat: 1.5 km and more from the quay, half a mile from land, 25 m deep. null where the field has none
+FELT = r"""async ([fra, felt]) => { const A = await BK.end(fra), ok1 = p => { const l = ruLok(p); return l === felt || ruHom(p) + '-' + l === felt; }, C = []; if (A.skip) return {skip:A.skip};
+  for (const h of RU.lok) for (const P of h.P){ const b = P.bb; let t = null; for (let x = b[0] + 0.5; x < b[2] && t !== false; x += 1) for (let y = b[1] + 0.5; y < b[3]; y += 1){ const p = {x, y}; if (!ruIn([P], x, y)) continue; if (t === null && !(t = h.c === felt || ok1(p))) break; const d = dist(p, A.p); if (d > 1.5) C.push([d, p]); } }
+  C.sort((a, b) => a[0] - b[0]); for (const [d, p] of C.slice(0, 400).concat(C.slice(400).filter((c, i) => i % 8 === 0))){   // (the near edge of a field can be a fjord of sounds and shoals: then every eighth of the rest)
+    await mapNeed(p, 2); let ok = !isLand(p) && depthNav(p) >= 25; for (let k = 0; ok && k < 12; k++) ok = !isLand({x:p.x + 0.9 * Math.cos(k * Math.PI / 6), y:p.y + 0.9 * Math.sin(k * Math.PI / 6)}); if (ok && ok1(p)){ const g = natLL(p); return {ll:[+g.lat.toFixed(5), +g.lon.toFixed(5)], km:+d.toFixed(1)}; } }
+  return {skip:'ikke noe sted i feltet ' + felt + ' (' + C.length + ' ruter)'}; }"""
+
+
+def ruter(path):
+    """FILE: a line (or a ;) for each route, «from field [to] boat+boat»: where she left, where she fished, where she sold (left out: where she left) and the boats; no player in it."""
+    out = []
+    for r in open(path, encoding='utf-8').read().replace(';', '\n').split('\n'):
+        q = r.split()
+        if len(q) >= 3: out += [(q[0], q[1], q[2] if len(q) > 3 else q[0], b) for b in q[-1].split('+')]
+    return out
+
+
 def load_list(name='strekninger.json'):
     return json.load(open(os.path.join(HERE, name), encoding='utf-8'))['strekninger']
 
@@ -74,11 +92,11 @@ async def run(a):
     from playwright.async_api import async_playwright
     sys.path.insert(0, HERE); from strup import Strup
     obs_js = open(os.path.join(HERE, 'benkobs.js'), encoding='utf-8').read(); bk_js = open(os.path.join(HERE, 'benk.js'), encoding='utf-8').read()
-    S = [] if a.alle else load_list('langeturer.json' if a.lange else 'strekninger.json')
+    S = [] if a.alle or a.ruter or a.hjem else load_list('langeturer.json' if a.lange else 'strekninger.json')
     if a.lange: a.uten_fasit = True   # (the reference is worked out on a grid of the whole window)
-    if a.strek and not a.alle: S = [s for s in S if s['id'] in a.strek.split(',')]
-    if a.dele and not a.alle: i, n = (int(v) for v in a.dele.split('/')); S = [s for k, s in enumerate(S) if k % n == i - 1]
-    boats = a.bat.split(',') if a.bat else BOATS; engines = [] if (a.bare_rute or a.bare_cpu) else a.motor.split(','); timer = [float(v) for v in a.timer.split(',')]
+    if a.strek and not (a.alle or a.hjem): S = [s for s in S if s['id'] in a.strek.split(',')]
+    if a.dele and not (a.alle or a.hjem): i, n = (int(v) for v in a.dele.split('/')); S = [s for k, s in enumerate(S) if k % n == i - 1]
+    boats = a.bat.split(',') if a.bat else ['skiff', 'sjark', 'kyst15'] if a.hjem else BOATS; engines = [] if (a.bare_rute or a.bare_cpu) else a.motor.split(','); timer = [float(v) for v in a.timer.split(',')]
     if a.bare_cpu: a.uten_fasit = True
     if a.bilde: os.makedirs(a.bilde, exist_ok=True)
     os.makedirs(a.ut, exist_ok=True); out = os.path.join(a.ut, 'turer.jsonl')
@@ -96,9 +114,9 @@ async def run(a):
             pg.on('pageerror', lambda e: st['errs'].append(str(e)[:200]))
             await boot(pg, GAME + ('' if 'no3d' in GAME else ',no3d') + (',autonav2' + (',dybde2' if 'dybde2' not in GAME else '') if a.autonav == 'ny' else ''))   # (the new Autonav has the chart's own depths with it, 01b-mapdata.js sjoOpenHere; with its own address, 31.12.2026: the flag was only on while a route was plotted, so what asks for it under way, the vessels at the quays and the ferries, was as without it)
             await pg.evaluate(ns['SETUP'], ['kyst21', 0, True]); await pg.evaluate(obs_js); await pg.evaluate(bk_js)
-            await pg.evaluate("([v, l]) => { BK.ny = v; BK.tank = l; }", [a.autonav == 'ny', a.lange])
+            await pg.evaluate("([v, l]) => { BK.ny = v; BK.tank = l; }", [a.autonav == 'ny', a.lange or bool(a.ruter)])
             if a.hopptid: await pg.evaluate("() => { BK.hopptid = true; }")
-            if a.uten_grenser: await pg.evaluate("() => { if (typeof INNSEILING !== 'undefined' && INNSEILING) INNSEILING.steder = {}; }")   # (the limits of src/data/innseiling.json off: a place measured again after it is moved, grenser.py)
+            if a.uten_grenser: await pg.evaluate("() => { if (typeof INNSEILING !== 'undefined' && INNSEILING) { INNSEILING.steder = {}; INNSEILING.hjem = {}; } }")   # (the limits of src/data/innseiling.json off: a place measured again after it is moved, grenser.py)
             st['pg'] = pg; st['cdp'] = await pg.context.new_cdp_session(pg)
 
         async def ev(js, arg=None, secs=5400 if a.lange else 900): return await asyncio.wait_for(st['pg'].evaluate(js, arg), secs)
@@ -107,7 +125,15 @@ async def run(a):
         strup = Strup(await br.new_browser_cdp_session())
         async def slow_all(on): await (strup.on(CPU_RATE) if on else strup.off())
 
-        await fresh(); T0 = time.time(); n_trip = 0
+        await fresh(); T0 = time.time(); n_trip = n_fresh = 0
+        if a.hjem:
+            # the places the players live at (steg 146): every rorbu, and Father's naust by every plant a player can begin at, out to open water and in again
+            for art, pid, name, lat in await ev("() => RORBUER.map(R => ['rorbu', R.id, R.name, +natLL(R.cand).lat.toFixed(3)]).concat(PORTS.filter(q => q.mottak && !q.sted).map(q => ['naust', q.id, q.name + ' (naustet)', +natLL(q.p).lat.toFixed(3)]))"):
+                ld = 'sør' if lat < 63 else 'midt' if lat < 67 else 'nord'; sea = {'sea': pid, 'art': 'rorbu' if art == 'rorbu' else 'port'}
+                S.append({'id': 'ut-%s-%s' % (art, pid), 'navn': name + ', ut', 'kat': 'hjem', 'landsdel': ld, 'fra': {art: pid}, 'til': sea})
+                S.append({'id': 'inn-%s-%s' % (art, pid), 'navn': name + ', inn', 'kat': 'hjem', 'landsdel': ld, 'fra': sea, 'til': {art: pid}})
+            if a.strek: S = [s for s in S if s['id'] in a.strek.split(',') or s['id'].split('-', 2)[2] in a.strek.split(',')]
+            if a.dele: i, n = (int(v) for v in a.dele.split('/')); S = [s for k, s in enumerate(S) if (k // 2) % n == i - 1]
         if a.alle:
             # every place of the game a boat can lie at (PORTS: the plants, the tackle shops, the yards and Senja's own), out to open
             # water by it and in again: «for alle hver gang» (Jonas 27.11.2026), not only the list's chosen stretches
@@ -119,10 +145,24 @@ async def run(a):
             if a.strek: S = [s for s in S if s['id'] in a.strek.split(',') or s['id'].split('-', 1)[1] in a.strek.split(',')]
             if a.hver > 1: S = [s for k, s in enumerate(S) if (k // 2) % a.hver == a.hopp % a.hver]
             if a.dele: i, n = (int(v) for v in a.dele.split('/')); S = [s for k, s in enumerate(S) if (k // 2) % n == i - 1]
+        if a.ruter:
+            # where the players sail: out to the field and in to where they sold, each with the boat that did it
+            K = ruter(a.ruter); E = lambda k: {'rorbu': k} if k.startswith('rb') else {'port': k}; F = {}
+            if a.dele: i, n = (int(v) for v in a.dele.split('/')); K = [k for j, k in enumerate(K) if j % n == i - 1]
+            for fra, felt, til, bt in K:
+                if (fra, felt) not in F:
+                    try: F[fra, felt] = await ev(FELT, [E(fra), felt], 120)
+                    except Exception as e: F[fra, felt] = {'skip': 'feil: ' + str(e)[:120]}; await fresh()
+                    if len(F) % 40 == 0: await fresh()
+                f = F[fra, felt]
+                if f.get('skip'): print('uten felt: %s %s %s' % (fra, felt, f['skip']), flush=True); continue
+                for iden, x, z in (('ut', E(fra), {'ll': f['ll']}), ('inn', {'ll': f['ll']}, E(til))):
+                    S.append({'id': '%s-%s-%s' % (iden, fra if iden == 'ut' else til, felt), 'navn': '%s %s %s' % ((fra, 'til', felt) if iden == 'ut' else (felt, 'til', til)), 'kat': 'ruter', 'landsdel': 'sør' if f['ll'][0] < 63 else 'midt' if f['ll'][0] < 67 else 'nord', 'fra': x, 'til': z, 'bat': bt})
+            await fresh()
         print('benken: %d strekninger, båter %s, motorer %s, bygg %s' % (len(S), boats, engines, ver), flush=True)
         for s in S:
             seen = set()
-            if a.lange and n_trip: await fresh()   # (the page would hold the coast of all the trips before)
+            if a.lange and n_trip or n_trip >= (40 if a.ruter else 150) + n_fresh: n_fresh = n_trip; await fresh()   # (the page would hold the coast of all the trips before)
             for bt, hh in ((bt, hh) for bt in ([s['bat']] if s.get('bat') and not a.bat else boats) for hh in timer):
                 t = time.time(); R = {'strek': s['id'], 'navn': s['navn'], 'kat': s['kat'], 'landsdel': s['landsdel'], 'bat': bt, 'vind': a.vind, 'ver': ver, 'autonav': a.autonav}
                 if hh or len(timer) > 1: R['time'] = hh   # (hours after the bench's own start: the traffic is another)
@@ -336,6 +376,8 @@ def main():
     ap.add_argument('--autonav', default='gammel', help='which Autonav is sailed (gammel: the game as it is; ny: the planner of F2, 17c-plan.js, as the background trip: --motor bakgrunn)')
     ap.add_argument('--alle', action='store_true', help='every place of the game (PORTS), out to open water by it and in again, instead of the list'); ap.add_argument('--hopp', type=int, default=0, help='with --hver n: which of the n (0 the first place and every nth after it, 1 the second ...)'); ap.add_argument('--hver', type=int, default=1, help='with --alle: every n-th place only')
     ap.add_argument('--lange', action='store_true', help='the long trips (langeturer.json, steg 144) instead of the list, each with its own boat; no reference')
+    ap.add_argument('--hjem', action='store_true', help='where the players live: every rorbu and the naust by every plant, out to open water and in again (steg 146); --strek picks ids')
+    ap.add_argument('--ruter', help='the routes of FILE instead of the list (ruter() above): the players\' own, out to the field and in to where they sold (steg 146)')
     ap.add_argument('--liste', action='store_true'); ap.add_argument('--rapport', nargs='+'); ap.add_argument('--sammenlign', nargs=2, metavar=('A', 'B'))
     a = ap.parse_args()
     if a.hopptid and (a.bare_rute or a.bare_cpu or 'bakgrunn' not in a.motor.split(',')):

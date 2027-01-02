@@ -1,7 +1,7 @@
 // Planleggeren (core/17c-plan.js; Autonav 2.0 F2, steg 142): the search on the field's tiles (planMake, which runs in a worker in the
 // game and as it is here), against geometry that is known: round a breakwater, under a bridge that is high enough and round one
 // that is too low, off a shoal, out from a quay, with the tiles given as it asks for them, and the words for a way that is not there.
-export default function (t){
+export default async function (t){
   const K = t.K, N = 32, c2 = 2, q = 0.25;
   const reach = K.planHavnReach;
   t.ok(reach(35, 1, 8) === 26, '35 m ut fra kai gir plass til manøver og tilkobling');
@@ -203,6 +203,22 @@ export default function (t){
     t.ok(K.planSkip(Object.assign({}, ship, {x:1040, z:30}), 1030, 10, a, b, own, 45.4), 'med midten innenfor er hun det');
     t.ok(K.planSkip({what:'båt', id:'båt#1080,0', x:1080, z:0, R:20}, 1050, 0, a, b, own, 45.4), 'en bøye regnes etter kanten av sirkelen hun svinger på');
     t.ok(!K.planSkip({what:'grunn', id:'1,2', x:500, z:0}, 500, 0, a, b, own, 45.4), 'grunt vann midt på veien teller'); }
+  // and where her heading at the berth is known, only the vessels that are by her hull as she lies there are let pass, as near as they are then (Finnøy storbåtverft, steg 146: two fast ferries at their
+  // quay 45 m from hers, and she went in through them)
+  if (K.get('planBeside')){ const B = K.get('FARB'), w0 = B.w, old = K.get('farbBoats'), bt = Object.assign({}, K.farbBoat('kyst21')), L = bt.L, W = bt.B, own = 1.3 * L, e = [1000, 0], box = (x, z) => ({t:1, x, z, l:10, w:3, ux:0, uz:1});
+    try { B.w = null; const near = box(1000 + W / 2 + 3 + 0.3, 0), far = box(1000 - W / 2 - 9, 0), in_ = box(1000, L / 2 + 8), L3 = [near, far, in_]; K.set('farbBoats', () => L3);
+      const by = K.planBeside(1000, 0, 0, bt, 0, 0.5), id = o => 'båt#' + Math.round(o.x) + ',' + Math.round(o.z); t.ok(by.size === 2 && Math.abs(by.get(id(near)) - 0.3) < 0.2 && by.get(id(in_)) === 0, 'ved kaiplassen ligger én 0,3 m fra henne og én i plassen; den tredje, 6 m unna, er ikke med', [...by]);
+      const zn = {side:0.5, a:null, b:{r:own, n0:0, n0s:0.1, k0:0, by}}, hit = (o, d) => K.planSkip({what:'båt', id:id(o), x:o.x, z:o.z, R:11, box:[0, 1, 10, 3], d}, 995, 0, [0, 0], e, own, L, zn);
+      t.ok(!hit(far, 0) && !hit(far, 0.4), 'hun seiler ikke gjennom den som ligger for seg selv innenfor halvannen båtlengde'); t.ok(hit(near, 0.3) && !hit(near, 0), 'naboen ved plassen går hun så nær som hun ligger der, og ikke nærmere'); t.ok(hit(in_, 0), 'og den som ligger i plassen hennes, kan ingen vei gå klar av');
+    } finally { B.w = w0; K.set('farbBoats', old); } } else t.ok(false, 'planBeside finnes');
+  // one that lies in the way there now: her way is found without it, shown at once, and the way round it behind; where there is none she keeps the first, and waits outside (17d-styr.js styrTraffic)
+  { const A0 = K.get('planBaneA'), M0 = K.get('planMeets'), P = {bane:{len:900}, n:1}, R = {bane:{len:1300}, n:2}, asked = []; let meets = true, round = R; const a = {x:1, y:1}, b = {x:2, y:1}, o = {to:{hd:0, id:'x'}, exact:true};
+    try { K.set('planBaneA', async (p, q, ty, opt) => { asked.push([opt.past, !!opt.later].join()); return opt.past === false ? round : P; }); K.set('planMeets', () => meets);
+      const now = await K.get('planBane')(a, b, 'sjark', o); t.ok(now === R && asked.join('|') === 'true,false|false,false', 'et fartøy i veien ved kaia: veien rundt', asked); asked.length = 0;
+      const first = await K.get('planBane')(a, b, 'sjark', Object.assign({later:true}, o)), had = asked.length; t.ok(first === P && had === 1 && await first.more() === R, 'i kartplotteren vises ruta med en gang, og veien rundt kommer etter', asked); delete P.more;
+      round = {why:['for trangt']}; t.ok(await K.get('planBane')(a, b, 'sjark', o) === P, 'er det ingen vei rundt, får hun veien sin og venter utenfor'); asked.length = 0; meets = false; await K.get('planBane')(a, b, 'sjark', o); t.eq(asked.length, 1, 'ligger ingen i veien, letes det én gang');
+      asked.length = 0; round = {why:['for trangt']}; const q = await K.get('planBane')(a, b, 'sjark', Object.assign({past:false}, o)); t.ok(asked.join() === 'false,false' && !q.bane, 'vakten som alt ligger og venter, spør bare om veien rundt', asked);
+    } finally { K.set('planBaneA', A0); K.set('planMeets', M0); } }
   // Sørarnøy: a waypoint in the sea was given the same exemption as a berth.
   {
     const a = [0,0], b = [100,0], dep = {from:{hd:0}, to:null}, arr = {from:null, to:{hd:0}};
@@ -226,6 +242,14 @@ export default function (t){
     t.ok(jump < 0.05, 'kravet øker jevnt ut til full margin ved sonens kant, uten sprang (5 cm steg gir under 5 cm endring)', jumpAt);
     t.ok(!K.planSkip(kai(1.9), ...at(9.5), a, b, own, L, zn), 'utenfor sonen slippes ingenting forbi');
     const z2 = {side:2, a:{r:own, n0:0}, b:null}; t.ok(K.planSkip(kai(0), 995, 0, a, b, own, L, z2) && K.planSkip(kai(0), 2, 0, a, b, own, L, z2), 'enden uten manøver har regelen som før (alt innen 0,9 båtlengder); en kaiplass som selv ligger i kaia (n0 0), slipper den forbi der');
+    { const g = (x, keel) => ({what:'grunn', id:'1,2', x, z:0, keel}), zb = {side:2, a:{r:own, n0:0.2, k0:0}, b:null}, na = {side:2, a:{r:own, n0:0.2, k0:-1.2}, b:null}, E = a;   // (a at 1000: her berth; steg 146, Lesund)
+      t.eq([g(E[0] + 1, 0.2), g(E[0] + 1, -0.05), g(E[0] + own - 1, -5.9), g(E[0] + own + 1, 0.2)].map(h => !!K.planSkip(h, h.x, 0, a, b, own, L, zb)), [true, false, false, false], 'ved kaiplassen kan hun ha mindre vann enn margen, men aldri ta bunnen');
+      t.eq([g(E[0] + 1, -1.1), g(E[0] + 1, -1.3)].map(h => !!K.planSkip(h, h.x, 0, a, b, own, L, na)), [true, false], 'der plassen selv er tørr (naustets opptrekk), slipper det som er som der hun ligger');
+      t.eq([g(E[0] + 1, 0.2), g(E[0] + 1, -2)].map(h => !!K.planSkip(h, h.x, 0, a, a, own, L, zb)), [true, false], 'manøverens søk spør om én plass i begge ender: regelen er den samme');
+      // (a rorbu, where her side lies over the edge of the shore: the dry ground is let pass under her hull as she lies and nowhere else in the zone; Kvalvik in Lyngen, steg 146 02.01.2027)
+      const rb = {side:2, a:{r:own, n0:0.2, k0:-2, kn:0, lie:{x:E[0], z:E[1], hd:Math.PI / 2, L:10, B:5}}, b:null}, q = (dx, dz, keel) => ({what:'grunn', id:'1,2', x:E[0] + dx, z:E[1] + dz, keel}), ok = h => !!K.planSkip(h, h.x, h.z, a, b, own, L, rb);
+      t.eq([q(-6, 2, -1.9), q(6, -2, -1.9), q(-6, 2, -2.1)].map(ok), [true, true, false], 'ved en rorbu slipper hun over det som er tørt under skroget der hun ligger');
+      t.eq([q(-8, 0, -0.1), q(0, 6, -0.1), q(-8, 0, 0.2), q(0, 6, 0.2)].map(ok), [false, false, true, true], 'ved siden av seg selv må hun ha vann under kjølen, også innenfor sonen'); }
     t.ok(K.planSkip({what:'grunn', id:'1,2', x:1001, z:0}, 1000, 0, a, b, own, L, zn) && K.planSkip({what:'båt', id:'båt#1004,0', x:1004, z:0, R:3, box:[1, 0, 3, 1]}, 1000, 0, a, b, own, L, zn), 'vannet og et fartøy som ligger stille, regnes som før'); }
   // a vessel lying still along a floating dock (Urangsvåg with the skiff, steg 142): shut as her own box widened by the margins, not as
   // a circle round her middle as wide as she is long, which shut the only way past her

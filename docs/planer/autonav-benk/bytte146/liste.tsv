@@ -1,0 +1,460 @@
+strekning	navn	båt	type	nautiske mil	treff med spillet åpent	treff med spillet lukket	grunn til at hun ikke går
+akkarfjord	Akkarfjord–Akkarfjord verft	kyst21	kyst21	0.977	0	0	
+akkarfjord	Akkarfjord–Akkarfjord verft	sjark	sjark	0.948	0	0	
+akkarfjord	Akkarfjord–Akkarfjord verft	skiff	skiff	0.943	0	0	
+alesund-butikk-inn-sjo	Ålesund utstyrsbutikk, inn fra åpent vann	kyst21	kyst21	0.293	0	0	
+alesund-butikk-inn-sjo	Ålesund utstyrsbutikk, inn fra åpent vann	sjark	sjark	0.286	0	0	
+alesund-butikk-inn-sjo	Ålesund utstyrsbutikk, inn fra åpent vann	skiff	skiff	0.284	0	0	
+alesund-butikk-ut-sjo	Ålesund utstyrsbutikk, ut til åpent vann	kyst21	kyst21	0.287	0	0	
+alesund-butikk-ut-sjo	Ålesund utstyrsbutikk, ut til åpent vann	sjark	sjark	0.292	0	0	
+alesund-butikk-ut-sjo	Ålesund utstyrsbutikk, ut til åpent vann	skiff	skiff	0.287	0	0	
+alesund-verft	Ålesund verft–Ålesund	kyst21	kyst21	5.152	0	0	
+alesund-verft	Ålesund verft–Ålesund	sjark	sjark	1.631	0	0	
+alesund-verft	Ålesund verft–Ålesund	skiff	skiff	1.642	0	0	
+averoy-tustna	Averøy–Tustna forbi skjærene	kyst21	kyst21				stedet tar ikke båten: Det er for grunt ved kaia her for en dypgang på 3,4 m.
+averoy-tustna	Averøy–Tustna forbi skjærene	sjark	sjark				stedet tar ikke båten: Det er for grunt ved kaia her for en dypgang på 1,6 m.
+averoy-tustna	Averøy–Tustna forbi skjærene	skiff	skiff				stedet tar ikke båten: Det er for grunt ved kaia her for en dypgang på 0,6 m.
+averoy-tustna	Averøy–Tustna forbi skjærene	størst					no boat fits both ends
+batsfjord	Båtsfjord–Båtsfjord sør	kyst21	kyst21	0.835	0	0	
+batsfjord	Båtsfjord–Båtsfjord sør	sjark	sjark	0.793	0	0	
+batsfjord	Båtsfjord–Båtsfjord sør	skiff	skiff	0.809	0	0	
+bergen-mathopen	Bergen verft–Mathopen verft	kyst21	kyst21	7.189	0	0	
+bergen-mathopen	Bergen verft–Mathopen verft	sjark	sjark	7.22	0	0	
+bergen-mathopen	Bergen verft–Mathopen verft	skiff	skiff	7.243	0	0	
+bodo-helligvar	Bodø–Helligvær	kyst21	kyst21	16.231	0	0	
+bodo-helligvar	Bodø–Helligvær	sjark	sjark	14.916	0	0	
+bodo-helligvar	Bodø–Helligvær	skiff	skiff	14.866	0	0	
+bogoy-ut	Bogøy, ut fra kaia	kyst21	kyst21	0.41	0	0	
+bogoy-ut	Bogøy, ut fra kaia	sjark	sjark	0.416	0	0	
+bogoy-ut	Bogøy, ut fra kaia	skiff	skiff	0.414	0	0	
+bokn	Bokn–Bokn verft	kyst21	kyst21	5.853	0	0	
+bokn	Bokn–Bokn verft	sjark	sjark	5.847	0	0	
+bokn	Bokn–Bokn verft	skiff	skiff	5.79	0	0	
+bolandet-ut	Bølandet utstyrsbutikk, ut	kyst21	kyst21	0.561	0	0	
+bolandet-ut	Bølandet utstyrsbutikk, ut	sjark	sjark	0.547	0	0	
+bolandet-ut	Bølandet utstyrsbutikk, ut	skiff	skiff	0.533	0	0	
+bovagen-maroy	Bøvågen–rorbua Marøy	kyst21	kyst21				stedet tar ikke båten: over 15 m
+bovagen-maroy	Bøvågen–rorbua Marøy	sjark	sjark	1.36	0	0	
+bovagen-maroy	Bøvågen–rorbua Marøy	skiff	skiff	1.355	0	0	
+bovagen-maroy	Bøvågen–rorbua Marøy	størst	kyst15	1.357	0	0	
+breivikbotn	Breivikbotn–Breivikbotn utstyrsbutikk	kyst21	kyst21	30.408	0	0	
+breivikbotn	Breivikbotn–Breivikbotn utstyrsbutikk	sjark	sjark	30.28	0	0	
+breivikbotn	Breivikbotn–Breivikbotn utstyrsbutikk	skiff	skiff	30.268	0	0	
+bremnes-urangsvag	Bremnes–Urangsvåg utstyrsbutikk	kyst21	kyst21	4.027	0	0	
+bremnes-urangsvag	Bremnes–Urangsvåg utstyrsbutikk	sjark	sjark	4.06	0	0	
+bremnes-urangsvag	Bremnes–Urangsvåg utstyrsbutikk	skiff	skiff	3.952	0	0	
+bru-henningsvar	Under Henningsværbrua	kyst21	kyst21	0.516	0	0	
+bru-henningsvar	Under Henningsværbrua	sjark	sjark	0.517	0	0	
+bru-henningsvar	Under Henningsværbrua	skiff	skiff	0.518	0	0	
+bru-henningsvar	Under Henningsværbrua	størst	pelagisk	2.016	0	0	
+bru-honebrua	Under Hønebrua ved Sandshamn	kyst21	kyst21				Fant ingen bane: for grunt for båten (62.2307° N, 5.4665° Ø)
+bru-honebrua	Under Hønebrua ved Sandshamn	sjark	sjark	0.486	0	0	
+bru-honebrua	Under Hønebrua ved Sandshamn	skiff	skiff	0.486	0	0	
+bru-honebrua	Under Hønebrua ved Sandshamn	størst	pelagisk				Fant ingen bane: for grunt for båten (62.2307° N, 5.4665° Ø)
+bru-karmsund	Under Karmsund bru	kyst21	kyst21	0.486	0	0	
+bru-karmsund	Under Karmsund bru	sjark	sjark	0.486	0	0	
+bru-karmsund	Under Karmsund bru	skiff	skiff	0.486	0	0	
+bru-karmsund	Under Karmsund bru	størst	pelagisk	0.487	0	0	
+bru-maroyvegen	Brua på Marøyvegen ved Bøvågen	kyst21	kyst21	2.706	0	0	
+bru-maroyvegen	Brua på Marøyvegen ved Bøvågen	sjark	sjark	2.683	0	0	
+bru-maroyvegen	Brua på Marøyvegen ved Bøvågen	skiff	skiff	2.683	0	0	
+bru-maroyvegen	Brua på Marøyvegen ved Bøvågen	størst	pelagisk	2.726	0	0	
+bru-naroysund	Under Nærøysund bru ved Rørvik	kyst21	kyst21	0.49	0	0	
+bru-naroysund	Under Nærøysund bru ved Rørvik	sjark	sjark	0.49	0	0	
+bru-naroysund	Under Nærøysund bru ved Rørvik	skiff	skiff	0.486	0	0	
+bru-naroysund	Under Nærøysund bru ved Rørvik	størst	pelagisk	0.489	0	0	
+bru-puddefjord	Under Puddefjordsbroen i Bergen	kyst21	kyst21	0.979	0	0	
+bru-puddefjord	Under Puddefjordsbroen i Bergen	sjark	sjark	0.979	0	0	
+bru-puddefjord	Under Puddefjordsbroen i Bergen	skiff	skiff	0.98	0	0	
+bru-puddefjord	Under Puddefjordsbroen i Bergen	størst	pelagisk				Fant ingen bane: for grunt for båten (60.3796° N, 5.3306° Ø)
+bru-reksund	Brua på Reksundveien ved Averøy	kyst21	kyst21	3.32	0	0	
+bru-reksund	Brua på Reksundveien ved Averøy	sjark	sjark	1.603	0	0	
+bru-reksund	Brua på Reksundveien ved Averøy	skiff	skiff	1.594	0	0	
+bru-reksund	Brua på Reksundveien ved Averøy	størst	pelagisk				Fant ingen bane: søket ble for stort (63.0793° N, 7.5082° Ø)
+bru-saltstraumen	Under Saltstraumbrua	kyst21	kyst21	0.486	0	0	
+bru-saltstraumen	Under Saltstraumbrua	sjark	sjark	0.486	0	0	
+bru-saltstraumen	Under Saltstraumbrua	skiff	skiff	0.486	0	0	
+bru-saltstraumen	Under Saltstraumbrua	størst	pelagisk	0.486	0	0	
+bru-sorsund	Under Sørsundbrua i Kristiansund	kyst21	kyst21	0.488	0	0	
+bru-sorsund	Under Sørsundbrua i Kristiansund	sjark	sjark	0.488	0	0	
+bru-sorsund	Under Sørsundbrua i Kristiansund	skiff	skiff	0.488	0	0	
+bru-sorsund	Under Sørsundbrua i Kristiansund	størst	pelagisk	2.103	0	0	
+bru-sortland	Under Sortlandsbrua	kyst21	kyst21	0.486	0	0	
+bru-sortland	Under Sortlandsbrua	sjark	sjark	0.486	0	0	
+bru-sortland	Under Sortlandsbrua	skiff	skiff	0.486	0	0	
+bru-sortland	Under Sortlandsbrua	størst	pelagisk	0.486	0	0	
+bru-stavanger	Under Stavanger bybru	kyst21	kyst21	0.517	0	0	
+bru-stavanger	Under Stavanger bybru	sjark	sjark	0.519	0	0	
+bru-stavanger	Under Stavanger bybru	skiff	skiff	0.52	0	0	
+bru-stavanger	Under Stavanger bybru	størst	pelagisk				Fant ingen bane: for trangt for båten (58.9736° N, 5.7403° Ø)
+bru-steinvag	Under Steinvågbrua i Ålesund	kyst21	kyst21	6.372	0	0	
+bru-steinvag	Under Steinvågbrua i Ålesund	sjark	sjark	0.489	0	0	
+bru-steinvag	Under Steinvågbrua i Ålesund	skiff	skiff	0.489	0	0	
+bru-steinvag	Under Steinvågbrua i Ålesund	størst	pelagisk	6.701	0	0	
+bru-storvalen	Under Storvalen bru ved Reine	kyst21	kyst21	0.486	0	0	
+bru-storvalen	Under Storvalen bru ved Reine	sjark	sjark	0.486	0	0	
+bru-storvalen	Under Storvalen bru ved Reine	skiff	skiff	0.486	0	0	
+bru-storvalen	Under Storvalen bru ved Reine	størst	pelagisk				Fant ingen bane: søket ble for stort (67.9418° N, 13.1073° Ø)
+bru-straumen	Sundet og brua ved Straumen (Engenes)	kyst21	kyst21				Fant ingen bane: land i veien (68.9129° N, 17.1828° Ø)
+bru-straumen	Sundet og brua ved Straumen (Engenes)	sjark	sjark				Fant ingen bane: land i veien (68.9124° N, 17.1887° Ø)
+bru-straumen	Sundet og brua ved Straumen (Engenes)	skiff	skiff				Fant ingen bane: brua er for lav for båten (68.9134° N, 17.1888° Ø)
+bru-straumen	Sundet og brua ved Straumen (Engenes)	størst	pelagisk				Fant ingen bane: land i veien (68.9107° N, 17.1860° Ø)
+bru-tromso	Under Tromsøbrua	kyst21	kyst21	0.505	0	0	
+bru-tromso	Under Tromsøbrua	sjark	sjark	0.505	0	0	
+bru-tromso	Under Tromsøbrua	skiff	skiff	0.505	0	0	
+bru-tromso	Under Tromsøbrua	størst	pelagisk	13.296	0	0	
+donna	Dønna–Dønna utstyrsbutikk	kyst21	kyst21	8.847	0	0	
+donna	Dønna–Dønna utstyrsbutikk	sjark	sjark	8.692	0	0	
+donna	Dønna–Dønna utstyrsbutikk	skiff	skiff	8.554	0	0	
+engenes-harstad	Engenes–Harstad verft	kyst21	kyst21				stedet tar ikke båten: Det er for grunt ved kaia her for en dypgang på 3,4 m.
+engenes-harstad	Engenes–Harstad verft	sjark	sjark	16.046	0	0	
+engenes-harstad	Engenes–Harstad verft	skiff	skiff	16.061	0	0	
+engenes-harstad	Engenes–Harstad verft	størst	hurtigsjark	16.047	0	0	
+engenes-straumen	Engenes–rorbua Straumen gjennom sundet under brua	kyst21	kyst21				stedet tar ikke båten: Det er for grunt ved kaia her for en dypgang på 3,4 m.
+engenes-straumen	Engenes–rorbua Straumen gjennom sundet under brua	sjark	sjark				Fant ingen bane: land i veien (68.9123° N, 17.1872° Ø)
+engenes-straumen	Engenes–rorbua Straumen gjennom sundet under brua	skiff	skiff				Fant ingen bane: brua er for lav for båten (68.9134° N, 17.1884° Ø)
+engenes-straumen	Engenes–rorbua Straumen gjennom sundet under brua	størst	hurtigsjark				Fant ingen bane: land i veien (68.9123° N, 17.1872° Ø)
+engenes-verft	Engenes–Engenes verft	kyst21	kyst21				stedet tar ikke båten: Det er for grunt ved kaia her for en dypgang på 3,4 m.
+engenes-verft	Engenes–Engenes verft	sjark	sjark	0.555	0	0	
+engenes-verft	Engenes–Engenes verft	skiff	skiff	0.555	0	0	
+engenes-verft	Engenes–Engenes verft	størst	hurtigsjark	0.555	0	0	
+evja-inn	Rorbua Evja, inn fra åpent vann	kyst21	kyst21				stedet tar ikke båten: over 15 m
+evja-inn	Rorbua Evja, inn fra åpent vann	sjark	sjark				Fant ingen bane: søket ble for stort (67.0819° N, 14.3936° Ø)
+evja-inn	Rorbua Evja, inn fra åpent vann	skiff	skiff	1.628	0	0	
+evja-inn	Rorbua Evja, inn fra åpent vann	størst	kyst15				Fant ingen bane: søket ble for stort (67.0822° N, 14.3916° Ø)
+finnsnes-botnhamn	Finnsnes–Botnhamn under Gisundbrua	kyst21	kyst21	20.838	0	0	
+finnsnes-botnhamn	Finnsnes–Botnhamn under Gisundbrua	sjark	sjark	20.842	0	0	
+finnsnes-botnhamn	Finnsnes–Botnhamn under Gisundbrua	skiff	skiff	20.712	0	0	
+flatanger-inn-sjo	Flatanger, inn fra åpent vann	kyst21	kyst21				stedet tar ikke båten: Det er for grunt ved kaia her for en dypgang på 3,4 m.
+flatanger-inn-sjo	Flatanger, inn fra åpent vann	sjark	sjark				stedet tar ikke båten: Innseilingen hit er for grunn for en dypgang på 1,6 m.
+flatanger-inn-sjo	Flatanger, inn fra åpent vann	skiff	skiff	1.201	0	0	
+flatanger-inn-sjo	Flatanger, inn fra åpent vann	størst	juksebat	1.232	0	0	
+flatanger-ut-sjo	Flatanger, ut til åpent vann	kyst21	kyst21				stedet tar ikke båten: Det er for grunt ved kaia her for en dypgang på 3,4 m.
+flatanger-ut-sjo	Flatanger, ut til åpent vann	sjark	sjark				stedet tar ikke båten: Innseilingen hit er for grunn for en dypgang på 1,6 m.
+flatanger-ut-sjo	Flatanger, ut til åpent vann	skiff	skiff	1.211	0	0	
+flatanger-ut-sjo	Flatanger, ut til åpent vann	størst	juksebat	1.218	0	0	
+fosnavag-ut	Fosnavåg, ut av den trange havna	kyst21	kyst21	0.431	0	0	
+fosnavag-ut	Fosnavåg, ut av den trange havna	sjark	sjark	0.403	0	0	
+fosnavag-ut	Fosnavåg, ut av den trange havna	skiff	skiff	0.403	0	0	
+gamvik-ut	Gamvik, ut av havna	kyst21	kyst21	0.487	0	0	
+gamvik-ut	Gamvik, ut av havna	sjark	sjark	0.495	0	0	
+gamvik-ut	Gamvik, ut av havna	skiff	skiff	0.489	0	0	
+gamvik-ut	Gamvik, ut av havna	størst	ringnot38	0.539	0	0	
+gutvik-ut	Gutvik, ut fra kaia	kyst21	kyst21	0.6	0	0	
+gutvik-ut	Gutvik, ut fra kaia	sjark	sjark	0.585	0	0	
+gutvik-ut	Gutvik, ut fra kaia	skiff	skiff	0.582	0	0	
+havoysund-ost	Havøysund–Havøysund øst	kyst21	kyst21	0.853	0	0	
+havoysund-ost	Havøysund–Havøysund øst	sjark	sjark	0.86	0	0	
+havoysund-ost	Havøysund–Havøysund øst	skiff	skiff	0.846	0	0	
+havoysund-rorbu	Havøysund–rorbua Havøysund gjennom sundet	kyst21	kyst21				stedet tar ikke båten: over 15 m
+havoysund-rorbu	Havøysund–rorbua Havøysund gjennom sundet	sjark	sjark	0.951	0	0	
+havoysund-rorbu	Havøysund–rorbua Havøysund gjennom sundet	skiff	skiff	0.942	0	0	
+havoysund-rorbu	Havøysund–rorbua Havøysund gjennom sundet	størst	kyst15	0.946	0	0	
+husoy-ut	Husøy, ut fra kaia	kyst21	kyst21	0.458	0	0	
+husoy-ut	Husøy, ut fra kaia	sjark	sjark	0.45	0	0	
+husoy-ut	Husøy, ut fra kaia	skiff	skiff	0.454	0	0	
+kamoyvaer-inn-sjo	Kamøyvær, inn fra åpent vann	kyst21	kyst21	1.722	0	0	
+kamoyvaer-inn-sjo	Kamøyvær, inn fra åpent vann	sjark	sjark	1.699	0	0	
+kamoyvaer-inn-sjo	Kamøyvær, inn fra åpent vann	skiff	skiff	1.686	0	0	
+kamoyvaer-ut-sjo	Kamøyvær, ut til åpent vann	kyst21	kyst21	1.746	0	0	
+kamoyvaer-ut-sjo	Kamøyvær, ut til åpent vann	sjark	sjark	1.686	0	0	
+kamoyvaer-ut-sjo	Kamøyvær, ut til åpent vann	skiff	skiff	1.769	0	0	
+kjollefjord	Kjøllefjord utstyrsbutikk–Kjøllefjord	kyst21	kyst21				stedet tar ikke båten: Det er for grunt ved kaia her for en dypgang på 3,4 m.
+kjollefjord	Kjøllefjord utstyrsbutikk–Kjøllefjord	sjark	sjark	0.359	0	0	
+kjollefjord	Kjøllefjord utstyrsbutikk–Kjøllefjord	skiff	skiff	0.351	0	0	
+kjollefjord	Kjøllefjord utstyrsbutikk–Kjøllefjord	størst	hurtigsjark	0.359	0	0	
+knarrlagsund	Knarrlagsund utstyrsbutikk–Ansnes	kyst21	kyst21	3.357	0	0	
+knarrlagsund	Knarrlagsund utstyrsbutikk–Ansnes	sjark	sjark	1.549	0	0	
+knarrlagsund	Knarrlagsund utstyrsbutikk–Ansnes	skiff	skiff	1.534	0	0	
+lindesnes	Lindesnes–Lindesnes verft	kyst21	kyst21	2.642	0	0	
+lindesnes	Lindesnes–Lindesnes verft	sjark	sjark	2.552	0	0	
+lindesnes	Lindesnes–Lindesnes verft	skiff	skiff	2.556	0	0	
+linesoya-butikk-inn-sjo	Linesøya utstyrsbutikk, inn fra åpent vann	kyst21	kyst21	0.423	0	0	
+linesoya-butikk-inn-sjo	Linesøya utstyrsbutikk, inn fra åpent vann	sjark	sjark	0.426	0	0	
+linesoya-butikk-inn-sjo	Linesøya utstyrsbutikk, inn fra åpent vann	skiff	skiff	0.413	0	0	
+linesoya-butikk-ut-sjo	Linesøya utstyrsbutikk, ut til åpent vann	kyst21	kyst21	0.445	0	0	
+linesoya-butikk-ut-sjo	Linesøya utstyrsbutikk, ut til åpent vann	sjark	sjark	0.413	0	0	
+linesoya-butikk-ut-sjo	Linesøya utstyrsbutikk, ut til åpent vann	skiff	skiff	0.404	0	0	
+mausund-inn-sjo	Mausund, inn fra åpent vann	kyst21	kyst21				stedet tar ikke båten: Det er for grunt ved kaia her for en dypgang på 3,4 m.
+mausund-inn-sjo	Mausund, inn fra åpent vann	sjark	sjark				stedet tar ikke båten: Det er for grunt ved kaia her for en dypgang på 1,6 m.
+mausund-inn-sjo	Mausund, inn fra åpent vann	skiff	skiff				stedet tar ikke båten: Det er for grunt ved kaia her for en dypgang på 0,6 m.
+mausund-inn-sjo	Mausund, inn fra åpent vann	størst					no boat fits both ends
+mausund-ut-sjo	Mausund, ut til åpent vann	kyst21	kyst21				stedet tar ikke båten: Det er for grunt ved kaia her for en dypgang på 3,4 m.
+mausund-ut-sjo	Mausund, ut til åpent vann	sjark	sjark				stedet tar ikke båten: Det er for grunt ved kaia her for en dypgang på 1,6 m.
+mausund-ut-sjo	Mausund, ut til åpent vann	skiff	skiff				stedet tar ikke båten: Det er for grunt ved kaia her for en dypgang på 0,6 m.
+mausund-ut-sjo	Mausund, ut til åpent vann	størst					no boat fits both ends
+myre-sto	Myre–Stø	kyst21	kyst21	9.218	0	0	
+myre-sto	Myre–Stø	sjark	sjark	8.912	0	0	
+myre-sto	Myre–Stø	skiff	skiff	8.915	0	0	
+myre-sto	Myre–Stø	størst	ringnot38	9.675	0	0	
+myre-ut	Myre, ut av havna	kyst21	kyst21	0.71	0	0	
+myre-ut	Myre, ut av havna	sjark	sjark	0.723	0	0	
+myre-ut	Myre, ut av havna	skiff	skiff	0.715	0	0	
+myre-ut	Myre, ut av havna	størst	autoliner	0.786	0	0	
+napp-ut	Napp, ut mellom merkene	kyst21	kyst21	0.651	0	0	
+napp-ut	Napp, ut mellom merkene	sjark	sjark	0.619	0	0	
+napp-ut	Napp, ut mellom merkene	skiff	skiff	0.615	0	0	
+napp-ut	Napp, ut mellom merkene	størst	autoliner	0.645	0	0	
+norddyroy-inn-sjo	Norddyrøy, inn fra åpent vann	kyst21	kyst21				stedet tar ikke båten: Innseilingen hit er for grunn for en dypgang på 3,4 m.
+norddyroy-inn-sjo	Norddyrøy, inn fra åpent vann	sjark	sjark				stedet tar ikke båten: Innseilingen hit er for grunn for en dypgang på 1,6 m.
+norddyroy-inn-sjo	Norddyrøy, inn fra åpent vann	skiff	skiff	1.164	0	0	
+norddyroy-inn-sjo	Norddyrøy, inn fra åpent vann	størst	juksebat	1.446	0	0	
+norddyroy-ut-sjo	Norddyrøy, ut til åpent vann	kyst21	kyst21				stedet tar ikke båten: Innseilingen hit er for grunn for en dypgang på 3,4 m.
+norddyroy-ut-sjo	Norddyrøy, ut til åpent vann	sjark	sjark				stedet tar ikke båten: Innseilingen hit er for grunn for en dypgang på 1,6 m.
+norddyroy-ut-sjo	Norddyrøy, ut til åpent vann	skiff	skiff	1.159	0	0	
+norddyroy-ut-sjo	Norddyrøy, ut til åpent vann	størst	juksebat	1.425	0	0	
+oksfjord-ut	Øksfjord, ut av havna	kyst21	kyst21	0.337	0	0	
+oksfjord-ut	Øksfjord, ut av havna	sjark	sjark	0.303	0	0	
+oksfjord-ut	Øksfjord, ut av havna	skiff	skiff	0.301	0	0	
+oksfjord-ut	Øksfjord, ut av havna	størst	autoliner	0.307	0	0	
+oksvoll-vallersund	Oksvoll verft–Vallersund	kyst21	kyst21				stedet tar ikke båten: Det er for grunt ved kaia her for en dypgang på 3,4 m.
+oksvoll-vallersund	Oksvoll verft–Vallersund	sjark	sjark				stedet tar ikke båten: Det er for grunt ved kaia her for en dypgang på 1,6 m.
+oksvoll-vallersund	Oksvoll verft–Vallersund	skiff	skiff				stedet tar ikke båten: Det er for grunt ved kaia her for en dypgang på 0,6 m.
+oksvoll-vallersund	Oksvoll verft–Vallersund	størst					no boat fits both ends
+oksvoll-vallersund-naust	Oksvoll verft–fars naust i Vallersund	kyst21	kyst21				stedet tar ikke båten: over 15 m
+oksvoll-vallersund-naust	Oksvoll verft–fars naust i Vallersund	sjark	sjark	7.125	0	0	
+oksvoll-vallersund-naust	Oksvoll verft–fars naust i Vallersund	skiff	skiff	6.93	0	0	
+oksvoll-vallersund-naust	Oksvoll verft–fars naust i Vallersund	størst	kyst15	7.895	0	0	
+oldervik-ut	Oldervik, ut forbi moloen	kyst21	kyst21	0.46	0	0	
+oldervik-ut	Oldervik, ut forbi moloen	sjark	sjark	0.421	0	0	
+oldervik-ut	Oldervik, ut forbi moloen	skiff	skiff	0.42	0	0	
+reine	Reine–Reine utstyrsbutikk	kyst21	kyst21				stedet tar ikke båten: Det er for grunt ved kaia her for en dypgang på 3,4 m.
+reine	Reine–Reine utstyrsbutikk	sjark	sjark	3.189	0	0	
+reine	Reine–Reine utstyrsbutikk	skiff	skiff	3.191	0	0	
+reine	Reine–Reine utstyrsbutikk	størst	hurtigsjark	3.189	0	0	
+rennesoy-ut	Rennesøy, ut fra mottakskaia	kyst21	kyst21	0.338	0	0	
+rennesoy-ut	Rennesøy, ut fra mottakskaia	sjark	sjark	0.35	0	0	
+rennesoy-ut	Rennesøy, ut fra mottakskaia	skiff	skiff	0.344	0	0	
+rennesoy-ut	Rennesøy, ut fra mottakskaia	størst	ringnot38	0.378	0	0	
+rorvik-ottersoy	Rørvik–Ottersøy utstyrsbutikk	kyst21	kyst21	1.178	0	0	
+rorvik-ottersoy	Rørvik–Ottersøy utstyrsbutikk	sjark	sjark	1.17	0	0	
+rorvik-ottersoy	Rørvik–Ottersøy utstyrsbutikk	skiff	skiff	1.173	0	0	
+samuelsberg-inn-sjo	Samuelsberg, inn fra åpent vann	kyst21	kyst21	0.286	0	0	
+samuelsberg-inn-sjo	Samuelsberg, inn fra åpent vann	sjark	sjark	0.285	0	0	
+samuelsberg-inn-sjo	Samuelsberg, inn fra åpent vann	skiff	skiff	0.282	0	0	
+samuelsberg-ut-sjo	Samuelsberg, ut til åpent vann	kyst21	kyst21	0.282	0	0	
+samuelsberg-ut-sjo	Samuelsberg, ut til åpent vann	sjark	sjark	0.283	0	0	
+samuelsberg-ut-sjo	Samuelsberg, ut til åpent vann	skiff	skiff	0.281	0	0	
+sandshamn-inn	Sandshamn, inn til mottakskaia	kyst21	kyst21	0.495	0	0	
+sandshamn-inn	Sandshamn, inn til mottakskaia	sjark	sjark	0.467	0	0	
+sandshamn-inn	Sandshamn, inn til mottakskaia	skiff	skiff	0.468	0	0	
+sandshamn-inn	Sandshamn, inn til mottakskaia	størst	autoliner	0.465	0	0	
+sandshamn-naust	Sandshamn, ut fra fars naust	kyst21	kyst21				stedet tar ikke båten: over 15 m
+sandshamn-naust	Sandshamn, ut fra fars naust	sjark	sjark	0.383	0	0	
+sandshamn-naust	Sandshamn, ut fra fars naust	skiff	skiff	0.383	0	0	
+sandshamn-naust	Sandshamn, ut fra fars naust	størst	kyst15	0.408	0	0	
+sandshamn-ut	Sandshamn, ut fra mottakskaia	kyst21	kyst21	0.469	0	0	
+sandshamn-ut	Sandshamn, ut fra mottakskaia	sjark	sjark	0.479	0	0	
+sandshamn-ut	Sandshamn, ut fra mottakskaia	skiff	skiff	0.473	0	0	
+sandshamn-ut	Sandshamn, ut fra mottakskaia	størst	autoliner	0.536	0	0	
+sandshamn-verft	Sandshamn–Sandshamn verft forbi Hønebrua	kyst21	kyst21				stedet tar ikke båten: Det er for grunt ved kaia her for en dypgang på 3,4 m.
+sandshamn-verft	Sandshamn–Sandshamn verft forbi Hønebrua	sjark	sjark				stedet tar ikke båten: Det er for grunt ved kaia her for en dypgang på 1,6 m.
+sandshamn-verft	Sandshamn–Sandshamn verft forbi Hønebrua	skiff	skiff				stedet tar ikke båten: Innseilingen hit er for grunn for en dypgang på 0,6 m.
+sandshamn-verft	Sandshamn–Sandshamn verft forbi Hønebrua	størst					no boat fits both ends
+sandshamn-verft-ost	Sandshamn verft–øst for Hønebrua	kyst21	kyst21				stedet tar ikke båten: Det er for grunt ved kaia her for en dypgang på 3,4 m.
+sandshamn-verft-ost	Sandshamn verft–øst for Hønebrua	sjark	sjark				stedet tar ikke båten: Det er for grunt ved kaia her for en dypgang på 1,6 m.
+sandshamn-verft-ost	Sandshamn verft–øst for Hønebrua	skiff	skiff				stedet tar ikke båten: Innseilingen hit er for grunn for en dypgang på 0,6 m.
+sandshamn-verft-ost	Sandshamn verft–øst for Hønebrua	størst					no boat fits both ends
+sandshamn-verft-vest	Sandshamn verft–vest for Hønebrua	kyst21	kyst21				stedet tar ikke båten: Det er for grunt ved kaia her for en dypgang på 3,4 m.
+sandshamn-verft-vest	Sandshamn verft–vest for Hønebrua	sjark	sjark				stedet tar ikke båten: Det er for grunt ved kaia her for en dypgang på 1,6 m.
+sandshamn-verft-vest	Sandshamn verft–vest for Hønebrua	skiff	skiff				stedet tar ikke båten: Innseilingen hit er for grunn for en dypgang på 0,6 m.
+sandshamn-verft-vest	Sandshamn verft–vest for Hønebrua	størst					no boat fits both ends
+senjahopen-ut	Senjahopen, ut fra kaia	kyst21	kyst21	0.704	0	0	
+senjahopen-ut	Senjahopen, ut fra kaia	sjark	sjark	0.714	0	0	
+senjahopen-ut	Senjahopen, ut fra kaia	skiff	skiff	0.709	0	0	
+senjahopen-ut	Senjahopen, ut fra kaia	størst	bunntral	0.741	0	0	
+sistranda-verft-inn-sjo	Sistranda verft, inn fra åpent vann	kyst21	kyst21	0.299	0	0	
+sistranda-verft-inn-sjo	Sistranda verft, inn fra åpent vann	sjark	sjark	0.296	0	0	
+sistranda-verft-inn-sjo	Sistranda verft, inn fra åpent vann	skiff	skiff	0.285	0	0	
+sistranda-verft-inn-sjo	Sistranda verft, inn fra åpent vann	størst	bunntral	0.291	0	0	
+sistranda-verft-ut-sjo	Sistranda verft, ut til åpent vann	kyst21	kyst21	0.3	0	0	
+sistranda-verft-ut-sjo	Sistranda verft, ut til åpent vann	sjark	sjark	0.307	0	0	
+sistranda-verft-ut-sjo	Sistranda verft, ut til åpent vann	skiff	skiff	0.29	0	0	
+sistranda-verft-ut-sjo	Sistranda verft, ut til åpent vann	størst	bunntral	0.336	0	0	
+skaland-ut	Skaland utstyrsbutikk, ut	kyst21	kyst21	0.446	0	0	
+skaland-ut	Skaland utstyrsbutikk, ut	sjark	sjark	0.428	0	0	
+skaland-ut	Skaland utstyrsbutikk, ut	skiff	skiff	0.419	0	0	
+skanevik-ut	Skånevik, ut fra kaia	kyst21	kyst21	0.548	0	0	
+skanevik-ut	Skånevik, ut fra kaia	sjark	sjark	0.547	0	0	
+skanevik-ut	Skånevik, ut fra kaia	skiff	skiff	0.544	0	0	
+skanevik-ut	Skånevik, ut fra kaia	størst	ringnot38	0.558	0	0	
+skjeberg-verft-inn-sjo	Skjeberg verft, inn fra åpent vann	kyst21	kyst21	0.552	0	0	
+skjeberg-verft-inn-sjo	Skjeberg verft, inn fra åpent vann	sjark	sjark	0.551	0	0	
+skjeberg-verft-inn-sjo	Skjeberg verft, inn fra åpent vann	skiff	skiff	0.55	0	0	
+skjeberg-verft-inn-sjo	Skjeberg verft, inn fra åpent vann	størst	autoliner	0.572	0	0	
+skjeberg-verft-ut-sjo	Skjeberg verft, ut til åpent vann	kyst21	kyst21	0.559	0	0	
+skjeberg-verft-ut-sjo	Skjeberg verft, ut til åpent vann	sjark	sjark	0.55	0	0	
+skjeberg-verft-ut-sjo	Skjeberg verft, ut til åpent vann	skiff	skiff	0.548	0	0	
+skjeberg-verft-ut-sjo	Skjeberg verft, ut til åpent vann	størst	autoliner	0.559	0	0	
+skjervoy	Skjervøy–Skjervøy verft	kyst21	kyst21	3.036	0	0	
+skjervoy	Skjervøy–Skjervøy verft	sjark	sjark	2.962	0	0	
+skjervoy	Skjervøy–Skjervøy verft	skiff	skiff	3.052	0	0	
+smola-nord-ut	Smøla nord, ut fra kaia	kyst21	kyst21				stedet tar ikke båten: Det er for grunt ved kaia her for en dypgang på 3,4 m.
+smola-nord-ut	Smøla nord, ut fra kaia	sjark	sjark	4.205	0	0	
+smola-nord-ut	Smøla nord, ut fra kaia	skiff	skiff	3.125	0	0	
+smola-nord-ut	Smøla nord, ut fra kaia	størst	hurtigsjark	4.195	0	0	
+smola-vest-ut	Smøla vest, ut gjennom sundet	kyst21	kyst21	0.928	0	0	
+smola-vest-ut	Smøla vest, ut gjennom sundet	sjark	sjark	0.9	0	0	
+smola-vest-ut	Smøla vest, ut gjennom sundet	skiff	skiff	0.891	0	0	
+sorarnoy-evja	Sørarnøy–rorbua Evja	kyst21	kyst21				stedet tar ikke båten: over 15 m
+sorarnoy-evja	Sørarnøy–rorbua Evja	sjark	sjark	19.251	0	0	
+sorarnoy-evja	Sørarnøy–rorbua Evja	skiff	skiff	19.239	0	0	
+sorarnoy-evja	Sørarnøy–rorbua Evja	størst	kyst15	19.332	0	0	
+sorarnoy-ut	Sørarnøy, ut forbi fergekaia	kyst21	kyst21	0.588	0	0	
+sorarnoy-ut	Sørarnøy, ut forbi fergekaia	sjark	sjark	0.62	0	0	
+sorarnoy-ut	Sørarnøy, ut forbi fergekaia	skiff	skiff	0.585	0	0	
+stamsund	Stamsund–Stamsund utstyrsbutikk	kyst21	kyst21				stedet tar ikke båten: Det er for grunt ved kaia her for en dypgang på 3,4 m.
+stamsund	Stamsund–Stamsund utstyrsbutikk	sjark	sjark				stedet tar ikke båten: Det er for grunt ved kaia her for en dypgang på 1,6 m.
+stamsund	Stamsund–Stamsund utstyrsbutikk	skiff	skiff				stedet tar ikke båten: Det er for grunt ved kaia her for en dypgang på 0,6 m.
+stamsund	Stamsund–Stamsund utstyrsbutikk	størst					no boat fits both ends
+steinsdalen	Steinsdalen verft–Steinsdalen	kyst21	kyst21				stedet tar ikke båten: Det er for grunt ved kaia her for en dypgang på 3,4 m.
+steinsdalen	Steinsdalen verft–Steinsdalen	sjark	sjark				stedet tar ikke båten: Det er for grunt ved kaia her for en dypgang på 1,6 m.
+steinsdalen	Steinsdalen verft–Steinsdalen	skiff	skiff				stedet tar ikke båten: Det er for grunt ved kaia her for en dypgang på 0,6 m.
+steinsdalen	Steinsdalen verft–Steinsdalen	størst					no boat fits both ends
+sto-ut	Stø, ut av havna	kyst21	kyst21	0.726	0	0	
+sto-ut	Stø, ut av havna	sjark	sjark	0.719	0	0	
+sto-ut	Stø, ut av havna	skiff	skiff	0.721	0	0	
+sto-ut	Stø, ut av havna	størst	ringnot38	0.728	0	0	
+straumen-engenes	Rorbua Straumen–Engenes gjennom sundet under brua	kyst21	kyst21				stedet tar ikke båten: over 15 m
+straumen-engenes	Rorbua Straumen–Engenes gjennom sundet under brua	sjark	sjark				Fant ingen bane: land i veien (68.9123° N, 17.1872° Ø)
+straumen-engenes	Rorbua Straumen–Engenes gjennom sundet under brua	skiff	skiff				Fant ingen bane: brua er for lav for båten (68.9134° N, 17.1884° Ø)
+straumen-engenes	Rorbua Straumen–Engenes gjennom sundet under brua	størst	hurtigsjark				Fant ingen bane: land i veien (68.9123° N, 17.1872° Ø)
+sund-akkarfjord	Sundet vest for Akkarfjord	kyst21	kyst21				Fant ingen bane: for grunt for båten (70.7157° N, 23.1114° Ø)
+sund-akkarfjord	Sundet vest for Akkarfjord	sjark	sjark				Fant ingen bane: for grunt for båten (70.7173° N, 23.0976° Ø)
+sund-akkarfjord	Sundet vest for Akkarfjord	skiff	skiff	0.526	0	0	
+sund-akkarfjord	Sundet vest for Akkarfjord	størst	pelagisk				Fant ingen bane: for grunt for båten (70.7157° N, 23.1114° Ø)
+sund-bolandet	Sundet sør for Bølandet	kyst21	kyst21	0.673	0	0	
+sund-bolandet	Sundet sør for Bølandet	sjark	sjark	0.599	0	0	
+sund-bolandet	Sundet sør for Bølandet	skiff	skiff	0.608	0	0	
+sund-bolandet	Sundet sør for Bølandet	størst	pelagisk				Fant ingen bane: for grunt for båten (62.2944° N, 5.7831° Ø)
+sund-bronnoysund	Sundet vest for Brønnøysund	kyst21	kyst21	0.787	0	0	
+sund-bronnoysund	Sundet vest for Brønnøysund	sjark	sjark	0.757	0	0	
+sund-bronnoysund	Sundet vest for Brønnøysund	skiff	skiff	0.601	0	0	
+sund-bronnoysund	Sundet vest for Brønnøysund	størst	pelagisk	0.863	0	0	
+sund-finnoy	Sundet ved Finnøy	kyst21	kyst21	0.547	0	0	
+sund-finnoy	Sundet ved Finnøy	sjark	sjark	0.522	0	0	
+sund-finnoy	Sundet ved Finnøy	skiff	skiff	0.523	0	0	
+sund-finnoy	Sundet ved Finnøy	størst	pelagisk	0.584	0	0	
+sund-frovag	Sundet ved Frovåg på Senja	kyst21	kyst21				Fant ingen bane: for grunt for båten (69.0396° N, 17.0364° Ø)
+sund-frovag	Sundet ved Frovåg på Senja	sjark	sjark				Fant ingen bane: for grunt for båten (69.0396° N, 17.0364° Ø)
+sund-frovag	Sundet ved Frovåg på Senja	skiff	skiff				Fant ingen bane: for grunt for båten (69.0396° N, 17.0364° Ø)
+sund-frovag	Sundet ved Frovåg på Senja	størst	pelagisk				Fant ingen bane: for grunt for båten (69.0396° N, 17.0364° Ø)
+sund-hagavik	Sundet ved Hagavik	kyst21	kyst21	0.477	0	0	
+sund-hagavik	Sundet ved Hagavik	sjark	sjark	0.478	0	0	
+sund-hagavik	Sundet ved Hagavik	skiff	skiff	0.478	0	0	
+sund-hagavik	Sundet ved Hagavik	størst	pelagisk	0.473	0	0	
+sund-hvaler	Sundet ved Vesterøy i Hvaler	kyst21	kyst21	0.704	0	0	
+sund-hvaler	Sundet ved Vesterøy i Hvaler	sjark	sjark	0.638	0	0	
+sund-hvaler	Sundet ved Vesterøy i Hvaler	skiff	skiff	0.637	0	0	
+sund-hvaler	Sundet ved Vesterøy i Hvaler	størst	pelagisk				Fant ingen bane: for grunt for båten (58.9270° N, 11.0905° Ø)
+sund-lindesnes	Sundet nord for Lindesnes	kyst21	kyst21				Fant ingen bane: søket ble for stort (58.0724° N, 7.1455° Ø)
+sund-lindesnes	Sundet nord for Lindesnes	sjark	sjark	0.715	0	0	
+sund-lindesnes	Sundet nord for Lindesnes	skiff	skiff	0.726	0	0	
+sund-lindesnes	Sundet nord for Lindesnes	størst	pelagisk				Fant ingen bane: land i veien (58.0710° N, 7.1411° Ø)
+sund-melandsjo	Sundet ved Melandsjø	kyst21	kyst21	0.448	0	0	
+sund-melandsjo	Sundet ved Melandsjø	sjark	sjark	0.448	0	0	
+sund-melandsjo	Sundet ved Melandsjø	skiff	skiff	0.448	0	0	
+sund-melandsjo	Sundet ved Melandsjø	størst	pelagisk				Fant ingen bane: for grunt for båten (63.6457° N, 8.6594° Ø)
+sund-rosvik	Sundet ved Røsvik verft	kyst21	kyst21				Fant ingen bane: for grunt for båten (67.5975° N, 15.4401° Ø)
+sund-rosvik	Sundet ved Røsvik verft	sjark	sjark				Fant ingen bane: land i veien (67.5994° N, 15.4348° Ø)
+sund-rosvik	Sundet ved Røsvik verft	skiff	skiff				Fant ingen bane: for grunt for båten (67.5996° N, 15.4345° Ø)
+sund-rosvik	Sundet ved Røsvik verft	størst	pelagisk				Fant ingen bane: for grunt for båten (67.5975° N, 15.4401° Ø)
+sund-seloy	Sundet ved Seløy	kyst21	kyst21	0.471	0	0	
+sund-seloy	Sundet ved Seløy	sjark	sjark	0.467	0	0	
+sund-seloy	Sundet ved Seløy	skiff	skiff	0.467	0	0	
+sund-seloy	Sundet ved Seløy	størst	pelagisk				Fant ingen bane: for grunt for båten (66.0240° N, 12.2098° Ø)
+sund-sorarnoy	Sundet nord for Sørarnøy	kyst21	kyst21				Fant ingen bane: for grunt for båten (67.1649° N, 13.7734° Ø)
+sund-sorarnoy	Sundet nord for Sørarnøy	sjark	sjark				Fant ingen bane: for grunt for båten (67.1649° N, 13.7734° Ø)
+sund-sorarnoy	Sundet nord for Sørarnøy	skiff	skiff				Fant ingen bane: for grunt for båten (67.1649° N, 13.7734° Ø)
+sund-sorarnoy	Sundet nord for Sørarnøy	størst	pelagisk				Fant ingen bane: for grunt for båten (67.1649° N, 13.7734° Ø)
+sund-stamsund	Sundet vest for Stamsund	kyst21	kyst21				Fant ingen bane: for grunt for båten (68.1300° N, 13.7459° Ø)
+sund-stamsund	Sundet vest for Stamsund	sjark	sjark	0.973	0	0	
+sund-stamsund	Sundet vest for Stamsund	skiff	skiff	0.951	0	0	
+sund-stamsund	Sundet vest for Stamsund	størst	pelagisk				Fant ingen bane: for grunt for båten (68.1300° N, 13.7459° Ø)
+sund-urangsvag	Sundet øst for Urangsvåg	kyst21	kyst21				Fant ingen bane: for grunt for båten (59.8116° N, 5.2784° Ø)
+sund-urangsvag	Sundet øst for Urangsvåg	sjark	sjark				Fant ingen bane: for grunt for båten (59.8116° N, 5.2784° Ø)
+sund-urangsvag	Sundet øst for Urangsvåg	skiff	skiff	0.639	0	0	
+sund-urangsvag	Sundet øst for Urangsvåg	størst	pelagisk				Fant ingen bane: for grunt for båten (59.8116° N, 5.2784° Ø)
+sund-valen	Sund i Lofoten–rorbua Valen	kyst21	kyst21				stedet tar ikke båten: over 15 m
+sund-valen	Sund i Lofoten–rorbua Valen	sjark	sjark	2.073	0	0	
+sund-valen	Sund i Lofoten–rorbua Valen	skiff	skiff	2.092	0	0	
+sund-valen	Sund i Lofoten–rorbua Valen	størst	kyst15	2.095	0	0	
+sykkylven-verft-inn-sjo	Sykkylven verft, inn fra åpent vann	kyst21	kyst21	0.287	0	0	
+sykkylven-verft-inn-sjo	Sykkylven verft, inn fra åpent vann	sjark	sjark	0.284	0	0	
+sykkylven-verft-inn-sjo	Sykkylven verft, inn fra åpent vann	skiff	skiff	0.282	0	0	
+sykkylven-verft-ut-sjo	Sykkylven verft, ut til åpent vann	kyst21	kyst21	0.29	0	0	
+sykkylven-verft-ut-sjo	Sykkylven verft, ut til åpent vann	sjark	sjark	0.284	0	0	
+sykkylven-verft-ut-sjo	Sykkylven verft, ut til åpent vann	skiff	skiff	0.282	0	0	
+traena	Træna–Træna utstyrsbutikk	kyst21	kyst21				stedet tar ikke båten: Det er for grunt ved kaia her for en dypgang på 3,4 m.
+traena	Træna–Træna utstyrsbutikk	sjark	sjark				stedet tar ikke båten: Det er for grunt ved kaia her for en dypgang på 1,6 m.
+traena	Træna–Træna utstyrsbutikk	skiff	skiff	3.673	0	0	
+traena	Træna–Træna utstyrsbutikk	størst	juksebat	3.653	0	0	
+trondheim-verft-inn-sjo	Trondheim verft, inn fra åpent vann	kyst21	kyst21	0.371	0	0	
+trondheim-verft-inn-sjo	Trondheim verft, inn fra åpent vann	sjark	sjark	0.363	0	0	
+trondheim-verft-inn-sjo	Trondheim verft, inn fra åpent vann	skiff	skiff	0.361	0	0	
+trondheim-verft-ut-sjo	Trondheim verft, ut til åpent vann	kyst21	kyst21	0.358	0	0	
+trondheim-verft-ut-sjo	Trondheim verft, ut til åpent vann	sjark	sjark	0.376	0	0	
+trondheim-verft-ut-sjo	Trondheim verft, ut til åpent vann	skiff	skiff	0.367	0	0	
+tufjord-naust	Tufjord, ut fra fars naust	kyst21	kyst21				stedet tar ikke båten: over 15 m
+tufjord-naust	Tufjord, ut fra fars naust	sjark	sjark	1.072	0	0	
+tufjord-naust	Tufjord, ut fra fars naust	skiff	skiff	1.066	0	0	
+tufjord-naust	Tufjord, ut fra fars naust	størst	kyst15	1.137	0	0	
+tufjord-ut	Tufjord, ut langs fjæra	kyst21	kyst21	1.078	0	0	
+tufjord-ut	Tufjord, ut langs fjæra	sjark	sjark	1.064	0	0	
+tufjord-ut	Tufjord, ut langs fjæra	skiff	skiff	1.051	0	0	
+tufjord-ut	Tufjord, ut langs fjæra	størst	ringnot38	1.123	0	0	
+urangsvag-bremnes	Urangsvåg utstyrsbutikk–Bremnes	kyst21	kyst21	4.033	0	0	
+urangsvag-bremnes	Urangsvåg utstyrsbutikk–Bremnes	sjark	sjark	4.055	0	0	
+urangsvag-bremnes	Urangsvåg utstyrsbutikk–Bremnes	skiff	skiff	3.951	0	0	
+urangsvag-inn	Urangsvåg utstyrsbutikk, inn fra åpent vann	kyst21	kyst21	13.806	0	0	
+urangsvag-inn	Urangsvåg utstyrsbutikk, inn fra åpent vann	sjark	sjark	3.197	0	0	
+urangsvag-inn	Urangsvåg utstyrsbutikk, inn fra åpent vann	skiff	skiff	3.068	0	0	
+valderoya-inn-sjo	Valderøya, inn fra åpent vann	kyst21	kyst21	0.628	0	0	
+valderoya-inn-sjo	Valderøya, inn fra åpent vann	sjark	sjark	0.638	0	0	
+valderoya-inn-sjo	Valderøya, inn fra åpent vann	skiff	skiff	0.63	0	0	
+valderoya-ut-sjo	Valderøya, ut til åpent vann	kyst21	kyst21	0.653	0	0	
+valderoya-ut-sjo	Valderøya, ut til åpent vann	sjark	sjark	0.626	0	0	
+valderoya-ut-sjo	Valderøya, ut til åpent vann	skiff	skiff	0.624	0	0	
+valen-inn	Rorbua Valen, inn fra åpent vann	kyst21	kyst21				stedet tar ikke båten: over 15 m
+valen-inn	Rorbua Valen, inn fra åpent vann	sjark	sjark	27.102	0	0	
+valen-inn	Rorbua Valen, inn fra åpent vann	skiff	skiff	1.797	0	0	
+valen-inn	Rorbua Valen, inn fra åpent vann	størst	kyst15	27.545	0	0	
+vallersund-inn	Vallersund, inn fra åpent vann	kyst21	kyst21				stedet tar ikke båten: Det er for grunt ved kaia her for en dypgang på 3,4 m.
+vallersund-inn	Vallersund, inn fra åpent vann	sjark	sjark				stedet tar ikke båten: Det er for grunt ved kaia her for en dypgang på 1,6 m.
+vallersund-inn	Vallersund, inn fra åpent vann	skiff	skiff				stedet tar ikke båten: Det er for grunt ved kaia her for en dypgang på 0,6 m.
+vallersund-inn	Vallersund, inn fra åpent vann	størst					no boat fits both ends
+vallersund-inn-sjo	Vallersund, inn fra åpent vann	kyst21	kyst21				stedet tar ikke båten: Det er for grunt ved kaia her for en dypgang på 3,4 m.
+vallersund-inn-sjo	Vallersund, inn fra åpent vann	sjark	sjark				stedet tar ikke båten: Det er for grunt ved kaia her for en dypgang på 1,6 m.
+vallersund-inn-sjo	Vallersund, inn fra åpent vann	skiff	skiff				stedet tar ikke båten: Det er for grunt ved kaia her for en dypgang på 0,6 m.
+vallersund-inn-sjo	Vallersund, inn fra åpent vann	størst					no boat fits both ends
+vallersund-naust-inn	Vallersund, inn til fars naust fra åpent vann	kyst21	kyst21				stedet tar ikke båten: over 15 m
+vallersund-naust-inn	Vallersund, inn til fars naust fra åpent vann	sjark	sjark				Fant ingen bane: søket ble for stort (63.8540° N, 9.7589° Ø)
+vallersund-naust-inn	Vallersund, inn til fars naust fra åpent vann	skiff	skiff				Fant ingen bane: søket ble for stort (63.8540° N, 9.7589° Ø)
+vallersund-naust-inn	Vallersund, inn til fars naust fra åpent vann	størst	kyst15				Fant ingen bane: søket ble for stort (63.8540° N, 9.7591° Ø)
+vallersund-ut-sjo	Vallersund, ut til åpent vann	kyst21	kyst21				stedet tar ikke båten: Det er for grunt ved kaia her for en dypgang på 3,4 m.
+vallersund-ut-sjo	Vallersund, ut til åpent vann	sjark	sjark				stedet tar ikke båten: Det er for grunt ved kaia her for en dypgang på 1,6 m.
+vallersund-ut-sjo	Vallersund, ut til åpent vann	skiff	skiff				stedet tar ikke båten: Det er for grunt ved kaia her for en dypgang på 0,6 m.
+vallersund-ut-sjo	Vallersund, ut til åpent vann	størst					no boat fits both ends
+vannvag	Vannvåg–Vannvåg verft	kyst21	kyst21	6.991	0	0	
+vannvag	Vannvåg–Vannvåg verft	sjark	sjark	7.078	0	0	
+vannvag	Vannvåg–Vannvåg verft	skiff	skiff	7.092	0	0	
+varangerbotn-inn-sjo	Varangerbotn, inn fra åpent vann	kyst21	kyst21				stedet tar ikke båten: Det er for grunt ved kaia her for en dypgang på 3,4 m.
+varangerbotn-inn-sjo	Varangerbotn, inn fra åpent vann	sjark	sjark				stedet tar ikke båten: Innseilingen hit er for grunn for en dypgang på 1,6 m.
+varangerbotn-inn-sjo	Varangerbotn, inn fra åpent vann	skiff	skiff	0.513	0	0	
+varangerbotn-inn-sjo	Varangerbotn, inn fra åpent vann	størst	teinekat	0.514	0	0	
+varangerbotn-ut-sjo	Varangerbotn, ut til åpent vann	kyst21	kyst21				stedet tar ikke båten: Det er for grunt ved kaia her for en dypgang på 3,4 m.
+varangerbotn-ut-sjo	Varangerbotn, ut til åpent vann	sjark	sjark				stedet tar ikke båten: Innseilingen hit er for grunn for en dypgang på 1,6 m.
+varangerbotn-ut-sjo	Varangerbotn, ut til åpent vann	skiff	skiff	0.511	0	0	
+varangerbotn-ut-sjo	Varangerbotn, ut til åpent vann	størst	teinekat	0.508	0	0	
+vardo	Vardø øst–rorbua Vardø	kyst21	kyst21				stedet tar ikke båten: over 15 m
+vardo	Vardø øst–rorbua Vardø	sjark	sjark	3.681	0	0	
+vardo	Vardø øst–rorbua Vardø	skiff	skiff	3.661	0	0	
+vardo	Vardø øst–rorbua Vardø	størst	kyst15	3.804	0	0	
+varoy	Værøy verft–Værøy	kyst21	kyst21				stedet tar ikke båten: Det er for grunt ved kaia her for en dypgang på 3,4 m.
+varoy	Værøy verft–Værøy	sjark	sjark				stedet tar ikke båten: Det er for grunt ved kaia her for en dypgang på 1,6 m.
+varoy	Værøy verft–Værøy	skiff	skiff				stedet tar ikke båten: Innseilingen hit er for grunn for en dypgang på 0,6 m.
+varoy	Værøy verft–Værøy	størst					no boat fits both ends
+veavagen-ut	Veavågen utstyrsbutikk, ut	kyst21	kyst21				stedet tar ikke båten: Det er for grunt ved kaia her for en dypgang på 3,4 m.
+veavagen-ut	Veavågen utstyrsbutikk, ut	sjark	sjark	0.989	0	0	
+veavagen-ut	Veavågen utstyrsbutikk, ut	skiff	skiff	0.987	0	0	
+veavagen-ut	Veavågen utstyrsbutikk, ut	størst	kyst15	1.021	0	0	

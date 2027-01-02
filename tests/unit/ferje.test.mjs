@@ -55,6 +55,24 @@ export default function (t){
     t.ok(JSON.stringify(K.ferjeStates(s, H(m + 7.25), false)) === JSON.stringify(K.ferjeStates(s, H(m + 7.25), false)), `${a}–${b}: samme klokke gir samme posisjon`);
     t.ok(mid.every(n => n.type === 'ferry' && n.L === s.L && n.B === s.B && n.T === s.T && /^MF [A-ZÆØÅ]/.test(n.name)), `${a}–${b}: typen ferry, lengde, bredde og dypgående fra størrelsesklassen (${s.L} × ${s.B} m), oppdiktet navn (${mid.map(n => n.name).join(', ')})`);
   }
+  // one that lies over where she shuts the way in to a place is laid elsewhere meanwhile, with the new Autonav and at the quays of innseiling.json's «over» (ferjeAway, steg 146)
+  { const PLAN = K.get('PLAN'), INN = K.get('INNSEILING'), s0 = K.get('S'), on0 = PLAN.on, o0 = INN.over, s = K.ferjeFind('Stuvland', 'Onøy', 1); K.set('S', K.newState()); const S = K.get('S');
+    const week = m => K.ferjeStates(s, H(m), false); let q = null, t0 = 0, t1 = 0;   // the first one that lies still for six hours: from minute t0 to t1, at the quay q
+    for (const n of week(0)){ let a = null, go = false; for (let m = 0; m < 4 * 1440 && !q; m += 1){ const v = week(m).find(k => k.id === n.id).v; if (v){ if (a != null && m - a > 360){ q = n.id; t0 = a; t1 = m; } a = null; } else if (go) a = m; go = v > 0; } if (q) break; }
+    t.ok(!!q, 'en hurtigbåt ligger over i mer enn seks timer', [s.key, q, t0, t1]); const her = m => week(m).find(n => n.id === q), Q = F.q.reduce((x, k) => dist(k.p, her(t0 + 60).p) < dist(x.p, her(t0 + 60).p) ? k : x), see = (...M) => M.map(m => !!her(m));
+    const was = JSON.stringify([0, 77, t0 + 60, t1 - 10].map(week)), set = (on, o) => { PLAN.on = on; INN.over = o; F.over = null; }, here = [[Q.p.x * 1000, Q.p.y * 1000, Q.name]]; S.boat.pos = {x:0, y:0}; S.boat.status = 'port';
+    set(false, here); t.eq(JSON.stringify([0, 77, t0 + 60, t1 - 10].map(week)) === was, true, 'uten den nye Autonav ligger hun der hun lå'); set(true, []); t.eq(JSON.stringify([0, 77, t0 + 60, t1 - 10].map(week)) === was, true, 'og ved en kai som ikke står på lista');
+    set(true, here); t.eq(see(t0 + 2, t0 + 11, t0 + 30, (t0 + t1) / 2, t1 - 25, t1 - 21, t1 - 15, t1 - 1, t1 + 1), [true, true, false, false, false, true, true, true, true], 'ved en på lista: borte fra hun har seilt ut ti minutter etter at hun kom, til hun er inne igjen tjue før hun går');
+    // (on her way: with way on, her bow the way she goes, no leap from one second to the next faster than her speed, and the quay she is bound for)
+    const way = m => { const a = her(m), b = her(m + 1 / 60); return a && b && a.v > 5 && Math.abs(Math.sin((Math.atan2(b.p.x - a.p.x, -(b.p.y - a.p.y)) - a.hd) / 2)) < 0.05 && Math.abs(dist(a.p, b.p) * 1000 - a.v * 1852 / 3600) < 1; }, lies = her(t1 - 15), kai = her(t1 - 21).dock;
+    t.eq([way(t0 + 11), way(t1 - 21), !!her(t0 + 11).dock, !!kai && dist(kai, lies.p) * 1000 < 1, JSON.stringify(her(t0 + 2).p) === JSON.stringify(lies.p)], [true, true, false, true, true], 'hun seiler ut og inn med baugen fram, i farten hun viser, og ligger der hun lå');
+    const q1 = her(t1 - 21.8).p; S.boat.pos = {x:q1.x + 0.1, y:q1.y}; t.eq(see(t1 - 21.8), [true], 'en båt som ligger ved kai i nærheten, gjør ingen forskjell'); S.boat.status = 'sailing'; t.eq(see(t1 - 21.8, t1 - 20.5, t1 - 15), [false, true, true], 'hun kommer ikke til syne oppi deg når du seiler der');
+    // (the share set down while a boat is under way on a checked way: it holds till she is there, in any of the boats, or the ferry lies in the only way in again; Codex, 02.01.2027)
+    { const mid = (t0 + t1) / 2, away = () => !her(mid), trip = (idx, legs = [{i0:0, n:2}]) => ({idx, wps:[{x:0, y:0}, {x:1, y:0}], b2:{len:2, legs}}), fl = S.fleet, r = []; S.boat.pos = {x:0, y:0}; set(false, here);
+      S.plan = trip(1); r.push(away()); S.plan = trip(2); r.push(away()); S.plan = trip(0, []); r.push(away()); S.plan = {idx:0, wps:[{x:0, y:0}]}; r.push(away()); S.plan = null; r.push(away());
+      S.fleet = [...(fl || []), {id:'annen', plan:trip(0)}]; r.push(away()); S.fleet = fl; r.push(away());
+      t.eq(r, [true, false, false, false, false, true, false], 'andelen settes ned midt i en tur: hun blir borte til turen er ferdig, også når det er en annen av båtene dine som er ute'); }
+    PLAN.on = on0; if (o0 === undefined) delete INN.over; else INN.over = o0; F.over = null; K.set('S', s0); }
   // another core gives the same ferries (the names and the deal come from the data alone)
   const K2 = t.fresh(), s1 = K.ferjeFind('Halhjem', 'Sandvikvåg'), s2 = K2.ferjeFind('Halhjem', 'Sandvikvåg');
   t.ok(JSON.stringify(K2.ferjeStates(s2, H(611.3), false)) === JSON.stringify(K.ferjeStates(s1, H(611.3), false)), 'en annen spiller (en ny kjerne) ser de samme ferjene på samme sted med samme navn');

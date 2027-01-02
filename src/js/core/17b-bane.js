@@ -8,7 +8,7 @@
 // minute step follows the bane by the clock when the plan has one (baneSail: one call in 05-vessels.js sail); the boat model follows
 // it from F3. Nothing of the old Autonav is changed: a plan without a bane sails as before.
 // Metres on the grid (x east, z south), psi from north clockwise, speeds m/s, as 17-farbar.js.
-const BANE = {snap:25, chord:0.12, ds:5, vEnd:0.5, vMin:0.3, own:1.3, piece:20, vTight:1.5, vSlow:1.5, vRev:1.0, vSide:0.3, OFF:[0, Math.PI, Math.PI / 2, -Math.PI / 2]};
+const BANE = {snap:25, trail:0.003, chord:0.12, ds:5, vEnd:0.5, vMin:0.3, own:1.3, piece:20, vTight:1.5, vSlow:1.5, vRev:1.0, vSide:0.3, OFF:[0, Math.PI, Math.PI / 2, -Math.PI / 2]};
 // what a bane needs of her: R the radius she turns, vmax the speed she is sent at (m/s), stop(v) her stopping distance from v
 function baneBoat(type, kn){ const k = type || S.boat.type, V = VESSELS[k] || VESSELS.skiff, cal = dynCal(k);
   return {type:k, L:V.len, R:clamp(V.turnR || 2 * V.len, 1.2 * V.len, 2 * V.len), vmax:Math.max(1, (kn || V.vcruise || 6) * KN_MS), stop:v => dynStopDist(cal, v)}; }
@@ -100,12 +100,18 @@ function baneFri(B, boat, H, opt){ const g = baneFriG(B, boat, H, opt); let r; w
 // A leg is the plan's points i0 .. i0 + n - 1 (the bane's own, banePts) and what the bane is built again from: q its points (with
 // each corner's radius), kn the speed and the boat's type. The bane itself (typed arrays) is never in the plan, which is saved:
 // it is built when it is asked for and kept by the leg (BANE.of). at, s: the leg she is on and how far along it
-BANE.of = new WeakMap();
+BANE.of = new WeakMap(); BANE.free = new WeakMap();   // (free: by what baneCap keeps in the plan, the same without the limits of the places; not in the save)
 // (a leg is the plan's still only while the point it ends in is where the bane ends: a plan whose rest was changed for as many
 // points as it had, the operations plan, kept its count and was followed along the old bane, the control 28.11.2026)
 function baneLeg(pl){ const Y = pl.b2; if (!Y || Y.len !== pl.wps.length) return null;
-  for (const g of Y.legs) if (pl.idx >= g.i0 && pl.idx < g.i0 + g.n){ const w = pl.wps[g.i0 + g.n - 1], e = g.q[g.q.length - 1]; return w && Math.abs(w.x * 1000 - e[0]) < 0.5 && Math.abs(w.y * 1000 - e[1]) < 0.5 ? g : null; }
+  for (const g of Y.legs) if (pl.idx >= g.i0 && pl.idx < g.i0 + g.n){ const w = pl.wps[g.i0 + g.n - 1], e = g.q[g.q.length - 1]; return w && Math.abs(w.x * 1000 - e[0]) < 0.5 && Math.abs(w.y * 1000 - e[1]) < 0.5 || baneBerth(g, w, e) ? g : null; }
   return null; }
+// A game that is opened puts every harbour point of a route at the harbour's own pin (ui/11-boot.js fixW), some metres from the berth her bane ends at. The bane then did not end where
+// the plan did, and she was off it for the rest of the trip: searched again at every start, and with the share of the new Autonav taken back (17c-plan.js planShare) on the old way in,
+// the one thing a trip begun with the new one is not to come to (steg 146, tests/autonavskifte.py). So the point is put back at the berth (e, m), where the harbour still is where it was
+// when the bane was found (g.pin, planInto); a harbour that has moved, or a point a player has set elsewhere, is not the bane's
+function baneBerth(g, w, e){ if (!w || !w.port || !g.pin || Math.hypot(w.x - g.pin[0], w.y - g.pin[1]) > 0.001) return false; let p = null; try { p = portById(w.port).p; } catch (e2){}
+  if (!p || Math.hypot(p.x - g.pin[0], p.y - g.pin[1]) > 0.001) return false; w.x = e[0] / 1000; w.y = e[1] / 1000; return true; }
 // a way out of the plan's banes: its points stand, and are sailed from where she is as before the banes
 function baneDrop(pl, g){ const Y = pl.b2, i = Y ? Y.legs.indexOf(g) : -1; if (i >= 0){ Y.legs.splice(i, 1); Y.at = -1; } }
 // At sea a plotted leg allows only the rounding of its stored start. Older plans retain their snap radius.
@@ -125,21 +131,30 @@ function baneOf(g){ let Y = BANE.of.get(g); if (Y) return Y.B ? Y : null;
 function baneCap(pl, B, s, t = S.t){ const R = pl.b2, C = R.cap; s = Math.floor(s / 15) * 15; if (C && C.t === t && s === C.s) return C.v;   // (asked at every 15 m of the bane, the same places for the tick and the minute step; t: baneSail)
   const q = baneAt(B, s), p = {x:q.X / 1000, y:q.Z / 1000}, H = t / 60; let kn = pl.speed > 0 ? pl.speed : 99;
   try { kn = Math.min(kn, speedCap(hsAt(p, H), seaDirF(p, H, q.psi))); } catch (e){}
+  let free = kn;   // (what stands without the limits of the places: baneAhead)
   // (the speed limit where she is, and those along the bane as far as she needs to slow down for them, so she is down to each when she
   // comes to it: a step and 15 m before, for the limit may begin between two steps and this stands 15 m. Along the bane, not straight
   // ahead as fartCapMs looks: that gave her the limit of waters she turns away from, in the tick only, and a minute between the
   // engines at Lindesnes; 22.12.2026)
   try { const o = B.o, far = o.stop(Math.min(o.vmax, kn * KN_MS)), st = Math.max(10, far / 12);
     for (let d = 0; d <= far && s + d <= B.len; d += st){ const e = d ? baneAt(B, s + d) : q, l = fartKn({x:e.X / 1000, y:e.Z / 1000}, H); if (l > 0 && l < kn) kn = Math.min(kn, d ? baneBefore(o, l * KN_MS, Math.max(0, d - st - 15)) / KN_MS : l); } } catch (e){}
-  try { const v = styrFogV(pl, p, t); if (v < 1e8) kn = Math.min(kn, v / KN_MS); } catch (e){}
+  try { const v = styrFogV(pl, p, t); if (v < 1e8){ kn = Math.min(kn, v / KN_MS); free = Math.min(free, v / KN_MS); } } catch (e){}
   try { for (const P of PORTS) if (Math.abs(P.p.x - p.x) < 0.25 && Math.abs(P.p.y - p.y) < 0.25 && Math.hypot(P.p.x - p.x, P.p.y - p.y) < 0.25){ kn = Math.min(kn, 5); break; } } catch (e){}
-  R.cap = {s, t, v:+(Math.max(0.5, kn) * KN_MS).toFixed(3)}; return R.cap.v; }
+  R.cap = {s, t, v:+(Math.max(0.5, kn) * KN_MS).toFixed(3)}; BANE.free.set(R.cap, Math.max(0.5, free) * KN_MS); return R.cap.v; }
+// The same farther on, u metres along (m/s), for what is reckoned of her way ahead (17d-styr.js styrPass): the sea, the fog and the plan's setting as they are where she is now (free), the
+// speed limits and the harbour's 5 knots where they lie. With what she may have where she is for all of it she was taken to come in to Oslo at 11 knots all the way, and a ferry coming up from
+// astern to pass 60 m behind her; she had 5 knots from the harbour on, and was run into (the bench, steg 146, 02.01.2027). The limits are kept for 15 m of the bane and the hour
+function baneAhead(B, u, free, t){ const h = Math.floor(t / 60), k = Math.max(0, Math.floor(u / 15)), M = B.lim && B.lim.h === h ? B.lim : B.lim = {h, at:new Map(), v:new Map()}; let v = M.v.get(k);
+  if (v === undefined){ const o = B.o, n = Math.floor(o.stop(o.vmax) / 15) + 1, here = i => { let l = M.at.get(i); if (l === undefined){ const q = baneAt(B, i * 15), p = {x:q.X / 1000, y:q.Z / 1000}; l = [1e9, false]; try { const f = fartKn(p, t / 60); if (f > 0) l[0] = f * KN_MS; l[1] = PORTS.some(P => Math.hypot(P.p.x - p.x, P.p.y - p.y) < 0.25); } catch (e){} M.at.set(i, l); } return l; };
+    v = 1e9; for (let i = 0; i <= n && (k + i) * 15 <= B.len; i++){ const l = here(k + i)[0]; if (l < v) v = Math.min(v, i ? (l >= o.vmax ? 1e9 : baneBefore(o, l, Math.max(0, i * 15 - 30))) : l); } if (here(k)[1]) v = Math.min(v, 5 * KN_MS); M.v.set(k, v); }
+  return Math.min(free, v); }
 // (T: the seconds of the minute she has left, where she came to the end of a leg in it: she goes on along the next, as the tick does)
 function baneSail(pl, b, left0, W, T = 60){ const g = baneLeg(pl), Y = g && baneOf(g); if (!Y) return false; const B = Y.B, R = pl.b2;
   if (baneAdrift(pl, g, b.pos.x * 1000, b.pos.y * 1000)){
     if (!planOn() && !R.plot){ baneDrop(pl, g); return false; }   // (a save from a game with #autonav2, opened without it: nothing is searched)
     return styrDrift(pl, g, b);
   }
+  if (styrTurned(pl, g, b)) return true;
   // (how far along she is, from the plan's own place where something else has moved her on: the boat model while the game was open, a jump)
   if (R.at !== g.i0 || R.i !== pl.idx){ R.at = g.i0; R.s = pl.idx > g.i0 ? Y.at[pl.idx - g.i0 - 1] : 0; }
   const s0 = R.s; let s = s0, t = 0; // (what she meets is seen as it was when the minute began: step counts S.t up first, and the tick has carried that minute by the clock
@@ -159,11 +174,16 @@ function baneSail(pl, b, left0, W, T = 60){ const g = baneLeg(pl), Y = g && bane
   R.i = pl.idx; b.pos = {x:q.X / 1000, y:q.Z / 1000};
   if (T - on >= 1 && b.status === 'sailing' && baneLeg(pl) && baneLeg(pl) !== g) baneSail(pl, b, left0 - (s - s0) / 1000, W, T - on);
   return true; }
+// A bane's own point (pl.wps[i]) into her track: one in 250 m, and those between where the straight line on to the next would leave the way she came by more than BANE.trail km. With one in 250 m
+// alone the line cut across a headland she had gone round, and «Returnerer samme vei», which the old Autonav sails from point to point when the share is taken back under way, went along it
+function baneTrail(pl, i){ const T = S.trail, W = pl.wps, w = W[i], l = T[T.length - 1], n = W[i + 1]; let put = !l || Math.hypot(l.x - w.x, l.y - w.y) > 0.25;
+  if (!put && n){ const dx = n.x - l.x, dy = n.y - l.y, d2 = dx * dx + dy * dy; for (let k = i; k >= 0 && !put; k--){ const q = W[k]; if (!q.bane || q.x === l.x && q.y === l.y) break; const u = d2 > 0 ? Math.max(0, Math.min(1, ((q.x - l.x) * dx + (q.y - l.y) * dy) / d2)) : 0; put = Math.hypot(q.x - l.x - dx * u, q.y - l.y - dy * u) > BANE.trail; } }
+  if (put) T.push({x:w.x, y:w.y, port:null}); }
 // the plan's points she has come to s metres along the leg's bane: the bane's own are passed without a line in the log (one in the
 // trail every 250 m), a stop is come to as on any trip (arrive). True where the trip ended or the plan changed there
 function banePass(pl, b, g, Y, s){ const R = pl.b2;
   while (pl.idx < g.i0 + g.n && Y.at[pl.idx - g.i0] <= s + 1e-3){ const w = pl.wps[pl.idx], i = pl.idx;
-    if (w.bane){ pl.idx++; const l = S.trail[S.trail.length - 1]; if (!l || Math.hypot(l.x - w.x, l.y - w.y) > 0.25) S.trail.push({x:w.x, y:w.y, port:null}); continue; }
+    if (w.bane){ baneTrail(pl, i); pl.idx++; continue; }
     b.pos = {x:w.x, y:w.y}; R.i = pl.idx + 1; if (arrive(w) || S.plan !== pl || pl.idx === i) return true; }
   return false; }
 // The boat model's tick along a plan with a bane (16b-dyn.js dynTick asks this before its own steering; Jonas 27.11.2026, choice 10:

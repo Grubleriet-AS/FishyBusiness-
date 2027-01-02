@@ -110,7 +110,7 @@ let SITE_SILL = {}; onCoast(D => { SITE_SILL = D.siteout || {}; });
 // (where the chart's own depths hold, the try-out #dybde2: the draught the place was found for, by the depth in front of its quay and on the
 // way out, siteFor below; steg 289. -1 where not even the open boats get out: no boat is offered it, whatever SITE_SILL has)
 const siteSill = pid => { const l = !SJO.on ? null : RBID.has(pid) ? (RBID.get(pid).site || {}).lim : S && S.naust && S.naust.port === pid ? naustLim() : null; return l != null ? l : SITE_SILL[pid]; };
-const siteFits = (type, pid) => { const V = VESSELS[type] || {}; if (pid != null && siteGone(pid)) return false; const sill = pid != null ? siteSill(pid) : null; return (V.len || 0) <= SITE_MAXLEN && !(sill != null && (V.draft || 0) > sill + 1e-6); };
+const siteFits = (type, pid) => { const V = VESSELS[type] || {}; if (pid != null && siteGone(pid)) return false; const sill = pid != null ? siteSill(pid) : null; return (V.len || 0) <= SITE_MAXLEN && !(sill != null && (V.draft || 0) > sill + 1e-6) && !(pid != null && homeWhy(pid, type)); };
 // a rorbu taken away (07d-rorbu.js RORBU_GONE): no boat lies there any more
 const siteGone = pid => { const R = RBID.get(pid); return !!(R && R.gone); };
 // why the rorbu or the naust (naust: true) at pid is not for this boat, or null when it is
@@ -119,7 +119,8 @@ function siteWhy(type, pid, naust){
   const V = VESSELS[type] || {}, P = portById(pid), what = naust ? ['Naustet', "Father's naust"] : ['Rorbua i ' + (P ? P.name : ''), 'The rorbu at ' + (P ? P.name : '')];
   if (siteGone(pid)) return [what[0] + ' er tatt bort: båtene kom ikke trygt inn og ut der ved laveste lavvann.', what[1] + ' has been taken away: the boats did not get safely in and out there at the lowest tide.'];
   if ((V.len || 0) > SITE_MAXLEN) return [what[0] + ' tar bare båter opp til ' + SITE_MAXLEN + ' m.', what[1] + ' only takes boats up to ' + SITE_MAXLEN + ' m.'];
-  const lim = siteSill(pid), nf = v => String(Math.round(v * 10) / 10);
+  const lim = siteSill(pid), nf = v => String(Math.round(v * 10) / 10), hw = homeWhy(pid, type);
+  if (hw && !(lim != null && (V.draft || 0) > lim + 1e-6)) return [what[0] + ' tar ikke båten. ' + hw[0], what[1] + ' does not take the boat. ' + hw[1]];   // (measured with the planner, innseiling.json «hjem»)
   return lim > 0 ? [what[0] + ' ligger innenfor en grunne: en båt som stikker dypere enn ' + nf(lim).replace('.', ',') + ' m, kommer ikke ut derfra ved noe tidevann.', what[1] + ' lies behind a shoal: a boat that draws more than ' + nf(lim) + ' m does not get out from there at any tide.']
     : [what[0] + ' har ingen vei ut til sjøen som båtene kommer gjennom.', what[1] + ' has no way out to sea that the boats get through.'];
 }
@@ -279,10 +280,12 @@ function hullDry(p, hd, L, B){
 // None of the game's own boats lies in a berth the player has or can be on her way to, nor in the way in to it: at every place's quay, its bunker berth and the
 // naust, for each type of boat the company has (berthPose), the hull and from it one and a half lengths astern and a beam out, which is how a boat comes in
 // (berthPath below). faceReserved keeps only 35 m round the harbour's point free, which a boat of 38 m reaches out of. They are given another place along the
-// quay, at a dock or a buoy, and the places are fixed again when the company gets a boat of another type (berthKeep; 0 without the flag: nothing is different)
-const KEEPB = {key:'', types:[], ver:0, m:new Map(), KM:0.35, M:3};
-function berthKeep(){ if (!planOn()) return 0; const T = new Set([S.boat.type]); for (const v of S.fleet || []){ const b = vget(v, 'boat'); if (b) T.add(b.type); } const key = [...T].sort().join();
-  if (key !== KEEPB.key || !KEEPB.ver){ KEEPB.key = key; KEEPB.types = key.split(','); KEEPB.ver++; KEEPB.m.clear(); } return KEEPB.ver; }
+// quay, at a dock or a buoy, and the places are fixed again when the company gets a boat of another type (berthKeep; 0 without the new Autonav: nothing is different)
+const KEEPB = {key:'', types:[], ends:[], ver:0, m:new Map(), KM:0.35, M:3};
+function berthKeep(){ if (!planCoast()) return 0; const T = new Set([S.boat.type]); for (const v of S.fleet || []){ const b = vget(v, 'boat'); if (b) T.add(b.type); } const ends = planOn() || SJO.on ? [] : planTrips().filter(q => q.pl.wps[q.g.i0 + q.g.n - 1].port), key = [...T].sort().join() + ends.map(q => '|' + q.g.q[q.g.q.length - 1]).join('');
+  if (key !== KEEPB.key || !KEEPB.ver){ KEEPB.key = key; KEEPB.types = [...T].sort(); KEEPB.ends = ends.map(q => berthEnd(q.g)).filter(Boolean); KEEPB.ver++; KEEPB.m.clear(); } return KEEPB.ver; }
+// (the game opened again without the new one, on a trip it began: the berth that trip ends at may have slid along the quay, where berthPose no longer puts her. Its own box, from the way she has)
+function berthEnd(g){ const Y = baneOf(g); if (!Y) return null; const q = baneAt(Y.B, Y.B.len), L = (VESSELS[g.type] || {}).len || 10, B = BEAM[g.type] || L / 4, M = KEEPB.M, fx = Math.sin(q.psi), fz = -Math.cos(q.psi), al = -0.75 * L + M / 2; return {x:q.X + fx * al, z:q.Z + fz * al, fx, fz, l:1.25 * L + M / 2, w:B + M}; }
 // a place's boxes: the middle (m), her heading's unit vector, half the length and half the width
 function berthBoxes(pid){ const at = SJO.ver + '|' + COAST.built; let v = KEEPB.m.get(pid); if (v && v.at === at) return v; v = []; v.at = at;
   for (const ty of KEEPB.types) for (const kind of ['main', 'bunker', 'naust']){ let q = null; try { q = berthPose(pid, ty, kind); } catch (e){} if (!q) continue;
@@ -291,10 +294,10 @@ function berthBoxes(pid){ const at = SJO.ver + '|' + COAST.built; let v = KEEPB.
   KEEPB.m.set(pid, v); return v; }
 // whether a hull of L x B m with its middle at p (km) and heading hd lies in one of them
 function berthKept(p, hd, L, B){ if (!berthKeep()) return false; const x = p.x * 1000, z = p.y * 1000, sx = Math.sin(hd), sz = -Math.cos(hd), hl = L / 2, hw = B / 2;
-  for (const q of PORTS){ if (Math.abs(q.p.x - p.x) > KEEPB.KM || Math.abs(q.p.y - p.y) > KEEPB.KM) continue;
-    for (const o of berthBoxes(q.id)){ const dx = x - o.x, dz = z - o.z, c = Math.abs(sx * o.fx + sz * o.fz), s = Math.abs(sx * o.fz - sz * o.fx);
-      if (Math.abs(dx * o.fx + dz * o.fz) < o.l + hl * c + hw * s && Math.abs(dx * o.fz - dz * o.fx) < o.w + hl * s + hw * c && Math.abs(dx * sx + dz * sz) < hl + o.l * c + o.w * s && Math.abs(dx * sz - dz * sx) < hw + o.l * s + o.w * c) return true; } }
-  return false; }
+  const hit = o => { const dx = x - o.x, dz = z - o.z, c = Math.abs(sx * o.fx + sz * o.fz), s = Math.abs(sx * o.fz - sz * o.fx);
+    return Math.abs(dx * o.fx + dz * o.fz) < o.l + hl * c + hw * s && Math.abs(dx * o.fz - dz * o.fx) < o.w + hl * s + hw * c && Math.abs(dx * sx + dz * sz) < hl + o.l * c + o.w * s && Math.abs(dx * sz - dz * sx) < hw + o.l * s + o.w * c; };
+  for (const q of PORTS) if (Math.abs(q.p.x - p.x) <= KEEPB.KM && Math.abs(q.p.y - p.y) <= KEEPB.KM && berthBoxes(q.id).some(hit)) return true;
+  return KEEPB.ends.some(hit); }
 function npcBerths(group, p, boats, R = 0.6){
   // (again when new packs or coast indexes come: the hulls are held off land by the fine coast where it is in)
   const ver = moorVer(), c = NPCB.get(group); if (c && c.ver === ver) return c.v;
@@ -442,6 +445,10 @@ const CAST_MIN = 1;   // game minutes to take the lines in before the boat moves
 // models, tests/unit/lossing.test.mjs checks it against kit.crane. side is 1 with the quay to starboard and -1 to port; the mooring, the landing and
 // the freight in the 3D view read it, and the Coast Guard lies on her other side, 09j-kystvakt.js kvPose)
 const berthSide = type => (VESSELS[type] || {}).quay === -1 ? -1 : 1;
+// By the chart's own depths (SJO.on) the middle of a unit's face can be too shallow for her while there is water farther along it: how far along she lies then (m, + along the
+// unit's u), the nearest place with half a metre under her keel at the lowest tide, measured beforehand (src/data/innseiling.json «plass», tools/autonav/grenser.py --dybde), so she
+// lies at the same place whatever part of the map is in. Without those depths she lies where she lay (steg 146, 02.01.2027: 1.45 m under the bed at Vengsøy, and she was to lie there)
+function berthSlide(pid, type, kind){ if (!SJO.on || kind !== 'main') return 0; const I = INNSEILING, q = I && I.plass && I.plass[pid]; return q && q[type] || 0; }
 const BERTHPOSE = {}; let BERTHPOSEV = 0;
 function berthPose(pid, type, kind = 'main'){
   if (BERTHPOSEV !== SJO.ver){ BERTHPOSEV = SJO.ver; for (const k in BERTHPOSE) delete BERTHPOSE[k]; }   // (a window of the chart's depths has come: the quay out to her, siteOut)
@@ -453,7 +460,7 @@ function berthPose(pid, type, kind = 'main'){
   // carry it, the naust's, a rorbu's, a berth held before 03.11.2026, gets it here, and is not kept until the coast is in)
   if (qf && qf.nocache) nocache = true;
   let qo = 0; if (qf && !qf.unit){ qo = qf.out; if (qo === undefined){ qo = quayOut(qf, 0, Lb); if (qo !== qo){ qo = 0; nocache = true; } else if (qo < 0) qo = QOUT.max; } }
-  const sh = qf && qf.unit ? unitAlong(UNITS[pid], kind, Lb) : 0;   // (a long vessel at a unit's quay lies nearer the middle of it, so she does not stick out past the end)
+  const sh = qf && qf.unit ? unitAlong(UNITS[pid], kind, Lb) + berthSlide(pid, type, kind) : 0;   // (a long vessel at a unit's quay lies nearer the middle of it, so she does not stick out past the end)
   if (qf) best = {d:0, cx:qf.x + qf.ux * sh + qf.nx * (Bb / 2 + 0.4 + qo), cz:qf.z + qf.uz * sh + qf.nz * (Bb / 2 + 0.4 + qo), fx:qf.x, fz:qf.z, ux:qf.ux, uz:qf.uz, Nx:qf.nx, Nz:qf.nz, hl:qf.hl, a:sh, depth:qf.depth, unit:qf.unit, out:qo, kind:qf.kind, tre:!!(qf.naust || qf.rorbu)};
   else if (kind !== 'main'){ BERTHPOSE[key] = null; return null; }
   if (!qf) for (const q of PIERBOX){

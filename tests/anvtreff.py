@@ -49,13 +49,14 @@ async def main():
         q = r['q']; st = [e for e in q if e['k'] == 'anv_trip' and e['d'].get('ph') == 'start']; en = [e for e in q if e['k'] == 'anv_trip' and e['d'].get('ph') == 'end']
         check(len(st) == 1 and len(en) == 1 and st[0]['d']['t'] == en[0]['d']['t'], 'anv_trip: én start og én slutt for turen, med samme id', [e['d'] for e in st + en])
         check(st and st[0]['d'].get('how') == 'autonav' and st[0]['d'].get('boat') and st[0]['d'].get('nm', 0) > 0.5, 'anv_trip: hva slags rute, båten og milene', st[0]['d'] if st else None)
+        check(st and en and st[0]['d'].get('a') == 'gml' and en[0]['d'].get('a') == 'gml', 'anv_trip: hvilken Autonav som styrte (steg 146): dagens, uten andel i nettleseren', [e['d'].get('a') for e in st + en])
         check(en and en[0]['d'].get('end') in ('idle', 'fishing', 'port', 'sailing'), 'anv_trip: slutten sier hvor hun endte', en[0]['d'] if en else None)
         r = await pg.evaluate(LAND)
         hits = [e['d'] for e in r['ev'] if e['k'] == 'anv_hit']
         land = [h for h in hits if h['w'] == 'land']
         check(len(land) == 1, 'anv_hit: skroget på land gir ett treff «land», ikke ett per tick', hits)
         h = land[0] if land else {}
-        check(all(k in h for k in ('t', 'x', 'y', 'boat', 'kn', 'hd', 'ph', 'how', 'leg', 'dS', 'dE')) and abs(h.get('kn', 0) - 3.9) < 0.2, 'anv_hit: turen, hvor, båten, farten (2 m/s), kursen, fasen, etappen og avstandene', h)
+        check(all(k in h for k in ('t', 'x', 'y', 'boat', 'kn', 'hd', 'ph', 'how', 'a', 'leg', 'dS', 'dE')) and abs(h.get('kn', 0) - 3.9) < 0.2, 'anv_hit: turen, hvor, båten, farten (2 m/s), kursen, fasen, etappen og avstandene', h)
         check(r['none'] == 0, 'uten økt (uten samtykke) legges ingenting i køen', r['none'])
         check(not errs, 'ingen sidefeil', errs[:3])
         await br.close()

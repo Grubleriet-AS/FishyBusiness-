@@ -256,12 +256,14 @@ function inHarbour(p){
   for (const pt of L){ if (dist(p, pt.p) < 0.6) return true; if (pt.app && dist(p, pt.app) < 0.35) return true; } return false;
 }
 const safeDepth = () => S.settings.safeDepth || Math.max(2, Math.ceil(BOAT.draft + 1.5));
+// (a harbour is never yellow on a drawn leg, also where the chart's own depths hold in it: a port's point lies at the quay, dry at Finnsnes, and she is
+// sailed in to it as drawn, groundCheck's drawn; steg 146)
 function legHazard(a, c, sd){
   const L = dist(a, c), n = Math.max(1, Math.ceil(L / 0.03)); let minD = 1e9;
   // (a long leg: every 30 m only on its pieces near the shore or over shallow water, 11-route.js legRuns, and every 1 km between them;
   // the open sea there is LEGOPEN.deep m deeper than sd by its 100 m samples, H1b R6)
   const runs = L > 1 && typeof legRuns === 'function' ? legRuns(a, c, sd) : null, at = runs ? new Set(legIdx(runs, L, n)) : null, every = Math.max(1, Math.round(1 / 0.03));
-  for (let i = 0; i <= n; i++){ if (at && i && i < n && !at.has(i) && i % every) continue; const p = {x:a.x + (c.x - a.x) * i / n, y:a.y + (c.y - a.y) * i / n}; if (harbDeep(p) || isLand(p)) continue; const d = depthNav(p); if (d < minD) minD = d; }
+  for (let i = 0; i <= n; i++){ if (at && i && i < n && !at.has(i) && i % every) continue; const p = {x:a.x + (c.x - a.x) * i / n, y:a.y + (c.y - a.y) * i / n}; if (inHarbour(p) || isLand(p)) continue; const d = depthNav(p); if (d < minD) minD = d; }
   let rk = 0; if (!(inHarbour(a) && inHarbour(c))){ const x0 = Math.min(a.x, c.x) - 0.03, x1 = Math.max(a.x, c.x) + 0.03, y0 = Math.min(a.y, c.y) - 0.03, y1 = Math.max(a.y, c.y) + 0.03, dx = c.x - a.x, dy = c.y - a.y, L2 = dx * dx + dy * dy || 1e-9;
     for (const q of rocksAlong(a, c, 0.03)){ if (q[0] < x0 || q[0] > x1 || q[1] < y0 || q[1] > y1 || inHarbour({x:q[0], y:q[1]})) continue; const u = clamp(((q[0] - a.x) * dx + (q[1] - a.y) * dy) / L2, 0, 1); if (Math.hypot(a.x + dx * u - q[0], a.y + dy * u - q[1]) < 0.025) rk++; } }
   return {minD, rocks:rk, unsafe:minD < sd || rk > 0};
@@ -381,6 +383,9 @@ function groundCheck(a, c, sq = 0){
   // (the quays of a harbour unit, onUnitGround: the part she starts on is her berth; and on a leg longer than 2 qEnd, the first and last
   // qEnd of it, where the berth's face is (a port's point lies in the water before it). A short check, the step or the hands' scan, sees the quay as any land; the independent
   // check 18.11.2026)
+  // (a route the player has drawn by hand with the new Autonav, S.plan.manual: every harbour as the old one has it, its depth not asked. The line ends at the port's
+  // point, and by the chart's own depths that is dry or shallow at one place in ten: she ran aground at the quay in Finnsnes, obstest 02.01.2027)
+  const drawn = !!(S.plan && S.plan.manual);
   let sealed = null, nf; const qEnd = Math.max(0.012, (BOAT.len || 10) * 1.5 / 1000); let uA = onUnitGround(a), iA = n;
   const nearNaust = q => { if (nf === undefined){ nf = null; try { const f = typeof quayFace === 'function' && quayFace(S.home || HOME0, 'naust'); if (f) nf = {x:f.x / 1000, y:f.z / 1000}; } catch (e){} }
     return !!nf && dist(q, nf) < NAUST_FREE; };
@@ -391,7 +396,7 @@ function groundCheck(a, c, sq = 0){
       if (onUnitGround(p)){ if (uA && i <= iA) continue; uA = false;   // (still on the quay she starts on: her berth)
         if (!(L > 2 * qEnd && (dist(p, a) <= qEnd || dist(p, c) <= qEnd))) return p; }
       else if (uA && i > iA) uA = false;
-      if (harbDeep(p)) continue;   // (dredged: the depth is not asked. Where the chart's own depths hold it is, steg 288)
+      if (drawn || harbDeep(p)) continue;   // (dredged: the depth is not asked. Where the chart's own depths hold it is, steg 288)
       if (((i & 3) === 0 || i === n) && depthNav(p) + tl < BOAT.draft + sq) return p;
       continue; }
     if (isLand(p) || ((i & 3) === 0 || i === n) && depthF(p) + tl < BOAT.draft + sq) return p;

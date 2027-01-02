@@ -11,7 +11,7 @@
 // dårlig business.»; «For at et hopp skal kunne kjøpes og brukes må en rute mellom A og B være startet»): not the weather, the diesel,
 // an anchor, a leak, a tow, the first trip or a trip mission. The price is a ladder by the real minutes saved, like tax steps, so the
 // total always rises with the time and nobody gains by a detour (Jonas 12.11.2026, A: «75 / 50 / 25 øre»; at least 5 kr, no cap).
-const HOP = {steps:[[60, 0.75], [240, 0.50], [Infinity, 0.25]], min:5, maxMin:14 * 1440, mapMs:20000, holdReal:35, near:95};
+const HOP = {steps:[[60, 0.75], [240, 0.50], [Infinity, 0.25]], min:5, maxMin:14 * 1440, mapMs:20000, holdReal:35, near:95, slice:20};
 // The hold (HO3, Jonas 12.11.2026: «Når brukeren trykker på hopp-knappen stopper båten momentant som om den var fryst i tiden, det løser
 // problemet», and «Når spilleren har kommet fram til endepunktet av ruten ved hjelp av hoppet er tjenesten levert og spilleren skal ikke
 // ha noe "hopp" tilgode»): the fast-forward button stops the boat where she is, with no way on, no diesel, no weather turning her and no
@@ -126,23 +126,35 @@ function hopBane(pl, b, t, iS){
   }
   return n ? {m, on:60 - T} : null;
 }
-function hopRun(paid){
-  const b = S.boat, pl = S.plan, iS = hopStop(pl);
+// (in slices, steg 146: on a phone the longest trips took seconds in one go, and the screen stood still meanwhile. hopRunG is the run itself; where pause() says
+// so it puts everything back, hands the page over, and takes its own state up again after. The start is the one it began from, whatever the clock has done since,
+// so the minutes and the price are those of a run in one go (hopRun, which never pauses). The plan, the boat or the leg changed meanwhile: {gone})
+function* hopRunG(pause){
+  const b = S.boat, pl = S.plan, iS = hopStop(pl), T0 = S.t;
   if (iS < 0) return {why:['Ruta har ikke noe mål.', 'The route has no end.']};
-  const b2 = pl.b2, save = {pos:b.pos, v:b.v, heading:b.heading, idx:pl.idx, speed:pl.speed, dspeed:S.draftSpeed, trim:S.trim, btrim:b.trim}, T = trimOn(b), tEnd = T ? trimUntil(b) : -1;
-  let m = 0, fuel = 0, trimMin = 0, why = null, heading = b.heading, ended = false; const track = [];
+  const T = trimOn(b), tEnd = T ? trimUntil(b) : -1;
+  let save = null, sim = null, m = 0, fuel = 0, trimMin = 0, why = null, heading = b.heading, ended = false; const track = [];
   // (the fleet's trim running out scales every boat's route speed down, trimFleet: the other boats' are put back below too)
-  const cv = T && S.fleet ? curVessel() : null, oth = cv ? S.fleet.filter(v => v !== cv).map(v => [v, withVessel(v, () => [S.plan ? S.plan.speed : null, S.draftSpeed])]) : [];
+  const cv = T && S.fleet ? curVessel() : null, others = () => cv ? S.fleet.filter(v => v !== cv).map(v => [v, withVessel(v, () => [S.plan ? S.plan.speed : null, S.draftSpeed])]) : [];
+  const take = () => { save = {pos:b.pos, v:b.v, heading:b.heading, idx:pl.idx, speed:pl.speed, dspeed:S.draftSpeed, trim:S.trim, btrim:b.trim, b2:pl.b2, oth:ended ? [] : others()};
+    if (!sim){ if (save.b2) pl.b2 = {...save.b2}; return; }   // Keep the cursor and cap off the saved bane, even on a fresh leg.
+    b.pos = sim.pos; b.v = sim.v; b.heading = sim.heading; pl.idx = sim.idx; if (sim.b2) pl.b2 = sim.b2;
+    if (ended){ delete S.trim; if (sim.btrim) b.trim = sim.btrim; else delete b.trim; applyVessel(); pl.speed = sim.speed; S.draftSpeed = sim.dspeed; } };
+  const put = () => { const o = save; if (!o) return; save = null; sim = {pos:b.pos, v:b.v, heading:b.heading, idx:pl.idx, speed:pl.speed, dspeed:S.draftSpeed, btrim:b.trim, b2:pl.b2};
+    b.pos = o.pos; b.v = o.v; b.heading = o.heading; pl.idx = o.idx; if (o.b2) pl.b2 = o.b2;
+    if (ended){ if (o.trim) S.trim = o.trim; else delete S.trim; b.trim = o.btrim; applyVessel(); pl.speed = o.speed; S.draftSpeed = o.dspeed;
+      for (const [v, q] of o.oth) withVessel(v, () => { if (S.plan && q[0] != null) S.plan.speed = q[0]; S.draftSpeed = q[1]; }); } };
   try {
-    if (b2) pl.b2 = {...b2}; // Keep the cursor and cap off the saved bane, even on a fresh leg.
+    take(); const b2 = pl.b2;
     while (pl.idx <= iS){
+      if (pause && pause()){ put(); const at = pl.idx, n = pl.wps.length, st = b.status; yield m; if (S.plan !== pl || S.boat !== b || pl.idx !== at || pl.wps.length !== n || b.status !== st) return {gone:true}; take(); }
       if (m >= HOP.maxMin){ why = ['Ruta er for lang til å regne ut her.', 'The route is too long to work out here.']; break; }
-      const H = (S.t + m + 1) / 60, W = windAt(H), hs = hsAt(b.pos, H);
+      const H = (T0 + m + 1) / 60, W = windAt(H), hs = hsAt(b.pos, H);
       if (m % 60 === 0) track.push({x:b.pos.x, y:b.pos.y});
       // (the trim runs out where it would: trimEnd as vesselStep calls it, the top speed and the route's speed down; put back below)
-      if (T && !ended && S.t + m >= tEnd){ trimEnd(S.t + m); ended = true; }
+      if (T && !ended && T0 + m >= tEnd){ trimEnd(T0 + m); ended = true; }
       if (T && !ended) trimMin++;
-      const way = b2 ? hopBane(pl, b, S.t + m, iS) : null; if (way){ fuel += fuelLph(way.m / Math.max(1, way.on) / KN_MS, W) * way.on / 3600; m++; continue; }
+      const way = b2 ? hopBane(pl, b, T0 + m, iS) : null; if (way){ fuel += fuelLph(way.m / Math.max(1, way.on) / KN_MS, W) * way.on / 3600; m++; continue; }
       let v; try { v = sailV(H, hs); } catch (e){ v = Math.min(pl.speed || BOAT.vcruise, speedCap(hs)); }
       b.v = v; fuel += fuelLph(v, W) / 60;
       let left = v * NM / 60 * gridScale(b.pos);
@@ -154,12 +166,22 @@ function hopRun(paid){
     }
     heading = b.heading;
   } catch (e){ console.warn('hopRun', e); why = why || ['Turen kunne ikke regnes ut herfra.', 'The trip could not be worked out from here.']; }
-  finally { b.pos = save.pos; b.v = save.v; b.heading = save.heading; pl.idx = save.idx; if (b2) pl.b2 = b2;
-    if (ended){ if (save.trim) S.trim = save.trim; else delete S.trim; b.trim = save.btrim; applyVessel(); pl.speed = save.speed; S.draftSpeed = save.dspeed;
-      for (const [v, o] of oth) withVessel(v, () => { if (S.plan && o[0] != null) S.plan.speed = o[0]; S.draftSpeed = o[1]; }); } }
+  finally { put(); }
   // (the price on the whole real minutes, as the server works it out: supabase/migrations/20261112200000_hopp.sql hop_price)
   const realMin = Math.max(1, Math.round(m / GAME_RATE));
   return {why, stop:iS, w:pl.wps[iS], min:m, real:m / GAME_RATE, realMin, kr:hopPrice(realMin), fuel, trimMin, track, heading};
+}
+function hopRun(paid){ return hopRunG(null).next().value; }
+// the same run with the screen going on: HOP.slice ms at a time, the page between (in one go where nobody looks at the page: a hidden page's timers are held back to
+// one a second). on: whether the answer is still wanted (null when it is not). Begun again where something changed under it, three times at the most
+async function hopRunA(on){
+  for (let k = 0; k < 3; k++){
+    let t = performance.now(); const g = hopRunG(() => performance.now() - t >= HOP.slice && !(typeof document !== 'undefined' && document.hidden));
+    let r = g.next(); while (!r.done){ await new Promise(ok => setTimeout(ok, 0)); if (on && !on()){ g.return(); return null; } t = performance.now(); r = g.next(); }
+    if (!r.value.gone) return r.value;
+    const why = hopWhy(); if (why) return {why};
+  }
+  return {why:['Turen kunne ikke regnes ut herfra.', 'The trip could not be worked out from here.']};
 }
 // the stop of a hop bought (HO3: the purchase keeps {x, y, port}) is the next stop on the route sailed now: the same harbour, or within
 // 100 m of it (the place decides too, so a harbour id kept with a character lost on the way is the same stop); else the route has
@@ -171,6 +193,7 @@ function hopMatch(to){
 // what a hop from here would cost and save, or why it cannot be had (the price is shown before anything is bought)
 // (paid: for a hop paid for and waiting, which the weather does not stop either)
 function hopQuote(paid){ const why = hopWhy(); return why ? {why} : hopRun(!!paid); }
+async function hopQuoteA(on){ const why = hopWhy(); return why ? {why} : hopRunA(on); }   // (the card's: the screen goes on meanwhile)
 // minutes as «1 t 20 min» (rounded to the whole minute first, so never «60 min»)
 function hopSaved(real, en){ const tm = Math.max(1, Math.round(real)), h = Math.floor(tm / 60), m = tm % 60; return (h ? h + (en ? ' h' : ' t') + (m ? ' ' : '') : '') + (m || !h ? m + ' min' : ''); }
 // Where she is set down at a stop at sea on a bane: at the stop, or where a vessel has come to lie there, the nearest place back along her own checked way
@@ -198,8 +221,7 @@ function hopDo(q){
     }
   } finally { b.pos = p0; }
   // there: the points passed go into the track (the way home and the chart read it, as arrive does each one), then the stop
-  for (let i = pl.idx; i < q.stop; i++){ const w = pl.wps[i], l = S.trail[S.trail.length - 1]; if (w.bane && l && Math.hypot(l.x - w.x, l.y - w.y) <= 0.25) continue;   // (a bane's own points one in 250 m, as banePass has them)
-    S.trail.push({x:w.x, y:w.y, port:w.port || null}); }
+  for (let i = pl.idx; i < q.stop; i++){ const w = pl.wps[i]; if (w.bane) baneTrail(pl, i); else S.trail.push({x:w.x, y:w.y, port:w.port || null}); }   // (a bane's own points as banePass has them)
   const w = pl.wps[q.stop], pt = w.port && portById(w.port), to = pt ? pt.name : null;
   const by = hopFree(pl, q.stop); b.pos = by ? {x:by.x, y:by.y} : {x:w.x, y:w.y}; b.heading = by ? by.hd : q.heading; b.v = 0; pl.idx = q.stop;
   log('Hoppet ' + (to ? 'til ' + to : 'til neste stopp på ruta') + '. Spart ' + hopSaved(q.real) + '.', 'Hopped ' + (to ? 'to ' + to : 'to the next stop on the route') + '. Saved ' + hopSaved(q.real, true) + '.', 'nav');
@@ -215,7 +237,8 @@ async function hopGo(paid, maxMin){
   try { if (typeof mapNeed === 'function') await Promise.race([mapNeed({x:w.x, y:w.y}, MAPD.simR), new Promise((_, no) => setTimeout(() => no(new Error('timeout')), HOP.mapMs))]); }
   catch (e){ console.warn('hopGo map', e); return {why:['Kartet ved målet kom ikke. Prøv igjen om litt.', 'The chart at the stop did not come. Try again in a little while.'], map:true}; }
   why = hopWhy(); if (why) return {why};
-  const q = hopRun(!!paid); if (q.why) return q;
+  const q = await hopRunA(); if (q.why) return q;
+  why = hopWhy(); if (why) return {why};   // (the run hands the page over: another page or device may have taken the game meanwhile. Nothing is hopped here then, and nothing bought is used)
   if (maxMin != null && !hopCovers(maxMin, q.realMin)){ const a = hopMinWords(q.realMin), c = hopMinWords(hopCoverMax(maxMin));
     return {why:['Turen er lengre enn hoppet ble kjøpt for: ' + a[0] + ' i virkeligheten, og hoppet dekker ' + c[0] + '.', 'The trip is longer than the hop was bought for: ' + a[1] + ' in real time, and the hop covers ' + c[1] + '.'], over:true}; }
   hopDo(q); return q;

@@ -194,7 +194,17 @@ const UPDATE = (() => {
     if (mine() === 'dev' || document.hidden || Date.now() < snooze || el) return;
     try { const r = await fetch('version.json?t=' + Date.now(), {cache:'no-store'}); if (!r.ok) return; const j = await r.json(); if (j && j.v && j.v !== mine()){ seen = j.v; bar(); } } catch (e){}
   }
+  // Which share of the players have the new Autonav (steg 146, core/17c-plan.js planShareTold), asked with the build's own news: as the game starts and every
+  // half hour while it is looked at, so a share taken back reaches a game that is left open. No answer (no network, a server without the function): what was told before stands.
+  // The place is the account's (a guest has one too), so the sign-in is waited for, two minutes at most (n: how many times five seconds), and without one nothing is asked
+  async function share(n){
+    if (typeof cloudRpc !== 'function' || typeof CLOUD_CFG === 'undefined' || !CLOUD_CFG || !CLOUD_CFG.supabaseUrl || document.hidden) return;
+    if (CLOUD.on && !CLOUD.ready && (n || 0) < 24){ setTimeout(() => share((n || 0) + 1), 5000); return; }
+    if (!CLOUD.user) return;
+    try { planShareTold(await cloudRpc('autonav_share', {})); } catch (e){}
+  }
   function start(){
+    share(); setInterval(share, 30 * 60e3);
     // a map pack found gone while the page was starting (01b-mapdata.js mapStale): the bar was held back by booting(), so it comes now
     try { if (typeof MAPD !== 'undefined' && MAPD.stale) bar(true); } catch (e){}
     if (mine() === 'dev') return;
@@ -203,7 +213,7 @@ const UPDATE = (() => {
       navigator.serviceWorker.getRegistration().then(reg => { if (reg) setInterval(() => reg.update().catch(() => {}), 30 * 60e3); }).catch(() => {});
     }
   }
-  return {start, check, bar, mine};
+  return {start, check, bar, mine, share};
 })();
 
 // ================= the test edition's label (L1a, 10.11.2026, docs/planer/lansering-plan.md) =================

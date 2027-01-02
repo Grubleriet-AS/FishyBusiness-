@@ -40,7 +40,7 @@ const FERJE_N1 = ['Stor', 'Lang', 'Ytter', 'Inner', 'Nord', 'Sør', 'Vest', 'Aus
 const FERJE_N2 = ['skjæret', 'båen', 'flua', 'straumen', 'leia', 'tangen', 'odden', 'taren', 'dønninga', 'bråttet', 'kavlen', 'fallet', 'røsta', 'drivet', 'draget'];
 // the express boats' second part (a fast bird or a wind), so «MS Yttertern» is not mistaken for a car ferry
 const FERJE_X2 = ['terna', 'svalen', 'lomen', 'skarven', 'spoven', 'krykkja', 'falken', 'pilen', 'vinden', 'brisen', 'kastet', 'sprøyten', 'glimtet', 'strålen', 'fløyten'];
-const FERJE = {s:null, q:[], sum:null, legs:new Map(), k:null};
+const FERJE = {s:null, q:[], sum:null, legs:new Map(), k:null, over:null};
 function ferjeInit(){
   if (FERJE.s) return FERJE;
   const D = FERJE_D || {q:[], l:[], s:[], meta:{}}, legs = FERJE.legs;
@@ -122,7 +122,9 @@ function ferjeAt(s, v, w, ok){
   const P = tr.P, T = P.tm, n = P.R.length, off = R => s.lg ? 0 : Math.min(s.L / 2000 + 0.008, R.len * 0.25);
   const lie = (R, end) => { if (s.lg && P.q[end ? n : 0] === s.pats[0].q[0]){ const a = atRoute(s.pats[0].R[0], 0); return {p:a.p, hd:a.hd, v:0, q:P.q[end ? n : 0]}; }
     const a = atRoute(R, end ? R.len - off(R) : off(R)); return {p:a.p, hd:end ? a.hd : a.hd + Math.PI, v:0, q:P.q[end ? n : 0], R, end, o:off(R)}; };
-  if (e < 0) return lie(P.R[0], false);
+  // (lain, left: for how long she has lain there since her last journey and how long till the next one sailed, in minutes: ferjeAway)
+  const rest = (a, lain) => { let j = k + 1; while (ok && j < v.tr.length && !ok[j]) j++; a.lain = lain; a.left = (j < v.tr.length ? v.tr[j].t0 : v.tr[0].t0 + FERJE_WEEK) - w; return a; };
+  if (e < 0) return rest(lie(P.R[0], false), Infinity);
   for (let j = 0; j < n; j++){
     const dep = j ? T[2 * j - 1] : 0, arr = T[2 * j], R = P.R[j], o = off(R);
     if (e < dep){ const R0 = P.R[j - 1], a = atRoute(R0, R0.len - off(R0)); return {p:a.p, hd:a.hd, v:0, q:P.q[j], R:R0, end:true, o:off(R0)}; }
@@ -131,8 +133,21 @@ function ferjeAt(s, v, w, ok){
     if (e < arr){ const run = R.len - 2 * o, a = atRoute(R, o + run * (e - dep) / (arr - dep)), q = ferjeDock(R, o);
       return {p:a.p, hd:a.hd, v:Math.round(run / ((arr - dep) / 60) / NM / gridScale(a.p) * 10) / 10, dock:{x:q.x, y:q.y, t:(arr - e) / 60}}; }
   }
-  return lie(P.R[n - 1], true);
+  return rest(lie(P.R[n - 1], true), e - P.dur);
 }
+// A ferry that lies over at a quay where she shuts the way in to one of the game's places (steg 146): with 40 minutes or more between two journeys she goes to lie elsewhere meanwhile. Ten
+// minutes after she came she sails out along her own leg, and is gone from the chart km out (a second point: she is not laid at any other quay, where she would be in the way of somebody else);
+// she comes in the same way, and lies at her quay from 20 minutes before she leaves. The fast ferry at Lurøy lay two days of the week across the only way in to the yard there for a boat of
+// 45 m, and three of them lay one behind the other off the yard at Finnøy. Only with the new Autonav, which waits for a vessel in its way (the old one sails on, and the players' coast is as it
+// was), and only at the quays innseiling.json's «over» names ([x, y, the quay's name], m), measured by tools/autonav/grenser.py --over. She does not come out of nothing into the boat you follow
+const FERJE_OVER = {min:40, in:10, out:20, km:1.5, kn:[10, 18, 10], near:0.3, r:60};
+function ferjeOver(q){ if (!FERJE.over){ const I = INNSEILING; if (!I) return false; FERJE.over = new Set(); for (const [x, y] of I.over || []) FERJE.q.forEach((k, i) => { if (Math.hypot(k.p.x * 1000 - x, k.p.y * 1000 - y) < FERJE_OVER.r) FERJE.over.add(i); }); } return FERJE.over.has(q); }
+// where she is meanwhile, as ferjeAt gives it: a itself (at the quay), on her way out or in, or null (elsewhere)
+function ferjeAway(s, a){ const O = FERJE_OVER; if (a.lain == null || !a.R || a.lain < O.in || a.left <= O.out || !ferjeOver(a.q) || !planCoast()) return a;
+  const D = Math.min(O.km, a.R.len * 0.45 - a.o), kn = O.kn[s.y], T = D / NM / kn * 60; if (!(D > 0.05) || a.lain + a.left < Math.max(O.min, O.in + O.out + 2 * T)) return a;
+  const go = a.lain - O.in < T, d = go ? D * (a.lain - O.in) / T : D * (a.left - O.out) / T; if (d > D) return null;
+  const q = atRoute(a.R, a.end ? a.R.len - a.o - d : a.o + d), b = S && S.boat; if (!go && d > D / 2 && b && b.pos && b.status !== 'port' && dist(b.pos, q.p) < O.near) return null;
+  return Object.assign({p:q.p, hd:go === !!a.end ? q.hd + Math.PI : q.hd, v:kn}, go ? {} : {dock:{x:a.p.x, y:a.p.y, t:(a.left - O.out) / 60}}); }
 // the week the clock is in: the minutes since Monday 00:00, the hour that Monday began, the month, and whether it is the summer week's time
 function ferjeClock(H){
   const d = gDate(H), w = ((d.getUTCDay() + 6) % 7) * 1440 + d.getUTCHours() * 60 + d.getUTCMinutes() + d.getUTCSeconds() / 60 + d.getUTCMilliseconds() / 60000;
@@ -154,7 +169,7 @@ function ferjeStates(s, H, wx = true, C = ferjeClock(H), only){
   let V = s.ch[sk]; if (!V){ V = s.ch[sk] = ferjeChain(s, W); for (let vi = 0; vi < V.length; vi++) ferjeName(s, vi); }   // (named in order, so a name never depends on who was asked for first)
   const out = [], at = new Map();
   for (let vi = 0; vi < V.length; vi++){
-    const a = ferjeAt(s, V[vi], C.w, wx && !s.lg ? ferjeSailed(s, V[vi], C.H0) : null);
+    const a = ferjeAway(s, ferjeAt(s, V[vi], C.w, wx && !s.lg ? ferjeSailed(s, V[vi], C.H0) : null)); if (!a) continue;
     // two ferries at the same quay lie one behind the other along the leg, a length and 15 m apart (the first by her number at the quay)
     if (a.R && !s.lg){ const k = at.get(a.q) || 0; at.set(a.q, k + 1); if (k){ const d = Math.min(a.o + k * (s.L + 15) / 1000, a.R.len * 0.45), q = atRoute(a.R, a.end ? a.R.len - d : d); a.p = q.p; } }
     const id = s.id || 'j' + s.i + '.' + vi; if (only && only !== id) continue;

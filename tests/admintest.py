@@ -93,6 +93,22 @@ async def main():
         check(all(s in rg for s in ('Kvoter og regler i klartekst', 'Leveringer med noe inndratt', '19 av 412', 'Fra blad B til første hjemmel', 'Banken vil se tre leveringer', 'Båthandel: større båter', 'Halve torskekvoten', 'Egen kvote')), 'the funnel has the card for the quotas and rules in plain words, and the handbook the new tips', [s for s in ('Kvoter og regler i klartekst', '19 av 412', 'Halve torskekvoten') if s not in rg])
         # steg PWA1 (admin_install): the app on the home screen per platform, of all and of those who came back, and the card's way
         check(all(s in rg for s in ('Appen på hjemskjermen', 'iPhone og iPad', 'Spiller fra appen', '168 av 876', '124 av 238', 'Trykket «Senere»', 'Første start fra ikonet', 'Gjest: registrerte seg først')), 'the funnel has the app on the home screen per platform (admin_install, demo)', rg[-900:])
+        # steg 146 (admin_autonav): the players' share of Autonav 2.0, the two beside each other with the touches per 1000 trips and the hops of the groups, how much can be
+        # chance, and the switch: it asks first, and «Avbryt» changes nothing; in both formats with no wider page
+        an = {}; ANK = "[...document.querySelectorAll('main .card')].find(c => /^Autonav 2\\.0/.test(c.querySelector('h3') ? c.querySelector('h3').textContent : ''))"
+        for nm, w, h in (('staaende', 800, 1280), ('liggende', 1280, 800)):
+            await pg.set_viewport_size({'width': w, 'height': h}); await pg.wait_for_timeout(150)
+            an[nm] = await pg.evaluate("(() => { const c = " + ANK + "; return c && {t:c.innerText, wide:document.scrollingElement.scrollWidth - innerWidth, out:c.getBoundingClientRect().right > innerWidth + 1, off:[...c.querySelectorAll('.anaSet')].filter(b => b.disabled).map(b => +b.dataset.p)}; })()")
+            el = (await pg.evaluate_handle(ANK)).as_element()
+            if el: await el.screenshot(path='admin_autonav_%s.png' % nm)
+        await pg.set_viewport_size({'width': 1100, 'height': 900})
+        sw = []; answer = [False]
+        async def dlg(d): sw.append(d.message); await (d.accept() if answer[0] else d.dismiss())
+        pg.on('dialog', dlg); tap = lambda v: pg.click('.anaSet[data-p="%d"]' % v)
+        await tap(50); await pg.wait_for_timeout(150); no_ = await pg.evaluate('ANA.share'); answer[0] = True; await tap(50); await pg.wait_for_timeout(200); ja = await pg.evaluate('ANA.share'); await tap(0); await pg.wait_for_timeout(200); nul = await pg.evaluate("[ANA.share, " + ANK + ".innerText]"); pg.remove_listener('dialog', dlg)
+        check(all(v and all(s in v['t'].replace('\u00a0', ' ') for s in ('Nå: 10 %', '21 400', '198 000', '0,7', '30,3', 'båt som lå stille', 'Hopp per spiller', 'kan være tilfeldig', 'ikke større enn det tilfeldigheter gir')) and v['wide'] <= 0 and not v['out'] and v['off'] == [10] for v in an.values()),
+              'Autonav 2.0 i trakt-fanen: andelen, treff per 1000 turer for den nye og dagens, hoppene i de to gruppene og hva som kan være tilfeldig, i begge formater', an)
+        check(no_ == 10 and ja == 50 and nul[0] == 0 and 'Nå: 0 %' in nul[1] and 'kan først regnes ut når' in nul[1] and len(sw) == 3 and '50 %' in sw[0] and 'tilbake fra alle' in sw[2], 'bryteren spør først, «Avbryt» endrer ingenting, og 0 % er et trykk', [no_, ja, nul, sw])
         # steg 246 (OV7, admin_oppslag): the handbook measured: the pages most read with their titles (put in by the build) and «Fant
         # svaret» per page, the searches without an answer (a player's text, escaped), the links used (a word in Ordboka as the word, not
         # its stem), the grey «?»; in both formats, the tables scrolling inside the card and never the page

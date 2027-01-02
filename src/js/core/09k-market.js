@@ -411,7 +411,7 @@ function mbApply(rows){
 // game money by the distance; she is away while he sails her (8 knots, two hours to make ready). S.mkt.del = [{vid, from, to, H1, kr}]
 // (the broker's delivery of a boat bought, B3, is the same sailing, paid as 2 % with the bid: kr 0 here)
 const mktDelKr = nm => Math.round((2000 + 80 * nm) / 100) * 100;
-function mktDelWhy(v, to){ if (!v) return 'gone'; if (v.id === S.me) return 'aboard'; const b = vget(v, 'boat'); if (b.sale) return 'sale'; if (b.status !== 'port') return 'sea'; if (b.port === to) return 'there'; if ((mktState().del || []).some(d => d.vid === v.id)) return 'busy'; if (!portById(to)) return 'port'; if (yardSmall(portById(to), b.type)) return 'small'; return null; }
+function mktDelWhy(v, to){ if (!v) return 'gone'; if (v.id === S.me) return 'aboard'; const b = vget(v, 'boat'); if (b.sale) return 'sale'; if (b.status !== 'port') return 'sea'; if (b.port === to) return 'there'; if ((mktState().del || []).some(d => d.vid === v.id)) return 'busy'; if (!portById(to)) return 'port'; if (placeShut(portById(to), b.type)) return 'small'; return null; }
 function mktDeliver(vid, to){
   const v = vesselById(vid), why = mktDelWhy(v, to); if (why) return why; const b = vget(v, 'boat'), nm = dist(b.pos, portById(to).p) / NM, kr0 = mktDelKr(nm);
   if (spendable() < kr0) return 'cash'; book('baat', -kr0, 'Levering av «' + vget(v, 'boatName') + '»', 'Delivery of «' + vget(v, 'boatName') + '»');

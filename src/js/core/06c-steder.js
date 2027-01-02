@@ -77,10 +77,38 @@ function yardLine(pt){
   if (!pt || pt.stor === undefined) return null; const L = Object.keys(VESSELS).filter(k => !placeWhy(pt, k)).map(k => VESSELS[k].len), m = pt.stor ? Math.ceil(Math.max(0, ...L)) : YARD_SMALL;
   return m >= Math.max(...Object.values(VESSELS).map(V => V.len)) ? ['Tar alle båter', 'Takes every boat'] : ['Tar båter opp til ' + m + ' m', 'Takes boats up to ' + m + ' m'];
 }
-// the harbour a boat of a type is set down at when she comes to pid (bought, delivered): pid itself, but from a small yard that does not take her the
-// nearest yard that does. yardMove: the boat bound now moved there when she lies at such a small yard; the place, or null
-function yardFor(type, pid){ const pt = portById(pid); if (!yardSmall(pt, type)) return pid; const y = nearestYard(pt.p, type); return y ? y.id : pid; }
+// A place that takes no boat of this type: a small yard too short for her, or, with the chart's own depths on, one where it is too shallow or narrow for her (innWhy). A boat
+// that lay there when they came on had no way out again (steg 146: every sixteenth quay with a player's boat at it), so she is put where she fits, as at a small yard (steg 326)
+// (a rorbu by its own rule, siteFits: a route, an operations plan or a boat bought there went to one she does not get in to, steg 146)
+const placeShut = (pt, type) => !!pt && (pt.rorbu ? SJO.on && !siteFits(type, pt.id) : yardSmall(pt, type) || SJO.on && !!innWhy(pt, type));
+const naustAt = (type, pid) => !!(S && S.naust && S.naust.port === pid) && siteFits(type, pid) && !!quayFace(pid, 'naust');   // (Father's naust by it: a quay of its own)
+// the harbour a boat of a type is set down at when she comes to pid (bought, delivered, towed): pid itself, but from a place that does not take her the
+// nearest that does: a yard for a yard, a plant for a plant (the catch aboard), else any. yardMove: the boat bound now moved there when she lies at such a place; the place, or null
+function yardFor(type, pid, berth){ const pt = portById(pid); if (!placeShut(pt, type) || berth === 'naust' && naustAt(type, pid)) return pid; const k = portKind(pt); let y = k === 'verft' ? nearestYard(pt.p, type) : null;
+  if (k !== 'verft'){ let bd = 1e9; for (const q of PORTS){ if (q === pt || k === 'mottak' && !q.mottak || placeWhy(q, type)) continue; const d = dist(pt.p, q.p); if (d < bd){ bd = d; y = q; } } }
+  return y ? y.id : pid; }
 function yardMove(){
-  const b = S.boat; if (b.status !== 'port') return null; const id = yardFor(b.type, b.port); if (id === b.port) return null; const q = portById(id);
+  const b = S.boat; if (b.status !== 'port' || b.land && SJO.on || !b.port) return null; const id = yardFor(b.type, b.port, berthKind(b)); if (id === b.port) return null; const q = portById(id);
   b.port = id; b.berth = 'main'; b.pos = {x:q.p.x, y:q.p.y}; b.dyn = null; b.shift = b.fueling = null; S.trail = [{x:q.p.x, y:q.p.y, port:id}]; return q;
+}
+// The boat bound now where the chart's own depths shut a place she has to do with: she is moved from it, a route that goes there goes to the nearest that takes her (alt: with a way
+// of her own or not at all, 17d-styr.js styrAlt), and so does her standing plan, which makes itself again (plan2Made), each told in the log. At the start of the game
+// (ui/11-boot.js), and every hour for one that was landing or casting off then
+function shallowOut(){
+  if (!SJO.on) return null; const b = S.boat, ty = b.type, nm = S.boatName || '', to = (pid, berth) => { const id = pid ? yardFor(ty, pid, berth) : pid; return id === pid ? null : portById(id); };
+  const say = (pid, no, en) => { const pt = portById(pid), w = placeWhy(pt, ty) || ['', '']; const at = pt.rorbu ? '' : pt.name + ': '; log(at + w[0] + ' ' + no, at + w[1] + ' ' + en); };
+  const from = b.port, q = yardMove(); if (q){ if (b.landWait) b.landWait = q.mottak ? q.id : null; say(from, '«' + nm + '» er flyttet til ' + q.name + '.', '«' + nm + '» was moved to ' + q.name + '.'); }
+  const turn = (e, told) => { const z = e && e.port && to(e.port, e.berth), was = e && e.port; if (!z) return false; e.port = z.id; e.x = z.p.x; e.y = z.p.y; delete e.berth; if (told) say(was, 'Ruta går til ' + z.name + ' i stedet.', 'The route goes to ' + z.name + ' instead.'); return true; };
+  for (const e of S.draft || []) turn(e, false);
+  const pl = S.plan, n = pl && !pl.halt ? pl.wps.filter((e, i) => i >= pl.idx && turn(e, true)).length : 0; if (n){ if (pl.b2) styrBare(pl); pl.alt = true; }
+  // (what you have promised to bring or fetch there, with the boat you are aboard: Kystposten's missions and the customers' orders)
+  if (meAboard()){ for (const m of S.turer && S.turer.act || []) for (const k of ['from', 'to']){ const was = m[k] && portById(m[k]), z = was && !(k === 'from' && m.stage !== 'pick') && to(was.id); if (!z) continue;
+      say(was.id, k === 'to' ? 'Oppdraget går til ' + z.name + ' i stedet.' : 'Lasta til oppdraget hentes i ' + z.name + ' i stedet.', k === 'to' ? 'The mission goes to ' + z.name + ' instead.' : 'The freight for the mission is fetched at ' + z.name + ' instead.');
+      m[k] = z.id; if (k === 'to' && m.p && dist(m.p, was.p) < 0.01) m.p = z.p; if (k === 'from' && b.status === 'port' && b.port === z.id) turLoad(m); }
+    for (const r of S.orders ? S.orders.offers.concat(S.orders.active) : []){ const z = to(r.port); if (z) r.port = z.id; } }
+  const o = S.ops; if (o){ const h = to(o.home, naustAt(ty, o.home) ? 'naust' : 'main'), M = to(o.M), l = o.land && to(o.land.port);
+    if (h){ say(o.home, 'Driftsplanen har ' + h.name + ' som hjem i stedet.', 'The operations plan has ' + h.name + ' as home instead.'); o.home = h.id; }
+    if (M){ say(o.M, 'Driftsplanen leverer på ' + M.name + ' i stedet.', 'The operations plan lands at ' + M.name + ' instead.'); o.M = M.id; }
+    if (l) o.land.port = l.id; if ((h || M || l) && o.made) o.made.key = null; }
+  return q;
 }

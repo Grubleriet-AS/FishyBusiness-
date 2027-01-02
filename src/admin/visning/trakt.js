@@ -71,7 +71,7 @@ VIEW.trakt = () => {
     card('Per uke de startet', table(FN.weeks, [['wk', 'Uke fra', v => esc(String(v).slice(0, 10))], ['start', 'Startet'], ['catch', 'Fangst', (v, x) => r(v, x.start)], ['land1', '1. levering', (v, x) => r(v, x.start)],
       ['land3', '3. levering', (v, x) => r(v, x.start)], ['reg', 'Registrert', (v, x) => r(v, x.start)], ['d1', 'Dag 1', (v, x) => r(v, x.d1n)], ['d7', 'Dag 7', (v, x) => r(v, x.d7n)], ['d30', 'Dag 30', (v, x) => r(v, x.d30n)],
       ['tier', 'Trinn ≤ dag 7', (v, x) => v == null ? '–' : r(v, x.start)]]),
-      'Andel av dem som startet den uka. Dag 1, 7 og 30 regnes av dem som har hatt så lang tid. «Trinn ≤ dag 7» er kjøpt kniv, høtt eller et annet trinn innen sju dager (fra 07.11.2026); en uke som ikke er sju dager gammel, er ikke ferdig.') + groups + opView() + tuView() + ttView() + hbView() + ovView() + rgView() + inView(); }
+      'Andel av dem som startet den uka. Dag 1, 7 og 30 regnes av dem som har hatt så lang tid. «Trinn ≤ dag 7» er kjøpt kniv, høtt eller et annet trinn innen sju dager (fra 07.11.2026); en uke som ikke er sju dager gammel, er ikke ferdig.') + groups + opView() + tuView() + ttView() + hbView() + ovView() + rgView() + inView() + anaView(); }
 };
 // ---------- the opening for every new player, from the saves (supabase/migrations/20261201230000_apning.sql; core/05-vessels.js openSum;
 // Jonas 01.12.2026 «Tell fra lagringene») ----------
@@ -291,3 +291,40 @@ function inView(){
     row('Installerte (Android sier fra)', o => of(o, 'install_done')) + row('Første start fra ikonet', o => nf(ev(o, 'install_app'), 0)) + row('Fikk 5 000 kr', o => nf(ev(o, 'install_gift'), 0)) + '</table>',
     'Andelen som spiller fra appen skal opp, mest blant dem som kommer tilbake. Prosenten bak hvert trinn er av dem som fikk kortet. «Første start fra ikonet» er det eneste installeringstallet fra iPhone, som ikke sier fra selv, og regnes ikke av kortet (mange installerer uten det). En iPad med vanlig nettleseroppsett står som Mac i øktene, så de to første radene er iPhone; hendelsene tar med iPad. Hendelsene for «Senere», tegningen, gjestene, første start og gaven sendes fra versjonen med steg PWA1.');
 }
+
+// ---------- Autonav 2.0: the players' share of it, and the two beside each other (steg 146, docs/planer/start/146.md; supabase/migrations/
+// 20270102150000_autonav_andel.sql admin_autonav, admin_autonav_set) ----------
+// The switch: 0, 10, 50 or 100 % of the players have the new one (core/17c-plan.js planShare), and only Jonas moves it. What he reads before each next
+// step stands over it: what the hulls touched per 1000 trips by which Autonav steered, and the hops of the two groups with how much of the
+// difference can be chance
+let ANA = null;
+async function anaLoad(){ await null; try { ANA = DEMO ? anaDemo(10) : await rpc('admin_autonav', {days_:14}); } catch (e){ ANA = {err:e.message}; } if (TAB === 'trakt') render(); }
+function anaDemo(p){ const g = (players, buyers, hopp, kr, kr2, over3, hopp_del, aground) => ({players, buyers, hopp, kr, kr2, over3, hopp_del, aground});
+  return {share:p, at:'2027-01-02T12:00:00Z', from:'2027-01-02T12:00:00Z', log:[{at:'2027-01-02T12:00:00Z', p}],
+    motor:{ny:{trips:p ? 21400 : 0, hits:p ? {kai:12, 'båt':3} : {}}, gml:{trips:198000, hits:{kai:3100, grunn:1900, land:700, brygge:240, 'båt':60}}},
+    grp:{inn:p ? g(212, 14, 118, 3020, 912000, 2900, 74, 1) : g(0, 0, 0, 0, 0, 0, 0, 0), ut:g(1905, 128, 1010, 29800, 8850000, 26100, 640, 31)}}; }
+// kroner per player in the new one's group against the other's: the difference in per cent, and how far it can be off by chance (95 %, the spread between the
+// players by their sums of squares). null where a group has nobody or nobody has bought
+function anaDiff(a, b){ if (!(a && b && a.players > 1 && b.players > 1 && b.kr > 0)) return null; const m = g => g.kr / g.players, v = g => Math.max(0, g.kr2 / g.players - m(g) * m(g)) / (g.players - 1), q = m(a) / m(b);
+  return {d:q - 1, pm:1.96 * Math.sqrt(v(a) / (m(b) * m(b)) + q * q * v(b) / (m(b) * m(b)))}; }
+function anaView(){
+  const T = 'Autonav 2.0: andelen av spillerne';
+  if (!ANA){ anaLoad(); return ''; }
+  if (ANA.err) return card(T, '<p class="warn">' + esc(ANA.err) + '</p>', 'Er migreringen supabase/migrations/20270102150000_autonav_andel.sql kjørt?');
+  const p = +ANA.share || 0, M = ANA.motor || {}, G = ANA.grp || {}, I = G.inn || {}, U = G.ut || {}, when = v => new Date(v).toLocaleDateString('nb-NO', {day:'numeric', month:'short', year:'numeric'}), per = (a, b, k, d) => b ? nf(a / b * k, d) : '–';
+  const KIND = {kai:'kai', land:'land', grunn:'grunt vann', brygge:'brygge', flytebrygge:'flytebrygge', molo:'molo', naustkai:'naustkai', rorbukai:'rorbukai', merke:'sjømerke', vindturbin:'vindturbin', brupilar:'brupilar', brudekke:'brudekke', 'båt':'båt som lå stille'};
+  const hits = m => Object.values(m && m.hits || {}).reduce((a, v) => a + +v, 0), kinds = m => Object.entries(m && m.hits || {}).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k, v]) => esc(KIND[k] || k) + ' ' + nf(v, 0)).join(', ') || '–';
+  const row = (l, a, b) => '<tr><td>' + l + '</td><td>' + a + '</td><td>' + b + '</td></tr>', N = M.ny || {trips:0}, O = M.gml || {trips:0}, D = anaDiff(I, U);
+  return card(T,
+    '<p>Nå: <b>' + p + ' %</b>' + (ANA.at ? ' siden ' + when(ANA.at) : '') + '. Sett til ' + [0, 10, 50, 100].map(v => '<button class="anaSet" data-p="' + v + '"' + (v === p ? ' disabled' : '') + '>' + v + ' %</button>').join(' ') + '</p>' +
+    '<table><tr><th>Hva Autonav traff, fra ' + esc(when(ANA.from)) + '</th><th>Den nye</th><th>Dagens</th></tr>' +
+    row('Turer', nf(N.trips, 0), nf(O.trips, 0)) + row('Treff per 1000 turer', '<b>' + per(hits(N), N.trips, 1000, 1) + '</b>', '<b>' + per(hits(O), O.trips, 1000, 1) + '</b>') + row('Mest', kinds(N), kinds(O)) + '</table>' +
+    '<table><tr><th>Hopp, spillerne i hver gruppe</th><th>Har den nye</th><th>Har dagens</th></tr>' +
+    row('Spillere', nf(I.players || 0, 0), nf(U.players || 0, 0)) + row('… som har kjøpt hopp', nf(I.buyers || 0, 0), nf(U.buyers || 0, 0)) + row('Hopp per spiller', per(I.hopp, I.players, 1, 2), per(U.hopp, U.players, 1, 2)) +
+    row('Kroner per spiller', per(I.kr, I.players, 1, 1), per(U.kr, U.players, 1, 1)) + row('Hopp per 100 turer over 3 nautiske mil', per(I.hopp_del, I.over3, 100, 2), per(U.hopp_del, U.over3, 100, 2)) + row('Grunnstøtinger', nf(I.aground || 0, 0), nf(U.aground || 0, 0)) + '</table>' +
+    '<p>' + (D ? 'Kroner per spiller med den nye: <b>' + (D.d >= 0 ? '+' : '−') + nf(Math.abs(D.d) * 100, 0) + ' %</b>, og ± ' + nf(D.pm * 100, 0) + ' prosentpoeng av det kan være tilfeldig. ' + (Math.abs(D.d) <= D.pm ? 'Forskjellen er ikke større enn det tilfeldigheter gir.' : 'Forskjellen er større enn det tilfeldigheter gir.') : 'Forskjellen i hopp kan først regnes ut når begge gruppene har spillere og noen har kjøpt.') + '</p>',
+    'Andelen gjelder fra neste gang spilleren åpner spillet. Settes den ned, får spilleren dagens Autonav igjen innen en halv time, og en tur som er i gang, seiles ferdig. Tallene er fra siste 14 dager, og aldri fra før andelen sist ble endret. Turene, treffene, grunnstøtingene og hopp per 100 turer er bare fra spillere som deler bruksstatistikk; kjøpene er alles. Hopp per 100 turer er regnet av alle turene det går an å hoppe på, også ruter spilleren tegnet selv, men ikke driftsplanens. Gå ikke videre før den nye har klart færre treff per 1000 turer enn dagens.');
+}
+function anaWire(){ document.querySelectorAll('.anaSet').forEach(b => b.onclick = async () => { const p = +b.dataset.p, was = +(ANA && ANA.share) || 0;
+  if (!confirm(p > was ? 'Gi den nye Autonav til ' + p + ' % av spillerne?' : p ? 'Sette andelen ned til ' + p + ' %?' : 'Ta den nye Autonav tilbake fra alle spillerne?')) return;
+  document.querySelectorAll('.anaSet').forEach(x => x.disabled = true); try { if (DEMO) ANA = anaDemo(p); else { await rpc('admin_autonav_set', {share_:p}); ANA = null; } } catch (e){ alert(e.message); } render(); }); }

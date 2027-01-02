@@ -67,7 +67,7 @@ D2 = r"""window.D2 = (() => {
       DYN.on = false; step();
       const r = o.run; if (r && r.day && r.t0 !== dayT0){ dayT0 = r.t0; L.days.push({at:when(S.t), text:planDayText(o, r.day).map(x => x[0] + ' ' + x[1])}); }
       const s2 = st(b, o); if (s2 !== was){ L.ev.push([when(S.t), s2, Math.round(S.energy), Math.round(Math.max(0, ...S.crew.map(c => c.fatigue))), Math.round(holdTotal())]); was = s2; }
-      if (mode === 'away' && drWaiting()){ Math.random = NATIVE; for (const w0 = Date.now(); drWaiting() && Date.now() - w0 < 20000;) await new Promise(r => setTimeout(r, 5)); Math.random = RNG.f; }   // (as the time away is played: it waits for a way being found, 06d-plan-felles.js drWaiting)
+      if ((mode === 'away' || planOn()) && drWaiting()){ Math.random = NATIVE; for (const w0 = Date.now(); drWaiting() && Date.now() - w0 < 20000;) await new Promise(r => setTimeout(r, 5)); Math.random = RNG.f; }   // (as the time away is played: it waits for a way being found, 06d-plan-felles.js drWaiting)
       if (mode === 'open' && i % 10 === 9){ Math.random = NATIVE; await new Promise(r => setTimeout(r, 0)); Math.random = RNG.f; }
     }
     L.log = S.log.slice(L.log0).map(e => [when(e.t), (e.no || '').slice(0, 160)]); L.msgs = S.msgs.slice(L.msg0).map(m => [when(m.t), (m.no || '').slice(0, 200)]);
