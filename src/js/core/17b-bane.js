@@ -154,6 +154,7 @@ function baneSail(pl, b, left0, W, T = 60){ const g = baneLeg(pl), Y = g && bane
     if (!planOn() && !R.plot){ baneDrop(pl, g); return false; }   // (a save from a game with #autonav2, opened without it: nothing is searched)
     return styrDrift(pl, g, b);
   }
+  if (styrTurned(pl, g, b)) return true;
   // (how far along she is, from the plan's own place where something else has moved her on: the boat model while the game was open, a jump)
   if (R.at !== g.i0 || R.i !== pl.idx){ R.at = g.i0; R.s = pl.idx > g.i0 ? Y.at[pl.idx - g.i0 - 1] : 0; }
   const s0 = R.s; let s = s0, t = 0; // (what she meets is seen as it was when the minute began: step counts S.t up first, and the tick has carried that minute by the clock

@@ -635,6 +635,15 @@ Planen: `docs/planer/autonav-2-0.md`, valg 10 og «Sjuende økt». Startmeldinge
 
 **En vei søkes igjen (`styrLeg`)** fra der hun er når hun har drevet mer enn `BANE.snap` (25 m) fra der veien starter (etter fiske; høyst to forsøk), eller når et fartøy har lagt seg i banen (da regnes ingen fartøy ved starten som egen kaiplass, `opt.seaA`). Bare mens spillet er åpent; etter to forsøk tas veien ut av banene (`baneDrop`), og punktene seiles som før fra der hun er. En tur som begynte av seg selv (driftsplanen, returen), søkes hel fra der hun ligger, også i minuttsteget (steg 145). En bane er planens bare så lenge antallet punkter står og punktet den ender i, er der banen ender (`baneLeg`).
 
+**En vei som begynner til sjøs, begynner med kursen hennes** (`styrSwing`, `styrHead` i `core/17d-styr.js`, steg 146, 02.01.2027). Fra en kaiplass har søket kursen med (`planHavnG`). Til sjøs hadde det ikke det: veien begynte i den retningen den skulle, og hun ble satt til den kursen der hun lå. I åpent vann betyr det ingenting, men ved ei kai gikk hekken inn i den. Tråleren på 60 m ut fra verftet på Finnøy hadde bakket av kaia da ei ferje la seg i veien; den nye veien gikk den andre veien, og hun ble snudd halvt rundt gjennom kaia og ferja. Nå sveipes svingen på stedet med skroget. Er den fri, er alt som før. Går den i noe, søkes veien med kursen hennes, som ut fra en kaiplass: forover, bakover og sidelengs. Det samme når søket ikke fant noen vei og hun ligger nærmere noe enn 6 m. Det gjelder:
+
+- **veien som søkes igjen underveis** (`styrLeg`). Finnes ingen vei ut med den kursen, beholder hun den hun har, og venter;
+- **planen som får banene sine til sjøs** (`styrPlan`) og **ruta som plottes derfra** (`styrPlot`, `styrClearG`). Finnes ingen, sies grunnen;
+- **et punkt til sjøs midt i ruta,** som hun forlater med kursen hun kom med. Finnes ingen slik vei, står den som er;
+- **når hun går videre etter fisket** (`styrTurned`), for da kan hun ligge en annen vei enn planen regnet med. Det spørres én gang.
+
+Målt på 32 steder langs hele kysten, med fem båter fra sjarken til tråleren på 60 m, 3, 15 og 40 m fra kaia, i 700 tilfeller: 600 kommer rundt der de ligger. 67 ville gått i kaia eller land, og alle får en vei med kursen sin. 33 fikk «for trangt» fordi de lå for nær; 32 av dem får nå en vei, og den siste ligger under ei bru. Vakta: `styrkurs.test.mjs`.
+
 **Banens egne punkter er formen på veien, ikke steder (`wpMid`, `wpNos` i `ui/03b-route.js`, 22.12.2026).** De ligger noen få meter fra hverandre ved kaia (25 ut fra Husøy, over 200 på en lang tur), og hvert av dem hadde kort, sirkel og navn. Nå har lista, kartet og advarslene ett punkt per stopp:
 - Kortet har hele veien dit: «Autonav» i stedet for kursen, lengden, ankomsten, og den høyeste sjøen og sterkeste strømmen underveis (`routeSeaDraw`).
 - Et svingpunkt kan ikke gripes med fingeren. «+» på de lange strekkene virker som før.
