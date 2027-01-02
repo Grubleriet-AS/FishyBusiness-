@@ -79,7 +79,8 @@ function yardLine(pt){
 }
 // A place that takes no boat of this type: a small yard too short for her, or, with the chart's own depths on, one where it is too shallow or narrow for her (innWhy). A boat
 // that lay there when they came on had no way out again (steg 146: every sixteenth quay with a player's boat at it), so she is put where she fits, as at a small yard (steg 326)
-const placeShut = (pt, type) => !!pt && !pt.rorbu && (yardSmall(pt, type) || SJO.on && !!innWhy(pt, type));
+// (a rorbu by its own rule, siteFits: a route, an operations plan or a boat bought there went to one she does not get in to, steg 146)
+const placeShut = (pt, type) => !!pt && (pt.rorbu ? SJO.on && !siteFits(type, pt.id) : yardSmall(pt, type) || SJO.on && !!innWhy(pt, type));
 const naustAt = (type, pid) => !!(S && S.naust && S.naust.port === pid) && siteFits(type, pid) && !!quayFace(pid, 'naust');   // (Father's naust by it: a quay of its own)
 // the harbour a boat of a type is set down at when she comes to pid (bought, delivered, towed): pid itself, but from a place that does not take her the
 // nearest that does: a yard for a yard, a plant for a plant (the catch aboard), else any. yardMove: the boat bound now moved there when she lies at such a place; the place, or null
@@ -95,7 +96,7 @@ function yardMove(){
 // (ui/11-boot.js), and every hour for one that was landing or casting off then
 function shallowOut(){
   if (!SJO.on) return null; const b = S.boat, ty = b.type, nm = S.boatName || '', to = (pid, berth) => { const id = pid ? yardFor(ty, pid, berth) : pid; return id === pid ? null : portById(id); };
-  const say = (pid, no, en) => { const pt = portById(pid), w = placeWhy(pt, ty) || ['', '']; log(pt.name + ': ' + w[0] + ' ' + no, pt.name + ': ' + w[1] + ' ' + en); };
+  const say = (pid, no, en) => { const pt = portById(pid), w = placeWhy(pt, ty) || ['', '']; const at = pt.rorbu ? '' : pt.name + ': '; log(at + w[0] + ' ' + no, at + w[1] + ' ' + en); };
   const from = b.port, q = yardMove(); if (q){ if (b.landWait) b.landWait = q.mottak ? q.id : null; say(from, '«' + nm + '» er flyttet til ' + q.name + '.', '«' + nm + '» was moved to ' + q.name + '.'); }
   const turn = (e, told) => { const z = e && e.port && to(e.port, e.berth), was = e && e.port; if (!z) return false; e.port = z.id; e.x = z.p.x; e.y = z.p.y; delete e.berth; if (told) say(was, 'Ruta går til ' + z.name + ' i stedet.', 'The route goes to ' + z.name + ' instead.'); return true; };
   for (const e of S.draft || []) turn(e, false);

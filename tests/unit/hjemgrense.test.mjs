@@ -13,6 +13,17 @@ export default function (t){
     SILL.rbX = 1.6; t.ok(/1,6 m/.test(K.siteWhy('kyst15', 'rbX')[0]), 'siteWhy: terskelen sier mer og står først'); if (sill === undefined) delete SILL.rbX; else SILL.rbX = sill;
     SJO.on = false; t.ok(K.siteFits('kyst15', 'rbX') && K.siteWhy('kyst15', 'rbX') === null, 'med den gamle Autonaven er alt som før');
     SJO.on = true; INN.hjem = undefined; t.ok(K.siteFits('kyst15', 'rbX'), 'uten tabellen er alt som før');
+    // what goes to such a rorbu goes to the nearest place that takes her, as from a quay that is too shallow (shallowOut, 06c-steder.js)
+    const R = K.get('RORBUER').find(r => /^rb/.test(r.id) && K.siteFits('kyst15', r.id)), S0 = K.get('S'), T = K.newState(), way = () => [{x:1, y:1, leia:true}, {x:R.p.x, y:R.p.y, port:R.id}]; INN.hjem = {[R.id]:{kyst15:'trangt'}}; K.set('S', T); K.ensureFleet(); T.me = T.cur;
+    try { Object.assign(T.boat, {status:'port', port:R.id, berth:'main', type:'kyst15', pos:{...R.p}}); T.boatName = 'Havella'; T.log = []; T.draft = way(); T.ops = {home:R.id, M:null, made:{key:'x'}};
+      SJO.on = false; K.shallowOut(); t.eq([T.boat.port, T.ops.home, T.draft[1].port, T.log.length], [R.id, R.id, R.id, 0], 'med den gamle blir hun liggende ved rorbua');
+      SJO.on = true; const q = K.portById(K.yardFor('kyst15', R.id)); K.shallowOut();
+      t.ok(q && !q.rorbu && !K.placeWhy(q, 'kyst15') && K.get('PORTS').every(p => K.placeWhy(p, 'kyst15') || K.dist(p.p, R.p) >= K.dist(q.p, R.p) - 1e-9), 'det nærmeste stedet som tar henne', q && q.name);
+      t.eq([T.boat.port, T.ops.home, T.ops.made.key, T.draft[1].port], [q.id, q.id, null, q.id], 'båten, driftsplanen og ruta i kartplotteren flyttes dit');
+      t.ok(T.log.length === 2 && T.log.every(l => /^Rorbua i .*tar ikke båten\. Innseilingen hit er for trang/.test(l.no) && !/undefined|null/.test(l.no + l.en)), 'og loggen sier hvorfor', T.log.map(l => l.no));
+      Object.assign(T.boat, {status:'sailing', port:null, pos:{x:1, y:1}}); T.plan = {wps:way(), idx:0, speed:6}; K.shallowOut(); t.eq([T.plan.wps[1].port, T.plan.alt], [q.id, true], 'på vei dit: ruta går til det som tar henne');
+      Object.assign(T.boat, {type:'sjark', status:'port', port:R.id}); K.shallowOut(); t.eq(T.boat.port, R.id, 'sjarken blir liggende');
+    } finally { K.set('S', S0); }
   } finally { SJO.on = on; INN.hjem = h0; if (sill === undefined) delete SILL.rbX; else SILL.rbX = sill; }
   // the file itself: only homes that exist, boats short enough to have one, and the three reasons
   const ids = new Set([...K.get('RORBUER').map(r => r.id), ...K.get('PORTS').map(p => p.id)]), bad = [];

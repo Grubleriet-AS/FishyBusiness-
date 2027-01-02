@@ -172,7 +172,8 @@
       if (w0 && (arrived || (pl && pl.wps === w0.a && pl.wps.length === w0.n && pl.idx >= i0))){ const i1 = arrived ? w0.n : pl.idx; for (let i = i0; i < i1; i++) path.push({x:w0.pts[i].x, y:w0.pts[i].y}); }
       if (dist(path[path.length - 1], p1) > 1e-6) path.push(p1);
       const P = dynCalOf(b).P, kn = b.v || 0; BK.squat = dynSquat(P, kn * KN_MS, false);
-      for (let i = 1; i < path.length; i++){ const a = path[i - 1], q = path[i], L = dist(a, q); if (!(L > 1e-6)) continue; const psi = Math.atan2(q.x - a.x, -(q.y - a.y)); c.m += L * 1000;
+      for (let i = 1; i < path.length; i++){ const a = path[i - 1], q = path[i], L = dist(a, q); if (!(L > (bn ? 5e-4 : 1e-6))) continue;   // (on a bane, the centimetres from the berth's point to where it begins are no way sailed, and give no heading: she was seen swung across the slip at nine naust, kn 0, 02.01.2027)
+        const psi = Math.atan2(q.x - a.x, -(q.y - a.y)); c.m += L * 1000;
         c.st.last = {X:a.x * 1000, Z:a.y * 1000, psi}; BK.sweep(c, {X:q.x * 1000, Z:q.y * 1000, psi}, kn); } },
     finish(R, r){ const c = BK.cur; if (!c) return null; BK.cur = null; const b = S.boat, hits = c.hits;
       return {end:R.end || b.status, at:!!R.at, why:R.why ? String(R.why).slice(0, 200) : null, min:R.min, nmRoute:r && r.nm != null ? +r.nm.toFixed(2) : null, nmSailed:+(c.m / 1852).toFixed(2), fuel:+(c.fuel0 - b.fuel).toFixed(1),
@@ -207,7 +208,7 @@
     // rorbuer and the naust boats up to SITE_MAXLEN and what their sill lets out)
     takes(E, type){ const V = VESSELS[type]; if (E.kind === 'll') return null;
       if (E.kind === 'port'){ if (E.pt.havOnly && V.cls !== 'hav') return 'bare for havfiskefartøy'; const w = placeWhy(E.pt, type); return w ? String(Array.isArray(w) ? w[0] : w).slice(0, 80) : null; }
-      if (V.len > SITE_MAXLEN) return 'over ' + SITE_MAXLEN + ' m'; if (typeof SITE_SILL !== 'undefined' && SITE_SILL[E.id] != null && !siteFits(type, E.id)) return 'terskelen'; return null; },
+      if (V.len > SITE_MAXLEN) return 'over ' + SITE_MAXLEN + ' m'; if (!siteFits(type, E.id)) return String((siteWhy(type, E.id, E.kind === 'naust') || ['?'])[0]).slice(0, 120); return null; },   // (the sill, the depths and innseiling.json «hjem» as the game asks them, steg 146)
     // she is put at the stretch's start, the clock at the bench's hour
     put(A){ const b = S.boat; S.t = BK.T0; BK.eng = 'modell'; DYN.on = true;
       if (A.kind === 'll'){ S.plan = null; S.draft = []; S.jobs = []; b.status = 'idle'; b.port = null; b.berth = null; b.v = 0; b.land = null; b.landQ = null; b.dyn = null; b.anch = null; b.pos = {x:A.p.x, y:A.p.y}; b.fuel = BOAT.fuelCap; b.damage = 0; b.dmg = null; b.tow = null; b.tripBad = false; b.engineUntil = null; b.prev = null; b.engH = 0; b.svcAt = 0; b.hits = [];

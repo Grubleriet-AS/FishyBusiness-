@@ -116,7 +116,7 @@ async def run(a):
             await pg.evaluate(ns['SETUP'], ['kyst21', 0, True]); await pg.evaluate(obs_js); await pg.evaluate(bk_js)
             await pg.evaluate("([v, l]) => { BK.ny = v; BK.tank = l; }", [a.autonav == 'ny', a.lange or bool(a.ruter)])
             if a.hopptid: await pg.evaluate("() => { BK.hopptid = true; }")
-            if a.uten_grenser: await pg.evaluate("() => { if (typeof INNSEILING !== 'undefined' && INNSEILING) INNSEILING.steder = {}; }")   # (the limits of src/data/innseiling.json off: a place measured again after it is moved, grenser.py)
+            if a.uten_grenser: await pg.evaluate("() => { if (typeof INNSEILING !== 'undefined' && INNSEILING) { INNSEILING.steder = {}; INNSEILING.hjem = {}; } }")   # (the limits of src/data/innseiling.json off: a place measured again after it is moved, grenser.py)
             st['pg'] = pg; st['cdp'] = await pg.context.new_cdp_session(pg)
 
         async def ev(js, arg=None, secs=5400 if a.lange else 900): return await asyncio.wait_for(st['pg'].evaluate(js, arg), secs)

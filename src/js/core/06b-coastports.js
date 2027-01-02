@@ -234,7 +234,7 @@ function innText(w, V, lie){
     : lie ? ['Fartøyene som ligger ved kaia her, gir ikke plass til en båt på ' + L + ' m.', 'The vessels lying at the quay here leave no room for a ' + L + ' m vessel.']   // (steg 146: day and night, grenser.py --ligger)
     : ['Innseilingen hit er for trang for en båt på ' + L + ' m.', 'The way in here is too narrow for a ' + L + ' m vessel.']; }
 function placeWhy(pt, type){
-  const V = VESSELS[type]; if (!pt || !V) return null;
+  const V = VESSELS[type]; if (!pt || !V) return null; if (pt.rorbu && SJO.on) return siteWhy(type, pt.id);
   // (a small yard, steg 326: boats of up to 21 m; the answer names the nearest big one)
   if (yardSmall(pt, type)){ const y = nearestYard(pt.p, type), nm = y ? Math.round(dist(y.p, pt.p) / NM) : 0;
     return ['Småbåtverftet her tar båter opp til ' + YARD_SMALL + ' m.' + (y ? ' Nærmeste verft for båten din er ' + y.name + ', ' + nm + ' nm unna.' : ''), 'The small yard here takes boats up to ' + YARD_SMALL + ' m.' + (y ? ' The nearest yard for your boat is ' + y.name + ', ' + nm + ' nm away.' : '')]; }
