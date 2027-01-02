@@ -229,7 +229,7 @@ function* styrClearG(pl, b, hour, fresh, due){
     }
     const to = last.port ? planEnd(last.port, b.type, last.berth === 'naust' ? 'naust' : 'main') : null;
     if (last.port && (!to || Math.hypot(to.x * 1000 - z[0], to.y * 1000 - z[1]) > 0.02)) return false;
-    const boat = planBoat(b.type, a[0], a[1]), own = BANE.own * boat.L, side = FARB.side, ends = {from, to};
+    const boat = planBoat(b.type, a[0], a[1]), own = BANE.own * boat.L, side = FARB.side, ends = {from, to, past:true};   // (past: a vessel that lies close by her berth now is the watch's, styrTraffic, as one that comes later is: planBane)
     // (a way over the baked net: only its two ends are swept, 17e-hovedled.js, and never one laid on another edition of it)
     const net = g.net; if (net && net.v !== hledVer()) return false;
     const hrs = styrHours(B, pl.speed), {Hmin, lv} = planLowWater(hour, (net ? hrs * net.s0 / B.len : hrs) * 1.5 + 0.25, a[0], a[1]), swept = fresh && STYR.swept.get(g) || [];
@@ -322,7 +322,7 @@ function styrLeg(pl, g, find){ if (!pl || pl.b2w || !pl.b2) return Promise.resol
   };
   return (async () => {
     try {
-      const R = exact && w.port && !to ? null : await styrFind(find, pos, z, ty, {kn:BOAT.vmax, to, end:g.end !== false, seaA:true, exact});
+      const R = exact && w.port && !to ? null : await styrFind(find, pos, z, ty, {kn:BOAT.vmax, to, end:g.end !== false, seaA:true, exact, past:false});
       // The fleet loop may have switched back to the player's boat while this one waited.
       return styrBound(vid, () => apply(R));
     } finally {
