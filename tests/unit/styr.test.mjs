@@ -386,6 +386,13 @@ export default async function (t){
       { const slow = v => H => { const q = line(200 + v * kn * (H * 60 - T0) * 60); return {id:'s', name:'Treg', p:{x:q.x / 1000, y:q.z / 1000}, hd:q.hd - Math.PI, cog:q.hd - Math.PI, v, cls:'pow', L:30, B:8}; };
         const P = await go('tick', [slow(5)], null, 12); t.ok(P.gap >= 14 && P.side < -20 && P.last < 0.01 && P.at.every((v, i) => !i || i > 9 || v > P.at[i - 1] + 200), 'tar hun igjen en tregere på samme linje, går hun forbi på babord side uten å stoppe, og tilbake', P);
         const F = await go('tick', [slow(6.5)], land(15, 15), 30); t.ok(F.gap >= 5 && F.off < 0.01 && F.at[F.at.length - 1] > 5800, 'er det ikke plass til å gå forbi, holder hun seg bak, også etter et kvarter', F); }
+      // the others are looked at once a game minute, 770 m at 25 knots: one who begins to give way in the middle of it is looked at again there (off Tromsø a boat at her gear took the line she had
+      // for the one she would keep, and went to starboard right across the bend of it, 400 m ahead: a player's own route, 02.01.2027). And one at under a knot is no more lying still than one at two
+      { const SJV = K.get('SJV'), at = (x, z, v, hd) => ({id:'c', name:'Prøve', type:'sjark', p:{x:(far.x + x) / 1000, y:(far.z + z) / 1000}, hd, cog:hd, v, cls:'pow', L:11, B:4}), turn = [], creep = [], t0 = 2.2;
+        for (let x = 600; x <= 700; x += 10){ SJV.E.clear(); const f = H => { const m = H * 60 - T0, now = K.get('styrNow')() * 60 - T0, on = now >= t0 && now < 20, x1 = x - Math.min(m, t0) * 60 * 1.2 * kn; if (on && !SJV.E.has('c')) SJV.E.set('c', {id:'c', side:1, nx:0, ny:0, tgt:0, rate:0, t0:(T0 + t0) / 60, t1:null, slow:false, ease:false, f:1, why:'17'});
+            return on && m > t0 ? at(x1, 45 - (m - t0) * 60 * 3.3 * kn, 3.3, 0) : at(x - m * 60 * 1.2 * kn, 45, 1.2, -Math.PI / 2); }; turn.push(Math.round((await go('tick', [f], null, 6)).gap)); }
+        SJV.E.clear(); for (const v of [0.5, 0.7, 0.9]) for (const off of [-10, 0, 10]) creep.push(Math.round((await go('tick', [H => at(660, off + (660 / (8 * kn) - (H * 60 - T0) * 60) * v * kn, v, 0)], null, 9)).gap));
+        t.ok(turn.every(v => v > 5), 'en som begynner å vike midt i et minutt, rett foran baugen hennes, blir sett på nytt med en gang', turn); t.ok(creep.every(v => v > 5), 'og en som siger over linja hennes i under en knop, blir sett', creep); }
       // a long ferry up from astern, faster, that turns across her line between two whole minutes (Bodø): where it will be is asked for every
       // twenty seconds, and the two are kept apart hull from hull, not middle from middle
       { const Lf = 112, e = Math.PI / 2, a1 = e - 5 * Math.PI / 180, a2 = e + 33 * Math.PI / 180, gaps = [];

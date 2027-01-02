@@ -538,8 +538,11 @@ function styrVik(pl, g, B, b, s, t, n, list, vc, gs, soon = true){ const boat = 
 // what is remembered from minute to minute, by the plan: two boats of the fleet may both be on banes, played in turn. on: the vessels
 // she gives way for, by id: {t0, t, give}
 function styrMem(pl){ let m = STYR.mem.get(pl); if (!m) STYR.mem.set(pl, m = {leg:null, t:-1, f:1, on:new Map(), lv:new Map(), fog:{t:-1, v:1e9}}); return m; }
+// which of the others are giving way, and how: one who begins to, or is done with it, is looked at again there and then. Her way is another from that moment, and a fast boat goes 770 m in the minute
+// between two looks: one at her gear off Tromsø went to starboard for the line she had, which the bane turned off 400 m on, and was run into (a player's own route on the bench, steg 146, 02.01.2027)
+function styrStir(){ let c = ''; if (sjvLive()) for (const [id, E] of SJV.E) if (E.t1 == null) c += id + E.side + (E.slow ? 's' : '') + Math.round((E.tgt || 0) * 100) + ';'; return c; }
 // the part of her speed she has this game minute, s metres along the leg's bane (0: she lies still)
-function styrGive(pl, g, B, b, s, t = S.t){ const K = styrMem(pl); if (K.leg === g && K.t === t && !(B.vik && B.vik.look)) return K.f; if (B.vik) B.vik.look = false;
+function styrGive(pl, g, B, b, s, t = S.t){ const K = styrMem(pl), stir = styrStir(); if (K.leg === g && K.t === t && K.stir === stir && !(B.vik && B.vik.look)) return K.f; if (B.vik) B.vik.look = false; K.stir = stir;
   if (t < K.t) K.on.clear();
   if (K.leg !== g) VIK.lay.clear();
   K.leg = g; K.t = t; K.f = 1;
@@ -550,12 +553,13 @@ function styrGive(pl, g, B, b, s, t = S.t){ const K = styrMem(pl); if (K.leg ===
     const v = Math.min(vc, Math.max(baneV(B, s), baneV(B, Math.min(B.len, s + 50)))) / KN_MS, A = {p, hd:q.psi, cog:q.psi, v, L, cls:colregOwnCls(b)}, vis = sjvVisAt(H, p), dark = sjvDark(H, p);
     // (those near, with where they will be along the way they follow: styrTrack)
     const far = n => (n.p.x - p.x) ** 2 + (n.p.y - p.y) ** 2, all = npcStates(H).filter(n => n.p).sort((a, c) => far(a) - far(c)), way = new Map();
-    for (const n of all) if ((n.v || 0) >= 1 && !sjvSkip(n) && Math.abs(n.p.x - p.x) <= 2.5 * gs && Math.abs(n.p.y - p.y) <= 2.5 * gs){ const lv = styrTrack(n, t); way.set(n.id, lv ? Object.assign({}, n, {lv}) : n); }
+    for (const n of all) if (n.v > 0.3 && !sjvSkip(n) && Math.abs(n.p.x - p.x) <= 2.5 * gs && Math.abs(n.p.y - p.y) <= 2.5 * gs){ const lv = styrTrack(n, t); way.set(n.id, lv ? Object.assign({}, n, {lv}) : n); }
     const met = [...way.values()];
     if (B.vik && B.vik.stay) styrPast(B, s, H);
     for (let n of all){   // (the nearest first: the way beside is laid for the one she meets first, and held on for the next)
       // (one lying at her quay is 'moor', which sjvSkip passes over: asked before it)
-      if (!((n.v || 0) >= 1)){ if (n.type !== 'ferry' && n.type !== 'coastal' || n.hidden || Math.hypot(n.p.x - p.x, n.p.y - p.y) > GIVE.quay / 1000 * gs) continue; const W = styrLeaves(K, n, t); if (!W.trk) continue; n = Object.assign({}, n, {lv:{wait:(W.dep - t) * 60, trk:W.trk, T:W.T, dt:VIK.dt}}); }
+      // (under way from 0.3 knots, where the vessels that lie still, fixBoats, leave off: between the two one creeping over the bane was seen by neither)
+      if (!(n.v > 0.3)){ if (n.type !== 'ferry' && n.type !== 'coastal' || n.hidden || Math.hypot(n.p.x - p.x, n.p.y - p.y) > GIVE.quay / 1000 * gs) continue; const W = styrLeaves(K, n, t); if (!W.trk) continue; n = Object.assign({}, n, {lv:{wait:(W.dep - t) * 60, trk:W.trk, T:W.T, dt:VIK.dt}}); }
       else if (sjvSkip(n)) continue;
       if (Math.abs(n.p.x - p.x) > 2.5 * gs || Math.abs(n.p.y - p.y) > 2.5 * gs) continue;
       // (coming the other way, or up from astern: where the two would come on the same line she goes beside it, on the way in to a harbour
