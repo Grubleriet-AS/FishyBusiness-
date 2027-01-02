@@ -373,6 +373,9 @@
     // (no frame while the own boat's model is on its way, a boat bought before it came, O0: her deck, her crew and her paint are built
     // from the model in the frame and kept, so never from the stand-in; «Henter båten …» covers it, ui/11-boot.js ownWait)
     if (document.hidden || NO3D || HOLD || (typeof glbWaits === 'function' && glbWaits(S.boat.type))) return;
+    // (nor while the loading screen covers the time away that is played in, ui/08-actions.js catchDark, but for the view's very first: the
+    // shaders are made in it, and it would hold the picture just as the screen goes; lastF 0: the first frame after counts as one)
+    if (HFR.n && typeof catchDark === 'function' && catchDark()){ lastF = 0; return; }
     if (PGFX.fps){ const t = performance.now(); if (t - PGF.last < 1000 / PGFX.fps - 2) return; PGF.last = t; }   // (the player's cap on the frames, PGFX.fps)
     HFR.n++;   // (a frame drawn, steg 139)
     resize(); gfxStart(performance.now());

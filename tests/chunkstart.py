@@ -7,7 +7,9 @@ moves, so the picture is the same once they are in.
 Checks, the 3D view at the start (Vangshamn), each frame's chunk count read after the frame from the page's first script:
   1. the first frame that builds any squares builds at most 6
   2. the rest come: within 60 s there are more than 6, as many as the boat's surroundings have (printed)
-  3. no page errors
+  3. the view shown while the time away is played in behind the loading screen (D4-1c, ui/08-actions.js catchDark): one picture is drawn
+     under it, the first, where the shaders are made, and no more; and one of where she is now is drawn before the screen goes
+  4. no page errors
 python3 tests/chunkstart.py. Prints OK or FEIL."""
 import asyncio, json
 from _env import GAME, boot
@@ -17,6 +19,15 @@ from playwright.async_api import async_playwright
 HOOK = """(() => { const R = window.__ch = []; const raf = window.requestAnimationFrame.bind(window);
   window.requestAnimationFrame = cb => raf(ts => { try { cb(ts); } finally {
     try { if (typeof G3 !== 'undefined' && G3.isActive && G3.isActive()){ const n = G3._debug.vec.chunks; if (!R.length || R[R.length - 1] !== n) R.push(n); } } catch (e){} } }); })()"""
+
+
+# the view shown anew with time left to play, as at a start (hooks.onView, catchHold): the pictures drawn when the last minute is played,
+# and when the screen goes
+UNDER = """() => new Promise(res => { const ld = document.getElementById('loader'), n = () => G3.hangInfo().n, R = {under:null, gone:null, ticks:0}, w = window.catchWatch;
+  const done = () => { window.catchWatch = w; mo.disconnect(); clearTimeout(tm); res(R); }, tm = setTimeout(done, 240000);
+  window.catchWatch = function(){ if (ld.classList.contains('gone')) return w(); R.ticks++; if (!CATCH_LEFT && R.under == null) R.under = n(); return w(); };
+  const mo = new MutationObserver(() => { if (R.under != null && ld.classList.contains('gone')){ R.gone = n(); done(); } }); mo.observe(ld, {attributes:true, attributeFilter:['class']});
+  G3.show(false); CATCH_LEFT = 20 * 1440; G3.show(true); R.up = !ld.classList.contains('gone'); })"""
 
 
 def check(ok, what, extra=''):
@@ -39,6 +50,9 @@ async def main():
         r = await pg.evaluate("({n:G3._debug.vec.chunks, steps:window.__ch.slice(0, 12)})")
         check(first <= 6, 'det første bildet som bygger hus, bygger høyst 6 ruter', {'første': first, 'trinn': r['steps']})
         check(r['n'] > 6, 'resten kommer etter', {'ruter': r['n']})
+        u = await pg.evaluate(UNDER)
+        check(u.get('up') and u['ticks'] > 3 and u['under'] == 1, 'fraværet spilles av bak lasteskjermen: bare det første bildet tegnes under den', u)
+        check(u['gone'] is not None and u['under'] is not None and u['gone'] > u['under'], 'og båten er tegnet der hun er nå før skjermen går', u)
         check(not errs, 'ingen sidefeil', errs[:3])
         await br.close()
 
