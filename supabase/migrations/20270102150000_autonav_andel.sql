@@ -2,7 +2,7 @@
 -- here, from /admin, with no new build. It is 0 until Jonas sets another. Additions only.
 --   autonav_cfg          the share now (one row), and autonav_cfg_log every change of it, by whom
 --   autonav_place(text)  a player's place, 0 to 99, by the account's id: in the new one where the place is under the share (core/17c-plan.js planShare)
---   autonav_share()      what the game asks for: {p: the share, b: the caller's place, null for one who is not signed in}. Open to all (anon): it says nothing but the number
+--   autonav_share()      what the game asks for: {p: the share, b: the caller's place}. For those with an account, and a guest has one: anon runs no more functions than it did
 --   admin_autonav_set(int), admin_autonav(int)   the switch and the numbers in /admin, admins with the second factor only
 create table if not exists public.autonav_cfg (
   one boolean primary key default true check (one),
@@ -24,7 +24,7 @@ create or replace function public.admin_autonav_set(share_ int) returns jsonb la
 begin
   if not is_admin() then raise exception 'admin only'; end if;
   if admin_autonav_set.share_ is null or admin_autonav_set.share_ not in (0, 10, 50, 100) then raise exception 'bad value'; end if;
-  update autonav_cfg set share = admin_autonav_set.share_, at = now();
+  update autonav_cfg set share = admin_autonav_set.share_, at = now() where one;
   insert into autonav_cfg_log (share, by_) values (admin_autonav_set.share_, auth.jwt() ->> 'sub');
   return jsonb_build_object('p', admin_autonav_set.share_);
 end $$;
@@ -64,5 +64,5 @@ begin
           'kr', (select coalesce(sum(kr), 0) from bu where bu.inn = g.inn), 'kr2', (select coalesce(sum(kr * kr), 0) from bu where bu.inn = g.inn))) from (values (true), (false)) g(inn))));
 end $$;
 revoke all on function public.autonav_place(text), public.autonav_share(), public.admin_autonav_set(int), public.admin_autonav(int) from public, anon, authenticated;
-grant execute on function public.autonav_share() to anon, authenticated;
+grant execute on function public.autonav_share() to authenticated;
 grant execute on function public.admin_autonav_set(int), public.admin_autonav(int) to authenticated;

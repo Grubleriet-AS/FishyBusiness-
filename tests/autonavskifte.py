@@ -96,9 +96,10 @@ async def main():
         check(a.get('ny') and a['b2'] and not m['ny'] and not h['b2'] and h['to'] == FRA, '5: andelen 0 midt i turen, og hun snur: dagens Autonav fører henne hjem samme vei', [a.get('ny'), m['ny'], h])
         check(r['st'] == 'port' and r['port'] == FRA and not r['plan'] and r['inc'] == 0 and not [e for e in r['ev'] if e[0] == 'anv_hit'], '5: hun er hjemme uten å røre noe', [r['st'], r['port'], r['ev']])
         q = await pg.evaluate("""async () => { const asked = [], keep = cloudRpc, st = setTimeout, was = {on:CLOUD.on, ready:CLOUD.ready, user:CLOUD.user}, url = CLOUD_CFG.supabaseUrl, later = []; cloudRpc = async (f, a, o) => { if (f === 'autonav_share') asked.push([f, !!(o && o.anon)]); return {p:10, b:7}; }; window.setTimeout = (f, ms) => { later.push(ms); return st(f, 0, later.length > 3 && (CLOUD.ready = true, CLOUD.user = {id:'x'})); };
-          try { CLOUD_CFG.supabaseUrl = 'http://x'; CLOUD.on = true; CLOUD.ready = false; CLOUD.user = null; await UPDATE.share(); const n0 = asked.length; await new Promise(r => st(r, 400)); return {n0, later, asked, kept:JSON.parse(localStorage.getItem('dsb_autonav'))}; }
+          try { CLOUD_CFG.supabaseUrl = 'http://x'; CLOUD.on = true; CLOUD.ready = false; CLOUD.user = null; await UPDATE.share(); const n0 = asked.length; await new Promise(r => st(r, 400)); CLOUD.user = null; const n1 = asked.length; await UPDATE.share(); return {n0, later, asked, uten:asked.length - n1, kept:JSON.parse(localStorage.getItem('dsb_autonav'))}; }
           finally { cloudRpc = keep; window.setTimeout = st; Object.assign(CLOUD, was); CLOUD_CFG.supabaseUrl = url; } }"""); print('spørsmålet', json.dumps(q))
         check(q['n0'] == 0 and len(q['asked']) == 1 and q['asked'][0] == ['autonav_share', False] and q['kept'] == {'b': 7, 'p': 10}, 'spørsmålet om andelen venter på innloggingen, og plassen er kontoens', q)
+        check(q['uten'] == 0, 'uten konto spørres det ikke, og det som sist ble sagt, står', q['uten'])
         check(not errs, 'ingen sidefeil', errs[:3])
         await br.close()
 

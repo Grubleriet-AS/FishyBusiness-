@@ -855,7 +855,7 @@ Jonas' valg 7: gradvis, 10, 50 og 100 % av spillerne, med den gamle som vei tilb
 | Ledd | Hvor | Hva |
 |---|---|---|
 | Andelen | `autonav_cfg` i databasen, `admin_autonav_set(share_)` | 0, 10, 50 eller 100. Bare en administrator med andre faktor. Hver endring står i `autonav_cfg_log` |
-| Svaret til spillet | `autonav_share()` → `{p, b}` | `p` andelen, `b` spillerens plass 0–99, regnet av kontoen (`autonav_place`; en gjest har også en), `null` for den som ikke er logget inn. Hun har den nye når `b < p`, så den som var med på 10 %, er med på 50 |
+| Svaret til spillet | `autonav_share()` → `{p, b}` | `p` andelen, `b` spillerens plass 0–99, regnet av kontoen (`autonav_place`; en gjest har også en). Uten konto (skyen nede) spørres det ikke, og det som sist ble sagt, står. Hun har den nye når `b < p`, så den som var med på 10 %, er med på 50 |
 | Spørsmålet | `ui/10p-install.js` `UPDATE.share`, ved start og hver halve time | Venter på innloggingen, høyst to minutter. Ingen svar: det som ble sagt sist, står |
 | I nettleseren | nøkkelen `dsb_autonav` `{b, p}` (`core/17c-plan.js` `planShare…`) | Utenfor lagringen; `kystfiske_v2` er urørt. Den som ikke er logget inn, trekker plassen sin selv, én gang |
 | Inn | neste gang spillet åpnes | Kart, dybder og kaiplasser følger med, og byttes ikke mens hun spiller |
