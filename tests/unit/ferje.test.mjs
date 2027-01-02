@@ -18,8 +18,7 @@ export default function (t){
   const H = mi => HofUTC(2027, 10, 17, 0, 0) + mi / 60;
 
   // 1. the data
-  // (320 kB from 02.01.2027, Jonas: «ja, hev grensen til 320 kB»; 300 before: with Ryfylke's boats back a whole new timetable is 304 kB)
-  t.ok(raw.length < 320000, `ferje.json er under 320 kB (${(raw.length / 1000).toFixed(1)} kB)`);
+  t.ok(raw.length < 300000, `ferje.json er under 0,3 MB (${(raw.length / 1000).toFixed(1)} kB)`);
   t.ok(D.s.length >= 100 && D.q.length >= 250 && D.l.length >= 200, `${D.s.length} samband, ${D.q.length} kaier og ${D.l.length} legger`);
   t.eq(Object.keys(D).sort().join(), 'k,l,meta,q,s', 'fila har bare meta, kaiene, leggene, sambandene og kystruta');
   t.ok(D.s.every(e => Object.keys(e).every(k => ['k', 'y', 'p', 'w', 's'].includes(k))), 'et samband har bare slaget, størrelsesklassen, mønstrene og ukene (ingen operatør, linje eller fartøy)');
