@@ -8,6 +8,12 @@
 #   python3 tools/npc/ferje.py [gtfs.zip]                         (without a file Entur's is fetched into tools/npc/cache/, 0.5 GB)
 #   node build.mjs && python3 tools/npc/ferje.py bake             (the legs checked and mended against the game's own land, below)
 #
+# Only the crossings of one place, when the map has been put right there and the rest shall stand as it is (steg 347, 02.01.2027: six
+# quays in Ryfylke lay inside an island group drawn as land, and nearly every route that calls there had been left out):
+#   KYST_FERJE_BOKS='x0,y0,x1,y1;…' KYST_FERJE=ny.json python3 tools/npc/ferje.py gtfs.zip    the lines that call at a quay in a box (km)
+#   KYST_FERJE_BOKS=(the same) python3 tools/npc/ferje.py flett ny.json    into ferje.json in the place of their own, the new ones last
+#   python3 tools/npc/ferje.py bake nye                                    only the legs flett put in
+#
 # The source: Entur's national GTFS export (rb_norway-aggregated-gtfs.zip, made every night from the operators' NeTEx; NLOD, «Inneholder
 # data under Norsk lisens for offentlige data (NLOD) tilgjengeliggjort av Entur»). Read from it: the lines with route type 1004 (local
 # car ferry), 1013 (car high-speed ferry), 1014 (passenger high-speed ferry: the express boats), 1008 (local passenger ferry) and 1002
@@ -309,6 +315,8 @@ def main():
             for k in range(7):
                 if runs(t['svc'], mon + datetime.timedelta(days=k)): L[wkey][pi][(k + t0 // 1440) % 7].append(t0 % 1440)
 
+    boks = bokser()
+    if boks: lines = {r: L for r, L in lines.items() if any(i_boks(boks, quay[q]['x'], quay[q]['y']) for qs, _ in L['pat'] for q in qs)}; kyst.clear(); print('the lines of the boxes:', len(lines), flush=True)
     M = Mask(GAME); sea = Sea(M); Q = []; qi = {}; LEG = {}; legfail = {}; out = []; drop = collections.Counter(); ntr = 0; kinds = collections.Counter(); retimed = [0]
     # the legs found before, kept beside the timetable by the two quays' positions and the mask's manifest (finding them all takes an hour)
     import pickle
@@ -389,6 +397,7 @@ def main():
         if y: e['y'] = y
         if w: e['w'] = w
         if s and s != w: e['s'] = s
+        if boks: e['navn'] = sorted({tuple(quay[q]['name'] for q in qs) for qs, _ in L['pat']})   # (every pattern of the line by its quays, for flett)
         out.append(e); ntr += sum(len(L['w'][pi][kk]) for pi in order for kk in range(7)); kinds[y] += 1
     # the coastal route: the round journey that runs most in the week (else most often), leaving Bergen every day at its time
     K = None
@@ -424,6 +433,58 @@ def main():
     open(OUT, 'w', encoding='utf-8').write(js + '\n')
     print(json.dumps(meta['n']), 'classes:', dict(collections.Counter(e['k'] for e in out)), 'dropped:', dict(drop), 'legs retimed:', retimed[0], 'bytes:', len(js.encode()), '->', OUT)
 
+# ---- only one place's crossings, into the file as it is ----
+def bokser(): return [tuple(float(v) for v in b.split(',')) for b in (os.environ.get('KYST_FERJE_BOKS') or '').split(';') if b]
+def i_boks(B, x, y): return any(x0 <= x <= x1 and y0 <= y <= y1 for x0, y0, x1, y1 in B)
+# a crossing there takes the place of the one in the file whose every pattern is one of its line's (by the quays' names); the others come
+# last, so the rest keep their numbers. A quay in the file keeps its number too, and its place unless it is in a box; a leg in the file
+# between two quays outside the boxes stays. Returns the legs that are new or changed.
+def flett(D, N, B):
+    navn = lambda d, e: [tuple(d['q'][q][0] for q in p[0]) for p in e['p']]; brukt = collections.defaultdict(set)
+    for i, e in enumerate(D['s']):
+        for p in e['p']:
+            for q in p[0]: brukt[q].add(e.get('y', 0))
+    plass = {}
+    for j, e in enumerate(N['s']):
+        alle = {tuple(p) for p in e['navn']}; m = [i for i, g in enumerate(D['s']) if i not in plass.values() and g.get('y', 0) == e.get('y', 0) and set(navn(D, g)) <= alle]
+        if len(m) > 1: raise SystemExit('a crossing could take the place of several: ' + str([navn(D, D['s'][i])[0] for i in m]))
+        if m: plass[j] = m[0]
+    ny = {}; slag = collections.defaultdict(set)
+    for e in N['s']:
+        for p in e['p']:
+            for q in p[0]: slag[q].add(e.get('y', 0))
+    for a, (nm, x, y) in enumerate(N['q']):   # the same name within 600 m: a quay for the same kind of boat first, then the nearest
+        m = sorted((not (brukt[i] & slag[a]), math.hypot(q[1] - x, q[2] - y), i) for i, q in enumerate(D['q']) if q[0] == nm and math.hypot(q[1] - x, q[2] - y) < 600 and i not in ny.values())
+        if m: ny[a] = m[0][2]
+        else: ny[a] = len(D['q']); D['q'].append([nm, x, y])
+        if i_boks(B, x / 1000, y / 1000): D['q'][ny[a]] = [nm, x, y]
+    har = {(a, b): k for k, (a, b, _) in enumerate(D['l'])}; nye = []
+    for a, b, f in N['l']:
+        i = i_boks(B, *(v / 1000 for v in N['q'][a][1:])) or i_boks(B, *(v / 1000 for v in N['q'][b][1:])); A, C = ny[a], ny[b]
+        if A > C:   # (a leg goes from the lower number to the higher)
+            A, C = C, A; P = [(f[0], f[1])]
+            for k in range(2, len(f), 2): P.append((P[-1][0] + f[k], P[-1][1] + f[k + 1]))
+            P = P[::-1]; f = list(P[0]) + [v for p, q in zip(P, P[1:]) for v in (q[0] - p[0], q[1] - p[1])]
+        if (A, C) in har:
+            if i and D['l'][har[(A, C)]][2] != f: D['l'][har[(A, C)]][2] = f; nye.append((A, C))
+        else: har[(A, C)] = len(D['l']); D['l'].append([A, C, f]); nye.append((A, C))
+    for j, e in enumerate(N['s']):
+        e = {k: v for k, v in e.items() if k != 'navn'}; e['p'] = [[[ny[q] for q in p[0]], p[1]] for p in e['p']]
+        if j in plass: D['s'][plass[j]] = e
+        else: D['s'].append(e)
+    # what nothing sails any more: a leg goes, a quay's number stays (it is not seen, and the others' numbers hold)
+    par = {(min(a, b), max(a, b)) for p in [p[0] for e in D['s'] for p in e['p']] + [D['k']['p']] for a, b in zip(p, p[1:])}
+    D['l'] = [l for l in D['l'] if (l[0], l[1]) in par]; S = D['s']
+    D['meta']['n'].update(samband=len(S), kaier=len({q for p in par for q in p}), legger=len(D['l']), turer=sum(len(e['w']['t'][d][i]) for e in S if 'w' in e for d in e['w']['d'] for i in range(len(e['p']))),
+                          ferjer=sum(1 for e in S if not e.get('y')), hurtigbaater=sum(1 for e in S if e.get('y') == 1), passasjerferjer=sum(1 for e in S if e.get('y') == 2))
+    D['meta'].setdefault('rettet', []).append(dict(made=N['meta']['made'], week=N['meta']['week'], sum=N['meta']['sum'], samband=[plass.get(j, len(S) - sum(1 for k in range(j, len(N['s'])) if k not in plass)) for j in range(len(N['s']))]))
+    return nye, plass
+NYE = os.path.join(HERE, 'cache', 'ferje-nye.json')   # (the legs flett put in, for bake)
+def flett_fil(f):
+    D = json.load(open(OUT, encoding='utf-8')); N = json.load(open(f, encoding='utf-8')); nye, plass = flett(D, N, bokser())
+    os.makedirs(os.path.dirname(NYE), exist_ok=True); json.dump(nye, open(NYE, 'w')); open(OUT, 'w', encoding='utf-8').write(json.dumps(D, ensure_ascii=False, separators=(',', ':')) + '\n')
+    print(json.dumps({'i stedet for': {f'{v}': len(N['s'][j]['p']) for j, v in plass.items()}, 'nye sist': len(N['s']) - len(plass), 'legger': len(nye), 'meta': D['meta']['n'], 'rettet': D['meta']['rettet']}, ensure_ascii=False))
+
 # ---- the bake: every leg checked against the game's own land (the fine coast with its breakwaters and quays, which the 25 m mask
 # does not have), in the built game run headless (dist/ with the whole coast's packs: node build.mjs first), as tools/leia/bake.py does.
 # Every metre along the leg (5 m and 2 m let a skerry's corner through: ferrytest's every 10 m from another start found them, 12.11.2026).
@@ -432,27 +493,33 @@ def main():
 #   python3 tools/npc/ferje.py bake
 BAKE = """async (D) => {
   const land = async p => { if (!mapReadyAt(p, 0)) await mapNeed(p, 0.5); return isLand(p); };
-  const hits = async (a, b) => { const n = Math.max(1, Math.ceil(dist(a, b) / 0.001)); for (let k = 0; k <= n; k++) if (await land({x:a.x + (b.x - a.x) * k / n, y:a.y + (b.y - a.y) * k / n})) return true; return false; };
+  // the land along a stretch: null, or its first and last place as parts of the stretch (only the first is right without alt)
+  const hits = async (a, b, alt) => { const n = Math.max(1, Math.ceil(dist(a, b) / 0.001)); let h = null; for (let k = 0; k <= n; k++) if (await land({x:a.x + (b.x - a.x) * k / n, y:a.y + (b.y - a.y) * k / n})){ h = [h ? h[0] : k / n, k / n]; if (!alt) break; } return h; };
   const out = [], st = {ok:0, trimmed:0, round:0, fail:0};
   for (const [qa, qb, f] of D.l){
     let pts = [{x:f[0] / 1000, y:f[1] / 1000}], x = f[0], y = f[1]; for (let i = 2; i < f.length; i += 2){ x += f[i]; y += f[i + 1]; pts.push({x:x / 1000, y:y / 1000}); }
-    let touched = false, fail = null;
+    let touched = false, fail = null; const cut = [0, 0];   // (what each end has been drawn back, all in all)
     for (const end of [0, 1]){
       if (end) pts.reverse();
       const R = prepRoute(pts.map(p => [p.x, p.y])), N = Math.min(Math.floor(R.len / 0.005), 200), fl = []; for (let k = 0; k <= N; k++) fl.push(await land(atRoute(R, k * 0.005).p));
       let i0 = -1; for (let k = 0; k + 12 <= N && k <= 80; k++){ let w = true; for (let j = 0; j <= 12; j++) if (fl[k + j]){ w = false; break; } if (w){ i0 = k; break; } }
       if (i0 < 0) fail = 'no water at the ' + (end ? 'second' : 'first') + ' quay';
-      else if (i0 > 0){ const d = (i0 + 2) * 0.005, keep = pts.filter((p, i) => R.cum[i] > d + 0.01); pts = [atRoute(R, d).p].concat(keep); touched = true; }
+      else if (i0 > 0){ const d = cut[end] = Math.min((i0 + 2) * 0.005, 0.4), keep = pts.filter((p, i) => R.cum[i] > d + 0.01); pts = [atRoute(R, d).p].concat(keep); touched = true; }
       if (end) pts.reverse();
     }
     let round = false;
     for (let i = 0; !fail && i < pts.length - 1; i++){
-      if (!await hits(pts[i], pts[i + 1])) continue;
-      const a = pts[i], b = pts[i + 1], d = dist(a, b), n = Math.max(1, Math.ceil(d / 0.005)); let k0 = -1, k1 = -1;
-      for (let k = 0; k <= n; k++) if (await land({x:a.x + (b.x - a.x) * k / n, y:a.y + (b.y - a.y) * k / n})){ if (k0 < 0) k0 = k; k1 = k; }
-      const u = (k0 + k1) / 2 / n, m = {x:a.x + (b.x - a.x) * u, y:a.y + (b.y - a.y) * u}, nx = -(b.y - a.y) / d, ny = (b.x - a.x) / d; let c = null;
+      const a = pts[i], b = pts[i + 1], d = dist(a, b), h = await hits(a, b, true); if (!h) continue;
+      const u = (h[0] + h[1]) / 2, m = {x:a.x + (b.x - a.x) * u, y:a.y + (b.y - a.y) * u}, nx = -(b.y - a.y) / d, ny = (b.x - a.x) / d; let c = null;
       look: for (const o of [0.03, 0.06, 0.1, 0.15, 0.22, 0.3, 0.4]) for (const sg of [1, -1]){ const q = {x:m.x + nx * o * sg, y:m.y + ny * o * sg}; if (!await land(q) && !await hits(a, q) && !await hits(q, b)){ c = q; break look; } }
-      if (!c){ fail = 'land ' + Math.round(u * d * 1000) + ' m along a stretch, no way round'; break; }
+      if (!c){   // a quay with water inside a breakwater: the end is drawn back past it too (Sandvikvåg, 02.01.2027: more than 60 m of water before it)
+        const R = prepRoute(pts.map(p => [p.x, p.y])), s0 = R.cum[i] + h[0] * d - 0.01, s1 = R.cum[i] + h[1] * d + 0.01;
+        const c0 = cut[0] + s1, c1 = cut[1] + R.len - s0, first = c0 <= c1;   // (the end that loses least, and 60 m of the leg must be left)
+        if (Math.min(c0, c1) > 0.4 || (first ? R.len - s1 : s0) < 0.06){ fail = 'land ' + Math.round(u * d * 1000) + ' m along a stretch, no way round'; break; }
+        if (first){ cut[0] = c0; pts = [atRoute(R, s1).p].concat(pts.filter((p, j) => R.cum[j] > s1 + 0.01)); }
+        else { cut[1] = c1; pts = pts.filter((p, j) => R.cum[j] < s0 - 0.01).concat([atRoute(R, s0).p]); }
+        touched = true; i = -1; continue;
+      }
       pts.splice(i + 1, 0, c); round = true;
     }
     if (fail){ st.fail++; out.push([qa, qb, null, fail]); continue; }
@@ -493,12 +560,13 @@ def prune(D, gone):
     D['meta']['n'].update(ferjer=sum(1 for e in S if not e.get('y')), hurtigbaater=sum(1 for e in S if e.get('y') == 1), passasjerferjer=sum(1 for e in S if e.get('y') == 2))
     D['meta']['n'].update(samband=len(S), kaier=len(used), legger=len(L), turer=sum(len(D2['w']['t'][d][i]) for D2 in S if 'w' in D2 for d in D2['w']['d'] for i in range(len(D2['p'])))); return D
 
-def bake():
+def bake(nye=False):
     import asyncio
     sys.path.insert(0, os.path.join(ROOT, 'tests')); os.environ['KYST_LITE'] = '1'
     from _env import boot
     from playwright.async_api import async_playwright
-    D = json.load(open(OUT, encoding='utf-8'))
+    D = json.load(open(OUT, encoding='utf-8')); alle = D['l']
+    if nye: bare = {tuple(l) for l in json.load(open(NYE))}; D['l'] = [l for l in alle if (l[0], l[1]) in bare]
     async def run():
         async with async_playwright() as p:
             b = await p.chromium.launch(); pg = await (await b.new_context(viewport={'width': 1100, 'height': 760})).new_page(); errs = []
@@ -508,10 +576,18 @@ def bake():
     r = asyncio.run(run()); gone = set()
     for a, b, f, *why in r['l']:
         if f is None: gone.add((a, b)); print('  out:', D['q'][a][0], '-', D['q'][b][0] + ':', why[0])
+    if nye:   # (only these: a leg that cannot be mended stops it, for prune would number the quays anew)
+        if gone: raise SystemExit('legs that could not be mended: ' + str(len(gone)))
+        ny = {(a, b): f for a, b, f, *_ in r['l']}; D['l'] = [[a, b, ny.get((a, b), f)] for a, b, f in alle]
+        for (a, b), f in ny.items():
+            for q, (x, y) in ((a, (f[0], f[1])), (b, (f[0] + sum(f[2::2]), f[1] + sum(f[3::2])))):
+                if not any(q in l[:2] and (l[0], l[1]) not in ny for l in alle): D['q'][q] = [D['q'][q][0], x, y]
+        open(OUT, 'w', encoding='utf-8').write(json.dumps(D, ensure_ascii=False, separators=(',', ':')) + '\n'); print('baked:', json.dumps(r['st']), 'of', len(ny)); return
     n0 = len(D['s']); D['l'] = [[a, b, f] for a, b, f, *_ in r['l'] if f is not None]; D = prune(D, gone); D['meta']['baked'] = True
     js = json.dumps(D, ensure_ascii=False, separators=(',', ':')); open(OUT, 'w', encoding='utf-8').write(js + '\n')
     print('baked:', json.dumps(r['st']), 'crossings', n0, '->', len(D['s']), json.dumps(D['meta']['n']), 'bytes:', len(js.encode()))
 
 if __name__ == '__main__':
-    if sys.argv[1:2] == ['bake']: bake()
+    if sys.argv[1:2] == ['bake']: bake(sys.argv[2:3] == ['nye'])
+    elif sys.argv[1:2] == ['flett']: flett_fil(sys.argv[2])
     else: main()

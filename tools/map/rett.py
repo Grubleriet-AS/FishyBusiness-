@@ -163,6 +163,41 @@ def vec_block(raw, tx, ty):
     if not n: return None
     z = zlib.compressobj(9, zlib.DEFLATED, -15); return z.compress(encode(R)) + z.flush(), len(R)
 
+# Whole blocks put right (steg 347, 02.01.2027): rett-ryfylke.kmp has the blocks of the release's packs that an island group drawn as one
+# filled area had made land of the sounds in (tools/map/grupper.py makes it and says why). Each block goes with the pack's file name, which
+# has the pack's hash in it, so the blocks are put only on the release they were made for. Another release must have the sounds itself:
+# ov.py leaves the groups out, and ferdig() looks for the groups' outlines in its fine coast.
+GRUPPER = os.path.join(HERE, 'rett-ryfylke.kmp')
+def grupper(f=GRUPPER):   # (the outlines {name: [[x, z] m]}, {pack file: {(layer, bx, by): (bytes, [count])}})
+    if not os.path.exists(f): return {}, {}
+    d = open(f, 'rb').read(); hl = int.from_bytes(d[4:8], 'little'); h = json.loads(d[8:8 + hl]); r = d[8 + hl:]; ut = {}
+    for pk, l, bx, by, o, n, *cnt in h['blocks']: ut.setdefault(pk, {})[(l, bx, by)] = (r[o:o + n], cnt)
+    return h['omriss'], ut
+def bytt(head, rest, B):   # a pack's part with these blocks in the place of its own
+    blocks, body, off, left = [], [], 0, dict(B)
+    for l, bx, by, o, ln, *cnt in head['blocks']:
+        b, c = left.pop((l, bx, by), (rest[o:o + ln], cnt)); blocks.append([l, bx, by, off, len(b)] + c); body.append(b); off += len(b)
+    assert not left, 'rett-ryfylke.kmp has blocks the pack has not: ' + str(list(left))
+    return dict(head, blocks=blocks), b''.join(body)
+# a ring of the fine coast (the tile's metres) that is a group's outline: half the outline's corners or more, and 4, are corners of it
+def er_gruppe(P, tx, ty, omriss, T=50000):
+    S = {(round(x / 4), round(y / 4)) for x, y in P}
+    return any(sum(any((round((x - tx * T) / 4) + i, round((z - ty * T) / 4) + j) in S for i in (-1, 0, 1) for j in (-1, 0, 1)) for x, z in R) >= max(3, len(R) / 2) for R in omriss.values())
+# all the packs of the correction were in the release, or none and the release's own coast has no group in it: {tile: coast2's rings}
+def ferdig(brukt, B, omriss, kyst):
+    if brukt and brukt != set(B): raise SystemExit('rett-ryfylke.kmp: only some of its packs are in the release: ' + str(sorted(set(B) - brukt)))
+    fylt = [t for t, R in kyst.items() if any(er_gruppe(P, *t, omriss) for c, P in R)]
+    if fylt: raise SystemExit(f'the sounds of an island group are land in the tiles {fylt}: this release needs its own correction (python3 tools/map/grupper.py bygg, then lag), or a build with ov.py as it is now')
+
+# the sea marks that are missing in the release (rett.json «merker», steg 347: six lighthouses mapped as their building, which
+# sjomerker.py passed by before), added to the release's own; one that is there already, within 60 m, is not added again
+def merker(d):
+    M = json.load(open(LIST, encoding='utf-8')).get('merker') or {}; n = {}
+    for k in ('lights', 'marks', 'rocks'):
+        for q in M.get(k, []):
+            if not any(abs(q[0] - p[0]) < .06 and abs(q[1] - p[1]) < .06 for p in d[k]): d[k].append(q); n[k] = n.get(k, 0) + 1
+    return n
+
 # a coast2 block (raw deflate, as the packs keep it) of tile tx, ty with the cuts made; None when nothing was cut
 def block(raw, tx, ty):
     if not entries(tx, ty): return None

@@ -391,7 +391,7 @@ Kartverktøyene velger kyst med `KYST_KYST` (en nøkkel i `tools/map/kyster.json
 - **Bitene** står i `fliser` for kysten i `kyster.json`. Skottland har 96, alle med negativ x, altså utenfor den gamle rammen. De går derfor samme vei som Svalbard og Jan Mayen (`xarea`, `xland`, `xexpo` i `national.py`), og en bit som ikke står i lista, stopper byggingen. Alt en kyst bygger, ligger i egne mapper: `out/national-<kyst>/` og `out/depth-<kyst>/`.
 - **Landet** er kystens eget, og arealdekket (`cover_tile`) gjelder hele landet der. Bakken er Copernicus GLO-30.
 - **En øygruppe er ikke land** (`uten_grupper` i `ov.py`). Overture har øygrupper som egne flater ved siden av øyene og kystlinja, og noen av dem er tegnet med sundene fylt. Shetland dekket 185 km² sjø med Yell Sound, Ytre Hebridene 157. Uten gruppene stemmer landet med kystlinja på alle 96 bitene (1,6 km² skiller, og det er holmer kystlinja ikke har). Navnet på gruppen er med som før.
-  - **Det samme er feil i Norge i dag** og er ikke rettet her: sundene mellom Sjernarøyane (42 km²) og Fisterøyene (22 km²) i Ryfylke, litt ved Bispøyan, og Kong Karls Land (224 km²) og Sjuøyane (17 km²) på Svalbard er land i `kart-31`. Det krever en ny kartutgivelse (steg 347).
+  - **Det samme var feil i Norge** på to steder, Sjernarøyane og Fisterøyene i Ryfylke, og er rettet i steg 347 (4.9f). Målingen fra 31.12.2026 sa fem steder; Kong Karls Land, Sjuøyane og Bispøyan var en målefeil.
 - **Navnene** (`pname` i `chart.py`) tar språkene i `navn` for kysten først, så stedets eget navn. Skottland har engelsk først. På Shetland endrer det bare tre navn; på Ytre Hebridene er mange gæliske, og det vurderes når de bygges.
 - **Den norske flåten** (`npc.py`) er ikke med på en annen kyst (`npc_tile` gir en tom liste).
 
@@ -403,7 +403,7 @@ Bitene har samme form som Kartverkets (`dybde.py`), så `coast.py` leser dem uen
 2. **`kilder`** henter landet, høydene, EMODnets modell og hva den er bygget på i hver rute: en måling, GEBCO, bare landhøyder eller ingenting.
 3. **`prover`** holder en firedel av målingene utenfor om gangen og skriver ned det som er kjent rundt dem: avstanden til land og til nærmeste måling, bunnprofilen langs samme strand, bredden på vågen, høyden på landet, EMODnets tall, og dybden når man følger vannet rundt landtungene til nærmeste kjente bunn (`sjovei`).
 4. **`flis`** lærer av det hva sjøen pleier å være på et slikt sted (`laer`, beslutningstrær), og fyller hullene innen 3 km fra land. Lenger ut brukes EMODnet. Målingene står urørt. Et skjær som er for lite til å bli land på rutene, blir en grunne på en halv meter der det ligger (`skjaer`).
-5. **`port`** måler det spillerne får: hvor feil bitene er der ingen har målt. Tallet for hele sjøen er med, men det sier lite, fordi de målte rutene dominerer: med en grov feil lagt inn (`--feil`) gikk det nesten ikke opp, mens feilen i hullene ble nesten fem ganger så stor. Derfor avslutter `port` med kode 0 bare når både hullene og hele sjøen holder kravet; Shetland (3,07 m i hullene) gir kode 1.
+5. **`port`** måler det spillerne får: hvor feil bitene er der ingen har målt. Tallet for hele sjøen er med, men det sier lite, fordi de målte rutene dominerer: med en grov feil lagt inn (`--feil`) gikk det nesten ikke opp, mens feilen i hullene ble nesten fem ganger så stor. Derfor avslutter `port` med kode 0 bare når både hullene og hele sjøen holder kravet; kravet er 3 m i hullene, og 3,1 m for de tolv bitene i Shetland, som måler 3,07 (`SHETLAND` og `grense`; Jonas 02.01.2027: «godtar 3,1 m»).
 
 **Shetland, målt 31.12.2026** (sjøen innen 1 km fra land, 422 266 ruter; kravet i porten er 3 m og 5 %):
 
@@ -414,13 +414,39 @@ Bitene har samme form som Kartverkets (`dybde.py`), så `coast.py` leser dem uen
 | EMODnet alene | 5,7 m | 21,2 m | 1,3 % |
 | Med en feil lagt inn (gjetningen flyttet en km) | 14,3 m | 35,7 m | 24 % |
 
-De to tredelene som er målt (67 %), skiller 0,2 m mellom to målinger av samme sted. Vannveien ga mest (3,2 til 3,1 m, og færre grove feil). Innstillingene i læringen er valgt på resten av Skottland, så Shetland er prøven og ikke fasiten. **3,1 m er litt over kravet på 3 m**, og Jonas avgjør om det holder.
+De to tredelene som er målt (67 %), skiller 0,2 m mellom to målinger av samme sted. Vannveien ga mest (3,2 til 3,1 m, og færre grove feil). Innstillingene i læringen er valgt på resten av Skottland, så Shetland er prøven og ikke fasiten. **3,1 m er litt over planens krav på 3 m, og Jonas godtok det for Shetland 02.01.2027.** De andre kystene har fortsatt 3 m.
 
 **Tellingen mot kilden** (lest med egne lesere): 22 665 av 22 977 bygninger, og de 312 som mangler, ligger over 2 km fra sjøen (samme regel som i Norge); 189 av 190 brygger (den siste er bare et punkt), alle 18 moloer, 4 fosser, 1 341 av 1 357 vann og 2 812 av 2 817 bekker (14 vann er under 400 m² når de er forenklet, 2 ligger mest på sjøen, og 5 bekker er under 20 m), alle 1 252 navn med riktig skrivemåte. Alle 239 navngitte sund og våger er sjø med dybde, og alle 250 steder er land.
 
 ### Sjømerkene (`tools/map/kystmerker.py`)
 
 `.github/workflows/kystmerker.yml` starter når `tools/map/kystmerker.json` endres. På en vanlig gren blir merkene bare et vedlegg til kjøringen; på arbeidsgrenen blir de utgivelsen `sjomerker-<kyst>-<n>`. Et fyr er ofte tegnet som bygningen sin og ikke som et punkt, og da falt det bort: 53 lykter langs Skottland, blant dem Bressay, Muckle Flugga, Out Skerries og Sumburgh Head. De er med nå. **Fem norske fyr mangler av samme grunn** i `sjomerker-8`: Andenes, Utsira, Ona, Munkholmen og Nedstrand (steg 347; `convert` i `sjomerker.py`).
+
+
+## 4.9f Øygrupper tegnet som land: rettelsen i Ryfylke (steg 347, 02.01.2027)
+
+**Feilen:** kilden (Overture) har øygrupper som egne flater ved siden av øyene. Sjernarøyane og Fisterøyene er tegnet for hånd som grove omriss med sundene fylt, og kartet tok dem for land: 41,7 og 22,1 km² sjø var land i `kart-31`. Med det falt også annet bort: dybden i sundene, 899 hus, kaiene mellom øyene, og åpenheten (hvor mye sjø og vind som slipper til) i fjorden rundt var for lav.
+
+**Hele Norge er målt** (`python3 tools/map/grupper.py land [k n] [kart …]`, 25 m, alle 266 bitene mot kystlinja i `2026-12-16.0`): de to gruppene er de eneste av 121 med sjø som er land. Kommandoen avslutter med 1 når en gruppe har mer enn 0,3 km²; den er rød på kartet fra før og grønn på det rettede.
+
+**Rettelsen ligger oppå `kart-31`** og trenger ingen ny utgivelse, for hele Norge kan ikke bygges likt igjen (utgaven er slettet hos kilden):
+
+- `grupper.py bygg` bygger de to bitene (4,28) og (4,29) to ganger, med og uten gruppene. `lag` holder «med» mot `kart-31` rute for rute og stopper hvis de er ulike der gruppene har betydd noe, og flytter så bare forskjellen mellom de to inn i `tools/map/rett-ryfylke.kmp` (1,5 MB, 48 blokker i åtte pakker).
+- `game.py` legger blokkene inn når kartet settes sammen (`rett.grupper`, `bytt`), så utrullingen, testene og øktene får dem likt. Pakkene kjennes igjen på filnavnet, som har avtrykket i seg. Kommer det en ny utgivelse, brukes ikke rettelsen, og `rett.ferdig` stopper sammenstillingen hvis sundene fortsatt er fylt der.
+- Oversikten i `src/data/map` (`land200`, `dc200`, `expo`, `far` og `coast0`) er rettet for de samme rutene av `lag`.
+- `ov.py` tar ikke lenger øygrupper som land, heller ikke for Norge. `KYST_GRUPPER=1` gir dem tilbake, bare for `grupper.py`.
+- **Talt blokk for blokk** (`grupper.py tell <kart a> <kart b>`, 78 551 blokker): bare 62 er ulike, alle i de to bitene, kjernen der, og sjømerkene på fem ruter.
+
+**I oversikten for hele verdensrammen** (`land1k`, `coast0` utenfor Norge) står sju andre grupper fortsatt med sjø som land: Shetland (190 km²), Ytre Hebridene (164), Mickelsörarna, Rödgrynnorna, Valsörarna, Gunnarsstenarna og Saunamaat. Ingen kan seile der ennå. De rettes når kystene bygges (steg 348 for Skottland).
+
+**Det som er laget av kartet, og måtte følge med:**
+
+- **Ferjene** (`src/data/ferje.json`): seks kaier (Helgøy, Nord-Hidle, Nesheim, Sør-Bokn, Byre og Halsnøy) lå «på land», så nesten alle rutene i Ryfylke var falt bort. Ni samband er laget på nytt fra rutetabellen med `KYST_FERJE_BOKS` og `ferje.py flett` (tre av dem fantes ikke før), og alle de andre er like.
+- **Farledene** (`src/data/leinett.json`): sju av Kystverkets farleder gikk gjennom gruppene og var kuttet. De er lagt sist med `leinett.py utsnitt` og `bake.py utsnitt`; nodene og veiene fra før har de samme numrene.
+- **Tidevannsstrømmen** (`src/data/strom.json`, `strom.py --flett`): et sund som bare fantes fordi gruppa stengte fjorden, er ute, og det ekte ved Sør-Bokn er inne.
+- **Rorbua Selvåg** (`rb492`) sto i strandkanten av omrisset og er flyttet 600 m, til Selvåg på Fogn. Nummeret er det samme, så lagringene følger med.
+
+**Fem fyr manglet** (Andenes, Utsira, Ona, Munkholmen og Nedstrand): de er tegnet som bygningen sin i OpenStreetMap, og `sjomerker.py` slapp bare gjennom punkter. `samlet` og `convert` tar dem nå med, én gang hver, også når fyret er tegnet som punkt i tillegg (Svenner). Til en ny utgivelse av sjømerkene er pinnet, ligger de i `merker` i `tools/map/rett.json`, og `rett.merker` legger dem inn om de ikke alt er der. De 18 skjærene som er tegnet som flater og mangler av samme grunn, kommer med den utgivelsen. Andenes, Ona og Utsira står også i `src/data/fyr.json`, sist, for lagringene husker et fyr etter plassen i lista.
 
 ## 4.12c Sjømerker langs hele kysten (05.10.2026)
 
@@ -459,7 +485,7 @@ Jonas: «Sjømerker må ordnes langs hele kysten. Alt senja har, må resten av n
   - Hindringene for rutene (`11b-obstacles.js`) tar med merkene, og indeksen bygges på nytt når `MARKS.ver` endres.
   - **3D:** `markInto` bygger et merke etter IALA region A (K3): kardinalmerkenes bånd og to kjegler per kvadrant, sylinder og kjegle på lateralbøyene og hvite lateralstaker med båndet og firkanten eller trekanten (Kystverkets retningslinjer 2.2), isolert fare, trygt farvann og spesialmerker med toppmerke, jernstengene som tynne stenger med viseren. Kartplotteren tegner symbolet fra `markSvg` (`01e-marks.js`). Kystens merker får et nett per flis (`marksStatics`) når flisas terreng er lastet. Lyktene blinker etter `lightLP`: Senjas fase er som før etter rekkefølgen, og kystens etter posisjonen. De tegnes fra `marksNear` rundt øyet (sektorlys innen 50 km, lys som lyser opp innen 5 km og fyrstråler innen 26 km).
   - **Lysets høyde** (07.10.2026, `lightY`): høyden i dataene er lysets høyde over havet, så lyset tegnes der, men aldri lavere enn 4 m over terrenget. Før ble høyden lagt oppå bakken, og et fyr på en knaus hadde lyset langt over tårnet.
-  - **Fyrene** (07.10.2026): de 134 fyrene i `src/data/fyr.json` (se 4.26) får et rundt tårn i 3D (`fyrInto`): hvitt med rødt bånd under gangen, mørk gang med rekkverk, lanterne og rødt tak. Lanternen står der lyset er, så tårnet er så høyt som det trengs over terrenget (høyst 40 m). Der et fyr fra registeret står, tegnes ikke kassetårnet til merket `M`.
+  - **Fyrene** (07.10.2026): de 137 fyrene i `src/data/fyr.json` (se 4.26) får et rundt tårn i 3D (`fyrInto`): hvitt med rødt bånd under gangen, mørk gang med rekkverk, lanterne og rødt tak. Lanternen står der lyset er, så tårnet er så høyt som det trengs over terrenget (høyst 40 m). Der et fyr fra registeret står, tegnes ikke kassetårnet til merket `M`.
 - **Testene** er `tests/marktest.py` (Tromsø: flisas merker lest, sektorer og rytme, ingen inne i Senja-ruta, skjær i `rocksIn`, hindringene og kartplotteren) og `tests/coast3d.py` (lyktene utenfor Tromsø om natta).
 
 ## 4.13 Hele kysten i bygget (03.10.2026)
