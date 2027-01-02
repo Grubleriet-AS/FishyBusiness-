@@ -153,7 +153,7 @@ async def run(a):
         print('benken: %d strekninger, båter %s, motorer %s, bygg %s' % (len(S), boats, engines, ver), flush=True)
         for s in S:
             seen = set()
-            if a.lange and n_trip or a.ruter and n_trip >= 40 + n_fresh: n_fresh = n_trip; await fresh()   # (the page would hold the coast of all the trips before)
+            if a.lange and n_trip or n_trip >= (40 if a.ruter else 150) + n_fresh: n_fresh = n_trip; await fresh()   # (the page would hold the coast of all the trips before)
             for bt, hh in ((bt, hh) for bt in ([s['bat']] if s.get('bat') and not a.bat else boats) for hh in timer):
                 t = time.time(); R = {'strek': s['id'], 'navn': s['navn'], 'kat': s['kat'], 'landsdel': s['landsdel'], 'bat': bt, 'vind': a.vind, 'ver': ver, 'autonav': a.autonav}
                 if hh or len(timer) > 1: R['time'] = hh   # (hours after the bench's own start: the traffic is another)

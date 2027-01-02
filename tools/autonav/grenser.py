@@ -15,6 +15,9 @@ has a bane for, out to open water and in again, and what each part of the coast 
     python3 tools/autonav/grenser.py --dybde-data FILE.jsonl [...]        writes it to «dybde» in src/data/innseiling.json
     python3 tools/autonav/grenser.py --naboer PAR.jsonl [...]             the places a boat gets to open water from and no farther (tools/autonav/par.py's lines): added to «dybde», and kept
                                                                           for themselves in «naboer», so the two above do not lose them (steg 144)
+    python3 tools/autonav/grenser.py --ligger FILE.jsonl [--del i/n] [--bare id,id]   the places where vessels of the game lie by the berth day and night (a ferry quay beside a yard), and the
+                                                                          types that never get past them there: a line each, every type the place takes at eight hours of the day (steg 146)
+    python3 tools/autonav/grenser.py --ligger-data FILE.jsonl [...]       writes it to «dybde» (trangt), and to «ligger» by itself, as --naboer does
 
 With the chart's own depths nothing is dug, so a place can be too shallow for a coast boat as well. --dybde lays every type the place takes at
 her berth there: with less than half a metre under her keel at the lowest tide the quay itself is too shallow (kai), else the new planner
@@ -86,8 +89,20 @@ DYBDE = r"""async (id) => { const I = typeof INNSEILING !== 'undefined' && INNSE
   const plass = out.plass; delete out.plass; return {plass, navn:E.pt.name, slag:E.pt.mottak || E.pt.havOnly ? 'mottak' : E.pt.sted || 'annet', lat:+natLL(E.pt.p).lat.toFixed(3), p:[+E.pt.p.x.toFixed(3), +E.pt.p.y.toFixed(3)], bat:out, n, s:Math.round((performance.now() - t0) / 100) / 10}; }"""
 
 
-async def dybde(path, dele, only):
-    """Every place by the chart's own depths, a line each into FILE; the places FILE has already are not taken again."""
+# one place and the vessels that lie by it: {type: 'inn' or 'ut' where her way goes through one of them at every hour asked, and there is none round (17c-plan.js planBane, planMeets)}
+LIGGER = r"""async (id) => { if (!SJO.on) throw new Error('the chart depths are not on: #dybde2'); if (INNSEILING.ligger && INNSEILING.ligger[id]) for (const t in INNSEILING.ligger[id]) delete INNSEILING.dybde[id][t];   /* (not what this made) */
+  BK.ny = true; BK.strek = id; const E = await BK.end({port:id}); if (E.skip) return {skip:E.skip}; await farbNeed([E.p], 1.6); const Z = await BK.end({sea:id}), V = VESSELS, out = {}, t0 = performance.now(), S0 = S.t, day = Math.floor(S.t / 1440) * 1440; let n = 0; S.boat.pos = {x:E.p.x, y:E.p.y}; await BK.ready();
+  const T = Object.keys(V).filter(t => !BK.takes(E, t)).sort((a, b) => V[a].len - V[b].len), H = [12, 1, 7, 18, 4, 10, 15, 22]; if (Z.skip || !T.length) return {navn:E.pt.name, bat:{}, n, skip:Z.skip ? undefined : 'tar ingen'};
+  const at = h => { S.t = day + h * 60; FIX.boats = null; fixBoats(E.p.x * 1000, E.p.y * 1000); return FIX.boats.all.some(o => Math.hypot(o.x - E.p.x * 1000, o.z - E.p.y * 1000) < 2.6 * V[T[T.length - 1]].len); };
+  try { if (H.every(at)) for (const t of T){ for (const [dir, A, B] of [['inn', Z, E], ['ut', E, Z]]){ let shut = true;
+      for (const h of H){ S.t = day + h * 60; BK.cond([t, 3, 225, 0]); S.t = day + h * 60; FIX.boats = null; BK.A = A; BK.Z = B; BK.from = BK.put(A); await BK.vecReady([BK.from, B.p]); const pe = planEnd(id, t); if (!pe){ shut = false; break; }
+        const o = {kn:BOAT.vmax, exact:true, [dir === 'inn' ? 'to' : 'from']:pe}, P = await planBane(dir === 'inn' ? BK.from : pe, dir === 'inn' ? pe : B.p, t, o); n++; if (P && P.bane ? !planMeets(P.bane, t, o) : !/b\u00e5t|fart\u00f8y/.test(String(P && P.cause))){ shut = false; break; } }
+      if (shut){ out[t] = dir; break; } } } } finally { S.t = S0; FIX.boats = null; }
+  return {navn:E.pt.name, bat:out, n, s:Math.round((performance.now() - t0) / 100) / 10}; }"""
+
+
+async def dybde(path, dele, only, js=DYBDE):
+    """Every place by the chart's own depths (js: LIGGER, by the vessels that lie there), a line each into FILE; the places FILE has already are not taken again."""
     sys.path.insert(0, os.path.join(ROOT, 'tests')); os.environ.setdefault('KYST_DIST', os.path.join(ROOT, 'dist-vec'))
     src = open(os.path.join(ROOT, 'tests', 'allesteder.py'), encoding='utf-8').read().split('\nasync def main():')[0]
     ns = {'__file__': os.path.join(ROOT, 'tests', 'allesteder.py'), '__name__': 'allesteder_js'}; exec(compile(src, ns['__file__'], 'exec'), ns)
@@ -105,13 +120,14 @@ async def dybde(path, dele, only):
         P = [q for q in P if (q in only if only else q not in had)]
         for k, q in enumerate(P):
             if k and k % 40 == 0: await pg.context.close(); pg = await page()
-            try: r = await asyncio.wait_for(pg.evaluate(DYBDE, q), 1800)
+            try: r = await asyncio.wait_for(pg.evaluate(js, q), 1800)
             except Exception as e:
                 r = {'skip': 'feil: ' + (str(e)[:160] or type(e).__name__)}
                 try: await pg.context.close()
                 except Exception: pass
                 pg = await page()
             with open(path, 'a', encoding='utf-8') as f: f.write(json.dumps(dict(r, id=q), ensure_ascii=False) + '\n')
+            if js is LIGGER: print('%-20s %-34s %s' % (q, r.get('navn', '')[:34], r.get('skip') or '%d ruter %.0f s | %s' % (r['n'], r.get('s', 0), r['bat'] or '')), flush=True); continue
             print('%-20s %-34s %s' % (q, r.get('navn', '')[:34], r.get('skip') or ('%d ruter %.0f s | ' % (r['n'], r['s']) + ' '.join('%s:%s%s' % (t, w[0], '' if w[1] is None else ' %.1f' % w[1]) for t, w in r['bat'].items() if w) + (' | plass ' + json.dumps(r['plass']) if r.get('plass') else ''))), flush=True)
         await br.close()
     print('ferdig', len(P), 'sidefeil', err[:3], flush=True)
@@ -155,16 +171,23 @@ def ddata(R):
     json.dump(J, open(OUT, 'w', encoding='utf-8'), ensure_ascii=False, indent=1); print('skrev', OUT, len(J['dybde']))
 
 
-def flett(J, measured, near):
-    """«dybde» is what was measured at the place, and «naboer» only what its neighbours add to it: so what they add can be taken out again, by a new measurement of either"""
-    J['naboer'] = {k: o for k, v in sorted(near.items()) if (o := {t: w for t, w in v.items() if t not in measured.get(k, {})})}
-    J['dybde'] = {k: {**J['naboer'].get(k, {}), **measured.get(k, {})} for k in sorted({*measured, *J['naboer']})}
+def flett(J, measured, near, lies=None):
+    """«dybde» is what was measured at the place, and «naboer» only what its neighbours add to it, «ligger» what the vessels that lie there do: so what they add can be taken out again, by a new measurement of either"""
+    rest = lambda D, *had: {k: o for k, v in sorted(D.items()) if (o := {t: w for t, w in v.items() if not any(t in h.get(k, {}) for h in had)})}
+    J['naboer'] = rest(near, measured); J['ligger'] = rest(J.get('ligger', {}) if lies is None else lies, measured, J['naboer'])
+    J['dybde'] = {k: {**J['ligger'].get(k, {}), **J['naboer'].get(k, {}), **measured.get(k, {})} for k in sorted({*measured, *J['naboer'], *J['ligger']})}
     return J
 
 
 def alene(J):
-    """«dybde» without what the neighbours added"""
-    return {k: o for k, v in J.get('dybde', {}).items() if (o := {t: w for t, w in v.items() if t not in J.get('naboer', {}).get(k, {})})}
+    """«dybde» without what the neighbours and the vessels that lie there added"""
+    return {k: o for k, v in J.get('dybde', {}).items() if (o := {t: w for t, w in v.items() if t not in J.get('naboer', {}).get(k, {}) and t not in J.get('ligger', {}).get(k, {})})}
+
+
+def ligger(R):
+    J = json.load(open(OUT, encoding='utf-8')); near = J.get('naboer', {}); out = {k: {t: 'trangt' for t in r['bat']} for k, r in sorted(R.items()) if r.get('bat')}
+    flett(J, alene(J), near, out); J['liggerOm'] = 'What the vessels of the game that lie by a berth day and night add to «dybde»: the types with no way past them (tools/autonav/grenser.py --ligger). Not edited by hand.'
+    json.dump(J, open(OUT, 'w', encoding='utf-8'), ensure_ascii=False, indent=1); print('skrev', OUT, json.dumps(J['ligger'], ensure_ascii=False))
 
 
 def selftest():
@@ -172,7 +195,9 @@ def selftest():
     flett(J, alene(J), T(a={'sjark': 'grunt', 'kyst21': 'grunt'}, b={'sjark': 'grunt'})); ok = J['dybde'] == {'a': {'sjark': 'grunt', 'kyst21': 'kai'}, 'b': {'sjark': 'grunt'}, 'c': {'sjark': 'grunt'}}
     ok = ok and J['naboer'] == {'a': {'sjark': 'grunt'}, 'b': {'sjark': 'grunt'}}; print('OK' if ok else 'FEIL', 'naboene legger til det som mangler, og det målte står')
     flett(J, alene(J), {}); gone = J['dybde'] == {'a': {'kyst21': 'kai'}, 'c': {'sjark': 'grunt'}} and not J['naboer']; print('OK' if gone else 'FEIL', 'har naboene en vei igjen, er det de la til, borte, og det målte står', J['dybde'])
-    sys.exit(0 if ok and gone else 1)
+    flett(J, alene(J), T(b={'sjark': 'grunt'}), T(a={'kyst21': 'trangt', 'bunntral': 'trangt'}, b={'sjark': 'trangt', 'bunntral': 'trangt'})); lies = J['dybde']['a'] == {'bunntral': 'trangt', 'kyst21': 'kai'} and J['dybde']['b'] == {'bunntral': 'trangt', 'sjark': 'grunt'} and alene(J) == {'a': {'kyst21': 'kai'}, 'c': {'sjark': 'grunt'}}
+    flett(J, alene(J), J['naboer']); lies = lies and J['ligger'] == {'a': {'bunntral': 'trangt'}, 'b': {'bunntral': 'trangt'}}; flett(J, alene(J), J['naboer'], {}); lies = lies and J['dybde'] == {'a': {'kyst21': 'kai'}, 'b': {'sjark': 'grunt'}, 'c': {'sjark': 'grunt'}}
+    print('OK' if lies else 'FEIL', 'fartøy som ligger der hele døgnet, legger til sitt, står når resten måles igjen, og kan tas ut', J['dybde']); sys.exit(0 if ok and gone and lies else 1)
 
 
 def naboer(files):
@@ -264,10 +289,12 @@ def data(rows, only=()):
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(); ap.add_argument('--tar'); ap.add_argument('--bare', default='', help='with --tar and --data: only these places (ids), measured again into FILE, the rest of it kept'); ap.add_argument('--tabell', nargs='+'); ap.add_argument('--data', nargs='+'); ap.add_argument('--rest', nargs='+', help='the places where a type the place takes is not planned yet, for benk.py --alle --strek'); 
-    ap.add_argument('--dybde'); ap.add_argument('--del', dest='dele', default=''); ap.add_argument('--dybde-tabell', nargs='+'); ap.add_argument('--dybde-data', nargs='+'); ap.add_argument('--naboer', nargs='+'); ap.add_argument('--selftest', action='store_true'); a = ap.parse_args()
+    ap.add_argument('--dybde'); ap.add_argument('--del', dest='dele', default=''); ap.add_argument('--dybde-tabell', nargs='+'); ap.add_argument('--dybde-data', nargs='+'); ap.add_argument('--naboer', nargs='+'); ap.add_argument('--ligger'); ap.add_argument('--ligger-data', nargs='+'); ap.add_argument('--selftest', action='store_true'); a = ap.parse_args()
     if a.selftest: selftest()
     if a.tar: asyncio.run(tar(a.tar, [x for x in a.bare.split(',') if x]))
     elif a.dybde: asyncio.run(dybde(a.dybde, a.dele, [x for x in a.bare.split(',') if x]))
+    elif a.ligger: asyncio.run(dybde(a.ligger, a.dele, [x for x in a.bare.split(',') if x], LIGGER))
+    elif a.ligger_data: ligger(dlest(a.ligger_data))
     elif a.dybde_tabell: dtabell(dlest(a.dybde_tabell))
     elif a.dybde_data: ddata(dlest(a.dybde_data))
     elif a.naboer: naboer(a.naboer)

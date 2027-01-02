@@ -6,15 +6,15 @@ import {readFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 const FIL = new URL('../../tools/autonav/grenser.py', import.meta.url);
 export default async function (t){
-  const V = t.K.get('VESSELS'), src = readFileSync(FIL, 'utf8').match(/^DYBDE = r"""([\s\S]*?)"""/m)[1];
+  const V = t.K.get('VESSELS'), JS = k => readFileSync(FIL, 'utf8').match(new RegExp('^' + k + ' = r"""([\\s\\S]*?)"""', 'm'))[1], src = JS('DYBDE');
   // at a place with `deep` m by the quay, for boats up to `maxLen` m; `shut(type)` says whether the planner finds no bane for her
-  const run = async (deep, maxLen, shut) => { globalThis.fixBoats = () => [{boat:true}];   // (a vessel lies still in the way at the hour it is measured)
+  const run = async (deep, maxLen, shut, unit) => { globalThis.fixBoats = () => [{boat:true}];   // (a vessel lies still in the way at the hour it is measured)
     const laid = [], E = {p:{x:0, y:0}, pt:{name:'X', mottak:true, p:{x:0, y:0}}}, Z = {p:{x:1, y:1}}; let ty = null;
     const BK = {end:async q => q.port ? E : Z, takes:(e, k) => V[k].len > maxLen, cond:c => { ty = c[0]; }, put:() => ({}), vecReady:async () => {},
       route:async () => { if (!laid.includes(ty)) laid.push(ty); if (globalThis.fixBoats().length) return {why:'Fant ingen bane: et fartøy som ligger stille, stenger veien', cause:'båt'}; return shut(ty) || {r:[1]}; }};
-    const env = {BK, SJO:{on:true}, VESSELS:V, farbNeed:async () => {}, berthPose:(id, k) => ({x:0, y:0, hd:0, Lb:V[k].len, Bb:V[k].beam}), BERTHPOSE:new Proxy({}, {ownKeys:() => ['x|' + 'main'], getOwnPropertyDescriptor:() => ({enumerable:true, configurable:true})}),
-      sleep:async () => {}, depthNav:() => deep, depthFine:() => ({k:1}), natLL:() => ({lat:60, lon:5}), performance};
-    const r = await new Function(...Object.keys(env), 'return ' + src)(...Object.values(env))('x'); return {bat:r.bat, laid};
+    const env = {BK, SJO:{on:true}, VESSELS:V, farbNeed:async () => {}, berthPose:(id, k) => ({x:0, y:0, hd:0, Lb:V[k].len, Bb:V[k].beam, face:{unit:!!unit}, a:0}), UNITS:unit ? {x:unit} : {}, ugeo:() => ({berth:{main:[0]}, E:60}), UNIT_END:2, INNSEILING:{}, BERTHPOSE:new Proxy({}, {ownKeys:() => ['x|' + 'main'], getOwnPropertyDescriptor:() => ({enumerable:true, configurable:true})}),
+      sleep:async () => {}, depthNav:q => typeof deep === 'function' ? deep(q) : deep, depthFine:() => ({k:1}), natLL:() => ({lat:60, lon:5}), performance};
+    const r = await new Function(...Object.keys(env), 'return ' + src)(...Object.values(env))('x'); return {bat:r.bat, laid, plass:r.plass};
   };
   const all = Object.keys(V), upTo = m => all.filter(k => V[k].len <= m), bru = {why:'Fant ingen bane: brua er for lav for båten', cause:'bru'};
   const h = V.sjarkny, f = V.hurtigsjark; t.ok(h.draft >= f.draft && h.len >= f.len && h.beam >= f.beam && h.air < 8 && f.air > 8, 'den nye sjarken er lengre, bredere og dypere enn hurtigsjarken, men lavere', [h.air, f.air]);
@@ -25,6 +25,17 @@ export default async function (t){
   t.eq([B.bat.skiff && B.bat.skiff[0], all.filter(k => k !== 'skiff' && B.bat[k] !== null)], ['trangt', []], 'planleggeren sier nei bare for skiffen: hun er stengt ute, også når alle de større har vei og et fartøy ligger i veien den timen');
   t.eq([...B.laid].sort(), [...all].sort(), 'hver båt har sin egen rute');
   const C = await run(2.4, 1e3, () => null); t.eq(all.filter(k => V[k].draft + 0.5 - 0.05 > 2.4).filter(k => (C.bat[k] || [])[0] !== 'kai' || C.laid.includes(k)), [], 'for grunt ved kaia: stengt uten at en rute legges');
+  // too shallow at the middle of the unit's face: she is measured at the nearest place along it with water enough, and how far that is, is said (steg 146)
+  const G = await run(q => q.y * 1000 > 20 ? 9 : 1, 1e3, () => null, {u:[0, 1]}), k1 = 'kyst21', at = G.plass && G.plass[k1]; t.ok(G.bat[k1] === null && at >= 20 + V[k1].len / 2 - 1 && at <= 22 + V[k1].len / 2 && G.laid.includes(k1), 'for grunt midt på kaia: hun måles der det er vann nok langs den, og avstanden sies', [G.bat[k1], at]);
+  t.ok(all.filter(k => V[k].len / 2 + 20 > 58 - V[k].len / 2 + 1).every(k => (G.bat[k] || [])[0] === 'kai'), 'men ikke utenfor enden av kaia');
+  // --ligger: the vessels that lie by a berth day and night. inWay(type, hour): whether her way goes through one of them with none round
+  const ligger = async (near, inWay, cause) => { let ty = null; const S = {t:600, boat:{}}, FIX = {boats:null}, E = {p:{x:0, y:0}, pt:{name:'X'}}, hr = () => Math.round(S.t / 60) % 24, INN = {dybde:{x:{skiff:'trangt', sjark:'kai'}}, ligger:{x:{skiff:'trangt'}}};
+    const BK = {end:async q => q.port ? E : {p:{x:1, y:1}}, takes:(e, k) => !!INN.dybde.x[k], cond:c => { ty = c[0]; }, put:() => ({}), vecReady:async () => {}, ready:async () => {}}, asked = new Set();
+    const env = {BK, SJO:{on:true}, INNSEILING:INN, VESSELS:V, S, FIX, BOAT:{vmax:8}, farbNeed:async () => {}, fixBoats:() => { FIX.boats = {all:near(hr()) ? [{x:30, z:0}] : []}; }, planEnd:() => ({x:0, y:0, hd:0}), performance, planMeets:() => inWay(ty, hr()), planBane:async () => { asked.add(ty); return cause ? {why:['', ''], cause} : {bane:{}}; }};
+    const r = await new Function(...Object.keys(env), 'return ' + JS('LIGGER'))(...Object.values(env))('x'); return {bat:r.bat, asked, t:S.t}; };
+  const big = k => V[k].len > 50, D1 = await ligger(() => true, big); t.eq([Object.keys(D1.bat).sort(), D1.asked.has('sjark'), D1.asked.has('skiff'), D1.t], [all.filter(big).sort(), false, true, 600], 'fartøy som ligger der hele døgnet: bare de som aldri kommer forbi, er stengt ute. En som er stengt av kaia, spørres ikke, og det verktøyet la til sist, måles på nytt');
+  t.eq([(await ligger(() => true, (k, h) => h < 20)).bat, (await ligger(h => h < 20, () => true)).bat, (await ligger(() => true, () => false, 'grunt')).bat], [{}, {}, {}], 'går de en gang i døgnet, er stedet åpent (hun venter), og det er det også når det ikke er fartøyene som stenger');
+  t.ok(/^(OK .*\n){3}$/.test(execFileSync('python3', [decodeURIComponent(FIL.pathname), '--selftest'], {encoding:'utf8'})), 'og det som er lagt til, kan tas ut igjen uten at det målte røres');
   // --data: the ocean vessels, from the bench's runs. The biggest is planned and gets in, one is planned and does not, one is not planned at all
   const py = `import sys,json,tempfile,os; sys.path.insert(0, sys.argv[1]); import grenser as g
 d=tempfile.mkdtemp(); T=os.path.join(d,'t.json'); R=os.path.join(d,'r.jsonl'); json.dump({'steder':{'x':{'id':'x','navn':'X','lat':60,'slag':'mottak','tar':{k:None for k in g.HAV}}}}, open(T,'w'))
