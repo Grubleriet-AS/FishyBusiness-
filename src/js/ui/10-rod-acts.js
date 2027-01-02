@@ -103,6 +103,14 @@ hooks.onLandQ = (Q, first) => { renderHud(); panelDirty = true; if (typeof rende
 // was not heard, and stays in the deck log only; before, every forecast from the hours away came up on the screen, 15 s each, in a row
 // once the coast had loaded (tilbakemelding #119)
 hooks.onRadio = (no, en) => { if (!LANDQ.away) toast('📻 Kystradio: ' + (S.lang === 'no' ? no : en), 15000); };
+// ... but not over a dialog: 15 s across its text, with no way to close it (tilbakemelding #1997). However the two meet (sent while it is
+// up, opened over the message, given back after a short note, played from the loading screen's queue), the message is taken down
+// and comes when the dialog is closed. The dialog's own toasts show over it as before
+{ const m = $('modal'), el = $('toast'); let held = '';
+  const look = () => {
+    if (!m.hidden){ if (el.classList.contains('on') && el.textContent.startsWith('📻 Kystradio: ')){ held = el.textContent; toastClear(); } }
+    else if (held){ const x = held; held = ''; toast(x, 15000); } };
+  const mo = new MutationObserver(look); mo.observe(m, {attributes:true, attributeFilter:['hidden']}); mo.observe(el, {attributes:true, attributeFilter:['class'], childList:true}); }
 // a question from the crew (msg's ask, core/14-crewlife.js and 04-crew.js) still waiting: the errand not said yes to, the apprentice's
 // question, the quarrel (Mannskapsstyring S1)
 // (that very question: its kind, m.q, and the one asked when the message came, m.t; an errand answered, then an apprentice's question
