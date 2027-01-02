@@ -169,6 +169,36 @@ def tell(kyst, T, ut=None, merker=None):
     if ut: json.dump({'kyst': kyst, 'sum': S, 'fliser': [{'flis': r[0], 'kilden': r[1], 'bygget': r[2], 'lag': r[3], 'feil': r[4]} for r in sorted(R)]}, open(ut, 'w'), ensure_ascii=False, indent=1)
     return len(bad)
 
+# the heights' files when two of the tools' processes want the same one at once: the second opens its file between the first's last byte and
+# the first's move. Run 6 had it: 46 596 cells of 200 m took the coarse heights, for the file stood empty and read as «no land here»
+def hoydefilene(sjekk):
+    import terrain, threading, tempfile, types; klar, aapnet, maalt = (threading.Event() for _ in range(3)); S, CD, flytt = terrain.S, terrain.CD, os.replace; sett = []
+    class Svar:
+        def __init__(s, kode=200): s.status_code = kode
+        def raise_for_status(s):
+            if s.status_code >= 400: raise OSError(s.status_code)
+        @property
+        def content(s):
+            if threading.current_thread().name == 'den andre': aapnet.set(); maalt.wait(10)
+            return b'x' * 1000
+    def hent(*a, **k):
+        if threading.current_thread().name == 'den andre': klar.wait(10)
+        return Svar()
+    def replace(a, b):
+        if threading.current_thread().name != 'den andre': klar.set(); aapnet.wait(10)
+        flytt(a, b)
+        if threading.current_thread().name != 'den andre': sett.append(os.path.getsize(b)); maalt.set()
+    with tempfile.TemporaryDirectory() as d:
+        try:
+            terrain.CD, terrain.S, os.replace = d, types.SimpleNamespace(get=hent), replace; B = threading.Thread(target=terrain.cop_file, args=(56, -5), name='den andre'); B.start(); p = terrain.cop_file(56, -5); B.join(); sjekk(sett == [1000] and os.path.getsize(p) == 1000 and len(os.listdir(d)) == 1, 'a heights\' file two fetch at once is never seen half written')
+            os.replace = flytt; svar = {}
+            for kode in (404, 403):
+                terrain.S = types.SimpleNamespace(get=lambda *a, **k: Svar(kode))
+                try: svar[kode] = os.path.getsize(terrain.cop_file(10, kode))
+                except OSError: svar[kode] = 'stops'
+            sjekk(svar == {404: 0, 403: 'stops'}, 'only «no such file» is no land, a refusal stops')
+        finally: terrain.CD, terrain.S, os.replace = CD, S, flytt
+
 def prove():
     from vectors import lines, varint; import chart, pack, tempfile; bad = 0
     def sjekk(ok, hva): nonlocal bad; bad += not ok; print('OK  ' if ok else 'FAIL', hva)
@@ -181,7 +211,7 @@ def prove():
         u = les_(); k = kystramme.merker(d, f); v = les_(); kystramme.merker(d, f); p = pakkene(os.path.join(d, 'game'))[(-4, 24)]; sjekk(u == [[], []] and k == 0 and v == les_() == [[[-199.9, 1200.1], [-198., 1201.]], [[-130., 1201.]]] and len(os.listdir(os.path.join(d, 'game'))) == 7, 'the marks are in their own tile\'s pack, once, and nowhere before they are laid in')
         sjekk(post((-4, 24), p['vec'], tuple(z)) == z and navnene(post((-4, 24), p['chart'], ('names',))['names']) == [(0, 'Wick'), (2, 'Còrnaig')], 'the packs are read as they were written')
     sjekk((naer([(1., 1.), (5., 5.)], [[1.03, 1.04]]), naer([(1., 1.)], [])) == (1, 0), 'a mark of the source with none near it in the packs is found')
-    g = bygget(z, [(0, 'Wick')]); g['merker'] = 4; g['merker utenfor'] = 0; sjekk((g['bygg'], g['brygger'], g['moloer'], g['kaier'], g['vann'], g['elver'], g['fosser'], g['navn']) == (2, 1, 0, 1, 3, 5, 1, [(0, 'Wick')]) and abs(g['vei km'] - 1.5) < 1e-9 and g['bro km'] == .04, 'a tile is counted')
+    hoydefilene(sjekk); g = bygget(z, [(0, 'Wick')]); g['merker'] = 4; g['merker utenfor'] = 0; sjekk((g['bygg'], g['brygger'], g['moloer'], g['kaier'], g['vann'], g['elver'], g['fosser'], g['navn']) == (2, 1, 0, 1, 3, 5, 1, [(0, 'Wick')]) and abs(g['vei km'] - 1.5) < 1e-9 and g['bro km'] == .04, 'a tile is counted')
     from shapely.geometry import LineString; sjekk([round(broborte([LineString(p)], z, {(1, 0): z}), 3) for p in (((0, 5), (40, 5)), ((30, 40), (60, 80)), ((5e4, 0), (50040, 0)), ((0, 900), (40, 900)))] == [0, 0, 0, .04], 'a bridge with none is found, not one of the neighbour\'s')
     sjekk(hoyest(np.array([40, 8, -900], np.int16), np.array([1, 1, 0])) == 50, 'the highest point is the land\'s')
     g['bro borte km'] = 0.; k = dict(g, navn=list(g['navn'])); lag = {'ulikt pakket': [], 'sjo': 5, 'land km2': 9, 'dybde': 1., 'som malt': 1., 'farge': 1., 'trekart': True}; sjekk(feil(k, g, lag) == [], 'a tile like its source holds')

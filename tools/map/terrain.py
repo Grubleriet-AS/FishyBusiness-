@@ -1,21 +1,23 @@
 # Terrarium tiles (Mapzen/AWS elevation-tiles-prod; for Norway Kartverket's 10 m terrain at z13), cached in cache/terrarium/,
 # sampled bilinearly at points given in lon/lat. The heights are metres, the sea floor negative where the source has it.
-import math, os, requests, numpy as np, concurrent.futures as cf
+import math, os, threading, requests, numpy as np, concurrent.futures as cf
 from PIL import Image
 URL = 'https://elevation-tiles-prod.s3.amazonaws.com/terrarium/{z}/{x}/{y}.png'
 D = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'cache', 'terrarium'); os.makedirs(D, exist_ok=True)
 S = requests.Session()
-def get(z, x, y):
-    p = f'{D}/{z}_{x}_{y}.png'
+# One file into the cache, empty when the source has none (404 alone: a refusal is no answer). Each that fetches writes a file of its own and
+# moves it in whole: two processes on one '.part' let a third see it empty, and it read the coarse heights for 46 596 cells (02.01.2027)
+def hent(url, p, t):
     if not os.path.exists(p):
         for k in range(5):
             try:
-                r = S.get(URL.format(z=z, x=x, y=y), timeout=60)
-                if r.status_code == 404: open(p, 'wb').close(); break
-                r.raise_for_status(); open(p + '.part', 'wb').write(r.content); os.replace(p + '.part', p); break
+                r = S.get(url, timeout=t); b = b'' if r.status_code == 404 else r.raise_for_status() or r.content; q = f'{p}.{os.getpid()}-{threading.get_ident()}.part'
+                with open(q, 'wb') as f: f.write(b)
+                os.replace(q, p); break
             except Exception:
                 if k == 4: raise
     return p
+def get(z, x, y): return hent(URL.format(z=z, x=x, y=y), f'{D}/{z}_{x}_{y}.png', 60)
 def heights(p):
     if os.path.getsize(p) == 0: return np.full((256, 256), -1.0, np.float32)
     a = np.asarray(Image.open(p).convert('RGB')).astype(np.float32)
@@ -45,16 +47,7 @@ def sample(lon, lat, z=13):
 COP = 'https://copernicus-dem-30m.s3.amazonaws.com/{n}/{n}.tif'
 CD = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'cache', 'cop30'); os.makedirs(CD, exist_ok=True)
 def cop_file(la, lo):
-    n = f'Copernicus_DSM_COG_10_{"N" if la >= 0 else "S"}{abs(la):02d}_00_{"E" if lo >= 0 else "W"}{abs(lo):03d}_00_DEM'; p = f'{CD}/{n}.tif'
-    if not os.path.exists(p):
-        for k in range(5):
-            try:
-                r = S.get(COP.format(n=n), timeout=300)
-                if r.status_code in (403, 404): open(p, 'wb').close(); break
-                r.raise_for_status(); open(p + '.part', 'wb').write(r.content); os.replace(p + '.part', p); break
-            except Exception:
-                if k == 4: raise
-    return p
+    n = f'Copernicus_DSM_COG_10_{"N" if la >= 0 else "S"}{abs(la):02d}_00_{"E" if lo >= 0 else "W"}{abs(lo):03d}_00_DEM'; return hent(COP.format(n=n), f'{CD}/{n}.tif', 300)
 def sample_cop(lon, lat):
     import rasterio
     lon = np.asarray(lon, float); lat = np.asarray(lat, float); out = np.full(lon.shape, np.nan, np.float32)
