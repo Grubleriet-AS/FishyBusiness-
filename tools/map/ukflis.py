@@ -36,8 +36,10 @@ def filer(d):
 # a 10 m grid (decimetres) -> its cells in the frame: key, sum of the depths, the shoalest, soundings, 10 m cells
 def celler(S, M, N, q):
     from pyproj import Transformer, CRS
-    if abs(CRS(q['crs']).ellipsoid.semi_major_metre - 6378137) > .5: raise ValueError(f"the grid {str(q['crs'])[:60]} is not on WGS84 or ETRS89")   # (an older datum would come out 70-200 m away, see laser.py)
     T = Transformer.from_crs(q['crs'], 25833, always_xy=True); ut = []
+    if abs(CRS(q['crs']).ellipsoid.semi_major_metre - 6378137) > .5:   # an older datum comes out 65-120 m away when its shift is left out (see laser.py). One survey has the British grid with the shift in the file (Arinagour on Coll, 3 m from the Ordnance Survey's own); any other is refused
+        m = q['x0'] + S.shape[1] / 2 * q['dx'], q['y0'] + S.shape[0] / 2 * q['dy']; e, n = T.transform(*m); x, y = frame.to_nat(*Transformer.from_crs(27700, 4326, always_xy=True).transform(*m)); d = np.hypot((e - frame.E0) / 1000 - x, (frame.N1 - n) / 1000 - y) * 1000
+        if not d < 10: raise ValueError(f"the grid {str(q['crs'])[:60]} is not on WGS84 or ETRS89 and comes out {d:.0f} m from the British grid's place")
     for a in range(0, S.shape[0], 1000):
         i, j = np.nonzero(S[a:a + 1000] != ND)
         if not len(i): continue
@@ -357,6 +359,12 @@ def prove():
     S = np.full((40, 40), -123, np.int64); M = S.copy(); M[3, 3] = -40; N = np.full((40, 40), 2, np.int64); q = {'crs': 'EPSG:32630', 'x0': 603000, 'dx': 10, 'y0': 6670000, 'dy': -10}
     k, s, m, n, c = celler(S, M, N, q); sjekk(c.sum() == 1600 and n.sum() == 3200 and np.allclose(s / c, -123) and (m == -40).sum() == 1, 'a grid keeps its soundings, its mean and its shoal', (len(k), int(c.sum())))
     lo, la = frame.to_ll((k % W - W // 2 + .5) * .05, (k // W - W // 2 + .5) * .05); sjekk(abs(lo.mean() + 1.13) < .03 and abs(la.mean() - 60.15) < .03, 'and lies where it was taken', (round(float(lo.mean()), 3), round(float(la.mean()), 3)))
+    # older datums: the British grid with its shift in the file (the survey of Arinagour on Coll) is taken, the same grid without it and ED50 are refused
+    osgb = 'PROJCS["OSGB 1936 / British National Grid",GEOGCS["OSGB 1936",DATUM["1499",SPHEROID["1499",6377563.396,299.324964076198]%s],PRIMEM["Greenwich",0],UNIT["degree",0.0174532925199433]],PROJECTION["Transverse_Mercator"],PARAMETER["latitude_of_origin",49],PARAMETER["central_meridian",-2],PARAMETER["scale_factor",0.9996012717],PARAMETER["false_easting",400000],PARAMETER["false_northing",-100000],UNIT["metre",1]]'; g = []
+    for crs in (osgb % ',TOWGS84[461.902,-114.553,581.923,1.778,0.478,2.63,-27.188]', osgb % '', 'EPSG:27700', 'EPSG:23030'):
+        try: celler(S, M, N, {'crs': crs, 'x0': 122564.5, 'dx': 10, 'y0': 757007.5, 'dy': -10}); g.append('')
+        except ValueError as e: g.append(str(e)[-60:])
+    sjekk(not g[0] and all(g[1:]), 'a grid on an older datum is taken only when it comes out in its place', g)
     Z, T = np.full(4, ND, np.int16), np.zeros(4, bool); a = np.arange(4)
     legg(Z, T, a[:3], np.array([-10, -10, -10]), np.array([True, True, False])); legg(Z, T, a, np.array([-20, -20, -20, -20]), np.array([True, False, False, False])); sjekk(Z.tolist() == [-20, -10, -20, -20], 'the newest good survey counts, a sparse one only fills in', Z.tolist())
     sjekk(haug({'title': 'HI1782 Block 2', 'id': 'a'}) == haug({'title': '2024 HI1782 Block 3', 'id': 'b'}), 'the parts of one commission are held back together')

@@ -1,5 +1,5 @@
 {
- "what": "The coasts of the map and the Overture release each is built from (VK1, 29.12.2026, docs/planer/verden.md). Read by tools/map/ov.py. Overture deletes a release after about two months, so a coast is built from its own archive ('arkiv': a release of ours made by .github/workflows/overture.yml), and the coasts can be on different releases. 'dybde' is the release its depth surveys come from (tools/map/ukflis.py), 'navn' the languages a place's name is taken in before the place's own (tools/map/chart.py), 'osm' the extract its sea marks come from (tools/map/kystmerker.py). 'sjomerker' the release its sea marks are in (.github/workflows/kystmerker.yml). 'laser' the laser surveys laid over its ground, the newest last (tools/map/laser.py); only those whose licence allows commercial use. Norway's release is deleted and has no archive: Norway is kart-31 in kart-release.json until it is built again on purpose.",
+ "what": "The coasts of the map and the Overture release each is built from (VK1, 29.12.2026, docs/planer/verden.md). Read by tools/map/ov.py. Overture deletes a release after about two months, so a coast is built from its own archive ('arkiv': a release of ours made by .github/workflows/overture.yml), and the coasts can be on different releases. 'dybde' is the release its depth surveys come from (tools/map/ukflis.py), 'navn' the languages a place's name is taken in before the place's own (tools/map/chart.py), 'osm' the extract its sea marks come from (tools/map/kystmerker.py). 'sjomerker' the release its sea marks are in (.github/workflows/kystmerker.yml). 'klima' the points of its climate, at sea along the coast, and 'klimaprover' places between them that the points are tried on (tools/climate/fetch.py --kyst). 'laser' the laser surveys laid over its ground, the newest last (tools/map/laser.py); only those whose licence allows commercial use. Norway's release is deleted and has no archive: Norway is kart-31 in kart-release.json until it is built again on purpose.",
  "kyster": {
   "norge": {
    "overture": "2026-09-23.1",
@@ -12,6 +12,38 @@
    "navn": ["en"],
    "osm": "europe/united-kingdom/scotland",
    "sjomerker": "sjomerker-skottland-2",
+   "klima": [
+    ["Lerwick", 60.0, -1.0],
+    ["Foula", 60.25, -2.25],
+    ["Kirkwall", 59.0, -2.5],
+    ["Stromness", 59.0, -3.75],
+    ["Wick", 58.25, -2.75],
+    ["Buckie", 57.75, -3.25],
+    ["Peterhead", 57.5, -1.5],
+    ["Montrose", 56.75, -2.0],
+    ["Forth", 56.0, -2.25],
+    ["Kinlochbervie", 58.5, -5.25],
+    ["Stornoway", 58.0, -6.0],
+    ["Flannan", 58.25, -7.75],
+    ["Barra", 57.0, -7.75],
+    ["Mallaig", 57.0, -6.25],
+    ["Tiree", 56.25, -7.0],
+    ["Islay", 55.5, -6.5],
+    ["Clyde", 55.25, -5.0],
+    ["Solway", 54.5, -4.5]
+   ],
+   "klimaprover": [
+    ["Yell", 60.75, -0.75],
+    ["Fair Isle", 59.5, -1.75],
+    ["Pentland", 58.75, -3.0],
+    ["Fraserburgh", 57.75, -2.25],
+    ["Eyemouth", 56.0, -1.5],
+    ["Cape Wrath", 58.75, -4.75],
+    ["Uist", 57.5, -7.75],
+    ["Skye", 57.75, -6.5],
+    ["Mull", 56.25, -6.25],
+    ["Galloway", 54.75, -5.25]
+   ],
    "laser": [
     "lidar/phase-1/dtm/27700/gridded/",
     "lidar/phase-4/dtm/27700/gridded/",

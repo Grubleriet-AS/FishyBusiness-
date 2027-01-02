@@ -153,6 +153,7 @@ jobs:
     timeout-minutes: 240
     strategy:
       fail-fast: false
+      max-parallel: 6   # (the other jobs of the repo need machines too)
       matrix:
         del: ${{ fromJSON(needs.kyst.outputs.deler) }}
     steps:
@@ -185,6 +186,7 @@ jobs:
     timeout-minutes: 300
     strategy:
       fail-fast: false
+      max-parallel: 6   # (the other jobs of the repo need machines too)
       matrix:
         del: ${{ fromJSON(needs.kyst.outputs.deler) }}
     env:
