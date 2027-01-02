@@ -647,7 +647,14 @@ function vesselGeo(type, hs, sp, house, anch){
 // till she is in (vesselFresh below, ui/11-boot.js modelIn). It was kept for good: the gillnetter's net tub stood by the hauler and not in
 // her bin, and the paint shop found no zones on a boat just bought (steg 272, 22.12.2026)
 const glbDue = type => typeof glbWaits === 'function' && glbWaits(type) && (glbAsk(type), true);
-function vesselModel(type){ if (!(type in VMODEL)){ glbDue(type); VMODEL[type] = buildVesselModel(type, 1); } return VMODEL[type]; }
+// (the lists of a model from a file, o and glass, are held weakly, as glbParse's parts: what is measured on them is measured once a type and
+// kept by itself, and held here they were 5 MB for every type met; klynge:161ab007, tests/skrogminne.py. Asked for again, they are made again)
+function vesselModel(type){
+  if (!(type in VMODEL)){ glbDue(type); const m = VMODEL[type] = buildVesselModel(type, 1);
+    if (m && m.glb && typeof WeakRef === 'function') for (const k of ['o', 'glass']){ let q = new PartRef(m[k]);
+      Object.defineProperty(m, k, {configurable:true, enumerable:true, get:() => { let v = q.r.deref(); if (!v) q = new PartRef(v = glbModel(type, 1)[k]); return v; }}); } }
+  return VMODEL[type];
+}
 function geoOf(type){ const m = vesselModel(type); return m ? m.geo : null; }
 // the steel gutting bench (1.6 m) from 10 m, else the plastic table (1.15 m); work.bord: the plastic table on a bigger boat where the rail between
 // the hauler and the crane is short (the used fast sjark, steg 125d, Jonas 15.11.2026 «Kortere bord»)
