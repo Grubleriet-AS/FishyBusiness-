@@ -99,7 +99,7 @@ const JULUI = (() => {
   function minutt(a, left){ if (left > 1) at = null; if (!a || held()) return; const ms = julaMs() - Math.max(0, left) * 60000 / GAME_RATE; if (julaTur(ms) < 0 || !S.boat.pos) return; samle(ms, julaVei(a, S.boat.pos)); }
   function tick(now){
     if (!S || !S.boat || !julaOn(now) || held()){ at = null; return; }
-    const p = here(); samle(now, julaVei(at, p)); at = julaFra(p);
+    const p = here(); sett(now); samle(now, julaVei(at, p)); at = julaFra(p);   // (sett: with the 3D view up too)
     if (now - sagt < 25000) return;
     const i = julaTur(now); if (i >= 0 && now >= JULA.trips[i].ms + (JULA.lead + JULP.spread) * 1000 && (S.jul || {}).r !== i && (S.jul || {}).i !== i){ julaSt().r = i;
       return si(now, 'Nissen har mistet pakker i sjøen langs hele kysten. Trykk på en i kartet, så går ruta dit, og du tar den om bord når du er framme.', 'Santa has dropped parcels in the sea along the whole coast. Tap one on the chart to set your route there, and you take it aboard when you arrive.'); }
@@ -124,8 +124,18 @@ const JULUI = (() => {
   }
   // (the events are 'action' ones, which the admin dashboard counts by their app: «Appene og knappene som brukes», jul:pakke and jul:nisse)
   const ferdig = () => { save(); if (typeof refreshAll === 'function') refreshAll(); };
-  // the chart: a parcel's mark by each within JULP.see km of the boat, once they are down
-  const pa = () => { const now = julaMs(); return !S || !S.boat || held() || julaTur(now) < 0 ? [] : julaPakker(now, here(), JULP.see).filter(q => now >= q.land); };
+  // the chart: a parcel's mark by each that has been within JULP.see km of the boat since the trip, once they are down, and it stays there till it is
+  // taken or the next trip's are out (discord:31: only those near her now were drawn, so one she sailed to by a way round the land, and the other
+  // two while she took the first, were gone from the chart before she came). kjent = {s: the game, i: the trip, m: the parcels by id, a: where she was (julaFra)}:
+  // begun anew for another vessel or a boat moved by hand (julaVei), and at sea, where the page may have been loaded on the way, filled from her track and her route
+  let kjent = null;
+  function sett(now){
+    const i = julaTur(now), p = here(), got = julaHar(i), se = (w, R) => { for (const q of julaPakker(now, w, R)) kjent.m.set(q.id, q); }; if (i < 0 || !farL('land', p)) return [];
+    if (!kjent || kjent.s !== S || kjent.i !== i || julaVei(kjent.a, p).length < 2){ kjent = {s:S, i, m:new Map()};
+      if (S.boat.status !== 'port'){ for (const w of S.trail || []) se(w, JULP.see); for (const w of (S.plan ? S.plan.wps : []).concat(S.draft || [])) se(w, 0.1); } }
+    kjent.a = julaFra(p); se(p, JULP.see); return got.length >= JULP.max ? [] : [...kjent.m.values()].filter(q => now >= q.land && !got.includes(q.id));
+  }
+  const pa = () => !S || !S.boat || held() ? [] : sett(julaMs());
   function svg(u){ return pa().map(q => { const s = 7 * u, [a, b] = PAPIR[q.k], x = q.p.x - s, y = q.p.y - s; return '<g class="julpk"><rect x="' + x + '" y="' + y + '" width="' + 2 * s + '" height="' + 2 * s + '" rx="' + 1.5 * u + '" fill="' + a + '" stroke="#fff" stroke-width="' + 1.6 * u + '"/><path d="M' + q.p.x + ',' + y + 'v' + 2 * s + 'M' + x + ',' + q.p.y + 'h' + 2 * s + '" stroke="' + b + '" stroke-width="' + 2.6 * u + '" fill="none"/><path d="M' + q.p.x + ',' + y + 'l' + -4 * u + ',' + -4 * u + 'M' + q.p.x + ',' + y + 'l' + 4 * u + ',' + -4 * u + '" stroke="' + b + '" stroke-width="' + 2 * u + '" stroke-linecap="round" fill="none"/></g>'; }).join(''); }
   // the parcel a tap on the chart is on: the route's point is then set right at it
   const tap = (mp, r) => { let b = null, bd = r; for (const q of pa()){ const d = dist(q.p, mp); if (d < bd){ bd = d; b = q.p; } } return b; };
