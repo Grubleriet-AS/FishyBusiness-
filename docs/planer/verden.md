@@ -1,6 +1,6 @@
 # Verden: spillet utenfor Norge
 
-Status 29.12.2026: **VK1 er gjort og ligger på grenen `claude/friendly-knuth-gswqdb`; ingenting i spillet er endret.** VK2 venter på klarsignal fra Jonas.
+Status 31.12.2026: **VK1–VK4 er flettet og ligger på testadressen, og VK5 del a (Shetland, steg 346) er bygd.** Norge er uendret for spillerne, og ingen ny kyst er åpen ennå. Neste er de norske sundene som er land (steg 347) og resten av Skottland (steg 348). Dagboka står nederst.
 
 Jonas 29.12.2026: «Vi må starte å gjøre oss klare til en internasjonal lansering av spillet, og det betyr at vi må starte å bygge utenfor norges kyst. Vi trenger naust, rorbuer, fiskemottak, utstyrsbutikker, verft, og alt sånt i alle land med kystlinje tror jeg. Se om du finner noe relevant ekte data for alle land i spillet. Vi må også finne ut hvilke arter som faktisk fiskes rundt om vi verden vi har tilgjengelig i spillet. Vi må også se på hvilken kartdata som brukes. Og hvordan dette lastes. Målet mitt er at alt blir like bra som vi har gjort norge nå, og kanskje enda bedre. Vi må være selvkritiske og hele tiden vurdere eget arbeid for å opprettholde en høy grad av realisme og autensitet.»
 
@@ -128,7 +128,7 @@ Hver fase er én økt. VK2, VK3 og VK4 rører kjernen og lagringene, så de går
 
 | Fase | Hva | Måles og testes |
 |---|---|---|
-| **VK5** Kartet | Rammen forlenges sørover, så 96 fliser: land, dybde, kaier, bygg, veier, navn og sjømerker | Punkt 1 i porten. Stikkprøver på Shetland, østkysten og vestkysten |
+| **VK5** Kartet | Rammen forlenges sørover, så 96 fliser: land, dybde, kaier, bygg, veier, navn og sjømerker. **Del a, Shetland, er bygd (steg 346); del b er resten (steg 348)** | Punkt 1 i porten. Stikkprøver på Shetland, østkysten og vestkysten |
 | **VK6** Stedene | Havnene fra landingslista, med mottak, butikk, verft og hjem etter reglene for handelssteder | Punkt 2. `havnetest` og seiling inn til hver havn |
 | **VK7** Fisket | Felt, sesong og pris fra de britiske landingene; svømmekrabbe som ny art | Punkt 3. Kilo i timen med teiner og krok mot landingene. Avgjør hullet over 12 m |
 | **VK8** Reglene | Lisens, minstemål, teinegrenser og fredning fra skotsk regelverk | Punkt 4. Enhetstester per regel |
@@ -182,7 +182,7 @@ Bitene er talt etter kystlinje; med sjøen rundt blir det noe flere (Skottland g
 
 - Målingene av dybden er gjort i Norge, der begge kartene trolig har norske målinger i seg. Land med lite målinger kan være dårligere.
 - FAO-områdene er store, så artene per land er grove.
-- De britiske sjømålingene er ikke lastet ned og prøvd ennå. Hvor det er målt, vet vi nå (tabellen under «VK1: resultatet»). Hvor godt målingene stemmer med det europeiske kartet, må VK5 svare på.
+- De britiske sjømålingene er prøvd på Shetland (VK5 del a): der ingen har målt, bommer kartet vanligvis 3,1 m. Hvor godt det går på Ytre Hebridene og østkysten, der under halvparten er målt, må VK5 del b svare på.
 - Undersøkelsene av dybdekilder, bygg og havneregistre er gjort av forskningsagenter på én dag. Det som er merket som ikke sjekket der, er ikke sjekket. **Hver lisens leses én gang til før kilden brukes;** det er gjort for det Skottland trenger (`docs/planer/verden/lisenser.md`).
 - FAOs tall er CC BY 4.0 med egne tilleggsvilkår. Vi bruker dem til å planlegge, ikke i spillet.
 - Rettigheter, forbrukerlov og aldersgrenser utenfor Norge er ikke vurdert her. Det som er avklart, står i `docs/planer/the-cold-blue.md`.
@@ -228,11 +228,13 @@ Bitene er talt etter kystlinje; med sjøen rundt blir det noe flere (Skottland g
 - 31.12.2026: #1191 (del a) er flettet og på testadressen. Jonas: «Ja, flett og start del 2». **Del b er bygget** (#1192): kvotene, trekkene, MVA og skatten kommer fra landets regelverk, og de norske ordningene finnes ikke på en annen kyst. Norge er uendret (332 297 svar og 1 872 leveringer). Neste er del c, tekstene.
 - 31.12.2026: #1192 (del b) er flettet og på testadressen. Jonas: «start del 3 når #1192 er flettet». **Del c er bygget** (#1200), og med den er VK3 ferdig: navnene på etatene, hjemlene, årstidene og kortene i Regler-appen kommer fra landets bok, og en sjekk er rød når en ny kyst viser et norsk navn. Norges tekster er like, ord for ord, på norsk og engelsk. Det som fortsatt er norsk, står med grunn i `docs/planer/start/343.md`. Neste er VK4, lagringen, som går som PR til Jonas.
 - 31.12.2026: #1200 (del c) er flettet og på testadressen. Jonas: «Ja» til å starte fase 4 som en PR han sier ja til. **VK4 er bygget** (steg 345, #1209): hver båt vet hvilken kyst hun hører til, og en norsk lagring er lik tegn for tegn. Åpner en utgave uten Skottland en skotsk lagring, stopper oppstarten med en beskjed, og ingenting røres på enheten eller kontoen. Før ville båten blitt flyttet til en norsk havn og lagret der. Databasen er ikke endret. Hvordan det virker: «Kysten i lagringen» i `docs/systemer/skyen-og-felles-verden.md`. Neste er VK5, kartet.
+- 31.12.2026: #1209 (VK4) er flettet. Jonas: «Ja» til «Vil du at jeg starter fase 5, kartet over Skottland, med Shetland først?». VK5 er delt i to. **Del a er bygget** (steg 346, #1213): verktøyene kan bygge en annen kyst enn Norge, og de tolv bitene i Shetland er bygd, talt mot kilden og åpnet i spillet på prøve. Norge er likt på 70 av 70 deler. Dybden der ingen har målt, bommer vanligvis 3,1 m mot kravet på 3 (det europeiske kartet alene: 5,7). Alt står i 4.9e i `docs/systemer/kart-og-terreng.md`. **Funnet underveis:** sundene på fem steder i Norge er land i kartet som er ute, og fem fyr mangler (steg 347). Resten av Skottland er del b (steg 348).
 
 ## Det VK4 gir videre til de neste fasene
 
 - **VK6, havnene:** id-en på en havn utenfor Norge starter med kysten og en bindestrek (`skottland-lerwick`), høyst 40 tegn, bokstaver, tall, `_` og `-`. En havn uten det stopper oppstarten (`kystHavner`).
 - **VK7, fisket:** `world_get` gir de 4 000 rutene der de andre har tatt mest, samlet for alle kyster. Når flere kyster er åpne, må den spørre om området rundt båtene, ellers fyller den ene kysten plassen til den andre. Det krever en ny funksjon på serveren ved siden av den gamle.
+- **VK9, byggene** (fra VK5 del a): de vanlige husene på Shetland får spillets norske farger, røde, hvite og gule trehus. Lerwick og Scalloway er grå stein og lys puss, og en stor hall på kaia blir tegnet som et hus med fem etasjer vinduer. Fargene og hallene må følge kysten.
 - **VK10, starten:** i dag må alle båtene i en lagring være på kysten spillet er på (`saveFremmed`). Skal en spiller ha båter på to kyster, løses det opp her, sammen med hjemstedet, skatten og kvotene.
 - **VK11, åpningen:** nødbremsen setter spillet tilbake til utgaven før. Er det en utgave uten den nye kysten, kommer ikke spillerne der inn før en ny utgave er ute; lagringen deres er trygg. Åpningen av en kyst bør derfor slippes for seg, uten andre endringer i samme utgave.
 - **Bølge 4, vestkysten av Canada og USA:** kysten trenger en egen ramme, lagt på en ledig plass i det felles kartet. Serveren tar imot plasser innen 5 000 km fra midten, og x fra 2 600 til 5 000 er ledig.

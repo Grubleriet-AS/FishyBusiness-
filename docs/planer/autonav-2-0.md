@@ -1,6 +1,6 @@
 # Autonav 2.0: ny ruteplanlegger og ny styring fra bunnen av
 
-Status: **F0 til F4 er ferdige. F5 (steg 145) har trafikken og alle kallene ferdig (PR #1188); «Hopp» er igjen, i en egen PR som Jonas fletter. F6 (steg 146, bytte og slipp) er neste** (31.12.2026). F2 (steg 142) er avsluttet med ventetiden (PR #1158, 31.12.2026): ruta vises med en gang, og en kortere hentes bak («Ventetiden» sist i fila). Den nye Autonav er bak `#autonav2` til hele planen er ferdig (Jonas' valg 13). Valgene er tatt (Jonas 23.11.2026, alle sju som anbefalt), fasene står i køen som steg 140–147, og grunnlinja for dagens Autonav står i «Grunnlinja» og «Det benken fant» under.
+Status: **F0 til F4 er ferdige. F5 (steg 145) er ferdig: trafikken og alle kallene (PR #1188), ferjene på kartet (#1224) og «Hopp» (#1225, flettet 02.01.2027 etter Jonas' ja). F6 (steg 146, bytte og slipp) er neste** (31.12.2026). F2 (steg 142) er avsluttet med ventetiden (PR #1158, 31.12.2026): ruta vises med en gang, og en kortere hentes bak («Ventetiden» sist i fila). Den nye Autonav er bak `#autonav2` til hele planen er ferdig (Jonas' valg 13). Valgene er tatt (Jonas 23.11.2026, alle sju som anbefalt), fasene står i køen som steg 140–147, og grunnlinja for dagens Autonav står i «Grunnlinja» og «Det benken fant» under.
 
 ## Hva Jonas ba om
 
@@ -748,6 +748,23 @@ Alle sju ble som anbefalt. Det som ikke ble valgt, står med for sammenhengen.
 - Lager ikke nye steder eller flytter handelssteder; bare kaiplassen og veien inn der kontrollen krever det.
 - Lar ikke merkenes side (lateral, kardinal) styre ruta (Jonas 12.11.2026: hvilken som helst side er lov når ruta er trygg).
 - Fjerner ikke gammel Autonav før 2.0 har gått hos spillerne uten treff.
+
+## Etter steg 146: Autonav utenfor spillet (mål, Jonas 02.01.2027)
+
+Jonas: «det er ønsket mitt at autonav-funksjonen i spillet blir så bra at den kan selges til ekte kartplotter-produsenter.» Dette er et mål, ikke et steg i køen: ingenting bygges for det før 146 er ferdig, og spillet går foran.
+
+**Vurderingen 02.01.2027.** Hele Autonav solgt til en av de store er lite trolig; de har egne løsninger. Mest realistisk er havnedelen (ut fra kai, snu, legge til) eller benken, til en mindre aktør. Det som skiller spillet fra virkeligheten:
+
+- **Kartet.** «0 treff» gjelder spillets kart. Dybden er Kartverkets 50 m-modell, og den ekte dybden ved en kai er ukjent (`dybde-naer-land.md`). Moloen ved Øksfjord er 22 m kortere enn den er (`tools/map/rett.json`). De åpne dybdedataene (CC BY 4.0) erstatter ikke det offisielle sjøkartet.
+- **Posisjonen og de andre.** Spillet vet nøyaktig hvor båten og alle andre er. En ekte båt har unøyaktig GPS, og fartøy uten AIS synes bare på radar eller kamera.
+- **Ansvar og godkjenning.** Kravene er ikke slått opp. De leses i kilden før noen får tilbud om noe.
+
+**To prøver, i denne rekkefølgen, når 146 er ferdig:**
+
+1. **Rutene mot ekte spor.** Autonavs rute holdes mot sporene etter ekte fartøy mellom de samme havnene: avstanden til land, hvor de svinger, farten inn mot kai. Kilden er Kystverkets historiske AIS (NLOD). Etter `npc-flaaten.md` er fiskebåter under 15 m og fritidsbåter under 45 m ikke med, så prøven gjelder de større båtene. Tjenesten svarte ikke fra øktene 13.11.2026. Sporene brukes uten navn og kallesignal.
+2. **Ruta om bord.** Ruta vises på et nettbrett i en ekte båt. Skipperen styrer selv etter det offisielle sjøkartet og sier hva som er galt med ruta. Autonav styrer ingenting. Spillet kan ikke vise båtens ekte posisjon i dag; det må bygges for prøven.
+
+Går begge bra, er det noe å vise fram, og Jonas avgjør om og til hvem.
 
 ## Status
 
@@ -1703,11 +1720,29 @@ Alle stedene i spillet som spurte den gamle Autonav (`leiaRoute`), hva svaret br
 | Værvinduet hjem (`06-services.js` `shelterReturn`) | Anslag: hvilken havn er nærmest i ly | `autoVei`, rask | Neste havn på lista |
 | Sammenligningen i kartplotteren (`ui/03b-route.js` `leiaCompare`) | Anslag: hvor mye kortere Autonav er enn den tegnede | `autoVei`, rask | Linja vises ikke |
 | Første hjemsted (`ui/08c-start.js` `chooseStart`) | Anslag: om feltet kan nås fra havna | `autoVei`, rask | Neste felt på lista |
-| «Hopp» (`06j-hopp.js` `hopRun`) | Tid og pris, og plassen hun settes på | Egen PR til Jonas (ekte penger) | Står der |
+| «Hopp» (`06j-hopp.js` `hopRun`) | Tid og pris, og plassen hun settes på | Langs banen (`hopBane`; PR #1225, ekte penger, flettet etter Jonas' ja) | Uten bane regnes som før |
 
 `grep -rn "leiaRoute(" src/js` utenfor `core/11-route.js`: alle er enten bak `if (planOn()) return …` eller inne i `autoVei`, som spør den nye først. De tre som fortsatt kan ende i den gamle når den nye ikke finner noe (`last`), er de tre der alternativet er at båten blir liggende i sjøen: redningsskøyta (to veier) og en tegnet rute som er stengt underveis.
 
-### Det benken fant om trafikken (31.12.2026)
+### «Hopp» langs banen (31.12.2026)
+
+`hopRun` går nå langs banen med banens farter og klokka for hvert minutt (`hopBane`), som `baneSail` seiler den. Målt med `benk.py --autonav ny --motor bakgrunn --hopptid`: anslaget spurt hvert spillminutt underveis, mot det turen faktisk tok. 20 turer fra Lindesnes til Båtsfjord med skiff, sjark og kyst21.
+
+| | Spørsmål | Minutter feil | Kroner feil |
+|---|---:|---:|---:|
+| Regnet mellom punktene, som før | 984 | 657, høyst 9 spillminutter | 58: 52 en krone for dyrt, 6 en krone for billig |
+| Langs banen, 3 m/s | 984 | 0 | 0 |
+| Langs banen, 14 m/s | 890 | 4, alle på én tur | 0 |
+
+De fire i 14 m/s er skiffen ved Lindesnes: sjøen økte, og Autonav tok henne til nærmeste kai en annen vei. I samme vind snudde skiffen fra Bodø mot Helligvær og gikk til en annen havn, så den turen har ingen fasit. Det kan ikke et anslag vite, og det er likt uten bane.
+
+**Snarveien i regnestykket.** Lik fart i begge ender av et spillminutt skjulte først en kort sone med 5 knop ved Lindesnes. Sjekken av fartssoner og havner fanget den, men kunne fortsatt overse høyere sjø mellom endene. Nå regner `hopBane` med bølgehøyde og sjøretning på de samme 15-meterspunktene og ved samme spillminutt som `baneSail`. Bare søket etter fartsgrenser og havner sløyfes når de ligger utenfor det båten kan nå på resten av minuttet, med bremselengden medregnet (`hopClear`). Ellers brukes `baneCap`. På Rørvik–Bodø (178,5 nm) og Kristiansand–Hammerfest (1 052,6 nm) i 3 m/s ga dette samme tid som alle oppslagene. Medianen av tre varme kjøringer var henholdsvis 0,74 og 3,72 s, mot 1,32 og 5,98 s med alle oppslag og 0,23 og 1,23 s med den gamle snarveien.
+
+**Kontrollen av rettingen (02.01.2027).** Codex sa nei til første utgave og rettet den selv (`ee3919b6`, Jonas' valg). Målt på ekte kart etter flettingen: snarveien mot alle oppslagene på 54 turer (0,8 til 1 128 nm, 8, 11, 14 og 18 m/s), alle like på minuttet og krona. Anslaget hvert spillminutt mot seilt tid på 12 turer på høyst 21 nm i 14 og 18 m/s: 817 spurt, ingen feil. På to turer på 175 og 178 nm i 14 m/s ble anslaget opptil 2 og 9 minutter for kort, fordi hun vek for andre fartøy; uten dem høyst 1 minutt, og ingen kroner feil.
+
+**Regnetida på telefon er ikke god nok for lange turer.** Regnestykket går i ett, og skjermen står stille imens (kortet viser «Regner ut turen …»). Med prosessoren satt ned fire ganger: 20 nm 0,4 s, 175 nm 3 til 4 s, 1 050 nm 8 til 17 s. Det er et krav i steg 146 før den nye Autonav åpnes for noen (Jonas 02.01.2027).
+
+## Det benken fant om trafikken (31.12.2026)
 
 Første runde hadde tre berøringer, alle av ferjer, og ingen av land, bunn, kai eller bru. Tre ting lå bak:
 

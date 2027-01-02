@@ -123,7 +123,16 @@ def fetch_rg(key, size, g, cols, keep=True):   # keep=False: not into the cache 
 # the national stages read what they read before
 # a coast of kyster.json (KYST_KYST) is read from its archive when it has one, else through its own index. arkiv=False: from Overture all
 # the same, only for what decides what the archive holds (tools/verden/fliser.py)
+# An archipelago is a group and not land of its own: its islands and the coastline have their own shapes. Some groups are drawn with their
+# sounds filled in (Shetland with Yell Sound, 185 km2 of sea; the Outer Hebrides 157 km2: step 346), so for another coast than Norway a
+# group is not 'land', from the source and from the archive alike. Its name is read by the class, as before. Norway has the same fault at
+# five places in the map in use (step 347)
+def uten_grupper(t, cols):
+    i = t.column_names.index('subtype'); t = t.set_column(i, t.schema.field(i), pc.if_else(pc.equal(t.column('class'), 'archipelago'), 'archipelago', t.column('subtype'))); return t.select([c for c in t.column_names if c in cols or c == 'bbox'])
 def features(typ, box, cols, workers=8, wide=None, arkiv=True):
+    if COAST == 'norge' or typ != 'base/land' or 'subtype' not in cols: return _features(typ, box, cols, workers, wide, arkiv)
+    t = _features(typ, box, list(dict.fromkeys(cols + ['class'])), workers, wide, arkiv); return t if t is None else uten_grupper(t, cols)
+def _features(typ, box, cols, workers=8, wide=None, arkiv=True):
     if COAST != 'norge':
         if arkiv and COASTS[COAST].get('arkiv') and not os.environ.get('KYST_OV'): import ovarkiv; return ovarkiv.features(typ, box, cols)
         wide = COAST
