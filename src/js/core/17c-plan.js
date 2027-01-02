@@ -671,10 +671,10 @@ async function planBaneA(a, b, type, opt){ if (!(opt && (opt.near || opt.soft ||
         // with the rest. The autoliner in to the quay in Alta, 28.12.2026: one was found, the way moved 2 m, and for that there was none, nor with six times the places)
         const own2 = k + ty + '|' + Math.round(bp.x) + ',' + Math.round(bp.z) + '|' + ban, kept = PLAN.hvOk || (PLAN.hvOk = new Map()); if (!R){ const K0 = planHavnNear(kept.get(own2), H, boat.L); if (K0){ M.set(key, K0); return K0; } }
         // (the search came to its cap: once more, greedier, the way left weighing PLAN.havn.w2 times and twice the places. A longer manoeuvre than the best is still a manoeuvre: the big boats at 25 of 372 berths, --alle 28.11.2026)
-        // (and for a plotted trip, which has no other end to go to: greedier still, and then over six times the places, PLAN.havn.big of
+        // (and for a plotted trip, which has no other end to go to: greedier still, and then over eight times the places, PLAN.havn.big of
         // those in a plan at most, for they take seconds each. 43 of the 52 the big boats lacked came to the cap, --alle 22.12.2026)
         // (and last with ahead and astern weighing the same. From the yard in Lebesby the 38 m purse seiner, who must be swung round, came to the cap at 12 000 places, and so finds it in 1 571)
-        const HV = PLAN.havn; for (const [w, f, even] of exact ? [[HV.w2, 2], [HV.w3, 2], [HV.w2, 6], [HV.w3, 2, true]] : [[HV.w2, 2]]){ if (R || !/^taket/.test(PLAN.hvWhy) || f > 2 && (PLAN.hvBig = (PLAN.hvBig || 0) + 1) > HV.big) break;
+        const HV = PLAN.havn; for (const [w, f, even] of exact ? [[HV.w2, 2], [HV.w3, 2], [HV.w2, 8], [HV.w3, 2, true]] : [[HV.w2, 2]]){ if (R || !/^taket/.test(PLAN.hvWhy) || f > 2 && (PLAN.hvBig = (PLAN.hvBig || 0) + 1) > HV.big) break;
           PLAN.hvWhy = ''; R = await farbRunA(planHavnG(bp, H, boat.L, boat.B, fr, Object.assign({}, even ? {kAhead:1, kAstern:1} : oo || {}, {w, maxN:f * HV.maxN}))); if (R) hv.w2++; }
         M.set(key, R); if (R){ if (!PLAN.hvKept || PLAN.hvKept.size > 200) PLAN.hvKept = new Map(); PLAN.hvKept.set(key + side, [R, lv]); } if (R) kept.set(own2, (kept.get(own2) || []).concat([{H:{x:H.x, z:H.z, psi:H.psi}, R}])); if (!R){ M.set(key + '?', PLAN.hvWhy); hv.why.push(k + ':' + PLAN.hvWhy); } return R; };
       head = null; tail = null; let d0 = 0, d1 = tot; const laid = (bp, m) => Object.assign(planHavnPts(bp, boat.L, boat.B, m.mv), {n:0}), kept = (dd, R) => ({k:Math.round((dd - target) / (boat.L / 2)), mv:R.mv});

@@ -194,9 +194,9 @@ Halvparten er flyttet 61 m eller mindre, 98 mer enn 100 m og 19 mer enn 500 m. L
 | Autoliner 45 m | 37 (10, 1, 26) | 45 (13, 4, 28) | 33 |
 | Snøkrabbe 50 m | 16 (5, 1, 10) | 13 (5, 1, 7) | 10 |
 | Bunntrål 60 m | 10 (4, 1, 5) | 11 (7, 1, 3) | 8 |
-| Pelagisk 75 m | 3 (1, 0, 2) | 2 (1, 0, 1) | 0 |
+| Pelagisk 75 m | 3 (1, 0, 2) | 2 (1, 0, 1) | 0 (1 fra 02.01.2027) |
 
-- **Den største båten (75 m, 7,5 m dypgang) mistet Tromsdalen:** det er 6,5 m ved kaia i sjøkartet, og ingen kai med 8 m innen 900 m. Hun leverer fortsatt i Båtsfjord og Selje. **Med de ekte dybdene på har hun ikke noe mottak igjen.** Det må løses før de slås på for spillerne (et ekte mottak for sild og makrell med dyp kai, eller at hun leverer et annet sted).
+- **Den største båten (75 m, 7,5 m dypgang) mistet Tromsdalen:** det er 6,5 m ved kaia i sjøkartet, og ingen kai med 8 m innen 900 m. Hun leverer fortsatt i Båtsfjord og Selje. **Med de ekte dybdene på har hun ikke noe mottak igjen.** ~~Det må løses før de slås på for spillerne.~~ **Løst 02.01.2027 (steg 146):** det er vann nok ved kaia i Båtsfjord (8,2 m); det som manglet, var at Autonav lette lenge nok etter måten å snu henne på. Hun leverer i Båtsfjord, også med de ekte dybdene på. `kaigrense.test.mjs` er rød om en båt igjen skulle stå uten mottak, verft eller drivstoff.
 - Dybden ved en flyttet kai er det havfiskebåtene har der de ligger, ikke det skiffen har inne ved veggen. Den første lista brukte skiffens, og nektet dem åtte steder de kom inn til (`tests/unit/havplass.test.mjs`).
 
 **Uten graving:** der sjøkartets dybder er med, er bassenget foran kaia, lomma ved nausta og havnevannet på 4,35 m borte, i navigasjonen og i 3D. Alle 174 mottakene som kan være hjemsted, har et naust med vei ut. 509 av 517 rorbuer ligger utenfor vinduene og er som før.
