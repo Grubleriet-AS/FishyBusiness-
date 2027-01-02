@@ -234,7 +234,7 @@ Bitene er talt etter kystlinje; med sjøen rundt blir det noe flere (Skottland g
 
 ## Det VK4 gir videre til de neste fasene
 
-- **VK6, rammen** (fra VK5 del b): `MAPB` i `core/01-world.js` slutter på y 1 720. Campbeltown, Solway og Eyemouth ligger sør for det. Oversikten for dem er laget (`tools/map/kystramme.py`), så det er bare tallet som gjenstår, sammen med en sjekk av at norske ruter går likt. Kildelinja i kartplotteren må ha med de britiske sjømålingene, EMODnet og Copernicus før noen ser kartet.
+- **VK6, rammen** (fra VK5 del b): kartet i spillet må nå lenger sør, landet langt unna må bli like fint som i Norge, og kildelinja i kartplotteren må følge kysten. Alt står i `docs/planer/start/351.md`.
 - **VK6, havnene:** id-en på en havn utenfor Norge starter med kysten og en bindestrek (`skottland-lerwick`), høyst 40 tegn, bokstaver, tall, `_` og `-`. En havn uten det stopper oppstarten (`kystHavner`).
 - **VK7, fisket:** `world_get` gir de 4 000 rutene der de andre har tatt mest, samlet for alle kyster. Når flere kyster er åpne, må den spørre om området rundt båtene, ellers fyller den ene kysten plassen til den andre. Det krever en ny funksjon på serveren ved siden av den gamle.
 - **VK9, byggene** (fra VK5 del a): de vanlige husene på Shetland får spillets norske farger, røde, hvite og gule trehus. Lerwick og Scalloway er grå stein og lys puss, og en stor hall på kaia blir tegnet som et hus med fem etasjer vinduer. Fargene og hallene må følge kysten.

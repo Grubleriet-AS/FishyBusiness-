@@ -4,7 +4,7 @@
 #                                                                       something. <dir> holds the release 'sjomerker' of kyster.json
 #   python3 tools/map/kysttell.py prove                                 the readers' and the limits' own checks, without network
 # What is counted as the builders' rules have it: buildings with their middle in the tile and at most 2 km from its sea, the piers, the
-# breakwaters and the quays by their middle, the road (km, without bridges and tunnels), the fresh water (lines of 20 m, areas of 400 m2
+# breakwaters and the quays by their middle, the road (km, without bridges and tunnels), that every bridge has one, the fresh water (lines of 20 m, areas of 400 m2
 # and the falls), the names with their spelling, the lights, buoys, beacons and rocks of the marks' release, and then the layers: water under every cell of sea, the surveyed depths as they came
 # from ukflis.py, the satellite colour and the trees on the land, and how much of the land has laser heights.
 import os, sys, re, json, pickle, collections
@@ -56,18 +56,20 @@ def kilden(d, t, mask, sprak):
     n = collections.Counter()
     if (i >= 0).any(): u, i = deler(rute(g[i >= 0]), i[i >= 0]); m = (linje(u) | flate(u)) & inne(shapely.centroid(u)); n.update(i[m].tolist())
     ut['brygger'], ut['moloer'], ut['kaier'] = n[0], n[1], n[2]
-    g, k = les(d, 'transportation/segment', boks, ['subtype', 'class', 'road_flags']); m = np.array([s == 'road' and c in VEI for s, c in zip(k['subtype'], k['class'])], bool); rb = box(-500, -500, K + 500, K + 500); km = bro = 0.
+    g, k = les(d, 'transportation/segment', boks, ['subtype', 'class', 'road_flags']); m = np.array([s == 'road' and c in VEI for s, c in zip(k['subtype'], k['class'])], bool); rb = box(-500, -500, K + 500, K + 500); km = 0.; av = {'is_bridge': 0., 'is_tunnel': 0.}; BR = []
     if m.any():
         r = rute(g[m]); km = float(shapely.length(shapely.intersection(r, rb)).sum()) / 1000
         for q, fl in zip(r, [f for f, v in zip(k['road_flags'], m) if v]):
-            X = []   # the stretches that are a bridge or a tunnel, joined (a bridge is often flagged for each of its decks)
+            e = 0; X = []   # the stretches that are a bridge or a tunnel, joined (a bridge is often flagged for each of its decks)
             for f in fl or []:
-                if set(f.get('values') or []) & {'is_bridge', 'is_tunnel'}: a, b = f.get('between') or (0, 1); X.append((a or 0, 1 if b is None else b))
-            e = 0
-            for a, b in sorted(X):
+                hva = next((v for v in ('is_bridge', 'is_tunnel') if v in (f.get('values') or [])), None); a, b = f.get('between') or (0, 1)
+                if hva: X.append((a or 0, 1 if b is None else b, hva))
+            for a, b, hva in sorted(X):
                 a = max(a, e)
-                if b > a: bro += float(shapely.length(shapely.intersection(shapely.ops.substring(q, a, b, normalized=True), rb))) / 1000; e = b
-    ut['vei km'] = km - bro; ut['bro km'] = bro
+                if b <= a: continue
+                p = shapely.intersection(shapely.ops.substring(q, a, b, normalized=True), rb); av[hva] += float(p.length) / 1000; e = b
+                if hva == 'is_bridge' and p.length: BR.append(shapely.intersection(p, box(0, 0, K, K)))
+    ut['vei km'] = km - sum(av.values()); ut['bro km'] = av['is_bridge']; ut['tunnel km'] = av['is_tunnel']; ut['broer'] = [p for p in BR if p.length]
     g, k = les(d, 'base/water', boks, ['subtype', 'class', 'is_salt', 'names']); s, c = np.array(k['subtype'], object), np.array(k['class'], object); fersk = np.array([not v for v in k['is_salt']], bool)
     ut['elver'] = ut['vann'] = ut['fosser'] = ut['sjoens vann'] = 0
     if len(g):
@@ -105,6 +107,15 @@ def merkene(d):
             lo, la = np.array(c, float).reshape(-1, 2).mean(0); x, y = (float(v) for v in frame.to_nat(lo, la)); n = ut.setdefault((int(x // 50), int(y // 50)), [0, 0]); n[0] += 1; n[1] += T.query((x, y))[0] < .06
     return ut
 
+# ---- the source's bridges (km) with neither a built bridge nor a road within 12 m: a bridge lies whole in the tile of its middle, two decks
+# side by side are one, and one shorter than 15 m is road. <nabo>: the built vectors of the tiles round it, {(dx, dy): z}
+def broborte(broer, z, nabo):
+    import shapely; P = [p for _, p in linjer(z['road'].tobytes())]; ut = 0.
+    for (dx, dy), v in {(0, 0): z, **nabo}.items(): P += [np.array(q[4:], float).reshape(-1, 2) + (dx * K, dy * K) for q in json.loads(v['bridge'].tobytes() or b'[]')]
+    L = np.array([shapely.linestrings(p) for p in P if len(p) > 1], object); T = shapely.STRtree(L)
+    for p in broer: n = T.query(p, predicate='dwithin', distance=12); u = float(shapely.difference(p, shapely.union_all(shapely.buffer(L[n], 12))).length) if len(n) else float(p.length); ut += u if u > .5 else 0
+    return ut / 1000
+
 # ---- what may differ: nothing of what is counted by itself, a hundredth of the lengths (the lines are simplified) and of the water (an area
 # at the limit of 400 m2, or at the edge of the sea). Gives what is wrong
 def feil(k, b, lag):
@@ -113,19 +124,22 @@ def feil(k, b, lag):
     if abs(b['vei km'] - k['vei km']) > .5 + .015 * k['vei km']: ut.append(f'road: {b["vei km"]:.1f} of {k["vei km"]:.1f} km')
     a, c = collections.Counter(map(tuple, k['navn'])), collections.Counter(map(tuple, b['navn']))
     if a != c: ut.append(f'names: {sum((a - c).values())} lack, {sum((c - a).values())} are not the source\'s, such as {[n for _, n in list((a - c) + (c - a))[:3]]}')
+    if b['bro borte km'] > .02: ut.append(f'bridges: {b["bro borte km"]:.2f} km of the source\'s have neither a bridge nor a road')
     if lag['sjo'] and lag['dybde'] < 1: ut.append(f'depth on {lag["dybde"]:.4f} of the sea')
     if lag['sjo'] and lag['som malt'] < .995: ut.append(f'the depth of ukflis.py on {lag["som malt"]:.4f} of the sea')
     if lag['land km2'] > 1 and lag['farge'] < .97: ut.append(f'satellite colour on {lag["farge"]:.3f} of the land')
     if lag['land km2'] > 1 and not lag['trekart']: ut.append('no tree map')
     return ut
+def hoyest(h, mask): h = h[mask > 0].astype(float); return round(float(np.where(h < 20, h / 2, 10 + (h - 20) * 2).max())) if len(h) else 0   # m; the cells of the sea hold its bottom
 def lagene(t, z, kyst):
     import coast; L = coast.tile(*t); land = L['mask'] > 0; l50 = land.reshape(1000, 2, 1000, 2).any((1, 3)); sjo = ~l50; n = int(sjo.sum()); d = L['depth'] / 2.; f = os.path.join(HER, 'out', f'depth-{kyst}', f'{t[0]}_{t[1]}.npz')
     m = np.load(f)['z'] if os.path.exists(f) else np.full((1000, 1000), -32768, np.int16); v = sjo & (m > -32768); dekk = L['cover'] > 0
     return {'sjo': n, 'land km2': round(float(land.sum()) * .000625, 1), 'dybde': float((d[sjo] > 0).mean()) if n else 1., 'som malt': float((np.abs(d[v] + m[v] / 10.) <= 1 + np.abs(m[v]) / 10. * .03).sum() / n) if n else 1., 'farge': float((L['sy'] > 0)[dekk].mean()) if dekk.any() else 1.,
-            'skog': round(float((L['trees'] > 0)[dekk].mean()) if dekk.any() else 0., 3), 'trekart': os.path.exists(os.path.join(HER, 'out', 'trees', f'{t[0]}_{t[1]}.npz')), 'laser km2': round(float(L.get('laser', 0)) * .000625, 1), 'hoyest': round(float(np.max(np.where(np.abs(L['hgt']) < 20, L['hgt'] / 2., 10 + (np.abs(L['hgt']) - 20) * 2.))))}
+            'skog': round(float((L['trees'] > 0)[dekk].mean()) if dekk.any() else 0., 3), 'trekart': os.path.exists(os.path.join(HER, 'out', 'trees', f'{t[0]}_{t[1]}.npz')), 'laser km2': round(float(L.get('laser', 0)) * .000625, 1), 'hoyest': hoyest(L['hgt'], L['mask'])}
 def _bit(a):
     t, kyst, d, sprak = a; import national; z = np.load(os.path.join(national.OUT, 'vec', f'{t[0]}_{t[1]}.npz')); navn = pickle.load(open(os.path.join(national.OUT, 'chart', f'names-{t[0]}-{t[1]}.pkl'), 'rb')); mask = np.load(os.path.join(national.OUT, 'tiles', f'{t[0]}_{t[1]}.npz'))['mask']
-    b = bygget(z, navn); k = kilden(d, t, mask, sprak); lag = lagene(t, z, kyst); f = feil(k, b, lag); n = len(k['navn']); k['navn'], b['navn'] = n, len(b['navn']); return t, k, b, lag, f
+    nabo = {(x, y): np.load(f) for x in (-1, 0, 1) for y in (-1, 0, 1) if (x or y) and os.path.exists(f := os.path.join(national.OUT, 'vec', f'{t[0] + x}_{t[1] + y}.npz'))}
+    b = bygget(z, navn); k = kilden(d, t, mask, sprak); b['tunnel km'], b['bro borte km'], k['bro borte km'] = 0., broborte(k.pop('broer'), z, nabo), 0.; lag = lagene(t, z, kyst); f = feil(k, b, lag); n = len(k['navn']); k['navn'], b['navn'] = n, len(b['navn']); return t, k, b, lag, f
 def tell(kyst, T, ut=None, merker=None):
     import ov, ovarkiv, multiprocessing as mp; C = ov.COASTS[kyst]; d = ovarkiv.fetch(kyst); T = T or [tuple(t) for t in C['fliser']]; R = []
     S = merkene(merker) if merker else None
@@ -145,8 +159,10 @@ def prove():
     b = bytearray(); lines(b, [(2, [(0, 0), (300, 400)]), (0, [(-500, 7), (-500, 1007)])]); L = linjer(bytes(b)); sjekk([(c, P.tolist()) for c, P in L] == [(2, [[0, 0], [300, 400]]), (0, [[-500, 7], [-500, 1007]])], 'the lines are read as they were written')
     w = bytearray(); [varint(w, v) for v in (3, 5, 1)]; z = {'bld': np.zeros(16, np.uint8), 'road': np.frombuffer(bytes(b), np.uint8), 'bridge': np.frombuffer(b'[[1,40,null,"yes",0,0,40,0]]', np.uint8), 'pier': np.frombuffer(bytes(b), np.uint8), 'water': np.frombuffer(bytes(w), np.uint8)}
     g = bygget(z, [[1, 2, 0, 1, 'Wick', 0]]); sjekk((g['bygg'], g['brygger'], g['moloer'], g['kaier'], g['vann'], g['elver'], g['fosser'], g['navn']) == (2, 1, 0, 1, 3, 5, 1, [(0, 'Wick')]) and abs(g['vei km'] - 1.5) < 1e-9 and g['bro km'] == .04, 'a tile is counted')
-    k = dict(g, navn=list(g['navn'])); lag = {'sjo': 5, 'land km2': 9, 'dybde': 1., 'som malt': 1., 'farge': 1., 'trekart': True}; sjekk(feil(k, g, lag) == [], 'a tile like its source holds')
-    for q, v in (('bygg', 1), ('brygger', 0), ('kaier', 2), ('fosser', 0), ('vann', 9), ('vei km', .5), ('navn', [(0, 'Week')]), ('navn', [])): sjekk(len(feil(k, dict(g, **{q: v}), lag)) == 1, f'{q} {v} is found')
+    from shapely.geometry import LineString; sjekk([round(broborte([LineString(p)], z, {(1, 0): z}), 3) for p in (((0, 5), (40, 5)), ((30, 40), (60, 80)), ((5e4, 0), (50040, 0)), ((0, 900), (40, 900)))] == [0, 0, 0, .04], 'a bridge with none is found, not one of the neighbour\'s')
+    sjekk(hoyest(np.array([40, 8, -900], np.int16), np.array([1, 1, 0])) == 50, 'the highest point is the land\'s')
+    g['bro borte km'] = 0.; k = dict(g, navn=list(g['navn'])); lag = {'sjo': 5, 'land km2': 9, 'dybde': 1., 'som malt': 1., 'farge': 1., 'trekart': True}; sjekk(feil(k, g, lag) == [], 'a tile like its source holds')
+    for q, v in (('bygg', 1), ('brygger', 0), ('kaier', 2), ('fosser', 0), ('vann', 9), ('vei km', .5), ('bro borte km', .04), ('navn', [(0, 'Week')]), ('navn', [])): sjekk(len(feil(k, dict(g, **{q: v}), lag)) == 1, f'{q} {v} is found')
     for q, v in (('dybde', .99), ('som malt', .9), ('farge', .5), ('trekart', False)): sjekk(len(feil(k, g, dict(lag, **{q: v}))) == 1, f'{q} {v} is found')
     return bad
 if __name__ == '__main__':

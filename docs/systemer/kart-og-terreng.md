@@ -440,14 +440,19 @@ Nordvest, Skye og Mull er dype fjorder, og der er feilen størst i meter. Grense
 
 **Jobben** er `.github/workflows/kystkart.yml`, startet av `tools/map/kystkart.json`. Den maler sjømålingene, lærer dybden, lager satellittfargen, trærne og alle bitene side om side, og pakker dem. `kysttell.py` teller så hver bit mot kilden med egne lesere (bygg, brygger, moloer, kaier, veier, broer, vann, elver, fosser, navn, sjømerker, dybde, farge, trær og laser). Mangler en bit noe, blir det ingen utgivelse. På en vanlig gren blir kartet et vedlegg til kjøringen; på arbeidsgrenen blir det utgivelsen `kart-<kyst>-<n>`.
 
+- **Telt 02.01.2027:** alle 96 bitene holder mot kilden: 959 571 bygg, 3 000 brygger, 481 moloer, 139 kaier, 153 800 km vei, 34 177 vann (én færre enn kilden, på grensen av 400 m²), 126 764 elver og bekker, 807 fosser, 23 164 navn og 1 476 sjømerker. All sjø har dybde.
+- **Broene** kan ikke telles i km: to kjørebaner side om side blir én bro, og en bro under 15 m er vanlig vei. Derfor prøves det at hver bro i kilden har en bro eller en vei innen 12 m. Ingen mangler.
+
 **Oversikten** (`tools/map/kystramme.py`) er det spillet viser og seiler etter der ingen bit er lastet: land og avstand til land på 1 km, åpenheten, havdypet, kystlinja på 300 m og de fjerne høydene. Den norske ligger i `src/data/map`, som alle spillere henter, og er urørt. Skottlands ligger i kystens egen utgivelse, i `ramme/` ved siden av `game/`, og legges inn når kysten åpnes.
 
 - `lag` tar de 34 rutene på 100 km som bitene ligger i. Tre av dem er sør for y 1 800, og det er slik rammen forlenges: et sted uten rute er utenfor kartet (`inFrame`). Først regnes dagens oversikt ut av dagens land og holdes mot spillets egne ruter; skiller de, stopper det.
-- De to øygruppene er borte: 385 km² som var land, er sjø, og ingen sjø er blitt land. `maal` holder oversikten mot bitenes eget land på 25 m.
+- De to øygruppene er borte: 385 km² som var land, er sjø, og ingen sjø er blitt land. `maal` holder oversikten mot bitenes eget land på 25 m: 0 km² feil i de 96 bitene, mot 193 km² i dagens.
 - `med` legger en kyst inn i en mappe med kartpakker (bitene, oversikten og sjømerkene). Slik lages prøvebyggene, og slik skal den åpnes.
-- **Igjen til åpningen:** `MAPB` i `core/01-world.js` slutter på y 1 720, så stedene sør for det (Campbeltown, Solway, Eyemouth) er utenfor kartet til den flyttes.
+- **Igjen til åpningen:** `MAPB` i `core/01-world.js` slutter på y 1 720, så stedene sør for det (Campbeltown, Solway, Eyemouth) er utenfor kartet til den flyttes. Og `isLandFar` har bare 1 km utenfor den gamle rammen, mot 200 m i Norge, så «her kan du ikke fiske»-laget får grove, firkantede kanter i Skottland (`docs/planer/start/351.md`).
 
 **Været** (`tools/climate/fetch.py --kyst skottland`, `tools/climate/kyst-skottland.json`): 18 punkter langs kysten fra ERA5 og OISST. Prøvd på ti steder mellom dem er den vanlige feilen 0,13 °C i lufta, 0,14 °C i sjøen, 2,5 % i vinden og 7,6 % i nedbøren (verst i Irskesjøen i desember, 25 %). Den sterkeste vinden er ganget med 0,945, midten av gammelt mot nytt i de 19 norske kystpunktene, for spillets vind er målt ut fra dem. Punktene ligger i en egen fil, for blant de norske ville de endret været i Nordsjøen.
+
+**Åpnet i spillet** (prøvebygg med `KYST_VEC=1`, ellers mangler veiene): Peterhead, Kirkwall, Oban, Mallaig og Stornoway. Land, dybder, kaier, moloer, gater, navn og merker står der de skal. I de indre havnebassengene som ikke er målt, er dybden 1–5 m; den ekte havna er ofte mudret, og det rettes når havnene settes.
 
 ### Sjømerkene (`tools/map/kystmerker.py`)
 
