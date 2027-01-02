@@ -93,6 +93,10 @@
    "The plan has no end date. It runs day after day until you pause it, delete it, or something stops it, and the quota does not stop it. Fuel and ice are bought when the boat goes out, as long as you have the money. If you do not have the money for the fuel the trip takes, a coastal boat gets it on credit, and the next landing covers it. If there is no pump where she lies and the tank is too low for the trip, she goes to the nearest pump first. If she runs out of fuel at sea, she drifts. Why it has stood still stands under **Why it stood still**."
   ],
   [
+   "Er det redskap i sjøen når du trykker **På · trykk for pause**, spør spillet hva båten skal gjøre med det. **Trekk og flytt**: du velger et nytt sted i kartet, båten trekker det gamle redskapet, og planen går videre der ([[flytte-ringen]]). **Trekk, lever og stopp**: båten henter alt med en gang, leverer, går hjem, og planen stopper. **Pause nå**: båten stopper der hun er, og redskapet blir igjen i sjøen.",
+   "If gear stands in the sea when you tap **On · tap to pause**, the game asks what the boat is to do with it. **Haul and move**: you choose a new place on the chart, the boat hauls the old gear, and the plan goes on there ([[flytte-ringen]]). **Haul, land and stop**: the boat fetches all of it at once, lands, goes home, and the plan stops. **Pause now**: the boat stops where she is, and the gear is left standing in the sea."
+  ],
+  [
    "Rytmen er dagdrift eller døgndrift ([[dogndrift]]). Hvor lenge redskapet står, står i [[staatid-paa-planen]], og hva været gjør med planen, i [[planen-og-vaeret]].",
    "The rhythm is day trips or round the clock ([[dogndrift]]). How long the gear stands is in [[staatid-paa-planen]], and what the weather does to the plan, in [[planen-og-vaeret]]."
   ]
