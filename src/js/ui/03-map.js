@@ -14,9 +14,24 @@ function applyView(){
   view.cx = clamp(view.cx, MAPB.x0, MAPB.x1); view.cy = clamp(view.cy, MAPB.y0, MAPB.y1);
   svg.setAttribute('viewBox', (view.cx - w / 2) + ' ' + (view.cy - h / 2) + ' ' + w + ' ' + h);
   if (window.chartReady && document.body.classList.contains('vplot')){ CT.moved = performance.now(); if (!chartPan()) followChart(); clearTimeout(chartTimer); chartTimer = setTimeout(() => paintChart(1), 160);
+    // The scheduled paint includes the rule layer. Its old timer can otherwise trigger
+    // another full paint every 60 ms during a wheel zoom or a pan without a pointer down.
+    clearTimeout(CT.ruT);
+    // chartPump checks the new bounds when a slot opens. Never scan the queue on a pointer move.
+    if (CHQ.q.length) CHQ.ww = w;
     // a long drag or pinch: painted anew when the picture has moved a seventh of the screen or been scaled a sixth, at most every 350 ms,
     // so the coast does not end at the edge of the last paint (the grey band in the video of 09.10.2026)
-    const V = CT.v; if (V && CT.moved - (CT.paintT || 0) > 350 && (Math.hypot(view.cx - V.cx, view.cy - V.cy) * view.px > 0.15 * Math.min(r.width, r.height) || Math.abs(Math.log(view.z / V.z)) > 0.18)){ clearTimeout(chartTimer); paintChart(1); } }
+    const V = CT.v;
+    if (V && CT.moved - (CT.paintT || 0) > 350){
+      // Zooming in around the same centre, the finished picture still covers the screen.
+      // Up to 4x it is at least as sharp as a new coarse tile. The timer paints it fine.
+      const reuse = V.lv && V.lv === chartLevel(h) && !CT.job.length && view.z > V.z && view.z < 4 * V.z &&
+        V.cx === view.cx && V.cy === view.cy && V.r.width === r.width && V.r.height === r.height;
+      if (!reuse && (Math.hypot(view.cx - V.cx, view.cy - V.cy) * view.px > 0.15 * Math.min(r.width, r.height) || Math.abs(Math.log(view.z / V.z)) > 0.18)){
+        clearTimeout(chartTimer); paintChart(1);
+      }
+    }
+  }
   view.px = r.height / h;
   // ui/03c-heat.js, loaded after this file: at most every 100 ms while the view moves (it was drawn with a blur at every move)
   if (window.heatReady && !heatT) heatT = setTimeout(() => { heatT = 0; heatPaint(); }, 100);
@@ -70,7 +85,7 @@ function paintChart(scale){
   if (chartCv.width !== W) chartCv.width = W; if (chartCv.height !== H) chartCv.height = H;
   CT.v = V;
   // the packs under the view and half a view round it are asked for, each once; the chart is painted again when they come
-  if (lv) chartWant(V);
+  chartWant(V);
   if (!lv) chartWhole(V);
   else { const key = [V.kr.toPrecision(10), lv, V.fish, V.night, V.sd].join('|'); if (key !== CT.key){ CT.key = key; for (const tk of [...CT.tiles.keys()]) CT.drop(tk); CT.job = []; } }
   chartVectors(V);
@@ -85,8 +100,13 @@ function chartPan(){
 // the whole country (level 0): coarse from the core, at most CHARTV.px samples, scaled up (no tiles: the view is quick)
 function chartWhole(V){
   const {W, H, x0, y0, kx, ky} = V, f = Math.min(1, Math.sqrt(CHARTV.px / (W * H))), PW = Math.max(2, Math.round(W * f)), PH = Math.max(2, Math.round(H * f));
+  // Late packs and overlay updates can repaint the same overview. Reuse its existing canvas
+  // only for the same raster inputs. The coast, ice and other overlays are drawn separately.
+  const key = [W, H, x0, y0, kx, ky, V.fish, V.night, V.sd, MAPD.gen].join('|');
+  if (CT.wholeKey === key) return;
   const img = new ImageData(PW, PH); chartRaster(img.data, PW, PH, x0, y0, W * kx / PW, H * ky / PH, V, null);
   const oc = CT.whole || (CT.whole = document.createElement('canvas')); oc.width = PW; oc.height = PH; oc.getContext('2d').putImageData(img, 0, 0);
+  CT.wholeKey = key;
 }
 // the tiles over the view: those kept are drawn, those missing painted coarse now (within budget ms) and the rest queued, coarse first
 function chartCompose(V, tiles, budget){
@@ -125,9 +145,13 @@ function chartCompose(V, tiles, budget){
 // else is drawn while it is up) (a missing one coarse, a coarse one fine); then the view is composed again
 function chartWork(){
   CT.raf = 0; const V = CT.v; if (!V || !V.lv || !CT.job.length || !document.body.classList.contains('vplot')) return;
-  const until = performance.now() + (performance.now() - (CT.moved || 0) < 400 ? 8 : 16); let did = 0;
+  const now = performance.now(), age = now - (CT.moved || 0), until = now + (age < 400 ? 8 : 16); let did = 0;
   while (CT.job.length && (performance.now() < until || !did)){
-    const [i, j] = CT.job.shift(), tk = i + ',' + j, t = CT.tiles.get(tk); if (t && t.q === 1 && !t.stale) continue;
+    const [i, j] = CT.job[0], tk = i + ',' + j, t = CT.tiles.get(tk);
+    // Fill gaps during a drag, but let the fingers stop before refining a tile. A single
+    // fine tile drawn from the offshore model while its pack is missing can take several frames.
+    if (age < 160 && (V.z !== view.z || (t && ptrs.size))) break;
+    CT.job.shift(); if (t && t.q === 1 && !t.stale) continue;
     const nt = chartTile(V, i, j, t ? 1 : 4); CT.drop(tk); CT.tiles.set(tk, nt); did++;
   }
   if (did) chartCompose(V, true, 0);
@@ -156,8 +180,13 @@ function chartTile(V, i, j, q){
 // fetched a few at a time, those under the view first and the nearest its middle first, so the chart under the eyes fills in first; a
 // small line on the chart says how far it has come. A route's packs are fetched to the device beforehand when the chart has nothing to
 // fetch (chartWarm), so the chart along it comes from the device.
-const CHQ = {q:[], n:0, max:6, tot:0, done:0, warm:[], el:null};
+const CHQ = {q:[], n:0, max:6, tot:0, done:0, warm:[], el:null, ww:0};
 function chartWant(V){
+  // Rebuild just the waiting list. A load in flight may be shared with the simulation;
+  // keep it in CT.want until it settles. The route has its own warm-up queue.
+  for (const pk of CHQ.q) CT.want.delete(pk);
+  CHQ.tot -= CHQ.q.length; CHQ.q.length = 0; CHQ.ww = 0;
+  if (!V || !V.lv){ if (CHQ.el) CHQ.el.hidden = true; return; }
   const {x0, y0, ww, hh} = V, cx = x0 + ww / 2, cy = y0 + hh / 2, T = MAPD.man.tile;
   for (const kind of ['sim', 'chart']) for (const pk of mapPacksIn(kind, x0 - ww / 2, y0 - hh / 2, x0 + ww * 1.5, y0 + hh * 1.5)){
     if (pk.buf || CT.want.has(pk)) continue; CT.want.add(pk); CHQ.q.push(pk); CHQ.tot++;
@@ -167,17 +196,28 @@ function chartWant(V){
 }
 function chartPump(){
   while (CHQ.n < CHQ.max && CHQ.q.length){
-    const pk = CHQ.q.shift(); CHQ.n++;
+    const pk = CHQ.q.shift();
+    // A drag or pinch since the last paint: skip tiles outside mapPacksIn's inclusive bounds
+    // even during the 160 ms before the next paint. Only the width needs saving from applyView.
+    if (CHQ.ww){
+      const hh = MAP_H / view.z, T = MAPD.man.tile, [x, y] = pk.tile;
+      if (!chartLevel(hh) || x < Math.floor((view.cx - CHQ.ww) / T) || x > Math.floor((view.cx + CHQ.ww) / T) ||
+          y < Math.floor((view.cy - hh) / T) || y > Math.floor((view.cy + hh) / T)){
+        CT.want.delete(pk); CHQ.tot--; continue;
+      }
+    }
+    CHQ.n++;
     mapLoad(pk).then(() => { CT.want.delete(pk); chartCame(pk); }, e => { CT.want.delete(pk); console.error(e);
       // a pack that did not come is asked for again after a while (a view that stays as it is would otherwise stay without it): up to 5 times
-      if ((pk.fails = (pk.fails || 0) + 1) <= 5) setTimeout(() => { if (CT.v && document.body.classList.contains('vplot')) chartWant(CT.v); }, 3000 * pk.fails); }).finally(() => { CHQ.n--; CHQ.done++; chartPump(); chartLoadLine(); });
+      if ((pk.fails = (pk.fails || 0) + 1) <= 5) setTimeout(() => { if (document.body.classList.contains('vplot')) chartWant(chartView(1)); }, 3000 * pk.fails);
+    }).finally(() => { CHQ.n--; CHQ.done++; chartPump(); });
   }
   if (!CHQ.q.length && !CHQ.n){ CHQ.tot = CHQ.done = 0; chartWarmNext(); }
   chartLoadLine();
 }
 function chartLoadLine(){
   const el = CHQ.el || (CHQ.el = Object.assign(document.createElement('div'), {id:'chload'})); if (!el.parentNode) svg.parentNode.appendChild(el);
-  const on = CHQ.tot > 0 && CHQ.done < CHQ.tot; el.hidden = !on;
+  const on = CHQ.done < CHQ.tot && document.body.classList.contains('vplot') && chartLevel(MAP_H / view.z) > 0; el.hidden = !on;
   if (on) el.textContent = gL('Laster sjøkart · ', 'Loading the chart · ') + CHQ.done + gL(' av ', ' of ') + CHQ.tot;
 }
 // the packs along a route (03b-route.js routeChanged), fetched to the device one at a time while the chart has nothing else to fetch
@@ -299,7 +339,25 @@ function chartRasterJob(d, PW, PH, x0, y0, pkx, pky, V, st, scr){
   // deep inside the 25 m mask's land (the cell and its four neighbours) the vector coast's fill covers the pixel anyway: it is painted
   // in that fill's colour and its depth is not worked out (the B-spline's 16 cells a pixel for the land made the fjord's view 3x slower);
   // at the mask's edge, where it and the coast differ, the depth is drawn and the coast's fill decides
-  const deepC = (mx, my) => rcell(LM, mx, my) === 1 && rcell(LM, mx + 1, my) === 1 && rcell(LM, mx - 1, my) === 1 && rcell(LM, mx, my + 1) === 1 && rcell(LM, mx, my - 1) === 1;
+  // rcell leaves the block of the first cell on the layer. Read neighbouring cells in
+  // that block directly. At a boundary use rcell as usual, including its missing-pack error.
+  const deepC = (mx, my) => {
+    if (rcell(LM, mx, my) !== 1) return false;
+    const x = mx - LM.ox, y = my - LM.oy, n = LM.n;
+    if (x > 0 && x + 1 < n && y > 0 && y + 1 < n){
+      const a = LM.b, o = y * n + x;
+      return a[o + 1] === 1 && a[o - 1] === 1 && a[o + n] === 1 && a[o - n] === 1;
+    }
+    return rcell(LM, mx + 1, my) === 1 && rcell(LM, mx - 1, my) === 1 && rcell(LM, mx, my + 1) === 1 && rcell(LM, mx, my - 1) === 1;
+  };
+  const bilinear = (ix, iy, fx, fy) => {
+    const v = D(ix, iy), x = ix - LD.ox, y = iy - LD.oy, n = LD.n;
+    if (x + 1 < n && y + 1 < n){
+      const a = LD.b, o = y * n + x;
+      return (v * (1 - fx) + a[o + 1] * fx) * (1 - fy) + (a[o + n] * (1 - fx) + a[o + n + 1] * fx) * fy;
+    }
+    return (v * (1 - fx) + D(ix + 1, iy) * fx) * (1 - fy) + (D(ix, iy + 1) * (1 - fx) + D(ix + 1, iy + 1) * fx) * fy;
+  };
   let ltx = NaN, lty = NaN, lsim = false;
   const simT = (tx, ty) => { if (tx !== ltx || ty !== lty){ ltx = tx; lty = ty; const pk = lv > 0 ? MAPD.byTile.get('sim:' + tx + ':' + ty) : null; lsim = !!(pk && pk.buf); if (pk && !pk.buf && st) st.prov = true; } return lsim; };
   const simAt = (x, y) => simT(Math.floor(x / T), Math.floor(y / T));
@@ -345,18 +403,21 @@ function chartRasterJob(d, PW, PH, x0, y0, pkx, pky, V, st, scr){
     const y = y0 + (j + 0.5) * pky, gy = clamp(y / c - 0.5, Y0, Y1 - 0.001), iy = Math.floor(gy), fy = gy - iy;
     if (smooth){ const gyr = y / c - 0.5, iyr = Math.floor(gyr); bw(gyr - iyr, RW); for (let k = 0; k < 4; k++) RO[k] = clamp(iyr - 1 + k, Y0, Y1); }
     const fyr = ifl(y, MAPB.y0, MAPB.y1, 'iy0', 'ny'), tyr = Math.floor(y / T), myr = Math.floor(y / lc), dok = DM && myr >= dmy && myr < dmy + dny;
-    let left = NaN;
+    // A row often crosses hundreds of samples of one pack. Check the pack and its
+    // optional coast index at the start of the run instead of searching for each pixel.
+    let left = NaN, tx = NaN, hasSim = false, hasCoast = false;
     for (let i = 0; i < PW; i++){
       const x = x0 + (i + 0.5) * pkx, o = (j * PW + i) * 4;
       pt.x = x; pt.y = y;   // (one point for every sample: an object a sample was most of the garbage it left)
       if (!inFr(IFX[i], fyr)){ put(o, OFF); prev[i] = NaN; left = NaN; continue; }   // (inFrame(pt))
       const gx = clamp(x / c - 0.5, X0, X1 - 0.001), ix = Math.floor(gx), fx = gx - ix;
       let v, land = 0, sv = 0;   // sv: the depth is the tiles' (1) or the offshore layer's (0): no line where they meet (their floors differ)
-      if (!simT(TXC[i], tyr) || !(x >= X0 * c && y >= Y0 * c && x < (X1 + 1) * c && y < (Y1 + 1) * c)){
+      if (lv && tx !== TXC[i]){ tx = TXC[i]; hasSim = simT(tx, tyr); hasCoast = hasSim && !!coastIndexAt(pt, false); }
+      if (!hasSim || !(x >= X0 * c && y >= Y0 * c && x < (X1 + 1) * c && y < (Y1 + 1) * c)){
         const q = pt; if (lv && isLandFar(q)){ put(o, FAR); prev[i] = NaN; left = NaN; continue; }
         v = offDepth(q); }
       else try {
-        sv = 1; { const pk = pocket ? pocket(x, y) : 0; if (pk === 2 || (!pk && lv && ((dok ? deepI(i, myr) : deepC(MXC[i], myr)) || coastAtIf(pt) > 0))) land = 1; }   // (the coast's index where it is in: 01d-coast.js)
+        sv = 1; { const pk = pocket ? pocket(x, y) : 0; if (pk === 2 || (!pk && lv && ((dok ? deepI(i, myr) : deepC(MXC[i], myr)) || (hasCoast && coastAtIf(pt) > 0)))) land = 1; }   // (the coast's index where it is in: 01d-coast.js)
         if (land >= 1){ put(o, UG); prev[i] = NaN; left = NaN; continue; }
         const gi = Math.floor(i / GS), gj = Math.floor(j / GS), go = gj * GW + gi;
         if (G && !isNaN(v = ((G[go] * (GS - i % GS) + G[go + 1] * (i % GS)) * (GS - j % GS) + (G[go + GW] * (GS - i % GS) + G[go + GW + 1] * (i % GS)) * (j % GS)) / (GS * GS))){ }
@@ -365,7 +426,7 @@ function chartRasterJob(d, PW, PH, x0, y0, pkx, pky, V, st, scr){
             if (HOK && HOK[hk]) h = HC[hk];
             else { h = D(CX[q], ro) * CW[q] + D(CX[q + 1], ro) * CW[q + 1] + D(CX[q + 2], ro) * CW[q + 2] + D(CX[q + 3], ro) * CW[q + 3]; if (HOK){ HC[hk] = h; HOK[hk] = 1; } }
             v += RW[a] * h; } }
-        else v = (D(ix, iy) * (1 - fx) + D(ix + 1, iy) * fx) * (1 - fy) + (D(ix, iy + 1) * (1 - fx) + D(ix + 1, iy + 1) * fx) * fy;
+        else v = bilinear(ix, iy, fx, fy);
         // the game's own depth: where the tile has the model's filling in place of soundings, the sea floor offshore (tileDepth asks only
         // from 150 m, within 8 m of the model, and the model is never over 260 m: the rest of the deep is not asked, which took half the time)
         if (v >= 150 && v <= 268) v = tileDepth(pt, v);
@@ -380,7 +441,7 @@ function chartRasterJob(d, PW, PH, x0, y0, pkx, pky, V, st, scr){
         const edge = (v >= sd && ((left < sd) || (prev[i] < sd))) || (v < sd && ((left >= sd) || (prev[i] >= sd)));
         const k = edge ? SC : v < s2 ? U2 : v < sd ? U1 : WHITE; col[0] = k[0]; col[1] = k[1]; col[2] = k[2];
       }
-      if (lv && land < 1 && v >= 0){ const o2 = j * PW + i; VV[o2] = v; SV[o2] = sv + 1; MK[o2] = 1; CK[o2] = cls(v); }
+      if (lv && land < 1 && v >= 0){ const o2 = j * PW + i; VV[o2] = v; SV[o2] = sv + 1; MK[o2] = 1; if (lv !== 1) CK[o2] = cls(v); }
       if (land > 0){ col[0] += (FS[0] - col[0]) * land; col[1] += (FS[1] - col[1]) * land; col[2] += (FS[2] - col[2]) * land; }
       put(o, col); prev[i] = v; left = v;
     }
@@ -404,18 +465,21 @@ function chartRasterJob(d, PW, PH, x0, y0, pkx, pky, V, st, scr){
   // follow the depth smoothed over BR samples to each side (the same source's water only); the colours keep the depth as it is
   // (tilbakemelding #2216, tests/dybdekart.py)
   const BR = 2, smoothLines = () => {
-    const A1 = own('LS1', Float32Array, N), A2 = own('LS2', Float32Array, N);
+    const A1 = own('LS1', Float32Array, N);
     // (running sums, one for each source: a sample comes in BR ahead and goes out BR behind)
     const pass = (A, B, s, len, rows, rs) => { for (let q = 0; q < rows; q++){
-      const o0 = q * rs, a = [0, 0, 0], n = [0, 0, 0];
+      const o0 = q * rs; let far = 0, tile = 0, nf = 0, nt = 0;
       for (let p = -BR; p < len; p++){
         const i = p + BR, h = p - BR - 1, o = o0 + p * s;
-        if (i < len){ const z = o0 + i * s; if (MK[z]){ a[SV[z]] += A[z]; n[SV[z]]++; } }
-        if (h >= 0){ const z = o0 + h * s; if (MK[z]){ a[SV[z]] -= A[z]; n[SV[z]]--; } }
-        if (p >= 0 && MK[o]) B[o] = a[SV[o]] / n[SV[o]];
+        if (i < len){ const z = o0 + i * s; if (MK[z]){ if (SV[z] === 1){ far += A[z]; nf++; } else { tile += A[z]; nt++; } } }
+        if (h >= 0){ const z = o0 + h * s; if (MK[z]){ if (SV[z] === 1){ far -= A[z]; nf--; } else { tile -= A[z]; nt--; } } }
+        if (p >= 0 && MK[o]){
+          const mean = SV[o] === 1 ? far / nf : tile / nt;
+          // Classify only the final pass, with the same rounding as the former Float32 buffer.
+          if (B) B[o] = mean; else CK[o] = cls(Math.fround(mean));
+        }
       } } };
-    pass(VV, A1, 1, PW, PH, PW); pass(A1, A2, PW, PH, PW, 1);
-    for (let o = 0; o < N; o++) if (MK[o]) CK[o] = cls(A2[o]);
+    pass(VV, A1, 1, PW, PH, PW); pass(A1, null, PW, PH, PW, 1);
   };
   // the steps: the coarse grid's rows (when there is one), the samples' rows, the depth lines 16 rows a step (at levels over 0)
   let ph = G ? 0 : 1, k = 0;

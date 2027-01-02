@@ -104,6 +104,33 @@ Målt først i Playwright, med CPU-en strupet 4× og nettet strupet til 10 Mbit/
     - `chartRaster` leser kartpakkene gjennom globale lesere, så en Worker måtte fått sine egne kopier av pakkene.
     - Flisene er knyttet til zoomen, som varierer fritt, så lagrede fliser ville sjelden blitt brukt igjen.
 
+### Kartkøen følger utsnittet (steg 352, 02.01.2027)
+
+Jonas 02.01.2027 ville unngå at plotteren ble treg. Når kartet flyttes, lagrer `applyView` bare den nye kartbredden for køen. Så snart en plass blir ledig, sjekker `chartPump` om neste pakke fortsatt ligger i utsnittet med den vanlige margen på et halvt skjermbilde. Dermed starter ingen gamle hentinger i de 160 millisekundene før neste tegning. Ved tegning lager `chartWant` ventelista på nytt. Etter en feil spør den på nytt om utsnittet spilleren ser nå. Landsoversikten og overgangen til 3D i `setBodyView` tømmer ventelista.
+
+Når kartplotteren stryker en ventende pakke fra `CHQ.q`, tar den også pakken ut av `CT.want` og senker totalen i `CHQ.tot`. Da kan pakken hentes igjen ved retur, og telleren blir ferdig. Pakkene som allerede er på vei, får fullføre siden simuleringen kan vente på samme fil. Kart langs en rute ligger i en egen kø, `CHQ.warm`. `tests/charttest.py` prøver flytting, oversikt, lukking og retur med en rute i kø.
+
+Målt i Chromium med 430 × 932 skjermpunkter, tomt lokalt kartlager for hvert sted og kart fra lokal testserver. De første seks hentingene ble holdt igjen mens spilleren zoomet fra 140 til 6 km rundt samme havn. Tabellen teller bare nye forespørsler etterpå for filer som var utenfor det nye utsnittet og margen. Én fil kan dekke flere kartfliser.
+
+| Sted | Filer før | Datamengde før | Filer etter |
+|---|---:|---:|---:|
+| Bergen | 23 | 7,81 MB | 0 |
+| Kristiansand | 14 | 4,18 MB | 0 |
+| Rørvik | 16 | 5,81 MB | 0 |
+| Hammerfest | 14 | 4,11 MB | 0 |
+
+Alle fire havnene fikk alle kartpakkene sine. Tallene gjelder denne zoomingen på forsinket nett. De sier ikke hvor mye data en typisk tur bruker.
+
+Ved kartbevegelse avbryter `applyView` også den ventende tegningen av det gamle regellaget. Den neste tegningen av kartet tar med reglene. `chartWork` fyller tomrom mens fingeren drar og venter med fintegning til spilleren slipper eller holder fingeren i ro i 160 ms. Når man zoomer inn mot samme midtpunkt og holder seg på samme detaljnivå, kan det ferdige bildet forstørres mens fingrene beveger seg. Ved fire ganger forstørrelse har det samme oppløsning som en ny grov flis. Da tegnes det på nytt. Ved zoom ut gjelder de vanlige grensene for å unngå tomme kanter.
+
+På én rad i `chartRasterJob` deler nabopiksler i samme pakke oppslaget av om dybdedata og kystindeks finnes. Når nabocellene for landmasken eller dybden ligger i samme blokk, leses de direkte fra blokken som `rcell` slo opp. Ved blokkgrensen leser `rcell` hver celle som før. På regionkartet beregner `smoothLines` dybdeklassen én gang, når den siste utjevningen er klar. `Math.fround` gir samme avrunding som mellomlagringen i `Float32Array` gjorde.
+
+Landsoversikten gjenbruker det siste dybdebildet ved likt utsnitt, oppløsning, fargevalg, sikker dybde og kartgenerasjon. Kyst, is og regler tegnes fortsatt for seg. Med regellaget av var kartet piksel for piksel likt før og etter ved 1800, 100, 20 og 2,2 km i Chromium.
+
+På samme maskin i Chromium, med fire ganger tregere CPU og vanlig oppvarming av kartdata i `charttest.py`, gikk full regiontegning fra 3149 til 2374 ms liggende og fra 2340 til 1983 ms stående. Lengste tid til første bilde var 415 ms i siste kjøring. Grensene på 2500 og 600 ms er uendret. Dette er den beste av to tegninger per nivå. Landsoversikten kan gjenbruke sitt siste dybdebilde.
+
+I en egen prøve i Chromium med mobilvisning (430 × 932, pikselforhold 3) sto seks nedlastinger på vent ved Bergen. Tre runder med 80 bilder hver flyttet kartet i en bue og zoomet inn fra 140 til 56 km og ut igjen. Prøven satte berøringsstatus og endret utsnittet én gang per animasjonsbilde. 95-persentilen for tiden mellom bilder gikk fra 33,3 til 16,7 ms ved draing og fra 50,0 til 16,8 ms ved zoom. Tallene er fra en simulert bevegelse på denne maskinen. `charttest.py` sjekker også berøring med én og to fingre via nettleseren.
+
 ## 5.44 Bunnen i den lille kartplotteren (Jonas 09.10.2026)
 
 «Ser så tomt ut når man ikke kan se bunnen i den.» `miniBg` (`ui/03e-miniplot.js`) tegnet 64 × 64 punkter i to blåtoner etter sikker dybde. Nå bruker den den store kartplotterens `chartRaster`, når pakkene er lastet (`dok`):
