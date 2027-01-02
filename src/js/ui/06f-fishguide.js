@@ -32,7 +32,7 @@ const GUIDE = (() => {
     lyr:['Grunt, og nesten bare på de ytre, åpne feltene.', 'Shallow, and almost only on the outer, open grounds.'],
     lange:['Dypt, på kantene av bankene. Best på bankline.', 'Deep, on the edges of the banks. Best on the bank line.'],
     brosme:['Dypt, på bratt bunn. Best på bankline.', 'Deep, on steep ground. Best on the bank line.'],
-    uer:['Dypt vann. Rettet fiske etter uer er bare tillatt juni–august, med juksa fra båter under 15 m. Ellers kommer den som bifangst.', 'Deep water. Directed fishing for redfish is only allowed June–August, with the jig from boats under 15 m. Otherwise it comes as by-catch.'],
+    uer:['Se etter uer på dypt vann. Nord for 62° N gjelder egne regler for juksa.', 'Look for redfish in deep water. Special jigging rules apply north of 62° N.'],
     kveite:['Eksponerte felt og kanter. Kveitepilk eller bankline.', 'Exposed grounds and edges. Halibut pilk or bank line.'],
     blakveite:['Egga: kanten ut mot det dype, 300–1100 m. Nesten ingenting sør for 62° N, litt fra Storegga til Helgeland og Træna. Hovedfeltene går fra Lofoten og Vesterålen (Bleiksdjupet) til Malangsdjupet, Fugløybanken og Tromsøflaket. Mindre i Finnmark, mest i øst (Berlevåg, Vardø). Om vinteren samler gytefisken seg nord for 70° N, så sør tynnes ut og nord fylles.',
       'The shelf edge towards the deep, 300–1100 m. Next to none south of 62° N, a little from Storegga to Helgeland and Træna. The main grounds run from Lofoten and Vesterålen (Bleiksdjupet) to Malangsdjupet, Fugløybanken and Tromsøflaket. Less in Finnmark, most in the east (Berlevåg, Vardø). In winter the spawning fish gather north of 70° N, so the south thins and the north fills.'],
@@ -87,6 +87,7 @@ const GUIDE = (() => {
   const midMonthH = m => monthH(m) + 14 * 24 + 12;   // the local bars and low-abundance labels use the same date
   const wrasseStart = m => lepWhen(S.boat.pos, monthH(m))[S.lang === 'no' ? 0 : 1];
   // A month may include an opening or closure. Never use the amount of fish as permission to fish.
+  const southRedfish = p => kvNorsk() && p && !minZone(p).n62;
   function status(sp, m){
     const p = S.boat && S.boat.pos;
     if (sp === 'snokrabbe') return SNOC.open.includes(m) ? 'open' : 'closed';
@@ -109,7 +110,7 @@ const GUIDE = (() => {
       if (!announced && end > season.open + BKQ.days[0] * 24) return 'quota';
       if (announced && season.stop < end) return 'part';
     }
-    if (sp === 'uer' && (!uerOpen(monthH(m), p) || BOAT.len >= 15 || !vesselJigs())) return 'bycatch';
+    if (sp === 'uer' && !southRedfish(p) && (!uerOpen(monthH(m), p) || BOAT.len >= 15 || !vesselJigs())) return 'bycatch';
     if (sp === 'sei' && havSeiBy(S.lic)) return 'bycatch';
     if (sp === 'lange' && BOAT.len >= 28) return 'bycatch';
     if (sp === 'brosme' && BOAT.len >= 28){
@@ -149,8 +150,8 @@ const GUIDE = (() => {
   }
   function chip(sp, m){
     const s = status(sp, m);
-    if (sp === 'snokrabbe') return s === 'closed' ? ['x', L('Stengt', 'Closed')] : ['', L('Sesong', 'In season')];
-    if (s === 'closed') return ['x', L('Fredet', 'Closed')];
+    if (sp === 'snokrabbe') return s === 'closed' ? ['closed', L('Stengt', 'Closed')] : ['', L('Sesong', 'In season')];
+    if (s === 'closed') return ['closed', L('Fredet', 'Closed')];
     if (s === 'quota') return ['w', L('Sjekk kvoten', 'Check quota')];
     if (s === 'part' && sp === 'brosme') return ['w', L('Stenger ', 'Closes ') + dateText(lbStop(yearH(monthH(m))))];
     if (sp === 'blakveite' && s === 'part'){
@@ -170,7 +171,7 @@ const GUIDE = (() => {
   const depthTxt = sp => { const d = depthOf(sp); return d[0] + '–' + d[1] + ' m'; };
   // months at or over a share of the species' best, as «jan–mar, okt»
   function monthsTxt(sp, thr){
-    const b = MI.map(m => ['open', 'part'].includes(status(sp, m)) && rel(sp, m) >= thr), n = b.filter(x => x).length; if (!n) return '';
+    const b = MI.map(m => ['open', 'part', 'quota'].includes(status(sp, m)) && rel(sp, m) >= thr), n = b.filter(x => x).length; if (!n) return '';
     if (n === 12) return L('hele året', 'all year');
     let s0 = b.indexOf(false); const out = [];
     for (let k = 1; k <= 12; k++){ const m = (s0 + k) % 12; if (b[m]){ let e = m; while (b[(e + 1) % 12]) e = (e + 1) % 12; out.push(e === m ? mshort(m) : mshort(m) + '–' + mshort(e)); k += (e - m + 12) % 12; } }
@@ -305,12 +306,14 @@ const GUIDE = (() => {
       if (havVes(S.lic, sp, H) != null) return L('Med havtillatelsen din gjelder fartøykvoten hele året nord for 62° N.', 'Your ocean permit has a year-round vessel quota north of 62° N.');
       const d = bkSeason(y);
       const stop = S.t / 60 >= d.notice ? L('Stoppdato ' + dateText(d.stop) + '.', 'Closing date ' + dateText(d.stop) + '.') :
-        L('Fisket stenger når gruppekvoten er tatt. Du får varsel i Meldinger.', 'The fishery closes when the group quota is filled. Watch Messages for the notice.');
+        L('De beste månedene viser når det er mest fisk. Fisket kan stenge tidligere hvis gruppekvoten blir tatt. Du får varsel i Meldinger.', 'The best months show when fish are most abundant. The fishery can close earlier if the group quota is filled. Watch Messages for the notice.');
       return L('Kystfisket i ' + y + ' åpner ' + dateText(d.open) + '. Direktefiske krever blad B og båt under 28 m. Ellers gjelder bifangstreglene. ',
         'In ' + y + ' the coastal fishery opens on ' + dateText(d.open) + '. Targeting it requires blad B and a boat under 28 m. Otherwise bycatch rules apply. ') + stop;
     }
     if (sp === 'kveite' && kvNorsk()) return kveiteClosed(monthH(6), p) ? L('Sør for 62° N er kveita fredet hele året.', 'Closed all year south of 62° N.') : L('Åpent fra 21. april til og med 19. desember. Sjekk fredningsområdene i Regler.', 'Open from 21 April through 19 December. Check protected areas in Rules.');
     if (sp === 'hummer') return L('Her kan du sette hummerteiner fra 1. oktober kl. 08 til og med ', 'Here the lobster season runs from 1 October at 08:00 through ') + (hummerSouth(p) ? L('30. november.', '30 November.') : L('31. desember.', '31 December.'));
+    if (sp === 'uer' && southRedfish(p)) return L('Sør for 62° N gjelder ikke den nordlige begrensningen på uerfiske. Sjekk Regler før du setter.',
+      'South of 62° N the northern redfish restriction does not apply. Check Rules before setting gear.');
     if (sp === 'uer') return L('Nord for 62° N kan du fiske etter uer med juksa fra båt under 15 m fra 1. juni til og med 31. august. Ellers bare bifangst.', 'North of 62° N, target redfish by jig from a boat under 15 m from 1 June through 31 August. Otherwise bycatch only.');
     if (sp === 'breiflabb' && kvNorsk() && brfClosed(p, monthH(0))) return L('Her kan du sette breiflabbgarn fra 21. mai til og med 19. desember.', 'Here you may set monkfish nets from 21 May through 19 December.');
     if (sp === 'makrell') return L('Makrellen kommer inn under land fra juni til oktober. I åpen gruppe må båten være under ' + MAKQ.len + ' m og eieren om bord. Sjekk Kvote før du drar.',
@@ -348,6 +351,8 @@ const GUIDE = (() => {
         section(L('Levering og kvote', 'Landing and quota') + ' · ' + year,
         L('Velg Fryste klør eller Levende krabbe under Om bord › Båten › Turen. Finn et mottak med kai for fartøyet. Levende krabbe går først på tilleggskvoten. Resten teller sammen med fryste klør og død krabbe i rund vekt.',
           'Choose Frozen clusters or Live crab under Aboard › The boat › The trip. Find a plant with a suitable quay. Live crab uses the extra quota first. The rest counts with frozen clusters and dead crab in round weight.'),
+        (quota.known ? '' : '<p><b>' + L('Kvotene for ' + year + ' er anslag i spillet. Sjekk Kvote før du drar.',
+          'The ' + year + ' quotas are in-game estimates. Check Quota before departure.') + '</b></p>') +
         kv(L('Fartøykvote før fleks', 'Vessel quota before flex'), fmt(quota.vq, 0) + ' t') + kv(L('Tillegg for levende', 'Extra for live crab'), fmt(quota.tq, 0) + ' t') +
         kv(L('Fryste klør', 'Frozen clusters') + ' · ' + mname(m), fmt(s.pm[m], 0) + ' kr/kg') + kv(L('Levende', 'Live') + ' · ' + mname(m), fmt(s.pmL[m], 0) + ' kr/kg') +
         '<p class="ph-note">' + L('Veiledende priser per kg rund vekt. Se sluttseddelen for oppgjøret.', 'Indicative prices per kg round weight. See the landing note for your payment.') + '</p>')) +

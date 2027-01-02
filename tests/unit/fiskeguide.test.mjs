@@ -36,6 +36,34 @@ export default async function(t){
   G.act('gdMon', {m:2});
   t.ok(G.page().includes('Lite der du er'), 'in March the same grounds are poor');
   s.t = K.p2SnoUTC(2026, 0, 1) * 60;
+  // Render the cards too: a correct status can still be dropped from the best-month list.
+  s.fm = {...s.fm, b:true};
+  s.boat.type = 'sjark';
+  K.applyVessel();
+  K.set('depthF', () => 700);
+  const card = (sp, m) => { G.act('gdSp', {sp}); G.act('gdMon', {m}); return G.page(); };
+  for (const [lat, lon] of [[69.5, 14.5], [70.72, 15.5], [71.3, 14.5]]){
+    s.boat.pos = K.P(lat, lon);
+    const text = card('blakveite', 6);
+    t.ok(text.includes('mai–aug') && text.includes('Sjekk kvoten') && !text.includes('Stoppdato'), 'best months before quota closure is announced at ' + lat + ' N: ' + G.monthsTxt('blakveite', 0.75));
+  }
+  for (const lang of ['no', 'en']){
+    s.lang = lang;
+    const no = lang === 'no';
+    s.t = K.p2SnoUTC(2026, 7, 18) * 60;
+    const known = card('snokrabbe', 2);
+    t.ok(known.includes('2027') && known.includes('389 t') && known.includes('111 t'), lang + ' published snow crab allocation');
+    s.t = K.p2SnoUTC(2028, 7, 18) * 60;
+    const future = card('snokrabbe', 2);
+    t.ok(future.includes('2029') && future.includes(no ? 'anslag' : 'estimate') && future.includes(K.snoYear(2029).vq + ' t') && future.includes(K.snoYear(2029).tq + ' t'), lang + ' distinguishes the next year’s simulated quota from a published allocation');
+    s.boat.pos = K.P(60, 5);
+    const south = card('uer', 0);
+    t.ok(G.status('uer', 0) === 'open' && south.includes(no ? 'Sør for 62°' : 'South of 62°') && !/bare bifangst|by-?catch only/i.test(south), lang + ' no northern redfish restriction in the south');
+    s.boat.pos = K.P(69.5, 14.5);
+    t.eq([G.status('uer', 0),G.status('uer', 6)], ['bycatch','open'], lang + ' redfish in the north');
+  }
+  s.lang = 'no';
+  s.t = K.p2SnoUTC(2026, 0, 1) * 60;
   const bk = K.bkSeason(2026), end = K.gDate(bk.stop).getUTCMonth();
   t.eq(G.status('blakveite', end), 'quota', 'before the Directorate’s notice, the closure is not public');
   s.t = bk.notice * 60;

@@ -4285,16 +4285,16 @@ Tilbakemelding: the players' feedback on the phone (05.10.2026)
 
 - **1** Tilbakemelding: the players' feedback on the phone (05.10.2026)
 
-## `src/js/ui/06f-fishguide.js` (607 linjer)
+## `src/js/ui/06f-fishguide.js` (612 linjer)
 
 the phone's Fiskeguide app (08.10.2026; Jonas: «en intuitiv app til telefonen der spillere kan gå inn å lese kjapt om hvor de burde
 
 - **1** the phone's Fiskeguide app (08.10.2026; Jonas: «en intuitiv app til telefonen der spillere kan gå inn å lese kjapt om hvor de burde
-- **180** the gear (20.10.2026: read from the model, as it fishes): how much each takes of the species against the plain jig (1). The jig
-- **218** the month view
-- **261** the year view
-- **269** the species card
-- **396** the gear (FG1, 29.11.2026; Jonas: «fiskeguiden mye mer detaljert slik at den faktisk forteller hvordan utstyr brukes og til
+- **181** the gear (20.10.2026: read from the model, as it fishes): how much each takes of the species against the plain jig (1). The jig
+- **219** the month view
+- **262** the year view
+- **270** the species card
+- **401** the gear (FG1, 29.11.2026; Jonas: «fiskeguiden mye mer detaljert slik at den faktisk forteller hvordan utstyr brukes og til
 
 ## `src/js/ui/07-guide.js` (501 linjer)
 

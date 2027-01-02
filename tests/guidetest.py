@@ -27,7 +27,12 @@ async def main():
             return await pg.evaluate("""[...document.querySelectorAll('.gd-row')].map(x => ({sp:x.dataset.sp, dim:x.classList.contains('dim'), chips:[...x.querySelectorAll('.gd-chip')].map(c => c.innerText)}))""")
         await tap('.gd-mon button[data-m="2"]'); mar = await rows()
         await tap('.gd-mon button[data-m="0"]'); jan = await rows()
+        async def closed_sizes():
+            return await pg.evaluate("""() => [...document.querySelectorAll('.gd-row .gd-chip')].filter(c => /^(Fredet|Stengt)$/.test(c.textContent)).map(c => [c.textContent, c.clientWidth, c.scrollWidth])""")
+        closed = await closed_sizes()
         await tap('.gd-mon button[data-m="6"]'); jul = await rows()
+        closed += await closed_sizes()
+        print(ok({label for label, _, _ in closed} == {'Fredet', 'Stengt'} and all(w >= sw for _, w, sw in closed)), 'the closure labels fit their chips', closed)
         await tap('.gd-mon button[data-m="3"]'); apr = await rows()
         await tap('.gd-mon button[data-m="9"]'); okt = await rows()
         f = lambda L, sp: next(x for x in L if x['sp'] == sp)
