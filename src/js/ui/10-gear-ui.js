@@ -170,14 +170,18 @@ function gearPanel(){
   if (mine.length) h.push('<ul class="wps">' + mine.map(s => '<li><span class="n" style="background:' + SETCOL[s.kind] + '"></span><span class="lbl">' + setLabel(s) + '<small>' + coordStr(setMid(s)) + ' · ' + fmt(dist(b.pos, setMid(s)) / NM, 1) + ' nm</small></span></li>').join('') + '</ul>');
   return h.join('');
 }
+const FRIEND_COL = '#3ccf86';
+const friendGear = s => typeof FRIENDS !== 'undefined' && FRIENDS.owns(s);
 // the chart: two buoys and the string between them, for every vessel in the company
 function gearSvg(u){
   const g = [];
-  // the other players' sets, in grey and without a name (tilbakemelding #35): under ours, and not tappable, so a route can go by them
+  // the other players' sets, in grey and without a name (tilbakemelding #35): under ours, and not tappable, so a route can go by them.
+  // A friend's are in the green of her boat (steg 349); the name stays on the card (Jonas 02.11.2026)
   for (const s of PEERGEAR){
-    const dash = s.k === 'line' ? ' stroke-dasharray="' + (5 * u) + ' ' + (3 * u) + '"' : s.k === 'teine' ? ' stroke-dasharray="' + (1.5 * u) + ' ' + (3 * u) + '"' : '';
-    g.push('<line x1="' + s.a.x + '" y1="' + s.a.y + '" x2="' + s.b.x + '" y2="' + s.b.y + '" class="gline peer" stroke="#8d9aa3" stroke-width="' + (1.8 * u) + '"' + dash + '/>');
-    for (const e of [s.a, s.b]) g.push('<circle cx="' + e.x + '" cy="' + e.y + '" r="' + (3.2 * u) + '" class="buoy peer" fill="#a9b4bb" stroke-width="' + (1.1 * u) + '"/>');
+    const dash = s.k === 'line' ? ' stroke-dasharray="' + (5 * u) + ' ' + (3 * u) + '"' : s.k === 'teine' ? ' stroke-dasharray="' + (1.5 * u) + ' ' + (3 * u) + '"' : '', fr = friendGear(s);
+    if (fr) g.push('<line x1="' + s.a.x + '" y1="' + s.a.y + '" x2="' + s.b.x + '" y2="' + s.b.y + '" class="gline peer gcase" stroke="#0f5a35" stroke-width="' + (4.2 * u) + '"/>');   // (a dark casing: the green must show on the heat map's green)
+    g.push('<line x1="' + s.a.x + '" y1="' + s.a.y + '" x2="' + s.b.x + '" y2="' + s.b.y + '" class="gline peer' + (fr ? ' friend' : '') + '" stroke="' + (fr ? FRIEND_COL : '#8d9aa3') + '" stroke-width="' + ((fr ? 2.2 : 1.8) * u) + '"' + dash + '/>');
+    for (const e of [s.a, s.b]) g.push('<circle cx="' + e.x + '" cy="' + e.y + '" r="' + ((fr ? 3.8 : 3.2) * u) + '" class="buoy peer' + (fr ? ' friend' : '') + '" fill="' + (fr ? FRIEND_COL : '#a9b4bb') + '" stroke-width="' + (1.1 * u) + '"/>');
   }
   // the coast boats' and the ocean fleet's nets, lines and pots (NPCGEAR, 05-vessels.js, 05d-hav.js): in the grey of the others' sets,
   // with no name (Jonas 02.11.2026: a tap on a buoy tells whose it is, otherGearCard)
@@ -202,7 +206,7 @@ function otherGearCard(s){
   const el = $('aisCard'), G = GEAR[s.k], peer = PEERGEAR.includes(s), m = dist(s.a, s.b) * 1000, me = S.boat && S.boat.pos ? Math.min(dist(s.a, S.boat.pos), dist(s.b, S.boat.pos)) / NM : null;
   const rows = [[GL('Redskap', 'Gear'), G ? GL(G.no, G.en) : s.k], peer ? [GL('Eier', 'Owner'), s.user || '–'] : [GL('Eier', 'Owner'), GL('Fiskefartøy', 'Fishing vessel')], [GL('Båt', 'Boat'), (peer ? s.boat : s.name) || '–'],
     [GL('Lengde', 'Length'), m >= 1000 ? fmt(m / 1000, 1) + ' km' : Math.round(m) + ' m']].concat(me == null ? [] : [[GL('Avstand', 'Distance'), fmt(me, 1) + ' nm']]);
-  AISSEL = null; el.innerHTML = '<div class="ai-h"><b>' + (G ? GL(G.no, G.en) : s.k) + '</b><button type="button" id="aisX" aria-label="Lukk">✕</button></div><div class="ai-t">' + (peer ? GL('Spillerens redskap', "A player's gear") : GL('Fiskefartøyets redskap', "A fishing vessel's gear")) + '</div>' +
+  AISSEL = null; el.innerHTML = '<div class="ai-h"><b>' + (G ? GL(G.no, G.en) : s.k) + '</b><button type="button" id="aisX" aria-label="Lukk">✕</button></div><div class="ai-t">' + (peer && friendGear(s) ? GL('Vennens redskap', "A friend's gear") : peer ? GL('Spillerens redskap', "A player's gear") : GL('Fiskefartøyets redskap', "A fishing vessel's gear")) + '</div>' +
     rows.map(r => '<div class="ai-r"><span>' + r[0] + '</span><span>' + pinEsc(r[1]) + '</span></div>').join('');
   el.hidden = false; $('aisX').onclick = () => { el.hidden = true; };
 }

@@ -26,6 +26,19 @@ Bekreftelse på agnkjøp viser kilo og agnslag på valgt språk.
   - **Ytelsen:** linjer på én piksel, høyst fire tegnekall i bildet (tau, flytetau, masker, teiner), faste buffere (ingen søppel per bilde). Det som ligger dypere enn sikten, regnes ikke, masker og taumer bare innen 120 m av øyet (`UNDER_DET`), og strekkene blir lengre med avstanden. Bunnen leses for høyst seks nye sett per bilde. Målt (JS i bildet, `G3._debug.gearU`, under SwiftShader, så tallene er høye og støyete): to sett 0,1–0,4 ms; 60 sett på 3–8 m (verste tilfelle) 2,9–4,2 ms og ett bilde på 1 s i første utgave, 1,1–1,3 ms og ingen stopp etter. Bildetakten kan ikke måles under SwiftShader (sekunder per bilde); det bør måles på nettbrettet med «uten redskap under vann» i profilen (`#prof`).
 - **Juksa bare på båter som er rigget for den (Jonas 03.11.2026: «En havfiskebåt skal ikke kunne fiske med juksa»):** `vesselJigs` i `core/10-gear.js` leser `VESSELS[...].rigs`. Havfiskefartøyene (`snokrabbe`, `autoliner`, `bunntral`, `pelagisk`, `ringnot38`) har ikke `juksa` der. Knappen «Jukse» er grå med grunnen, «Start jukse» sier nei, og fiskeminuttet tar ingen juksefisk på dem (båten ligger og venter ved redskapet). Test: `tests/unit/jig.test.mjs`.
 
+## 5.31b Fiske i lag: vennens bruk og strengen din ved siden av (steg 349, 31.12.2026, #1219)
+
+Første del av ønsket i #1207 (to spillere med hver sin autoliner på samme felt). Ingen endring i databasen: alt leser vennelista (`friends_get`) og `PEERGEAR` (5.31), som spillet henter fra før.
+
+- **Hvem som er venn:** `gear_near2` gir bare eierens spillernavn og båt, og `friends_get` gir vennens navn. Navnene er unike (`names_lower`), så et sett er en venns når navnene er like uten hensyn til store og små bokstaver (`nbFriend` i `core/10h-nabobruk.js`). Et sett uten navn (admin har tatt navnet bort) er aldri en venns.
+- **I kartet:** en venns sett tegnes i vennefargen (`FRIEND_COL`, `friendGear` i `ui/10-gear-ui.js`), også i 3D-plotteren (`view3d/13-instruments.js`). Kartet viser fortsatt ingen navn (Jonas 02.11.2026); kortet sier «Vennens redskap» med eier og båt.
+- **Venner-appen** (`ui/10k-friends.js`, `gearOf`): vennens kort har linja «Bruk i sjøen nær deg» og «Vis bruket», som åpner kartet på nærmeste sett med kortet.
+- **«Sett ut»** (`ui/03d-setmode.js`): innen 2 km (`NABO.par`) fra en venns streng starter din parallelt med den, den veien som ligger nærmest båtens kurs (`nbHdg`). Krysser strengen du tegner et annet bruk, eller ligger den under 100 m (`NABO.gap`) fra det, sier linja i settefeltet det (`nbWarn`): vennens med navn, andre spilleres og fiskefartøyenes (`NPCGEAR`) uten. Det er et varsel og stopper ikke settingen.
+- **Driftsplanens kart** (`ui/03g-planmap.js`): når en av planens strenger krysser eller ligger tett på et annet bruk, står den samme linja i feltet over kartet. Søket som legger strengene i ringen, tar ikke hensyn til andres bruk ennå.
+- **Varselet sier bare det som floker seg:** aldri noe om fisken på feltet (`CLAUDE.md`, «Spilleren får aldri vite at et sted er nedfisket»).
+- **Grensen:** `PEERGEAR` er de andres bruk innen 30 km fra båten du følger (`GEAR_R`). En venns bruk lenger unna, eller sett fra kaia, synes ikke; det krever en endring på serveren og står i #1207.
+- **Tester:** `tests/unit/nabobruk.test.mjs` (kryssing, avstand, parallell kurs, hvem som er venn, teksten) og `tests/nabobruk.py` (kartet, kortet, Venner-appen og «Sett ut» i begge formater, mot en etterligning av databasen).
+
 ## Redskap i sjøen: garn, line og teiner (R1–R7, ferdig 30.09.2026)
 
 Jonas' valg: alle tre kystredskapene i samme runde, ståtid for line som avveiing, ekte krabberegler, og egning både i egnebua og av mannskapet. Snurrevad, trål og ringnot kommer senere med større båter, lisenser og nye farvann (12 nm fra grunnlinja ligger utenfor kartet).

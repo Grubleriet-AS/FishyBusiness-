@@ -38,7 +38,8 @@ function setWarn(){
   const L = (no, en) => S.lang === 'no' ? no : en;
   if (SETM.kind === 'garn'){ const l = ((S.pgear || {}).nets || []).find(x => x.id === (SETM.spec || {}).nid);
     if (l && netTy(l) === 'kveite' && !bkDirect(S.t / 60, BOAT.len)) return L('Direktefisket etter blåkveite er stengt nå. Blåkveite kan bare være bifangst, høyst 7 % av ukas landinger, og resten blir inndratt.', 'The direct fishery for Greenland halibut is closed now. It can only be bycatch, at most 7 % of the week\'s landings, and the rest is confiscated.'); }
-  return null;
+  // (steg 349: the string as drawn crosses or crowds someone else's gear; the sea is shared, so it is said and not refused)
+  return SETM.to ? null : nbWarn(S.boat.pos, setEnd(), typeof FRIENDS !== 'undefined' ? FRIENDS.names() : []);
 }
 function setModeStart(c){
   const L = (no, en) => S.lang === 'no' ? no : en;
@@ -47,6 +48,8 @@ function setModeStart(c){
   // all the tubs at once zoomed the chart far out on a phone. The autoline's lengths and the pots start as before)
   const one = c.kind === 'line' && !(c.spec && isAuto(c.spec.lk));
   SETM = {kind:c.kind, spec:Object.assign({}, c.spec), n:one ? Math.min(1, c.n) : c.n, max:c.n, hdg:S.boat.heading || 0, lbl:c.lbl, fix:c.kind === 'garn'};
+  // (steg 349: beside a friend's string yours starts parallel to it, core/10h-nabobruk.js)
+  { const h = typeof FRIENDS !== 'undefined' ? nbHdg(S.boat.pos, SETM.hdg, PEERGEAR.filter(FRIENDS.owns), NABO.par) : null; if (h != null) SETM.hdg = h; }
   setModeOpen();
 }
 // the chart with the line in it (the nets, lines and pots above, and the trawl's tow)
