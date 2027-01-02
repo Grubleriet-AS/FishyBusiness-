@@ -7,7 +7,7 @@ export default function (t){
   const c0 = kkCount();
   t.eq(c0.mottak[1], PORTS.filter(q => q.mottak).length, 'mottakene er havnene med mottak');
   t.ok(c0.mottak[1] >= 150, 'over 150 mottak langs hele kysten (' + c0.mottak[1] + ')');
-  t.eq(c0.fyr[1], FYR.length, 'fyrene er de 134 i fyr.json');
+  t.eq(c0.fyr[1], FYR.length, `fyrene er de ${FYR.length} i fyr.json`);
   t.eq(c0.omr[1], RU.hom.length, 'statistikkområdene er Fiskeridirektoratets hovedområder (' + RU.hom.length + ')');
   t.eq(c0.arter[1], kkSpecies().length, 'artene er de kystflåten kan lande');
   t.eq(c0.mottak[0] + c0.fyr[0] + c0.arter[0] + c0.omr[0], 0, 'et nytt spill har ingen prikker');
