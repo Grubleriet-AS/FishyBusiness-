@@ -45,6 +45,9 @@ export default function (t){
       T = lie(plant.id, 'sjark'); T.naust = {port:plant.id}; T.boat.berth = 'naust'; const qf = K.get('quayFace'); K.set('quayFace', (id, w) => w === 'naust' ? {} : qf(id, w)); try { K.shallowOut(); t.eq(T.boat.port, plant.id, 'ved naustet sitt blir hun liggende'); } finally { K.set('quayFace', qf); }
       K.set('S', S); }
   } finally { SJO.on = on; INN.steder = ST0; if (D0 === undefined) delete INN.dybde; else INN.dybde = D0; K.set('mapReadyAt', ready); }
+  // the vessels that lie there day and night are the reason (Finnøy, steg 146), and only for the types they shut out
+  { const yard = K.placesNear(PORTS.find(q => q.mottak).p, 'verft', 1)[0].pt, d0 = INN.dybde, l0 = INN.ligger, on0 = SJO.on; SJO.on = true; INN.dybde = {[yard.id]:{bunntral:'trangt', pelagisk:'trangt'}}; INN.ligger = {[yard.id]:{bunntral:'trangt'}};
+    t.ok(/^Fartøyene som ligger ved kaia her/.test((K.innWhy(yard, 'bunntral') || [''])[0]) && /for trang/.test((K.innWhy(yard, 'pelagisk') || [''])[0]), 'fartøyene ved kaia er grunnen der de er det, ellers innseilingen', [K.innWhy(yard, 'bunntral'), K.innWhy(yard, 'pelagisk')]); INN.dybde = d0; INN.ligger = l0; SJO.on = on0; }
   // the file as it is: every place is one of the game's, every type a boat, every reason one innWhy has words for
   { const V = K.get('VESSELS'), bad = []; for (const [id, o] of Object.entries(INN.dybde || {})) for (const [ty, w] of Object.entries(o)) if (!PORTS.some(q => q.id === id) || !V[ty] || !['kai', 'grunt', 'trangt', 'bru'].includes(w)) bad.push([id, ty, w]);
     // the race up the coast: every checkpoint has a quay that takes each of the coast's boats (09o-kapplop.js lopCpOf: any port within its circle), and the depths shut none to an ocean vessel that the quays did not

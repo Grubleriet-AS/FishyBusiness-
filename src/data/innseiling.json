@@ -916,6 +916,11 @@
   "sv222736_1463203": {
    "kyst21": "kai"
   },
+  "sv229576_1455294": {
+   "autoliner": "trangt",
+   "snokrabbe": "trangt",
+   "bunntral": "trangt"
+  },
   "sv256224_1113043": {
    "kyst21": "kai",
    "kyst15": "kai",
@@ -1768,5 +1773,13 @@
    "teinekat": 4
   }
  },
- "plassOm": "By the chart's own depths: how far along the face (m) from the middle a boat lies where the middle is too shallow for her, the nearest place with half a metre under her keel (07-harbours.js berthSlide; tools/autonav/grenser.py --dybde). Not edited by hand."
+ "plassOm": "By the chart's own depths: how far along the face (m) from the middle a boat lies where the middle is too shallow for her, the nearest place with half a metre under her keel (07-harbours.js berthSlide; tools/autonav/grenser.py --dybde). Not edited by hand.",
+ "ligger": {
+  "sv229576_1455294": {
+   "autoliner": "trangt",
+   "snokrabbe": "trangt",
+   "bunntral": "trangt"
+  }
+ },
+ "liggerOm": "What the vessels of the game that lie by a berth day and night add to «dybde»: the types with no way past them (tools/autonav/grenser.py --ligger). Not edited by hand."
 }

@@ -226,6 +226,7 @@ function innWhy(pt, type){ const V = VESSELS[type], I = INNSEILING; if (!I || !p
   return w === 'bru' ? ['Brua på vei inn hit er for lav for båten.', 'The bridge on the way in here is too low for the vessel.']
     : w === 'kai' ? ['Det er for grunt ved kaia her for en dypgang på ' + nf(V.draft) + ' m.', 'It is too shallow at the quay here for a draught of ' + en(V.draft) + ' m.']
     : w === 'grunt' ? ['Innseilingen hit er for grunn for en dypgang på ' + nf(V.draft) + ' m.', 'The way in here is too shallow for a draught of ' + en(V.draft) + ' m.']
+    : d && I.ligger && I.ligger[pt.id] && I.ligger[pt.id][type] ? ['Fartøyene som ligger ved kaia her, gir ikke plass til en båt på ' + L + ' m.', 'The vessels lying at the quay here leave no room for a ' + L + ' m vessel.']   // (steg 146: day and night, grenser.py --ligger)
     : ['Innseilingen hit er for trang for en båt på ' + L + ' m.', 'The way in here is too narrow for a ' + L + ' m vessel.']; }
 function placeWhy(pt, type){
   const V = VESSELS[type]; if (!pt || !V) return null;
