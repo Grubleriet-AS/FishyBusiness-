@@ -223,6 +223,9 @@ export default async function (t){
         const next = pl => { S.t++; K.baneSail(pl, S.boat, Infinity); };
         const ship = x => ({t:1, x:far.x+x, z:far.z, l:5, w:2, ux:0, uz:1});
         const pl = await start(600), g = K.baneLeg(pl), log0 = S.log.length;
+        // (one that has come to lie in the way in, within a length and a half of the berth but clear of it, stops her there; one right beside the berth does not, steg 146)
+        { const B = K.baneOf(g).B, boat = K.farbBoat('sjark'), pq = {b2:{plot:null}, wps:[{port:'x'}]}, gq = {q:g.q, i0:0, n:1}, see = (dx, dz) => { traffic = [{t:1, x:far.x + 600 + dx, z:far.z + dz, l:3, w:1, ux:1, uz:0}]; return K.styrTraffic(pq, gq, B, boat, 500, B.len); };
+          const inn = see(-11, 0), ved = see(0, boat.B / 2 + 1.2); traffic = []; t.ok(inn && inn.s < B.len - 11 && !ved, 'et fartøy i veien like utenfor kaiplassen stopper henne, og ikke et som ligger ved siden av den', [inn && inn.s, ved && ved.s, B.len]); }
         traffic = [ship(70)]; next(pl);
         const s = pl.b2.s, idx = pl.idx;
         t.ok(s > 0 && s < 60 && S.boat.v === 0, 'minuttsteget stopper før fartøyet midt i steget', s);

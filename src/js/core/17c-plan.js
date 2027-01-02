@@ -449,12 +449,17 @@ function planBlockOf(hit, boat, side, c2, tries, seen){ const key = hit.what + '
 function planBed(h, a, b, own, zn, atA, atB){ if (!zn || h.keel == null) return true; let in_ = false, ok = false;
   for (const [on, E, z] of [[atA, a, zn.a], [atB, b, zn.b]]) if (on && z && z.k0 != null && Math.hypot(h.x - E[0], h.z - E[1]) < own){ in_ = true; if (h.keel >= z.k0 - 1e-9) ok = true; }
   return ok || !in_; }
+// The vessels by her berth (steg 146): one that touches her, or is nearer than the margin m, as she lies there is let pass, as near as it is then, for no way in keeps clear of it. Any other
+// is in her way as it is anywhere. Until then every vessel within own of the berth was let pass, 50 m for the boat of 38, and she went in to Finnøy through two fast ferries at their quay
+// 45 m from hers (--alle, 02.01.2027). The vessels are the game's own, and none of them lies in her berth (berthKeep, 07-harbours.js) but by the timetable
+function planBeside(x, z, hd, boat, H, m){ const by = new Map(); try { farbPose(x, z, hd, boat, H, {m:m + 2 * PLAN.havn.strict, boats:true, trafficOnly:true, skip:h => { by.set(h.id, h.d || 0); return true; }}); } catch (e){} return by; }
+function planBoatBy(h, z){ return !z || !z.by || z.by.has(h.id) && (h.d || 0) >= z.by.get(h.id) - (z.bt || 0.05 + PLAN.havn.strict); }   // (bt: for the search, which asks PLAN.havn.strict more than the check)
 function planSkip(h, X, Z, a, b, own, L, zn, ends){
   const atA = !ends || (!!ends.from && !(ends.seaA && (h.box || h.R)));
   const atB = !ends || !!ends.to;
   if (!atA && !atB) return false;
   const nearE = (x, z, r) => (atA && Math.hypot(x - a[0], z - a[1]) < r) || (atB && Math.hypot(x - b[0], z - b[1]) < r);
-  if (h.what === 'grunn') return nearE(h.x, h.z, own) && planBed(h, a, b, own, zn, atA, atB); if (h.box) return nearE(h.x, h.z, own); if (h.R) return nearE(h.x, h.z, own + h.R);
+  if (h.what === 'grunn') return nearE(h.x, h.z, own) && planBed(h, a, b, own, zn, atA, atB); if (h.box || h.R){ const r = own + (h.box ? 0 : h.R); return atA && Math.hypot(h.x - a[0], h.z - a[1]) < r && planBoatBy(h, zn && zn.a) || atB && Math.hypot(h.x - b[0], h.z - b[1]) < r && planBoatBy(h, zn && zn.b); }
   if (!zn || (!zn.a && !zn.b)) return planTouchP(h) ? nearE(h.x, h.z, own) : nearE(X, Z, 0.9 * L);
   for (const [E, z] of [[a, zn.a], [b, zn.b]]){ if (!z) continue; const D = Math.hypot(X - E[0], Z - E[1]), f0 = 0.5 * L; if (D >= z.r) continue;
     return (h.d || 0) >= (D <= f0 ? z.n0 : z.n0 + (zn.side - z.n0) * (D - f0) / Math.max(1e-6, z.r - f0)) - 1e-9; }
@@ -496,7 +501,7 @@ function planZones(boat, Hmin, side, own, ax, az, bx, bz, opt, dep, arr){
   // (what she has to the land, the quay and the things at the berth itself, PLAN.havn.fend at most: n0 for the check, n0s for the
   // search, which asks PLAN.havn.strict more of every place so that what it finds stands in the check)
   const zn = dep || arr ? {side, a:null, b:null} : null;
-  if (zn){ const HV = PLAN.havn, at0 = (x, z, hd) => { let m = HV.fend, k = HV.bed; try { farbPose(x, z, hd, boat, Hmin, {m:HV.fend, keel:planKeel(), skip:h => { if (h.what === 'grunn'){ if (h.keel < k) k = h.keel; } else if (!h.box && !h.R && (h.d || 0) < m) m = h.d || 0; return true; }}); } catch (e){} const n0s = Math.max(0, m - 0.05); return {r:own, n0:Math.max(0, n0s - HV.strict), n0s, k0:k - HV.bed, k0s:k}; };   // (k0, k0s: the water, planBed, for the check and for the search)
+  if (zn){ const HV = PLAN.havn, at0 = (x, z, hd) => { let m = HV.fend, k = HV.bed; try { farbPose(x, z, hd, boat, Hmin, {m:HV.fend, keel:planKeel(), skip:h => { if (h.what === 'grunn'){ if (h.keel < k) k = h.keel; } else if (!h.box && !h.R && (h.d || 0) < m) m = h.d || 0; return true; }}); } catch (e){} const n0s = Math.max(0, m - 0.05); return {r:own, n0:Math.max(0, n0s - HV.strict), n0s, k0:k - HV.bed, k0s:k, by:planBeside(x, z, hd, boat, Hmin, side)}; };   // (k0, k0s: the water, planBed, for the check and for the search; by: the vessels)
     if (dep) zn.a = at0(ax, az, opt.from.hd); if (arr) zn.b = at0(bx, bz, opt.to.hd); }
   return zn;
 }
@@ -641,7 +646,7 @@ async function planBane(a, b, type, opt){ if (!(opt && (opt.near || opt.soft || 
     // it, that end is as before: the way as it came)
     { const P = rev ? r.path.slice().reverse() : r.path, cum = [0]; for (let i = 1; i < P.length; i++) cum.push(cum[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); const tot = cum[P.length - 1];
       const along = d => { let i = 1; while (i < P.length - 1 && cum[i] < d) i++; const l = cum[i] - cum[i - 1], u = l > 0 ? Math.max(0, Math.min(1, (d - cum[i - 1]) / l)) : 0; return {x:P[i - 1][0] + (P[i][0] - P[i - 1][0]) * u, z:P[i - 1][1] + (P[i][1] - P[i - 1][1]) * u, psi:Math.atan2(P[i][0] - P[i - 1][0], -(P[i][1] - P[i - 1][1])), i}; };
-      const freeH = (e0, z0, ban) => { const zs = {side:side + PLAN.havn.strict, a:{r:z0.r, n0:z0.n0s, k0:z0.k0s}, b:null}, rB = Math.max(1, 0.12 * boat.L), K = PLAN.hvPose || (PLAN.hvPose = new Map()), k0 = [ty, e0[0], e0[1], z0.r, z0.n0s, z0.k0s, Hmin, side].join(); let seen = K.get(k0); if (!seen) K.set(k0, seen = {at:new Map(), wet:new Map()});
+      const freeH = (e0, z0, ban) => { const zs = {side:side + PLAN.havn.strict, a:{r:z0.r, n0:z0.n0s, k0:z0.k0s, by:z0.by, bt:0.05}, b:null}, rB = Math.max(1, 0.12 * boat.L), K = PLAN.hvPose || (PLAN.hvPose = new Map()), k0 = [ty, e0[0], e0[1], z0.r, z0.n0s, z0.k0s, Hmin, side].join(); let seen = K.get(k0); if (!seen) K.set(k0, seen = {at:new Map(), wet:new Map()});
         return (x, z, psi) => { for (const q of ban) if (Math.hypot(x - q[0], z - q[1]) < rB) return false; const k = Math.round((x - e0[0]) * 50) + ',' + Math.round((z - e0[1]) * 50) + ',' + Math.round(psi * 200); let ok = seen.at.get(k); if (ok !== undefined) return ok;
           try { ok = !farbPose(x, z, psi, boat, Hmin, {m:side + 2 * PLAN.havn.strict, keel:planKeel(), squat:0, boats:true, wet:seen.wet, skip:(h, X, Z) => planSkip(h, X, Z, e0, e0, own, boat.L, zs)}); } catch (e){ ok = false; } seen.at.set(k, ok); return ok; }; };
       // (what was asked of a place is kept through the plan too, for the searches with something new shut: PLAN.hvPose)

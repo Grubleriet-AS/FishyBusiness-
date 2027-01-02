@@ -203,6 +203,14 @@ export default function (t){
     t.ok(K.planSkip(Object.assign({}, ship, {x:1040, z:30}), 1030, 10, a, b, own, 45.4), 'med midten innenfor er hun det');
     t.ok(K.planSkip({what:'båt', id:'båt#1080,0', x:1080, z:0, R:20}, 1050, 0, a, b, own, 45.4), 'en bøye regnes etter kanten av sirkelen hun svinger på');
     t.ok(!K.planSkip({what:'grunn', id:'1,2', x:500, z:0}, 500, 0, a, b, own, 45.4), 'grunt vann midt på veien teller'); }
+  // and where her heading at the berth is known, only the vessels that are by her hull as she lies there are let pass, as near as they are then (Finnøy storbåtverft, steg 146: two fast ferries at their
+  // quay 45 m from hers, and she went in through them)
+  if (K.get('planBeside')){ const B = K.get('FARB'), w0 = B.w, old = K.get('farbBoats'), bt = Object.assign({}, K.farbBoat('kyst21')), L = bt.L, W = bt.B, own = 1.3 * L, e = [1000, 0], box = (x, z) => ({t:1, x, z, l:10, w:3, ux:0, uz:1});
+    try { B.w = null; const near = box(1000 + W / 2 + 3 + 0.3, 0), far = box(1000 - W / 2 - 9, 0), in_ = box(1000, L / 2 + 8), L3 = [near, far, in_]; K.set('farbBoats', () => L3);
+      const by = K.planBeside(1000, 0, 0, bt, 0, 0.5), id = o => 'båt#' + Math.round(o.x) + ',' + Math.round(o.z); t.ok(by.size === 2 && Math.abs(by.get(id(near)) - 0.3) < 0.2 && by.get(id(in_)) === 0, 'ved kaiplassen ligger én 0,3 m fra henne og én i plassen; den tredje, 6 m unna, er ikke med', [...by]);
+      const zn = {side:0.5, a:null, b:{r:own, n0:0, n0s:0.1, k0:0, by}}, hit = (o, d) => K.planSkip({what:'båt', id:id(o), x:o.x, z:o.z, R:11, box:[0, 1, 10, 3], d}, 995, 0, [0, 0], e, own, L, zn);
+      t.ok(!hit(far, 0) && !hit(far, 0.4), 'hun seiler ikke gjennom den som ligger for seg selv innenfor halvannen båtlengde'); t.ok(hit(near, 0.3) && !hit(near, 0), 'naboen ved plassen går hun så nær som hun ligger der, og ikke nærmere'); t.ok(hit(in_, 0), 'og den som ligger i plassen hennes, kan ingen vei gå klar av');
+    } finally { B.w = w0; K.set('farbBoats', old); } } else t.ok(false, 'planBeside finnes');
   // Sørarnøy: a waypoint in the sea was given the same exemption as a berth.
   {
     const a = [0,0], b = [100,0], dep = {from:{hd:0}, to:null}, arr = {from:null, to:{hd:0}};

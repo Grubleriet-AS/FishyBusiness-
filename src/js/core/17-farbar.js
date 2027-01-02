@@ -538,7 +538,7 @@ function farbBoatTouch(X, Z, psi, boat, m, out, P){
     if (!P) P = farbHull(X, Z, psi, boat);
     const d = o.t === 0 ? Math.max(0, farbPtPoly(P, o.x, o.z) - o.r) : farbRingD(P, o.Q || (o.Q = farbBoxPts(o)));
     if (d <= m){
-      const h = out({what:'båt', id:'båt#' + Math.round(o.x) + ',' + Math.round(o.z), x:o.x, z:o.z, R:o.t === 0 ? o.r : Math.hypot(o.l, o.w), box:o.t === 0 ? null : [o.ux, o.uz, o.l, o.w]});
+      const h = out({what:'båt', id:'båt#' + Math.round(o.x) + ',' + Math.round(o.z), x:o.x, z:o.z, R:o.t === 0 ? o.r : Math.hypot(o.l, o.w), box:o.t === 0 ? null : [o.ux, o.uz, o.l, o.w], d});
       if (h) return h;
     }
   }
