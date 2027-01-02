@@ -12,7 +12,7 @@
 //     search goes again, a few times at most.
 // Within a length and a half of the two ends her own quay does not count (the bench's rule for her own berth, tools/autonav/benk.js).
 // (dry: the most places planDry lays her down in, at an end at sea.) Where there is no way, the answer says why and where. Nothing calls this but the bench (--autonav ny) and the flag (planOn).
-const PLAN = {on:null, realAir:false, softK:8, ver:'', sent:0, cell:2, co:100, fineR:350, k:1, w8:1.15, tries:6, boatTries:16, aside:{most:4}, shoal:100, room:3, roomExp:3.5e6, hope:1.5e6, just:3, dry:400, maxExp:6e6, w:null, id:0, wait:new Map(), n:{plans:0, ms:0, tiles:0}};
+const PLAN = {on:null, realAir:false, softK:8, ver:'', sent:0, cell:2, co:100, fineR:350, k:1, w8:1.15, tries:6, boatTries:16, aside:{most:4}, wayM:0.05, shoal:100, room:3, roomExp:3.5e6, hope:1.5e6, just:3, dry:400, maxExp:6e6, w:null, id:0, wait:new Map(), n:{plans:0, ms:0, tiles:0}};
 // The search: self-contained (it runs in the worker, and in Node for the unit tests). start(J) begins one; run() goes on till it has a
 // way {path, exp}, has none {why, at, cause}, or needs tiles {need:[[cell, fx, fz] ...]}, which put() gives it; block() shuts a disc.
 // Two sizes of cell on one lattice: the fine one (J.c2 m; a tile of it is a block) within J.fineR of the two ends and where a search
@@ -609,7 +609,7 @@ async function planBaneA(a, b, type, opt){ if (!(opt && (opt.near || opt.soft ||
   if (hv.dep || hv.arr) try { await farbNeed([a, b], (hv.Dh + 3 * boat.L + 60) / 1000); } catch (e){}
   await planMoor();
   const zn = planZones(boat, Hmin, side, own, ax, az, bx, bz, opt, hv.dep, hv.arr);
-  const sw = planSweepOpt(boat, side, sq, P, skip), atB = way && !hv.dep && hv.arr; if (way && P) sw.sqV = planJoined(sw.sqV, bb);   // (a way laid beforehand: the part of it that is swept, from her berth)
+  const sw = planSweepOpt(boat, side, sq, P, skip), atB = way && !hv.dep && hv.arr; if (way && P) sw.sqV = planJoined(sw.sqV, bb); if (way) sw.m = Math.max(0, sw.m - PLAN.wayM);   // (a way laid beforehand: the part of it that is swept, from her berth)
   // (the tiles the search will come to by the chart, built while it goes: one more than there are workers for them at a time, so what it asks for now is not kept waiting)
   let soon = [], going = 0; const ahead = () => { while (soon.length && going <= F.pool.length){ const [cell, fx, fz] = soon.shift(), Tf = F.N * cell; if (farbFieldTile(cell, fx, fz)) continue; going++; farbFieldNeed(fx * Tf + 1, fz * Tf + 1, (fx + 1) * Tf - 1, (fz + 1) * Tf - 1, cell).then(() => { going--; ahead(); }); } };
   for (;;){

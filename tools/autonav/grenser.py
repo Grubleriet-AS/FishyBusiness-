@@ -226,11 +226,12 @@ def hjem(files):
     R = {}
     for f in files:
         for l in open(f, encoding='utf-8'):
-            t = json.loads(l); ty = t.get('type')
-            if t.get('skip') or not ty or t.get('kat') != 'hjem': continue
-            d, art, pid = t['strek'].split('-', 2); R[pid, ty, d] = t.get('ingen_rute')
+            t = json.loads(l); ty = t.get('type') or t.get('bat')
+            if not ty or t.get('kat') != 'hjem': continue
+            d, art, pid = t['strek'].split('-', 2); R[pid, ty, d] = None if t.get('skip') else t.get('ingen_rute')   # (skip: the game's own rules do not take her there, and need no table)
     out = collections.defaultdict(dict)
     for (pid, ty, d), w in sorted(R.items()):
+        if w and ('for stort' in w or 'not a place' in w): print('ikke en grense, se på den:', pid, ty, d, w); continue   # (the open water the bench chose lies round an island; or the naust is no end for her)
         if w and 'fartøy' not in w: out[pid][ty] = 'bru' if 'brua' in w else 'grunt' if 'grunt' in w else 'trangt'   # (a vessel in the way at the bench's hour is no limit of the place)
     J = json.load(open(OUT, encoding='utf-8')); J['hjem'] = dict(sorted(out.items()))
     J['hjemOm'] = 'By the chart\'s own depths: the boats of up to 15 m with no way in to or out from a rorbu (its id) or the naust by a plant (the plant\'s id), and why (benk.py --hjem, then grenser.py --hjem-data). Not edited by hand.'
