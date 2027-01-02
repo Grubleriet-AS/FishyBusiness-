@@ -25,5 +25,22 @@
    ],
    "hvorfor": "OpenStreetMap's breakwater, widened to 12 m with its stone foot under the water, left too little of the inlet between its head and the land for the coastal boats (the sjark and bigger) with half her beam + 2 m to each side; its head is taken 22 m back (12 m was not enough: the foot under the water and the land's foreshore still met)"
   }
- ]
+ ],
+ "merker": {
+  "hvorfor": "Steg 347 (02.01.2027): five lighthouses and five small lights' marks that sjomerker-8 lacks, because OpenStreetMap has them as their building and sjomerker.py passed the shapes by. Made from the source that release keeps (sjomerker-kilde.geojsonseq.gz) with sjomerker.py as it is now; the format is sjomerker.py's. A later sjomerker- release has them itself, and rett.py does not add one that is there.",
+  "lights": [
+   [793.9702, 359.1085, 40.0, 17.8, [0.5, -5.5], [[0, 360, "w"]], "m", "Andenes"],
+   [174.7146, 1431.8779, 80.0, 10.6, [0.5, -5.5], [[0, 360, "w"]], "m", "Utsira"],
+   [231.94, 1436.7921, 6.5, 7.3, [2.0, -2.0], [[250.6, 255.4, "g"], [255.4, 262.9, "w"], [262.9, 288.9, "r"], [288.9, 348.6, "g"], [348.6, 353.8, "w"], [353.8, 9.9, "r"], [9.9, 41.2, "g"], [41.2, 52.1, "w"], [52.1, 121.5, "r"]], "m", "Nedstrand"],
+   [519.8778, 1005.8638, 11.0, 2.4, [-5.0, 1.0], [[324.4, 346.4, "g"], [346.4, 76.2, "w"], [76.2, 83.7, "r"], [83.7, 98.0, "g"], [98.0, 164.3, "w"], [164.3, 167.8, "r"]], "m", "Munkholmen"],
+   [320.5782, 1051.3563, 40.0, 18.4, [0.5, -29.5], [[0, 360, "w"]], "m", "Ona"]
+  ],
+  "marks": [
+   [231.94, 1436.7921, "m", ""],
+   [519.8778, 1005.8638, "m", ""],
+   [774.539, -667.4432, "m", ""],
+   [867.2952, 373.0917, "m", ""],
+   [869.1039, 370.8283, "m", ""]
+  ]
+ }
 }

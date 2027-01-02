@@ -35,10 +35,10 @@ def marks_by_tile(T):
     sys.path.insert(0, HERE); import release
     f = release.marks()
     if not f: return {}
-    fs = [f]; d = json.load(open(f)); out = {}
+    fs = [f]; d = json.load(open(f)); out = {}; import rett; inn = rett.merker(d)   # (and those the release lacks, rett.json)
     for k in ('lights', 'marks', 'rocks'):
         for q in d[k]: out.setdefault((int(q[0] // T), int(q[1] // T)), {'lights': [], 'marks': [], 'rocks': []})[k].append(q)
-    print(json.dumps({'marks': fs[-1], 'tiles': len(out), 'lights': len(d['lights']), 'marks_n': len(d['marks']), 'rocks': len(d['rocks'])}))
+    print(json.dumps({'marks': fs[-1], 'tiles': len(out), 'lights': len(d['lights']), 'marks_n': len(d['marks']), 'rocks': len(d['rocks']), 'rett': inn}))
     return out
 
 # a chart pack's part (head, rest) with its tile's coast2 block cut where tools/map/rett.json says (rett.block: None when nothing is cut)
@@ -104,13 +104,16 @@ def main(rel, out, dtm=None, sjo=None):
     if ram:   # the tiles off the old frame: none of them is in src or the release's game/
         for pk in ram['packs']: assert (pk['kind'], tuple(pk['tile'])) not in have, pk['file']; have[(pk['kind'], tuple(pk['tile']))] = [(rdir, pk)]
     packs, groups = [], {}; sys.path.insert(0, HERE); import rett; cut = []
+    omriss, RB = rett.grupper(); brukt = set(); kyst = {}   # the blocks put right where an island group had filled its sounds (rett-ryfylke.kmp, steg 347)
     for (kind, t), srcs in sorted(have.items()):
         g = GROUP.get(kind)
         if g: groups.setdefault((kind, t[0] // g, t[1] // g), []).append((t, srcs[0][0], srcs[0][1])); continue
         if len(srcs) == 1:
-            d, pk = srcs[0]
-            if kind == 'vec' and rett.entries(*t):   # a breakwater cut by tools/map/rett.json (steg 142): the pack written again
-                h0, r0 = read(d, pk); h1, r1 = fix_vec(h0, r0, rett, cut)
+            d, pk = srcs[0]; B = RB.get(pk['file']) if d == rel else None
+            if B or (kind == 'vec' and rett.entries(*t)):   # blocks put right, or a breakwater cut by tools/map/rett.json (steg 142): the pack written again
+                h0, r0 = read(d, pk); h1, r1 = h0, r0
+                if B: h1, r1 = rett.bytt(h0, r0, B); brukt.add(pk['file'])
+                if kind == 'vec': h1, r1 = fix_vec(h1, r1, rett, cut)
                 if h1 is not h0: fn, h, n = write(out, kind, f'{t[0]}-{t[1]}', [(h1, r1)]); packs.append(dict(pk, file=fn, hash=h, bytes=n)); continue
             shutil.copyfile(os.path.join(d, pk['file']), os.path.join(out, pk['file'])); packs.append(dict(pk)); continue
         (d0, p0), (d1, p1) = srcs; h0, r0 = read(d0, p0); h1, r1 = read(d1, p1); own = {(b[0], b[1], b[2]) for b in h0['blocks']}
@@ -120,6 +123,10 @@ def main(rel, out, dtm=None, sjo=None):
     MK = marks_by_tile(T)
     for (kind, gx, gy), mem in sorted(groups.items()):
         mem.sort(); parts = [read(d, pk) for t, d, pk in mem]
+        for i, (t, d, pk) in enumerate(mem):
+            if d == rel and pk['file'] in RB: parts[i] = rett.bytt(*parts[i], RB[pk['file']]); brukt.add(pk['file'])
+            if kind == 'chart' and any(t[0] * T * 1000 <= x < (t[0] + 1) * T * 1000 and t[1] * T * 1000 <= z < (t[1] + 1) * T * 1000 for R in omriss.values() for x, z in R):
+                kyst[t] = [q for b in parts[i][0]['blocks'] if b[0] == 'coast2' for q in rett.decode(zlib.decompress(parts[i][1][b[3]:b[3] + b[4]], -15))]
         if kind == 'chart':   # the cuts in the fine coast at single places (rett.py, rett.json; steg 142)
             parts = [fix_coast2(h, r, nat['block'], T, rett, cut) for h, r in parts]
         if kind == 'chart' and MK:   # each tile's sea marks as its 'marks' entry (one JSON, raw deflate, at the tile's first block)
@@ -132,7 +139,8 @@ def main(rel, out, dtm=None, sjo=None):
         fn, h, n = write(out, kind, f'g{gx}-{gy}', parts)
         tl = [list(t) for t, d, pk in mem]; xs = [t[0] for t in tl]; ys = [t[1] for t in tl]
         packs.append(dict(file=fn, hash=h, kind=kind, tile=tl[0], tiles=tl, box=[min(xs) * T, min(ys) * T, (max(xs) + 1) * T, (max(ys) + 1) * T], bytes=n))
-    if cut: print(json.dumps({'rett': cut}))
+    rett.ferdig(brukt, RB, omriss, kyst)
+    if cut or brukt: print(json.dumps({'rett': cut, 'grupper': {'pakker': len(brukt), 'blokker': sum(len(RB[f]) for f in brukt)}}))
     # the detail map (DTM D2, steg 186): the pinned dtm- release's packs, one a 10 km block, as they are, and its layer; the build is as
     # before when there is none (release.fetch_dtm: nothing pinned, or not fetched)
     if dtm:

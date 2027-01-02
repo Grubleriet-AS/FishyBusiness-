@@ -10,19 +10,9 @@ HER = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HER)
 import frame, sjomerker
 def kyst(k): return json.load(open(os.path.join(HER, 'kyster.json'), encoding='utf-8'))['kyster'][k]
 
-# A lighthouse is often drawn as its building, not as a point (Bressay, Muckle Flugga, Out Skerries), and osmium gives such a shape twice, as
-# a line and as an area. sjomerker.convert() takes the shapes of the extract for nothing, as they have no 'center'; here each is one mark
-def samlet(els):
-    ut = {}
-    for e in els:
-        i = e['id']
-        if i[:1] == 'a' and i[1:].isdigit(): i = ('r' if int(i[1:]) % 2 else 'w') + str(int(i[1:]) // 2)
-        ut[i] = dict(e, type='node', id=i)
-    return list(ut.values())
-
 # only the marks on the coast's own tiles: an extract has inland waterways and its neighbours' waters too
 def gjor(k, kilde, ut):
-    els = samlet(sjomerker.from_geojsonseq(kilde)); d = sjomerker.convert(els); T = {tuple(t) for t in kyst(k)['fliser']}; n = {a: len(d[a]) for a in ('lights', 'marks', 'rocks')}
+    els = sjomerker.from_geojsonseq(kilde); d = sjomerker.convert(els); T = {tuple(t) for t in kyst(k)['fliser']}; n = {a: len(d[a]) for a in ('lights', 'marks', 'rocks')}
     paa = lambda q: (int(q[0] // frame.TILE), int(q[1] // frame.TILE)) in T
     d = {a: [q for q in d[a] if paa(q)] for a in n}; d['src'] = f'OpenStreetMap (ODbL) seamark tags from Geofabrik\'s extract {kyst(k)["osm"]}, ' + time.strftime('%Y-%m-%d')
     os.makedirs(ut, exist_ok=True)

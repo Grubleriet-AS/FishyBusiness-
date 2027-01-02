@@ -137,7 +137,9 @@ def mark_of(t, ty):
 
 def convert(els):
     lights, marks, rocks, seen = [], [], [], set()
-    for el in els:
+    # a light of a shape that a point within 50 m has too: the same name or the same character and height
+    samme = lambda L: any(abs(L[0] - q[0]) < .05 and abs(L[1] - q[1]) < .05 and ((L[7] and L[7] == q[7]) or (L[4] == q[4] and L[2] == q[2])) for q in lights)
+    for el in sorted(els, key=lambda e: bool(e.get('flate'))):
         t = el.get('tags') or {}
         lat, lon = (el.get('lat'), el.get('lon')) if el['type'] == 'node' else ((el.get('center') or {}).get('lat'), (el.get('center') or {}).get('lon'))
         if lat is None: continue
@@ -147,9 +149,9 @@ def convert(els):
         X, Y = to_nat(lon, lat); x, y = round(float(X), 4), round(float(Y), 4)
         ty = t.get('seamark:type', '')
         if ty == 'rock': rocks.append([x, y]); continue
-        mk, cat, arrow = mark_of(t, ty)
+        mk, cat, arrow = mark_of(t, ty); L = light_of(t, x, y, 'M' if ty == 'light_major' else 'm')
+        if L and el.get('flate') and samme(L): continue
         if mk: marks.append([x, y, mk, cat] + ([arrow] if arrow is not None else []))
-        L = light_of(t, x, y, 'M' if ty == 'light_major' else 'm')
         if L: lights.append(L)
     return {'lights': lights, 'marks': marks, 'rocks': rocks}
 
@@ -179,7 +181,19 @@ def from_geojsonseq(gj):
         lon = sum(p[0] for p in pts) / len(pts); lat = sum(p[1] for p in pts) / len(pts)
         uid = str(f.get('id', ''))
         els.append({'type': {'n': 'node', 'w': 'way', 'r': 'relation', 'a': 'way'}.get(uid[:1], 'node'), 'id': uid, 'lat': lat, 'lon': lon, 'tags': f.get('properties') or {}})
-    return els
+    return samlet(els)
+
+# A lighthouse is often drawn as its building, not as a point (Andenes, Utsira, Svenner; Bressay and Muckle Flugga in Shetland), and osmium
+# gives such a shape twice, as a line and as an area. convert() takes a way for nothing when it has no 'center', so until step 347
+# (02.01.2027) five Norwegian lighthouses were missing; here each shape is one mark. A light that is there as a point too (Svenner) is
+# taken once, from the point (samme, in convert)
+def samlet(els):
+    ut = {}
+    for e in els:
+        i = e['id']
+        if i[:1] == 'a' and i[1:].isdigit(): i = ('r' if int(i[1:]) % 2 else 'w') + str(int(i[1:]) // 2)
+        ut[i] = dict(e, type='node', id=i, **({'flate': True} if e['type'] != 'node' else {}))
+    return list(ut.values())
 
 # The control of Ø11.8 (docs/systemer/sjofart-og-lover.md 9.3) counted on a sjomerker.json: the buoys and beacons drawn as port that are
 # not port marks (a lateral mark without a side: the 3D view and the chart draw it white since K3), the lateral marks with a yellow light (the floodlight read as a light), and each kind of mark
