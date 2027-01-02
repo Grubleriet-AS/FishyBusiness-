@@ -1,6 +1,6 @@
 # Verden: spillet utenfor Norge
 
-Status 02.01.2027: **VK1–VK4 og VK5 del a (Shetland, steg 346) er flettet.** Ingen ny kyst er åpen for spillerne ennå. Feilen som ble funnet i det norske kartet på veien (sund i Ryfylke som var land, og fem fyr som manglet), er rettet i steg 347. Neste er resten av Skottland (steg 348). Dagboka står nederst.
+Status 02.01.2027: **VK1–VK4 og VK5 del a (Shetland, steg 346) er flettet.** Ingen ny kyst er åpen for spillerne ennå. Feilen som ble funnet i det norske kartet på veien (sund i Ryfylke som var land, og fem fyr som manglet), er rettet i steg 347. Resten av Skottland (del b, steg 348) er bygd på grenen og i gang med å bli kontrollert. Dagboka står nederst.
 
 Jonas 29.12.2026: «Vi må starte å gjøre oss klare til en internasjonal lansering av spillet, og det betyr at vi må starte å bygge utenfor norges kyst. Vi trenger naust, rorbuer, fiskemottak, utstyrsbutikker, verft, og alt sånt i alle land med kystlinje tror jeg. Se om du finner noe relevant ekte data for alle land i spillet. Vi må også finne ut hvilke arter som faktisk fiskes rundt om vi verden vi har tilgjengelig i spillet. Vi må også se på hvilken kartdata som brukes. Og hvordan dette lastes. Målet mitt er at alt blir like bra som vi har gjort norge nå, og kanskje enda bedre. Vi må være selvkritiske og hele tiden vurdere eget arbeid for å opprettholde en høy grad av realisme og autensitet.»
 
@@ -128,7 +128,7 @@ Hver fase er én økt. VK2, VK3 og VK4 rører kjernen og lagringene, så de går
 
 | Fase | Hva | Måles og testes |
 |---|---|---|
-| **VK5** Kartet | Rammen forlenges sørover, så 96 fliser: land, dybde, kaier, bygg, veier, navn og sjømerker. **Del a, Shetland, er bygd (steg 346); del b er resten (steg 348)** | Punkt 1 i porten. Stikkprøver på Shetland, østkysten og vestkysten |
+| **VK5** Kartet | Rammen forlenges sørover, så 96 fliser: land, dybde, kaier, bygg, veier, navn og sjømerker. **Del a, Shetland, er bygd (steg 346), og del b, resten, også (steg 348)** | Punkt 1 i porten. Stikkprøver på Shetland, østkysten og vestkysten |
 | **VK6** Stedene | Havnene fra landingslista, med mottak, butikk, verft og hjem etter reglene for handelssteder | Punkt 2. `havnetest` og seiling inn til hver havn |
 | **VK7** Fisket | Felt, sesong og pris fra de britiske landingene; svømmekrabbe som ny art | Punkt 3. Kilo i timen med teiner og krok mot landingene. Avgjør hullet over 12 m |
 | **VK8** Reglene | Lisens, minstemål, teinegrenser og fredning fra skotsk regelverk | Punkt 4. Enhetstester per regel |
@@ -182,7 +182,7 @@ Bitene er talt etter kystlinje; med sjøen rundt blir det noe flere (Skottland g
 
 - Målingene av dybden er gjort i Norge, der begge kartene trolig har norske målinger i seg. Land med lite målinger kan være dårligere.
 - FAO-områdene er store, så artene per land er grove.
-- De britiske sjømålingene er prøvd på Shetland (VK5 del a): der ingen har målt, bommer kartet vanligvis 3,1 m. Hvor godt det går på Ytre Hebridene og østkysten, der under halvparten er målt, må VK5 del b svare på.
+- Dybden i Skottland er målt for alle områdene (VK5 del b, tabellen i 4.9e i `docs/systemer/kart-og-terreng.md`): østkysten (1,7 m), sørvest (2,2 m) og Ytre Hebridene (2,8 m) holder kravet på 3 m der ingen har målt, Shetland (3,07 m) og Orknøyene (3,01 m) er godtatt med 3,1 m. Nordvest (5,3 m) og Skye og Mull (6,0 m) gjør ikke det; de er dype fjorder. De to åpnes senere enn resten av Skottland (Jonas 02.01.2027: «Ja på alt», til 3,1 m for Orknøyene og til å vente med nordvest og Skye og Mull).
 - Undersøkelsene av dybdekilder, bygg og havneregistre er gjort av forskningsagenter på én dag. Det som er merket som ikke sjekket der, er ikke sjekket. **Hver lisens leses én gang til før kilden brukes;** det er gjort for det Skottland trenger (`docs/planer/verden/lisenser.md`).
 - FAOs tall er CC BY 4.0 med egne tilleggsvilkår. Vi bruker dem til å planlegge, ikke i spillet.
 - Rettigheter, forbrukerlov og aldersgrenser utenfor Norge er ikke vurdert her. Det som er avklart, står i `docs/planer/the-cold-blue.md`.
@@ -230,9 +230,11 @@ Bitene er talt etter kystlinje; med sjøen rundt blir det noe flere (Skottland g
 - 31.12.2026: #1200 (del c) er flettet og på testadressen. Jonas: «Ja» til å starte fase 4 som en PR han sier ja til. **VK4 er bygget** (steg 345, #1209): hver båt vet hvilken kyst hun hører til, og en norsk lagring er lik tegn for tegn. Åpner en utgave uten Skottland en skotsk lagring, stopper oppstarten med en beskjed, og ingenting røres på enheten eller kontoen. Før ville båten blitt flyttet til en norsk havn og lagret der. Databasen er ikke endret. Hvordan det virker: «Kysten i lagringen» i `docs/systemer/skyen-og-felles-verden.md`. Neste er VK5, kartet.
 - 31.12.2026: #1209 (VK4) er flettet. Jonas: «Ja» til «Vil du at jeg starter fase 5, kartet over Skottland, med Shetland først?». VK5 er delt i to. **Del a er bygget** (steg 346, #1213): verktøyene kan bygge en annen kyst enn Norge, og de tolv bitene i Shetland er bygd, talt mot kilden og åpnet i spillet på prøve. Norge er likt på 70 av 70 deler. Dybden der ingen har målt, bommer vanligvis 3,1 m mot kravet på 3 (det europeiske kartet alene: 5,7). Alt står i 4.9e i `docs/systemer/kart-og-terreng.md`. **Funnet underveis:** sund i Norge er land i kartet som er ute, og fem fyr mangler (steg 347). Resten av Skottland er del b (steg 348).
 - 02.01.2027: Jonas: «ja, godtar 3,1 m, flett #1213 og start steg 347». #1213 er flettet, og 3,1 m er skrevet inn som grensen for de tolv bitene i Shetland (`grense` i `tools/map/ukflis.py`); de andre kystene har fortsatt 3 m. **Steg 347 er bygget** (#1240): det var to steder og ikke fem (Sjernarøyane og Fisterøyene; de tre andre var en målefeil). Sundene er sjø, og husene, kaiene, ferjene, farledene og strømmen følger med. Resten av kartet er likt, og hele Norge er målt mot kystlinja uten at flere slike steder ble funnet.
+- 02.01.2027: #1240 (steg 347) er flettet og på testadressen. Jonas: «start steg 348 når #1240 er flettet». **Del b er bygget** (#1249): alle 96 bitene lages av én jobb på GitHub og telles mot kilden, klippene har fått laserhøyder der den skotske staten har målt fritt, været har 18 egne punkter, og oversikten har sundene på Shetland og Ytre Hebridene som sjø (385 km²). Ingenting av det når spillerne før kysten åpnes. **Funnet underveis:** det britiske rutenettet må regnes om via lengde og bredde, ellers havner alt 64–116 m feil.
 
 ## Det VK4 gir videre til de neste fasene
 
+- **VK6, rammen** (fra VK5 del b): kartet i spillet må nå lenger sør, landet langt unna må bli like fint som i Norge, og kildelinja i kartplotteren må følge kysten. Alt står i `docs/planer/start/351.md`.
 - **VK6, havnene:** id-en på en havn utenfor Norge starter med kysten og en bindestrek (`skottland-lerwick`), høyst 40 tegn, bokstaver, tall, `_` og `-`. En havn uten det stopper oppstarten (`kystHavner`).
 - **VK7, fisket:** `world_get` gir de 4 000 rutene der de andre har tatt mest, samlet for alle kyster. Når flere kyster er åpne, må den spørre om området rundt båtene, ellers fyller den ene kysten plassen til den andre. Det krever en ny funksjon på serveren ved siden av den gamle.
 - **VK9, byggene** (fra VK5 del a): de vanlige husene på Shetland får spillets norske farger, røde, hvite og gule trehus. Lerwick og Scalloway er grå stein og lys puss, og en stor hall på kaia blir tegnet som et hus med fem etasjer vinduer. Fargene og hallene må følge kysten.

@@ -16,6 +16,8 @@ with the notice in "src"). OISST is NOAA's (registry.opendata.aws/noaa-cdr-ocean
 
     python3 tools/climate/fetch.py climate.json           the points; those src/data/climate.json already has are kept as they are
     python3 tools/climate/fetch.py --check [ut.json]      works out the points the game has, and prints how far they are from today's
+    python3 tools/climate/fetch.py --kyst skottland       the points of another coast (tools/map/kyster.json, 'klima') into
+                                                          tools/climate/kyst-skottland.json, tried on the places between them
 """
 import io, json, os, sys, time, concurrent.futures as cf
 from datetime import date, timedelta
@@ -107,6 +109,29 @@ def check(dst):
         d = np.array([np.abs(np.array(a[k], float) - np.array(b[k], float)) for a, b in zip(O, N) if a.get(k) and b.get(k)]); w = np.unravel_index(np.argmax(d), d.shape)
         print(f'{k:6} median {np.median(d):6.2f}  90 % {np.quantile(d, .9):6.2f}  worst {d.max():6.2f} {u} ({O[w[0]]["n"]}, month {w[1] + 1}: {O[w[0]][k][w[1]]} -> {N[w[0]][k][w[1]]})')
 
+# ---- another coast (VK5 del b, step 348). Its points are at sea, and ERA5 blows harder there than in the cells Norway's points were read
+# from before VK1 (Lindesnes in January 7.7 m/s against 10.9), which the game's wind is measured by. So the strongest winds are put on Norway's scale: times the middle of old over new at the
+# Norwegian points by the coast, worked out here each time (0.945 on 02.01.2027, 1 % in the game). Everything else is as the source has it. The points are in a file of their
+# own, not in the game's: among Norway's they would change the climate in the North Sea.
+def spillets(P, key, la, lo):   # a month's series at a place as the game has it: the three nearest points by 1/d2 (core/03-simulation.js climW)
+    sys.path.insert(0, os.path.join(HERE, '..', 'map')); import frame
+    x, y = frame.to_nat(np.array([p['lon'] for p in P]), np.array([p['lat'] for p in P])); a, b = frame.to_nat(lo, la); d = np.hypot(x - a, y - b); i = np.argsort(d)[:3]; w = 1 / np.maximum(d[i], .01) ** 2
+    return sum(q * np.array(P[j][key], float) for j, q in zip(i, w)) / w.sum()
+def kyst(k):
+    C = json.load(open(os.path.join(HERE, '..', 'map', 'kyster.json'), encoding='utf-8'))['kyster'][k]; G = json.load(open(GAME, encoding='utf-8'))['pts']; ny = [tuple(p) for p in C['klima']]; pr = [tuple(p) for p in C['klimaprover']]
+    norge = [(q['n'], q['lat'], q['lon']) for q in G[:19]]   # the first 19 are the coast's (V1); the 13 of H1b R5 are out at sea
+    R = points(ny + pr + norge); P, V, N = R[:len(ny)], R[len(ny):len(ny) + len(pr)], R[len(ny) + len(pr):]
+    f = float(np.median([np.array(a['wmax']) / np.array(b['wmax']) for a, b in zip(G, N)])); print(f'the wind on the scale of Norway\'s points: times {f:.3f} ({f ** .2:.3f} in the game)')
+    for key, u in (('t', '°C'), ('sst', '°C'), ('p', '%'), ('wmax', '%'), ('cloud', '%-points')):
+        d = []
+        for v in V:
+            a, b = spillets(P, key, v['lat'], v['lon']), np.array(v[key], float); d.append(100 * (a / b - 1) if u == '%' else a - b)
+        d = np.array(d); w = np.unravel_index(np.abs(d).argmax(), d.shape); print(f'{key:6} between the points, {len(V)} places: typical error {np.median(np.abs(d)):.2f}, 90 % within {np.quantile(np.abs(d), .9):.2f}, the year as a whole {np.abs(d.mean(1)).max():.2f}, worst {d[w]:+.2f} {u} ({V[w[0]]["n"]}, month {w[1] + 1})')
+    for q in P: q['wmax'] = [round(v * f, 2) for v in q['wmax']]
+    y0, y1 = CFG['period']; s0, s1 = CFG['sst_years']; ut = os.path.join(HERE, f'kyst-{k}.json')
+    with open(ut, 'w', encoding='utf-8') as o: json.dump({'made': date.today().isoformat(), 'kyst': k, 'period': [y0, y1], 'sstYears': [s0, s1], 'src': SRC, 'vindskala': round(f, 3), 'pts': P}, o, ensure_ascii=False, separators=(',', ':')); o.write('\n')
+    print('wrote', os.path.relpath(ut), len(P), 'points'); return P, V, N
+
 def main(dst):
     y0, y1 = CFG['period']; s0, s1 = CFG['sst_years']
     # the points src/data/climate.json already has, with the same place and period, are kept as they are (H1b R5: a run for new points
@@ -124,5 +149,6 @@ def main(dst):
 
 
 if __name__ == '__main__':
-    if sys.argv[1:2] == ['--check']: check(sys.argv[2] if len(sys.argv) > 2 else None)
+    if sys.argv[1:2] == ['--kyst']: kyst(sys.argv[2])
+    elif sys.argv[1:2] == ['--check']: check(sys.argv[2] if len(sys.argv) > 2 else None)
     else: main(sys.argv[1] if len(sys.argv) > 1 else 'climate.json')

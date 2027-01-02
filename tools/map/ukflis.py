@@ -6,7 +6,7 @@
 #   python3 tools/map/ukflis.py malt <dir>                every survey on the 50 m cells, once each, into out/uk50/ (<dir> holds the
 #                                                         release's files, or the tars unpacked: <id>.zip and <id>.npz)
 #   python3 tools/map/ukflis.py kilder <coast>            the land, its heights, EMODnet's model and what that is built on, 50 m cells
-#   python3 tools/map/ukflis.py prover <coast>            what is known round cells whose survey is held back (7 min for Scotland)
+#   python3 tools/map/ukflis.py prover <coast>            what is known round cells whose survey is held back (15-20 min for Scotland)
 #   python3 tools/map/ukflis.py flis <coast> [tx,ty ...]  the tiles, into out/depth-<coast>/
 #   python3 tools/map/ukflis.py port <coast> tx,ty ...    how wrong those tiles are (the plan's gate, point 1): a quarter of the
 #                                                         surveys held back at a time, from the map and from what the model learns;
@@ -14,12 +14,14 @@
 #                                                         puts a fault in, which must not pass
 #   python3 tools/map/ukflis.py prove                     the checks of this file, without network
 # Both sources count from the lowest tide (chart datum; EMODnet's model from the lowest astronomical tide), so nothing is moved.
-import os, sys, io, re, json, time, glob, shutil, tarfile, hashlib, multiprocessing as mp
+import os, sys, io, re, json, time, glob, shutil, tarfile, hashlib, subprocess, multiprocessing as mp
 import numpy as np
 from scipy import ndimage
 HER = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HER, os.path.join(HER, '..', 'verden')]
 import frame
 OUT = os.path.join(HER, 'out'); MALT = os.path.join(OUT, 'uk50'); ND = -32768; C = 50.0; W = 1 << 20   # a cell is (iy + W/2) * W + ix + W/2
+
+def merke(*A): return hashlib.sha256(b''.join(np.ascontiguousarray(a).tobytes() for a in A)).hexdigest()[:12]   # the fingerprint each step prints: two builds that should be alike are, when these are
 
 # ---- each survey on the 50 m cells
 # the files of the release: {id: (path, offset, size, kind)}; a tar is read in place, not unpacked
@@ -35,8 +37,11 @@ def filer(d):
 
 # a 10 m grid (decimetres) -> its cells in the frame: key, sum of the depths, the shoalest, soundings, 10 m cells
 def celler(S, M, N, q):
-    from pyproj import Transformer
+    from pyproj import Transformer, CRS
     T = Transformer.from_crs(q['crs'], 25833, always_xy=True); ut = []
+    if abs(CRS(q['crs']).ellipsoid.semi_major_metre - 6378137) > .5:   # an older datum comes out 65-120 m away when its shift is left out (see laser.py). One survey has the British grid with the shift in the file (Arinagour on Coll, 3 m from the Ordnance Survey's own); any other is refused
+        m = q['x0'] + S.shape[1] / 2 * q['dx'], q['y0'] + S.shape[0] / 2 * q['dy']; e, n = T.transform(*m); x, y = frame.to_nat(*Transformer.from_crs(27700, 4326, always_xy=True).transform(*m)); d = np.hypot((e - frame.E0) / 1000 - x, (frame.N1 - n) / 1000 - y) * 1000
+        if not d < 10: raise ValueError(f"the grid {str(q['crs'])[:60]} is not on WGS84 or ETRS89 and comes out {d:.0f} m from the British grid's place")
     for a in range(0, S.shape[0], 1000):
         i, j = np.nonzero(S[a:a + 1000] != ND)
         if not len(i): continue
@@ -154,7 +159,7 @@ def kilder(k):
         for c in (1, 2, 3):
             g = [g for g, d in G.values() if d == c and g.bounds[2] >= r[0] and g.bounds[0] <= r[2] and g.bounds[3] >= r[1] and g.bounds[1] <= r[3]]
             if g: u[fill(g, .05, t[0] * 1000, t[1] * 1000, 1000, 1000) > 0] = c
-    np.savez_compressed(os.path.join(UK, f'{k}-kilder.npz'), land=np.packbits(L, axis=1), h=H, bygd=K); print('land', round(L.sum() * .0025), 'km2, built on', np.bincount(K.ravel()).tolist(), round(time.time() - t0), 's')
+    np.savez_compressed(os.path.join(UK, f'{k}-kilder.npz'), land=np.packbits(L, axis=1), h=H, bygd=K); print('land', round(L.sum() * .0025), 'km2, built on', np.bincount(K.ravel()).tolist(), round(time.time() - t0), 's', 'fingerprint', merke(L, H, K), 'EMODnet', merke(*[np.load(os.path.join(EMO, f'{a}_{o}.npz'))['z'] for a, o in D]))
 
 # ---- the surveys as one picture. A cell has the newest survey that sounded it well (at least five soundings on four 10 m cells); an older
 # or sparser one only fills in. The surveys are also dealt into FOLD heaps, the parts of one commission (HI1782 Block 2, Block 3) in the same
@@ -195,6 +200,9 @@ RING = [(0, 1.5), (1.5, 3.1), (3.1, 5.1), (5.1, 8.1), (8.1, 12.1), (12.1, 17.1),
 TREKK = ('to land', 'to a known depth', 'smoothest', 'EMODnet', 'EMODnet 400 m', 'built on', 'to a survey', 'width 1 km', 'width 3 km', 'land 2 km', 'land 6 km', 'height 2 km', 'height 6 km', 'mean height', 'nearest depth',
          'mean depth', 'share known', 'depth at 300 m', 'depth at 1 km', 'land 10 km', 'shore profile 1 km', 'its weight', 'shore profile 4 km', 'its weight 4', 'width 10 km', 'way through the sea', 'nearest that way', 'through the sea', 'through the sea, share')
 # land, g the surveyed depth (m, NaN where none), E EMODnet's, bygd what that is built on, h the land's height (200 m cells)
+# to twelve bits (1 in 4096 or better): numpy's exp, and so the weights of every smoothing, has its last digit from the processor, and the learning
+# makes metres of one digit in one cell. The trees cut each feature in 255 steps, so they lose nothing by it
+def grovt(x): m, e = np.frexp(x); return np.ldexp(np.round(m * 4096) / 4096, e).astype(np.float32)
 def trekk(land, g, E, bygd, h):
     n = land.shape[0]; sea = ~land; k = np.isfinite(g) & sea; dl = ndimage.distance_transform_edt(sea).astype(np.float32) if land.any() else np.full((n, n), 999, np.float32); e3 = (bygd == 3) & sea & ~k & (E > 0); kj = k | e3; EE = np.maximum(E, 0)
     V = np.where(k, np.nan_to_num(g), np.where(e3, E, 0)).astype(np.float32); V = np.maximum(V, 0); stor = np.full((n, n), 2000.)
@@ -210,22 +218,24 @@ def trekk(land, g, E, bygd, h):
     q = np.sqrt(V); r = np.clip(np.interp(dl, MIDT, np.arange(8)), 0, 7); a = np.floor(r).astype(int); fr = (r - a).astype(np.float32); b = np.minimum(a + 1, 7); y, x = np.meshgrid(*[np.repeat(np.arange(n // 4), 4)] * 2, indexing='ij'); d4 = lambda x: x.reshape(n // 4, 4, n // 4, 4).sum((1, 3))
     for s in (5, 20):
         M = [kj & (dl > lo) & (dl <= hi) for lo, hi in RING]; A = np.stack([ndimage.gaussian_filter(d4(q * m), s, truncate=2.5) for m in M]); B = np.stack([ndimage.gaussian_filter(d4(m.astype(np.float32)), s, truncate=2.5) for m in M])
-        T = A[a, y, x] * (1 - fr) + A[b, y, x] * fr; w = B[a, y, x] * (1 - fr) + B[b, y, x] * fr; ut += [np.where(w > 1e-5, (T / np.maximum(w, 1e-5)) ** 2, -1), np.log10(w + 1e-6)]
+        T = A[a, y, x] * (1 - fr) + A[b, y, x] * fr; w = B[a, y, x] * (1 - fr) + B[b, y, x] * fr; ut += [np.where(w > 1e-5, (T / np.maximum(w, 1e-5)) ** 2, -1), w]   # the weight as it is, no logarithm of it: the trees only ask for the order, and numpy's logarithm is another on another processor
     ut.append(np.kron(ndimage.maximum_filter(dl[::4, ::4], 51), f4))
     # the known bottom through the water: its depth, and as a share of what the known cells there are for their distance from land
-    ref = np.interp(dl, MIDT, np.sqrt(MIDT)).astype(np.float32); ut += [*sjovei(kj, V, sea)[:2], sjovei(kj | langt, np.where(langt, EE, V), sea)[2]]; x = sjovei(kj, V / np.maximum(ref, 1), sea)[2]; ut.append(np.where(x < 0, -1, x * ref)); return np.stack(ut, -1).astype(np.float32), dl
+    ref = np.interp(dl, MIDT, np.sqrt(MIDT)).astype(np.float32); ut += [*sjovei(kj, V, sea)[:2], sjovei(kj | langt, np.where(langt, EE, V), sea)[2]]; x = sjovei(kj, V / np.maximum(ref, 1), sea)[2]; ut.append(np.where(x < 0, -1, x * ref)); return np.stack([grovt(x) for x in ut], -1), dl
 
 # ---- everything a tile is made from, and the model
+# EMODnet's depth on a padded tile (m, positive down), from its degrees (E, its north and west edges la and lo). To 1/64 m: the last digits
+# of a longitude are the processor's own, and one cell that differs by them is another model (02.01.2027: one in two million did off Peterhead)
+def emoflate(E, la0, lo0, tx, ty):
+    n = 1000 + 2 * PAD; m = np.arange(0, n + 20, 20) - 9.5; X, Y = np.meshgrid(tx * 50 + (m - PAD) * .05, ty * 50 + (m - PAD) * .05); lo, la = frame.to_ll(X, Y); q = (np.mgrid[0:n, 0:n].astype(np.float32) + 10) / 20   # each 20th cell, straight between
+    lo, la = [ndimage.map_coordinates(v, q, order=1) for v in (lo, la)]; return (np.round(ndimage.map_coordinates(E, [(la0 - la) * 960 - .5, (lo - lo0) * 960 - .5], order=1, mode='nearest', output=np.float64) * -6.4) / 64).astype(np.float32)
 class Kyst(Vindu):
     def __init__(s, k, hauger=False):
         super().__init__(k); z = np.load(os.path.join(UK, f'{k}-kilder.npz')); s.land = np.unpackbits(z['land'], axis=1)[:, :s.nx] > 0; s.h, s.bygd = z['h'], z['bygd']
         s.z = bilde(s); s.hauger = bilde(s, True) if hauger else None
         D = grader(s); s.la, s.lo = max(a for a, _ in D) + 1, min(o for _, o in D); s.E = np.full(((s.la - min(a for a, _ in D)) * 960, (max(o for _, o in D) + 1 - s.lo) * 960), 0, np.int16)
         for a, o in D: s.E[(s.la - 1 - a) * 960:(s.la - a) * 960, (o - s.lo) * 960:(o + 1 - s.lo) * 960] = np.load(os.path.join(EMO, f'{a}_{o}.npz'))['z']
-    # EMODnet's depth on a padded tile (m, positive down)
-    def emodnet(s, tx, ty):
-        n = 1000 + 2 * PAD; m = np.arange(0, n + 20, 20) - 9.5; X, Y = np.meshgrid(tx * 50 + (m - PAD) * .05, ty * 50 + (m - PAD) * .05); lo, la = frame.to_ll(X, Y); q = (np.mgrid[0:n, 0:n].astype(np.float32) + 10) / 20   # each 20th cell, straight between
-        lo, la = [ndimage.map_coordinates(v, q, order=1) for v in (lo, la)]; return ndimage.map_coordinates(s.E, [(s.la - la) * 960 - .5, (lo - s.lo) * 960 - .5], order=1, mode='nearest', output=np.float32) / -10
+    def emodnet(s, tx, ty): return emoflate(s.E, s.la, s.lo, tx, ty)
     # the surveyed depth with one heap held back, or all of it; and the held back's
     def malt(s, tx, ty, uten=None):
         if uten is None: z = s.ta(s.z, tx, ty, ND); return np.where(z == ND, np.nan, z / -10.).astype(np.float32), None
@@ -248,10 +258,10 @@ def prover(k):
     global KY
     KY = Kyst(k, True); t0 = time.time(); R = []; J = [(t, f) for t in KY.fl for f in range(FOLD)]
     with mp.get_context('fork').Pool(3) as P:
-        for i, r in enumerate(P.imap_unordered(_prove, J, 2)):
+        for i, r in enumerate(P.imap(_prove, J, 2)):   # in the tiles' order, not as they finish: laer draws rows by number, so another order is another model (run 2 and 3 of the job, 02.01.2027: 4 % of the cells differed)
             if r: R.append(r)
             if i % 60 == 59: print(i + 1, 'of', len(J), round(time.time() - t0), 's', flush=True)
-    F, v, w, t = [np.concatenate(x) for x in zip(*R)]; np.savez(os.path.join(UK, f'{k}-prover.npz'), F=F, v=np.maximum(v, 0), w=w, t=t); print(len(v), 'cells,', round(time.time() - t0), 's')
+    F, v, w, t = [np.concatenate(x) for x in zip(*R)]; np.savez(os.path.join(UK, f'{k}-prover.npz'), F=F, v=np.maximum(v, 0), w=w, t=t); print(len(v), 'cells,', round(time.time() - t0), 's', 'fingerprint', merke(F), merke(v, w, t))
 
 # learning uses OpenMP's threads, which a forked worker cannot take over (it hangs): the model is made in a process of its own
 def modell(k, uten=(), hauger=(None,)):
@@ -299,9 +309,10 @@ def _flis(a):
     n = ~land[c] & (dl[c] <= NAER); return t, round((~land[c]).mean(), 3), round((np.isfinite(g[c]) & n).sum() / max(n.sum(), 1), 3), round(float(d[c][~land[c]].max()) if (~land[c]).any() else 0, 1)
 def flis(k, T):
     global KY, MO
-    os.makedirs(os.path.join(OUT, f'depth-{k}'), exist_ok=True); t0 = time.time(); MO = modell(k)[None]; KY = Kyst(k); print('ready', round(time.time() - t0), 's', flush=True)
+    os.makedirs(os.path.join(OUT, f'depth-{k}'), exist_ok=True); t0 = time.time(); MO = modell(k)[None]; KY = Kyst(k); print('ready', round(time.time() - t0), 's', 'the model\'s fingerprint', merke(gjett(MO, provekyst()[3].reshape(-1, len(TREKK)))), flush=True)
     with mp.get_context('fork').Pool(3) as P:
         for t, sjo, malt, dyp in P.imap_unordered(_flis, [(k, t) for t in T or KY.fl]): print(*t, 'sea', sjo, 'surveyed within 1 km of land', malt, 'deepest', dyp, 'm', round(time.time() - t0), 's', flush=True)
+    print(len(T or KY.fl), 'tiles, fingerprint', merke(*[np.load(os.path.join(OUT, f'depth-{k}', f'{x}_{y}.npz'))[a] for x, y in sorted(T or KY.fl) for a in ('z', 'malt')]))
 
 # ---- the gate
 def _port(a):
@@ -313,10 +324,12 @@ def _port(a):
     d, F, dl = bunn(MO.get(f) or MO[None], land, g, E, B, h, feil); n &= dl <= NAER; Z = [KY.malt(*t, i)[1] for i in range(FOLD) if i != f]; to = [np.abs(np.maximum(z, 0) - np.maximum(v, 0))[n & np.isfinite(z)] for z in Z]
     return 'prove', klasser(F, n), np.maximum(v, 0)[n], d[n], np.maximum(E, 0)[n], np.concatenate(to)
 def persentil(x, w, p): i = np.argsort(x); c = np.cumsum(w[i]); return float(x[i][np.searchsorted(c, p * c[-1])])
-# the plan's limits on what was measured: 3 m, and 5 % of the shoals. Shetland's twelve tiles have 3.1 m where nothing is surveyed (Jonas
-# 02.01.2027: «godtar 3,1 m», on the 3.07 m measured); every other coast, and Shetland with a tile more, has the plan's 3
+# the plan's limits on what was measured: 3 m, and 5 % of the shoals. Shetland's twelve tiles and Orkney's ten have 3.1 m where nothing is
+# surveyed (Jonas 02.01.2027: «godtar 3,1 m» on the 3.07 m measured on Shetland, and «Ja på alt» on Orkney's 3.01); every other coast, and
+# either of them with a tile more, has the plan's 3
 SHETLAND = {(-4, 23), (-3, 23), (-2, 23), (-5, 24), (-4, 24), (-3, 24), (-2, 24), (-5, 25), (-4, 25), (-3, 25), (-2, 25), (-4, 26)}
-def grense(k, T): return 3.1 if k == 'skottland' and T and set(T) <= SHETLAND else 3
+ORKNOYENE = {(-8, 26), (-7, 26), (-6, 26), (-5, 26), (-3, 26), (-8, 27), (-7, 27), (-6, 27), (-5, 27), (-4, 27)}
+def grense(k, T): return 3.1 if k == 'skottland' and T and (set(T) <= SHETLAND or set(T) <= ORKNOYENE) else 3
 def dom(ut, g=3):
     b = ut['the tiles']; ut['the limit where nothing is surveyed'] = g; ut['passes where nothing is surveyed'] = b['unsounded: typical error'] <= g and b['shoals under 10 m shown over 20 m'] <= .05; ut['passes as a whole'] = ut['all the sea within 1 km: typical error'] <= 3 and b['shoals under 10 m shown over 20 m'] <= .05; return ut
 # the exit code: the surveyed cells carry the whole, so where nothing is surveyed has to pass by itself too
@@ -338,6 +351,11 @@ def port(k, T, feil=False, fremmed=False):
     dom(ut, grense(k, T)); print(json.dumps(ut, indent=1), round(time.time() - t0), 's'); return ut
 
 # ---- the checks of this file
+def proveemo(): return emoflate(np.random.default_rng(1).integers(-3000, 3001, (1920, 3840)).astype(np.int16), 59, -4, -6, 30)   # a model of two degrees by four off Peterhead whose every cell is its own, deep or high: near nought a last digit shows
+def avtrykk(): return merke(provekyst()[3], proveemo())
+def provekyst():   # a straight shore, 400 cells, the bottom known along its first 150
+    n = 400; y, x = np.mgrid[0:n, 0:n]; land = x < 60; sann = np.where(land, 0, (x - 60) * .4).astype(np.float32); g = np.where((y < 150) & ~land, sann, np.nan)
+    return land, sann, g, trekk(land, g, np.full((n, n), 5, np.float32), np.zeros((n, n), np.uint8), np.zeros((n // 4, n // 4), np.int16))[0]
 def prove():
     bad = 0
     def sjekk(ok, hva, v=''):
@@ -356,17 +374,27 @@ def prove():
     S = np.full((40, 40), -123, np.int64); M = S.copy(); M[3, 3] = -40; N = np.full((40, 40), 2, np.int64); q = {'crs': 'EPSG:32630', 'x0': 603000, 'dx': 10, 'y0': 6670000, 'dy': -10}
     k, s, m, n, c = celler(S, M, N, q); sjekk(c.sum() == 1600 and n.sum() == 3200 and np.allclose(s / c, -123) and (m == -40).sum() == 1, 'a grid keeps its soundings, its mean and its shoal', (len(k), int(c.sum())))
     lo, la = frame.to_ll((k % W - W // 2 + .5) * .05, (k // W - W // 2 + .5) * .05); sjekk(abs(lo.mean() + 1.13) < .03 and abs(la.mean() - 60.15) < .03, 'and lies where it was taken', (round(float(lo.mean()), 3), round(float(la.mean()), 3)))
+    # older datums: the British grid with its shift in the file (the survey of Arinagour on Coll) is taken, the same grid without it and ED50 are refused
+    osgb = 'PROJCS["OSGB 1936 / British National Grid",GEOGCS["OSGB 1936",DATUM["1499",SPHEROID["1499",6377563.396,299.324964076198]%s],PRIMEM["Greenwich",0],UNIT["degree",0.0174532925199433]],PROJECTION["Transverse_Mercator"],PARAMETER["latitude_of_origin",49],PARAMETER["central_meridian",-2],PARAMETER["scale_factor",0.9996012717],PARAMETER["false_easting",400000],PARAMETER["false_northing",-100000],UNIT["metre",1]]'; g = []
+    for crs in (osgb % ',TOWGS84[461.902,-114.553,581.923,1.778,0.478,2.63,-27.188]', osgb % '', 'EPSG:27700', 'EPSG:23030'):
+        try: celler(S, M, N, {'crs': crs, 'x0': 122564.5, 'dx': 10, 'y0': 757007.5, 'dy': -10}); g.append('')
+        except ValueError as e: g.append(str(e)[-60:])
+    sjekk(not g[0] and all(g[1:]), 'a grid on an older datum is taken only when it comes out in its place', g)
     Z, T = np.full(4, ND, np.int16), np.zeros(4, bool); a = np.arange(4)
     legg(Z, T, a[:3], np.array([-10, -10, -10]), np.array([True, True, False])); legg(Z, T, a, np.array([-20, -20, -20, -20]), np.array([True, False, False, False])); sjekk(Z.tolist() == [-20, -10, -20, -20], 'the newest good survey counts, a sparse one only fills in', Z.tolist())
     sjekk(haug({'title': 'HI1782 Block 2', 'id': 'a'}) == haug({'title': '2024 HI1782 Block 3', 'id': 'b'}), 'the parts of one commission are held back together')
-    n = 400; y, x = np.mgrid[0:n, 0:n]; land = x < 60; sann = np.where(land, 0, (x - 60) * .4).astype(np.float32); g = np.where((y < 150) & ~land, sann, np.nan); F, dl = trekk(land, g, np.full((n, n), 5, np.float32), np.zeros((n, n), np.uint8), np.zeros((n // 4, n // 4), np.int16)); sjekk(F.shape == (n, n, len(TREKK)) and np.isfinite(F).all(), 'every cell has every feature', F.shape)
+    land, sann, g, F = provekyst(); n = len(land); sjekk(F.shape == (n, n, len(TREKK)) and np.isfinite(F).all(), 'every cell has every feature', F.shape)
     i = TREKK.index('shore profile 4 km'); sjekk(abs(F[170, 90, i] - sann[170, 90]) < 2, 'the shore\'s profile is the neighbours\' depth as far from land', (round(float(F[170, 90, i]), 1), float(sann[170, 90])))
+    # the same numbers on another kind of processor (numpy told to leave its newer instructions alone), else every build of the map is a little different
+    f = lambda av, c='': subprocess.run([sys.executable, os.path.abspath(__file__), 'avtrykk'], env={**os.environ, 'NPY_DISABLE_CPU_FEATURES': av, 'GLIBC_TUNABLES': c}, capture_output=True, text=True).stdout.strip(); u = [avtrykk(), f(''), f('X86_V4 X86_V3'), f('X86_V4 X86_V3', 'glibc.cpu.hwcaps=-AVX2,-FMA,-FMA4,-AVX2_Usable,-FMA_Usable')]
+    sjekk(len(set(u)) == 1, 'the features are the same on every processor, and with the C library\'s plain arithmetic', u)
+    x = np.random.default_rng(2).random(200000, np.float32) * 50; d = (grovt(x) != grovt(np.nextafter(x, np.float32(99)))).mean(); sjekk(d < .002 and np.abs(grovt(x) / x - 1).max() < 1 / 4000, 'and a last digit that differs does not reach the learning', (float(d), float(np.abs(grovt(x) / x - 1).max())))
     k = np.isfinite(g); u = jevn(np.where(k, np.nan_to_num(g), 30), k, ~land, .1); sjekk((u[k] == g[k]).all(), 'the surveys stay as they are'); sjekk(abs(u[151, 100] - g[149, 100]) < abs(30 - g[149, 100]) * .75, 'and what is guessed runs into them', (round(float(g[149, 100]), 1), round(float(u[150, 100]), 1), round(float(u[160, 100]), 1)))
     # the gate's exit code: Shetland's 3.07 m where nothing is surveyed is red though the whole sea passes; both have to pass
     f = lambda hull, alt, grunn, g=3: kode(dom({'the tiles': {'unsounded: typical error': hull, 'shoals under 10 m shown over 20 m': grunn}, 'all the sea within 1 km: typical error': alt}, g)); u = [f(3.07, .5, .036), f(3, .5, .05), f(2.9, 3.1, .036), f(2.9, .5, .051)]
     sjekk(u == [1, 0, 1, 1], 'the gate does not pass on the surveyed cells alone', u)
-    S = sorted(SHETLAND); g = [grense('skottland', S), grense('skottland', S[:3]), grense('skottland', S + [(-4, 27)]), grense('skottland', []), grense('norge', S[:1])]
-    sjekk(len(S) == 12 and g == [3.1, 3.1, 3, 3, 3], 'only the twelve tiles of Shetland have the limit of 3.1 m', g)
+    S, O = sorted(SHETLAND), sorted(ORKNOYENE); g = [grense('skottland', S), grense('skottland', S[:3]), grense('skottland', S + [(-4, 27)]), grense('skottland', []), grense('norge', S[:1]), grense('skottland', O), grense('skottland', O + [(-9, 26)]), grense('norge', O[:1])]
+    sjekk(len(S) == 12 and len(O) == 10 and g == [3.1, 3.1, 3, 3, 3, 3.1, 3, 3] and {*S, *O} <= {tuple(t) for t in kyst('skottland')['fliser']}, 'only the twelve tiles of Shetland and the ten of Orkney have the limit of 3.1 m', g)
     u = [f(3.07, .5, .036, g[0]), f(3.11, .5, .036, g[0]), f(3.07, .5, .051, g[0]), f(3.07, 3.05, .036, g[0]), f(3.07, .5, .036, g[2])]
     sjekk(u == [0, 1, 1, 1, 1], 'with it the 3.07 m passes, and nothing else is let through', u)
     return bad
@@ -375,6 +403,7 @@ if __name__ == '__main__':
     a = sys.argv[1:]; T = [tuple(int(x) for x in t.split(',')) for t in a[2:] if re.fullmatch(r'-?\d+,-?\d+', t)]
     if a[:1] == ['malt'] and len(a) > 1: sys.exit(1 if malt(a[1], set(a[2:])) else 0)
     elif a[:1] == ['prove']: sys.exit(1 if prove() else 0)
+    elif a[:1] == ['avtrykk']: print(avtrykk())
     elif len(a) > 1 and a[0] in ('kilder', 'prover'): globals()[a[0]](a[1])
     elif len(a) > 1 and a[0] == 'flis': flis(a[1], T)
     elif len(a) > 1 and a[0] == 'port': sys.exit(kode(port(a[1], T, '--feil' in a, '--fremmed' in a)))
