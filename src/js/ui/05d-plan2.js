@@ -291,9 +291,20 @@ const PLAN2UI = (() => {
     if (!plan2Made(o)){ const mk = busy0 = Date.now(), vid = S.cur; make3(o, err => { if (busy0 !== mk) return; busy0 = 0; if (err){ toast(err); plan2MakeErr(o, vid, err); } else p2On(vid, () => fetch(o)); rerender(); }); return; }
     plan2Abort(o); o.fetch = true; o.on = true; o.stop = null; o.held = null; o.hold = 0; o.run = null; o.paused = null; toast(L('Båten går ut og henter redskapet.', 'The boat goes out to fetch the gear.'));
   }
+  // «Ta roret» on a boat's card in Rederi (ui/phone/11-rederi.js) when the change costs something (boardCost, core/06g-plan2.js; D4-2): one
+  // dialog with what it costs each boat, before you go. To see to a boat and give her orders it is enough to follow her, so that is the first button
+  function askBoard(v, C){
+    const nm = x => '«' + gEsc(vget(x, 'boatName')) + '»', m = vesselById(S.me), cur = v.id === S.cur, sec = (x, t, X) => X.length ? '<h4 style="margin:14px 0 0">' + t + nm(x) + '</h4>' + X.map(l => '<p>' + L(l[0], l[1]) + '</p>').join('') : '';
+    modal('<h3>' + L('Ta roret på ' + nm(v) + '?', 'Take the helm of ' + nm(v) + '?') + '</h3>' + sec(m, L('Du går fra ', 'You leave '), C.from) + sec(v, L('Du går til ', 'You go to '), C.to) +
+      '<p class="muted" style="border-top:1px solid var(--line);margin:14px 0 0;padding-top:12px">' + L('Følger du ' + nm(v) + ' i stedet, ser du alt hun gjør, og blir om bord på ' + nm(m) + '.', 'Follow ' + nm(v) + ' instead and you see all she does, and stay aboard ' + nm(m) + '.') + '</p>' +
+      '<div class="btns">' + (cur ? '<button class="btn primary" data-close>' + L('Bli på ' + nm(m), 'Stay on ' + nm(m)) + '</button>' : '<button class="btn primary" id="bdFol">' + L('Følg ' + nm(v), 'Follow ' + nm(v)) + '</button>') + '<button class="btn" id="bdGo">' + L('Ta roret', 'Take the helm') + '</button>' + (cur ? '' : '<button class="btn" data-close>' + L('Avbryt', 'Cancel') + '</button>') + '</div>');
+    const go = a => () => { $('modal').hidden = true; PHONE.dact('rederi', a, {id:v.id}); };
+    if (!cur) $('bdFol').onclick = go('vfollow'); $('bdGo').onclick = go('vboard');
+  }
   function act(a, d){
     // (D4: another boat's plan from the row under Om bord › Mannskap og drift: her own page, with the boat chosen)
     if (a === 'p2-other'){ if (!vesselById(d.id)) return false; PHONE.dact('drift', 'vsel', {id:d.id}); DOCK.open('drift'); return false; }
+    if (a === 'p2-board'){ const v = vesselById(d.id), m = vesselById(S.me); if (!v || !m || v === m) return false; const C = boardCost(v); if (C.n) askBoard(v, C); else PHONE.dact('rederi', 'vboard', {id:v.id}); return false; }
     if (a === 'p2-new'){ const o0 = plan2Ops(); if (o0 && (o0.on || o0.retire)) return false; if (o0 && S.plan && S.plan.ops) plan2Abort(o0); S.ops = fresh(); open = 'sted'; return true; }
     // (the company's page: a boat at rest after a fault, 03-simulation.js vesselTry, goes again, with her plan when that is what stopped)
     if (a === 'p2-wake'){ const v = vesselById(d.id); if (!v) return false; withVessel(v, () => { const w = S.ops; if (w && !w.on && w.stop && w.stop.k === 'halt') plan2Start(w); else vesselWake(); }); toast(L('«' + vget(v, 'boatName') + '» er i gang igjen.', 'The «' + vget(v, 'boatName') + '» is going again.')); save(); return true; }

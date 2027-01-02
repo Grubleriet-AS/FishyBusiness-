@@ -85,6 +85,16 @@ async def main():
           q('[data-pa="vboard"][data-id="' + v2.id + '"]').click(); R.board = S.me; R.hudAnchor = document.getElementById('hud').innerText.includes('⚓');
           q('[data-pa="vname"][data-id="' + v2.id + '"]').click(); return R; })()""")
         await pg.wait_for_timeout(300)
+        # the change of boat that costs something (D4-2, 02.01.2027): a dialog before you go, with «Følg» first, and nothing done until you choose
+        cost = await pg.evaluate("""(async ()=>{
+          const R = {}, v1 = S.fleet[0], v2 = S.fleet[1], q = s => document.querySelector(s), on0 = v1.ops && v1.ops.on; R.v = [v1.id, v2.id]; withVessel(v1, () => { S.ops.on = true; }); S.energy = 20; PHONE.render();
+          const tap = () => { q('[data-pa="p2-board"][data-id="' + v1.id + '"]').click(); }, at = () => [S.cur, S.me, q('#modal').hidden];
+          tap(); R.asked = at(); R.txt = q('#modal .box').innerText; q('#modal [data-close]').click(); R.cancel = at();
+          tap(); q('#bdFol').click(); R.follow = at(); PHONE.open('rederi'); tap(); R.stay = !q('#bdFol') && q('#modal .btn.primary').hasAttribute('data-close'); q('#bdGo').click(); R.go = at();
+          withVessel(v1, () => { S.ops.on = on0; }); S.energy = 100; S.me = v2.id; if (S.cur !== v2.id){ storeVessel(curVessel()); bindVessel(v2); } refreshAll(); PHONE.open('rederi'); return R; })()""")
+        print('change of boat:', json.dumps(cost, ensure_ascii=False)); c1, c2 = cost['v']
+        print(ok(cost['asked'] == [c2, c2, False] and '20 %' in cost['txt'] and cost['cancel'] == [c2, c2, True]), 'a change that costs something is said first, and nothing is done when you cancel')
+        print(ok(cost['follow'] == [c1, c2, True] and cost['stay'] and cost['go'] == [c1, c1, True]), 'follow: you stay aboard your own; take the helm: you go')
         btn2 = await pg.evaluate("""(()=>{
           const R = {name:S.boatName}; const q = s => document.querySelector(s), v1 = S.fleet[0], val = Math.round(vesselValue(v1) * 0.9), c0 = S.cash;   // «Selg nå» to the broker: 90 % (B4, 07.11.2026)
           PHONE.render(); q('[data-pa="vsell"][data-id="' + v1.id + '"]').click(); return Object.assign(R, {val, c0}); })()""")

@@ -749,6 +749,38 @@ function plan2AccessWarn(o, me){
   return S.cur !== openVesselId() ? ['Båten har ikke adgang til å fiske torsk, hyse og sei. De kan bare være bifangst, høyst 10 % av landingen, og ' + rest[0] + '.' + free[0] + ' Med kveiteutstyr fisker planen kveite.', 'The boat has no access to fish cod, haddock and saithe. They can only be bycatch, at most 10% of the landing, and ' + rest[1] + '.' + free[1] + ' With halibut gear the plan fishes halibut.']
     : ['I åpen gruppe må du være om bord for å fiske torsk, hyse og sei. Uten deg kan de bare være bifangst, høyst 10 % av landingen, og ' + rest[0] + '. Kjøp kveiteutstyr i butikken, så fisker planen kveite når du ikke er med.', 'In the open group you must be aboard to fish cod, haddock and saithe. Without you they can only be bycatch, at most 10% of the landing, and ' + rest[1] + '. Buy halibut gear at the shop, and the plan fishes halibut when you are not along.'];
 }
+// What it costs to go aboard another boat of yours (D4-2, Jonas 30.12.2026: «Båtbyttet sier hva det koster før du går»): the boat you leave
+// without you and the boat you come to with you, each asked by the rules her plan goes by, so the dialog never says something else than what
+// happens. [no, en] lines; none when the change costs her nothing. Both boats lie in port (vboard, ui/phone/14-act.js)
+function p2AsAboard(me, fn){ const m0 = S.me, t0 = S.tripOwner; S.me = me ? S.cur : '-'; S.tripOwner = me; try { return fn(); } finally { S.me = m0; S.tripOwner = t0; } }
+function boardLeave(){
+  const o = plan2Ops(), on = !!o && o.on, out = [], ab = crewAboard(null, true), q = o && o.rig ? o : {rig:rigOf(), places:[]};
+  // her plan: it waits or stops for want of people (the plan appoints a skipper and a mate itself when there are two to choose from, plan3Roles)
+  let w = on && !p2AsAboard(true, () => plan2CrewWhy(o)) ? p2AsAboard(false, () => plan2CrewWhy(o)) : null; if (w && w.k === 'roles' && ab.filter(c => c.attr).length >= 2) w = null;
+  if (w){ const s = mySets(), up = s.length ? [' ' + s.map(x => x.n + ' ' + unitName(x.kind, x.n)).join(', ') + ' blir stående i sjøen så lenge.', ' ' + s.map(x => x.n + ' ' + unitName(x.kind, x.n)).join(', ') + ' will stand in the sea meanwhile.'] : ['', ''];
+    const t = w.k === 'one' ? ['Planen venter til du er om bord igjen: båten har plass til bare én i mannskapet.', 'The plan waits until you are aboard again: the boat has room for only one in the crew.'] : w.wait ? [w.no, w.en] : [w.no + ' Planen stopper.', w.en + ' The plan stops.'];
+    out.push([t[0] + up[0], t[1] + up[1]]); return out; }   // (and nothing of what she would have fished without you)
+  if (on && o.rhythm === 'watch' && p2AsAboard(true, () => p2Watch(o)) && !p2AsAboard(false, () => p2Watch(o))){ const n = ab.length, N = [['ingen', 'nobody'], ['én', 'one'], ['to', 'two'], ['tre', 'three']][Math.min(3, n)];
+    out.push(S.crew.length < DRP2.watchN ? ['Uten deg er det ' + N[0] + ' om bord. Døgndrift krever fire, så skipperen går over til dagturer.', 'Without you there ' + (n === 1 ? 'is ' : 'are ') + N[1] + ' aboard. Round the clock needs four, so the skipper goes over to day trips.']
+      : ['Uten deg er det ' + N[0] + ' om bord nå, og døgndrift krever minst tre. Skipperen går dagturer til flere er tilbake.', 'Without you there ' + (n === 1 ? 'is ' : 'are ') + N[1] + ' aboard now, and round the clock needs at least three. The skipper goes on day trips until more are back.']); }
+  // what she may land without the owner aboard (the open group): nobody in the crew, and she goes nowhere without you
+  if (S.crew.length && RIGS[q.rig]){ const acc = me => p2AsAboard(me, access), nsjo = () => { const p = q.places[0] || q.ring || S.boat.pos; try { return /^nsjo/.test(ruByc({p:{x:p.x, y:p.y}, H:S.t / 60, len:BOAT.len, gear:p2Kind(q) || q.rig}) || ''); } catch (e){ return false; } };
+    if (acc(true) !== 'none' && acc(false) === 'none'){ if (plan2AccessWarn(q, false)) out.push(['Uten deg om bord kan hun bare levere torsk, hyse og sei som bifangst: i åpen gruppe må eieren være med.', 'Without you aboard she can land cod, haddock and saithe as bycatch only: in the open group the owner must be along.']); }
+    else if (nsjo() && sorRoom('nsjo', quotaState(), p2AsAboard(true, sorAcc)) > 0 && p2AsAboard(false, sorAcc) === 'none') out.push(['Uten deg om bord kan hun bare levere torsk fra Nordsjøen som bifangst: der må eieren være med.', 'Without you aboard she can land cod from the North Sea as bycatch only: there the owner must be along.']);
+    if (on && o.v === DRV3 && p2AsAboard(true, () => plan3Tackle(o)) === 'makrell' && p2AsAboard(false, () => plan3Tackle(o)) !== 'makrell') out.push(['Uten deg om bord fisker hun ikke makrell: makrellkvoten krever at eieren er med.', 'Without you aboard she does not fish mackerel: the mackerel quota needs the owner along.']); }
+  return out;
+}
+function boardJoin(){
+  const o = plan2Ops(), out = []; if (!o || !o.on) return out;
+  // a bunk each round the clock (plan2WatchWhy): a plan under way goes on, and one started again is laid in day trips (asNow, ui/05d-plan2.js)
+  if (o.v === DRV3 && o.rhythm === 'watch' && p2AsAboard(false, () => plan3Rhythm(o)) === 'watch' && p2AsAboard(true, () => plan3Rhythm(o)) !== 'watch') out.push(['Båten har ' + (VESSELS[S.boat.type].berths || 0) + ' køyer, og med deg blir dere ' + (crewAboard(null, true).length + 1) + ' om bord. Døgndriften går videre, men stopper du planen, starter den igjen med dagturer.', 'The boat has ' + (VESSELS[S.boat.type].berths || 0) + ' bunks, and with you there will be ' + (crewAboard(null, true).length + 1) + ' aboard. Round the clock goes on, but if you stop the plan, it starts again with day trips.']);
+  // your own rest counts once you are aboard (plan2Go: the day's energy; planDay: a day no longer than you can keep up)
+  const D = o.run && o.run.day, need = D && D.home != null ? Math.min(100, DRP2.enMin + DRP2.enH * (D.home - D.t0)) : p2MeNeed();
+  if (S.energy != null && S.energy < need - 0.5) out.push(['Du har ' + Math.round(S.energy) + ' % energi. Med deg om bord venter planen til du har hvilt, eller tar en kortere tur.', 'You have ' + Math.round(S.energy) + '% energy. With you aboard the plan waits until you have rested, or takes a shorter trip.']);
+  return out;
+}
+// v: the boat you would go to. {from, to, n}: the boat you are aboard now and what it costs her, and the same for v
+function boardCost(v){ const m = vesselById(S.me), from = m && m !== v ? withVessel(m, boardLeave) : [], to = withVessel(v, boardJoin); return {from, to, n:from.length + to.length}; }
 function plan2Check(o, st){
   st = st || plan2StateOf(o); const E = [], Wn = [], G = [], kind = p2Kind(o), no = gL, hp = portById(o.home), sno = p2Sno(o);
   // each reason has the place that mends it (GUI review U13): a row of the page, the Crew page, the quota, or the way to the shop or the yard

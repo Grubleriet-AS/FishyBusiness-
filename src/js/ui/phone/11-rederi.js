@@ -62,7 +62,7 @@
       if (kvNorsk()) meta.push(sm.accHav ? L('havtillatelse', 'ocean permit') : sm.acc === 'lukket' ? tm1('closed') : sm.acc === 'open' || sm.accOwner ? tm1('open') + (sm.acc === 'none' ? L(', bare med deg om bord', ', only with you aboard') : '') : L('ingen kvote: bare bifangst av torsk, hyse og sei', 'no quota: cod, haddock and saithe as bycatch only'));
       if (sm.quota) meta.push(L(sm.quota.no, sm.quota.en));
       // the buttons: the main one first, then the second, then «⋯» with the rest
-      const take = me ? '' : '<button class="ph-btn' + (canBoard ? ' p' : '') + '" data-pa="vboard" data-id="' + v.id + '"' + (canBoard ? '' : ' disabled data-why="' + (sale ? L('Ligger til salgs', 'For sale') : why) + '"') + '>' + L('Ta roret', 'Take the helm') + '</button>';
+      const take = me ? '' : '<button class="ph-btn' + (canBoard ? ' p' : '') + '" data-pa="' + (canBoard && boardCost(v).n ? 'p2-board' : 'vboard') + '" data-id="' + v.id + '"' + (canBoard ? '' : ' disabled data-why="' + (sale ? L('Ligger til salgs', 'For sale') : why) + '"') + '>' + L('Ta roret', 'Take the helm') + '</button>';
       const follow = cur ? '' : '<button class="ph-btn ' + (canBoard ? 'alt' : 'p') + '" data-pa="vfollow" data-id="' + v.id + '">' + L('Følg', 'Follow') + '</button>';
       // (a boat that still goes by her mark is named up front, not behind «⋯»)
       const unn = cur && S.unnamed, more = unn ? [] : ['<button class="ph-btn alt" data-pa="vname" data-id="' + v.id + '">' + L('Gi nytt navn', 'Rename') + '</button>'];
