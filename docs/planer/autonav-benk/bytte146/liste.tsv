@@ -36,7 +36,7 @@ bolandet-ut	Bølandet utstyrsbutikk, ut	skiff	skiff	0.533	0	0
 bovagen-maroy	Bøvågen–rorbua Marøy	kyst21	kyst21				stedet tar ikke båten: over 15 m
 bovagen-maroy	Bøvågen–rorbua Marøy	sjark	sjark	1.36	0	0	
 bovagen-maroy	Bøvågen–rorbua Marøy	skiff	skiff	1.355	0	0	
-bovagen-maroy	Bøvågen–rorbua Marøy	størst	kyst15	1.356	0	0	
+bovagen-maroy	Bøvågen–rorbua Marøy	størst	kyst15	1.357	0	0	
 breivikbotn	Breivikbotn–Breivikbotn utstyrsbutikk	kyst21	kyst21	30.408	0	0	
 breivikbotn	Breivikbotn–Breivikbotn utstyrsbutikk	sjark	sjark	30.28	0	0	
 breivikbotn	Breivikbotn–Breivikbotn utstyrsbutikk	skiff	skiff	30.268	0	0	
@@ -149,7 +149,7 @@ havoysund-ost	Havøysund–Havøysund øst	skiff	skiff	0.846	0	0
 havoysund-rorbu	Havøysund–rorbua Havøysund gjennom sundet	kyst21	kyst21				stedet tar ikke båten: over 15 m
 havoysund-rorbu	Havøysund–rorbua Havøysund gjennom sundet	sjark	sjark	0.951	0	0	
 havoysund-rorbu	Havøysund–rorbua Havøysund gjennom sundet	skiff	skiff	0.942	0	0	
-havoysund-rorbu	Havøysund–rorbua Havøysund gjennom sundet	størst	kyst15	0.954	0	0	
+havoysund-rorbu	Havøysund–rorbua Havøysund gjennom sundet	størst	kyst15	0.946	0	0	
 husoy-ut	Husøy, ut fra kaia	kyst21	kyst21	0.458	0	0	
 husoy-ut	Husøy, ut fra kaia	sjark	sjark	0.45	0	0	
 husoy-ut	Husøy, ut fra kaia	skiff	skiff	0.454	0	0	
@@ -299,7 +299,7 @@ smola-vest-ut	Smøla vest, ut gjennom sundet	skiff	skiff	0.891	0	0
 sorarnoy-evja	Sørarnøy–rorbua Evja	kyst21	kyst21				stedet tar ikke båten: over 15 m
 sorarnoy-evja	Sørarnøy–rorbua Evja	sjark	sjark	19.251	0	0	
 sorarnoy-evja	Sørarnøy–rorbua Evja	skiff	skiff	19.239	0	0	
-sorarnoy-evja	Sørarnøy–rorbua Evja	størst	kyst15	19.335	0	0	
+sorarnoy-evja	Sørarnøy–rorbua Evja	størst	kyst15	19.332	0	0	
 sorarnoy-ut	Sørarnøy, ut forbi fergekaia	kyst21	kyst21	0.588	0	0	
 sorarnoy-ut	Sørarnøy, ut forbi fergekaia	sjark	sjark	0.62	0	0	
 sorarnoy-ut	Sørarnøy, ut forbi fergekaia	skiff	skiff	0.585	0	0	
@@ -377,7 +377,7 @@ sund-urangsvag	Sundet øst for Urangsvåg	skiff	skiff	0.639	0	0
 sund-urangsvag	Sundet øst for Urangsvåg	størst	pelagisk				Fant ingen bane: for grunt for båten (59.8116° N, 5.2784° Ø)
 sund-valen	Sund i Lofoten–rorbua Valen	kyst21	kyst21				stedet tar ikke båten: over 15 m
 sund-valen	Sund i Lofoten–rorbua Valen	sjark	sjark	2.073	0	0	
-sund-valen	Sund i Lofoten–rorbua Valen	skiff	skiff	2.065	0	0	
+sund-valen	Sund i Lofoten–rorbua Valen	skiff	skiff	2.092	0	0	
 sund-valen	Sund i Lofoten–rorbua Valen	størst	kyst15	2.095	0	0	
 sykkylven-verft-inn-sjo	Sykkylven verft, inn fra åpent vann	kyst21	kyst21	0.287	0	0	
 sykkylven-verft-inn-sjo	Sykkylven verft, inn fra åpent vann	sjark	sjark	0.284	0	0	
@@ -449,7 +449,7 @@ varangerbotn-ut-sjo	Varangerbotn, ut til åpent vann	størst	teinekat	0.508	0	0
 vardo	Vardø øst–rorbua Vardø	kyst21	kyst21				stedet tar ikke båten: over 15 m
 vardo	Vardø øst–rorbua Vardø	sjark	sjark	3.681	0	0	
 vardo	Vardø øst–rorbua Vardø	skiff	skiff	3.661	0	0	
-vardo	Vardø øst–rorbua Vardø	størst	kyst15	3.802	0	0	
+vardo	Vardø øst–rorbua Vardø	størst	kyst15	3.804	0	0	
 varoy	Værøy verft–Værøy	kyst21	kyst21				stedet tar ikke båten: Det er for grunt ved kaia her for en dypgang på 3,4 m.
 varoy	Værøy verft–Værøy	sjark	sjark				stedet tar ikke båten: Det er for grunt ved kaia her for en dypgang på 1,6 m.
 varoy	Værøy verft–Værøy	skiff	skiff				stedet tar ikke båten: Innseilingen hit er for grunn for en dypgang på 0,6 m.

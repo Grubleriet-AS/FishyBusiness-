@@ -948,7 +948,7 @@ inn-sv224198_1481619	Hommersåk storbåtverft, inn	størst	ringnot38	0.923	0	0
 inn-sv229576_1455294	Finnøy storbåtverft, inn	kyst21	kyst21	0.318	0	0	
 inn-sv229576_1455294	Finnøy storbåtverft, inn	sjark	sjark	0.283	0	0	
 inn-sv229576_1455294	Finnøy storbåtverft, inn	skiff	skiff	0.284	0	0	
-inn-sv229576_1455294	Finnøy storbåtverft, inn	størst	bunntral	0.326	0	0	
+inn-sv229576_1455294	Finnøy storbåtverft, inn	størst	bunntral	0.288	0	0	
 inn-sv229896_1467381	Tau småbåtverft, inn	kyst21	kyst21	0.463	0	0	
 inn-sv229896_1467381	Tau småbåtverft, inn	sjark	sjark	0.456	0	0	
 inn-sv229896_1467381	Tau småbåtverft, inn	skiff	skiff	0.453	0	0	
@@ -1047,7 +1047,7 @@ inn-sv419232_972796	Titran småbåtverft, inn	størst					no boat fits both ends
 inn-sv422503_1010231	Lesund storbåtverft, inn	kyst21	kyst21	0.276	0	0	
 inn-sv422503_1010231	Lesund storbåtverft, inn	sjark	sjark	0.282	0	0	
 inn-sv422503_1010231	Lesund storbåtverft, inn	skiff	skiff	0.277	0	0	
-inn-sv422503_1010231	Lesund storbåtverft, inn	størst	autoliner	0.329	0	0	
+inn-sv422503_1010231	Lesund storbåtverft, inn	størst	autoliner	0.305	0	0	
 inn-sv426087_1511994	Kragerø Skjærgård storbåtverft, inn	kyst21	kyst21	0.814	0	0	
 inn-sv426087_1511994	Kragerø Skjærgård storbåtverft, inn	sjark	sjark	0.827	0	0	
 inn-sv426087_1511994	Kragerø Skjærgård storbåtverft, inn	skiff	skiff	0.82	0	0	
@@ -2235,7 +2235,7 @@ ut-sv224198_1481619	Hommersåk storbåtverft, ut	størst	ringnot38	0.95	0	0
 ut-sv229576_1455294	Finnøy storbåtverft, ut	kyst21	kyst21	0.286	0	0	
 ut-sv229576_1455294	Finnøy storbåtverft, ut	sjark	sjark	0.297	0	0	
 ut-sv229576_1455294	Finnøy storbåtverft, ut	skiff	skiff	0.29	0	0	
-ut-sv229576_1455294	Finnøy storbåtverft, ut	størst	bunntral	0.377	0	0	
+ut-sv229576_1455294	Finnøy storbåtverft, ut	størst	bunntral	0.358	0	0	
 ut-sv229896_1467381	Tau småbåtverft, ut	kyst21	kyst21	0.46	0	0	
 ut-sv229896_1467381	Tau småbåtverft, ut	sjark	sjark	0.458	0	0	
 ut-sv229896_1467381	Tau småbåtverft, ut	skiff	skiff	0.454	0	0	
@@ -2334,7 +2334,7 @@ ut-sv419232_972796	Titran småbåtverft, ut	størst					no boat fits both ends
 ut-sv422503_1010231	Lesund storbåtverft, ut	kyst21	kyst21	0.297	0	0	
 ut-sv422503_1010231	Lesund storbåtverft, ut	sjark	sjark	0.275	0	0	
 ut-sv422503_1010231	Lesund storbåtverft, ut	skiff	skiff	0.274	0	0	
-ut-sv422503_1010231	Lesund storbåtverft, ut	størst	autoliner	0.279	0	0	
+ut-sv422503_1010231	Lesund storbåtverft, ut	størst	autoliner	0.286	0	0	
 ut-sv426087_1511994	Kragerø Skjærgård storbåtverft, ut	kyst21	kyst21	0.845	0	0	
 ut-sv426087_1511994	Kragerø Skjærgård storbåtverft, ut	sjark	sjark	0.815	0	0	
 ut-sv426087_1511994	Kragerø Skjærgård storbåtverft, ut	skiff	skiff	0.814	0	0	
