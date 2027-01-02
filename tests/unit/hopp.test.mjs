@@ -146,12 +146,16 @@ export default async function (t){
       { const G = K.get('hopRunG'), A = K.get('hopRunA'), trim = on => { if (on){ S7.trim = {k:'turbo', t0:S7.t, until:S7.t + 7}; b.trim = {...S7.trim}; } else { delete S7.trim; delete b.trim; } K.applyVessel(); };
         for (const on of [false, true]) for (const bane of [true, false]){ trim(on); const pl = make(); pl.full = false; if (!bane) delete pl.b2; const all = () => JSON.stringify([S7.plan, b, S7.trail, S7.trim, S7.draftSpeed, K.get('BOAT').vmax]), was = all(), t0 = S7.t, one = K.hopRun(false), b20 = pl.b2;
           t.eq([all() === was, !!one.why, one.min > 10, one.trimMin], [true, false, true, on ? 7 : 0], 'i ett: ' + (bane ? 'langs banen' : 'mellom punktene') + (on ? ', finjusteringen går ut på veien' : ''));
-          const g = G(() => true); let n = 0, kept = true, r; while (!(r = g.next()).done){ n++; if (all() !== was || pl.b2 !== b20) kept = false; S7.t += 3; S7.t -= n % 2 ? 0 : 3; if (n > 1000) break; } S7.t = t0;
+          const g = G(() => true); let n = 0, kept = true, r, now = was;
+          // (the clock goes on with two minutes at a time; at the tenth slice her trim runs out in the game too, as vesselStep ends it, and stays ended)
+          while (!(r = g.next()).done){ n++; if (all() !== now || pl.b2 !== b20) kept = false; if (n === 3 || n === 6) S7.t += 2; if (on && n === 10){ S7.t = t0 + 7; K.get('trimEnd')(); now = all(); } if (n > 1000) break; } S7.t = t0;
           t.ok(kept && n === one.min + 0, 'i biter: spillet er som det var hver gang siden har det', [kept, n, one.min]); t.eq(r.value, one, 'og svaret er det samme'); trim(false); }
         // stopped half way, and the plan changed under it
         { const pl = make(), was = JSON.stringify([S7.plan, b]), g = G(() => true); g.next(); g.next(); g.return(); t.eq(JSON.stringify([S7.plan, b]), was, 'kortet lukket halvveis: alt som det var'); }
         { const pl = make(), g = G(() => true); g.next(); pl.idx++; const r = g.next(); t.eq([r.done, r.value, pl.idx], [true, {gone:true}, 1], 'ruta endret seg imens: ikke noe svar, og ingenting skrives tilbake'); }
-        { make(); t.eq(await A(), K.hopRun(false), 'kortets egen utregning gir det samme'); make(); let n = 0; t.eq(await A(() => ++n < 1), n ? null : await A(), 'og slutter når kortet er lukket'); } }
+        // (the sandbox's timers never fire: the page's turn between two slices is given here, and with a slice of 0 ms there is one every minute)
+        { const sl = K.HOP.slice, st = K.get('setTimeout'); let turns = 0; K.set('setTimeout', f => { turns++; Promise.resolve().then(f); }); K.HOP.slice = 0;
+          make(); t.eq(await A(), K.hopRun(false), 'kortets egen utregning gir det samme'); t.ok(turns > 5, 'og siden får slippe til imellom', turns); make(); let n = 0; t.eq(await A(() => ++n < 1), null, 'og slutter når kortet er lukket'); K.HOP.slice = sl; K.set('setTimeout', st); } }
       // the hop itself: at the stop, heading as the bane ends, the bane's points one in 250 m in the trail
       const p2 = make(), q2 = K.hopRun(false), n2 = p2.wps.length; K.hopDo(q2);
       t.ok(b.status === 'fishing' && Math.hypot(b.pos.x - km(at(4200, 200)).x, b.pos.y - km(at(4200, 200)).y) < 1e-6 && Math.abs(b.heading - K.baneAt(B2, B2.len).psi) < 1e-6, 'hoppet setter henne på feltet, med kursen banen ender i', b.pos);
