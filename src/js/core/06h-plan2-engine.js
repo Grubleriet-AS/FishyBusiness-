@@ -24,6 +24,9 @@ function plan2TideMin(){ if (S.t - P2_TLMIN.t < 1440) return P2_TLMIN.v; let v =
 function plan2LegOk(o, a, ap, b, bp){
   if (drCK(a, ap) === drCK(b, bp) || dist(a, b) < 0.005) return true;   // (no way to sail: home is the plant, H2c)
   const L = o.legs[drLK(a, ap, b, bp)]; if (!L || L.none) return false;
+  // (Autonav 2.0: the kept leg is how far it is and that there is a way, and each trip is searched for its own hour before she casts off, 17d-styr.js styrFirst: round what is dry
+  // then, or she waits for the tide. Found at today's water, a leg between Forsøl and its rorbu with 1.4 m at the fortnight's lowest had the whole plan refused; steg 146, 02.01.2027)
+  if (planOn()) return true;
   const pts = [a].concat((L.w || []).map(q => ({x:q[0], y:q[1]})), [b]), tl = plan2TideMin();
   for (let i = 1; i < pts.length; i++){ const p0 = pts[i - 1], p1 = pts[i], d = dist(p0, p1), n = Math.max(1, Math.ceil(d / 0.005));
     for (let j = 1; j <= n; j++){ const p = {x:p0.x + (p1.x - p0.x) * j / n, y:p0.y + (p1.y - p0.y) * j / n}; try { if (inHarbour(p)){ if (((j & 3) === 0 || j === n) && depthShort(p, BOAT.draft - tl)) return false; continue; } if (isLand(p) || ((j & 3) === 0 || j === n) && depthF(p) + tl < BOAT.draft) return false; } catch (e){ return false; } } }
