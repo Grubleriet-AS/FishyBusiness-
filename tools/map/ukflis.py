@@ -14,7 +14,7 @@
 #                                                         puts a fault in, which must not pass
 #   python3 tools/map/ukflis.py prove                     the checks of this file, without network
 # Both sources count from the lowest tide (chart datum; EMODnet's model from the lowest astronomical tide), so nothing is moved.
-import os, sys, io, re, json, time, glob, shutil, tarfile, hashlib, multiprocessing as mp
+import os, sys, io, re, json, time, glob, shutil, tarfile, hashlib, subprocess, multiprocessing as mp
 import numpy as np
 from scipy import ndimage
 HER = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HER, os.path.join(HER, '..', 'verden')]
@@ -213,7 +213,7 @@ def trekk(land, g, E, bygd, h):
     q = np.sqrt(V); r = np.clip(np.interp(dl, MIDT, np.arange(8)), 0, 7); a = np.floor(r).astype(int); fr = (r - a).astype(np.float32); b = np.minimum(a + 1, 7); y, x = np.meshgrid(*[np.repeat(np.arange(n // 4), 4)] * 2, indexing='ij'); d4 = lambda x: x.reshape(n // 4, 4, n // 4, 4).sum((1, 3))
     for s in (5, 20):
         M = [kj & (dl > lo) & (dl <= hi) for lo, hi in RING]; A = np.stack([ndimage.gaussian_filter(d4(q * m), s, truncate=2.5) for m in M]); B = np.stack([ndimage.gaussian_filter(d4(m.astype(np.float32)), s, truncate=2.5) for m in M])
-        T = A[a, y, x] * (1 - fr) + A[b, y, x] * fr; w = B[a, y, x] * (1 - fr) + B[b, y, x] * fr; ut += [np.where(w > 1e-5, (T / np.maximum(w, 1e-5)) ** 2, -1), np.log10(w + 1e-6)]
+        T = A[a, y, x] * (1 - fr) + A[b, y, x] * fr; w = B[a, y, x] * (1 - fr) + B[b, y, x] * fr; ut += [np.where(w > 1e-5, (T / np.maximum(w, 1e-5)) ** 2, -1), w]   # the weight as it is, no logarithm of it: numpy's differs in the seventh decimal from one processor to the next, and the learning makes metres of that (trees only ask for the order)
     ut.append(np.kron(ndimage.maximum_filter(dl[::4, ::4], 51), f4))
     # the known bottom through the water: its depth, and as a share of what the known cells there are for their distance from land
     ref = np.interp(dl, MIDT, np.sqrt(MIDT)).astype(np.float32); ut += [*sjovei(kj, V, sea)[:2], sjovei(kj | langt, np.where(langt, EE, V), sea)[2]]; x = sjovei(kj, V / np.maximum(ref, 1), sea)[2]; ut.append(np.where(x < 0, -1, x * ref)); return np.stack(ut, -1).astype(np.float32), dl
@@ -341,6 +341,9 @@ def port(k, T, feil=False, fremmed=False):
     dom(ut, grense(k, T)); print(json.dumps(ut, indent=1), round(time.time() - t0), 's'); return ut
 
 # ---- the checks of this file
+def provekyst():   # a straight shore, 400 cells, the bottom known along its first 150
+    n = 400; y, x = np.mgrid[0:n, 0:n]; land = x < 60; sann = np.where(land, 0, (x - 60) * .4).astype(np.float32); g = np.where((y < 150) & ~land, sann, np.nan)
+    return land, sann, g, trekk(land, g, np.full((n, n), 5, np.float32), np.zeros((n, n), np.uint8), np.zeros((n // 4, n // 4), np.int16))[0]
 def prove():
     bad = 0
     def sjekk(ok, hva, v=''):
@@ -368,8 +371,11 @@ def prove():
     Z, T = np.full(4, ND, np.int16), np.zeros(4, bool); a = np.arange(4)
     legg(Z, T, a[:3], np.array([-10, -10, -10]), np.array([True, True, False])); legg(Z, T, a, np.array([-20, -20, -20, -20]), np.array([True, False, False, False])); sjekk(Z.tolist() == [-20, -10, -20, -20], 'the newest good survey counts, a sparse one only fills in', Z.tolist())
     sjekk(haug({'title': 'HI1782 Block 2', 'id': 'a'}) == haug({'title': '2024 HI1782 Block 3', 'id': 'b'}), 'the parts of one commission are held back together')
-    n = 400; y, x = np.mgrid[0:n, 0:n]; land = x < 60; sann = np.where(land, 0, (x - 60) * .4).astype(np.float32); g = np.where((y < 150) & ~land, sann, np.nan); F, dl = trekk(land, g, np.full((n, n), 5, np.float32), np.zeros((n, n), np.uint8), np.zeros((n // 4, n // 4), np.int16)); sjekk(F.shape == (n, n, len(TREKK)) and np.isfinite(F).all(), 'every cell has every feature', F.shape)
+    land, sann, g, F = provekyst(); n = len(land); sjekk(F.shape == (n, n, len(TREKK)) and np.isfinite(F).all(), 'every cell has every feature', F.shape)
     i = TREKK.index('shore profile 4 km'); sjekk(abs(F[170, 90, i] - sann[170, 90]) < 2, 'the shore\'s profile is the neighbours\' depth as far from land', (round(float(F[170, 90, i]), 1), float(sann[170, 90])))
+    # the same numbers on another kind of processor (numpy told to leave its newer instructions alone), else every build of the map is a little different
+    f = lambda av: subprocess.run([sys.executable, os.path.abspath(__file__), 'avtrykk'], env={**os.environ, 'NPY_DISABLE_CPU_FEATURES': av}, capture_output=True, text=True).stdout.strip(); u = [hashlib.sha256(F.tobytes()).hexdigest()[:12], f(''), f('X86_V4 X86_V3')]
+    sjekk(len(set(u)) == 1, 'the features are the same on every processor', u)
     k = np.isfinite(g); u = jevn(np.where(k, np.nan_to_num(g), 30), k, ~land, .1); sjekk((u[k] == g[k]).all(), 'the surveys stay as they are'); sjekk(abs(u[151, 100] - g[149, 100]) < abs(30 - g[149, 100]) * .75, 'and what is guessed runs into them', (round(float(g[149, 100]), 1), round(float(u[150, 100]), 1), round(float(u[160, 100]), 1)))
     # the gate's exit code: Shetland's 3.07 m where nothing is surveyed is red though the whole sea passes; both have to pass
     f = lambda hull, alt, grunn, g=3: kode(dom({'the tiles': {'unsounded: typical error': hull, 'shoals under 10 m shown over 20 m': grunn}, 'all the sea within 1 km: typical error': alt}, g)); u = [f(3.07, .5, .036), f(3, .5, .05), f(2.9, 3.1, .036), f(2.9, .5, .051)]
@@ -384,6 +390,7 @@ if __name__ == '__main__':
     a = sys.argv[1:]; T = [tuple(int(x) for x in t.split(',')) for t in a[2:] if re.fullmatch(r'-?\d+,-?\d+', t)]
     if a[:1] == ['malt'] and len(a) > 1: sys.exit(1 if malt(a[1], set(a[2:])) else 0)
     elif a[:1] == ['prove']: sys.exit(1 if prove() else 0)
+    elif a[:1] == ['avtrykk']: print(hashlib.sha256(provekyst()[3].tobytes()).hexdigest()[:12])
     elif len(a) > 1 and a[0] in ('kilder', 'prover'): globals()[a[0]](a[1])
     elif len(a) > 1 and a[0] == 'flis': flis(a[1], T)
     elif len(a) > 1 and a[0] == 'port': sys.exit(kode(port(a[1], T, '--feil' in a, '--fremmed' in a)))
