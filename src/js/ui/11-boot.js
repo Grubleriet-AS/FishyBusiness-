@@ -354,6 +354,8 @@ function catchText(ms, pct, en){
 }
 function catchTick(){
   const ld = document.getElementById('loader'), left = typeof CATCH_LEFT !== 'undefined' ? CATCH_LEFT : 0;
+  // (the last minute is played: one turn more, so the 3D view draws her where she is now before the screen goes; nothing was drawn under it)
+  if (!left && CATCHS.last && CATCHS.on && !document.hidden && typeof G3 !== 'undefined' && G3.isActive()){ CATCHS.last = 0; setTimeout(catchTick, 40); return; }
   // (no minute played for 30 s, the waters of a boat that do not come: the screen goes and the game shows, as before, so it never stands
   // for good; longer than Autonav's own wait, 20 s, sailWaiting. A page out of sight plays nothing, so that time does not count; nor does
   // the search for a plan's way, which has its own end, drWaiting)

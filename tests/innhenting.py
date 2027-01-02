@@ -4,6 +4,8 @@ Checks, in the chart view, CPU 4x (8x for the start), the world's clock on (#wor
   1. a tab that slept 48 h: the loading screen comes up with «Spiller av de siste 2 dagene du var borte … N %», the bar only goes
      forward, and it goes within 1.5 s of all the time away being played (CATCH_LEFT 0), not before
   0. the status line for one hour, some hours, days, and in English
+  1b. nothing is drawn under it meanwhile (D4-1c, catchDark: the chart, the instruments, the panels, the sounder's picture, the small
+     chart), the save goes on, and all of it is drawn once when the last minute is played, before the screen goes
   2. a save two weeks behind, reloaded: the same dismissal deadline, with the screen up until playback is done
   3. no page errors
 KYST_LITE=1 python3 tests/innhenting.py. Prints OK or FEIL."""
@@ -56,6 +58,17 @@ DONE = """(() => new Promise(resolve => {
   }
   poll();
 }))()"""
+
+
+# What is drawn, counted from outside the minutes themselves: under (the loading screen up and time left to play) and last (the last
+# time each was drawn, and the same for the screen going: the picture is there when it goes).
+DRAWN = """() => { const D = window.__dr = {under:{}, last:{}, saved:0, gone:0}, ld = document.getElementById('loader'); let inne = 0;
+  const wrap = (k, f) => { const g = window[k]; window[k] = function (){ return f(() => g.apply(this, arguments)); }; };
+  wrap('playMinutes', go => { inne++; try { return go(); } finally { inne--; } });
+  wrap('save', go => { if (CATCH_LEFT > 0) D.saved++; return go(); });
+  for (const k of ['heatTick', 'renderDyn', 'renderHud', 'renderClock', 'renderActs', 'renderPanel', 'miniPaint'])
+    wrap(k, go => { if (!inne){ if (CATCH_LEFT > 0 && !ld.classList.contains('gone')) D.under[k] = (D.under[k] || 0) + 1; D.last[k] = performance.now(); } return go(); });
+  new MutationObserver(() => { if (!D.gone && CATCH_LEFT === 0 && ld.classList.contains('gone')){ D.gone = performance.now(); D.first = {...D.last}; } }).observe(ld, {attributes:true, attributeFilter:['class']}); }"""
 
 
 def judge(ld):
@@ -115,11 +128,18 @@ async def main():
         check(tx == ['Spiller av den siste timen du var borte … 10 %', 'Spiller av de siste 6 timene du var borte … 10 %', 'Spiller av de siste 3 dagene du var borte … 10 %',
                      'Playing the last hour you were away … 10 %', 'Playing the last 6 hours you were away … 10 %'], 'the status line: one hour, hours, days, and in English', tx)
         # 1. a tab that slept 48 h
+        await pg.evaluate(DRAWN)
         r, ld = await observe_playback(pg, lambda: pg.evaluate('S.t = worldT() - 48 * 60 * 6'), 'wake')
+        dr = await pg.evaluate('window.__dr')
         said, pct, gone, early = judge(ld)
         check(said and said[0][2].startswith('Spiller av de siste 2 dagene du var borte'), 'a tab that slept 48 h: the loading screen says the time away is played', said[:1])
         check(len(pct) > 2 and all(b >= a for a, b in zip(pct, pct[1:])), 'the bar only goes forward', pct[:3] + pct[-3:])
         check(finished_on_time(r, ld, gone, early), 'it goes when all is played, not before', {'gone_left': gone, 'r': r})
+        # 1b. nothing drawn under it, the save goes on, and the picture is there when it goes
+        check(not dr['under'], 'nothing is drawn under the loading screen while the time away is played', dr['under'])
+        check(dr['saved'] > 0, 'and the save goes on meanwhile', dr['saved'])
+        age = {k: round(dr['gone'] - (dr.get('first') or {}).get(k, -1e9)) for k in ('renderHud', 'renderClock', 'renderPanel')}
+        check(dr['gone'] > 0 and all(0 <= v < 1500 for v in age.values()), 'the numbers, the clock and the panel are drawn anew before it goes (ms before)', age)
         # 2. a save two weeks behind, reloaded
         await pg.evaluate("(m => { S.t = worldT() - m; S.intro = true; S.boatName = S.boatName || 'Prøve'; save(); window.removeEventListener('pagehide', save); })(%d)" % (14 * 24 * 60))
         await cdp.send('Emulation.setCPUThrottlingRate', {'rate': 8})
