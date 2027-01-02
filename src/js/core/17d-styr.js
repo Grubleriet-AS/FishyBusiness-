@@ -390,13 +390,16 @@ function styrMinute(pl, g, B, b, start, end){
 // quay: how far off (m) a ferry lying at her quay is asked when she leaves it
 const GIVE = {open:[1, 0.7, 0.4], near:[1, 0.4, 0], T:480, dt:5, max:15, gain:20, quay:500};
 // a ferry or the coastal route's ship lying at her quay at minute t: {dep, trk}, the minute she leaves it within GIVE.T, by the
-// timetable (Infinity: she does not), and where she is each minute from then. A skipper sees the ramp go up; the look-out saw her as
+// timetable (Infinity: she does not), and where she is every VIK.dt seconds from then. A skipper sees the ramp go up; the look-out saw her as
 // lying still till she was under way at seven knots, right across the bow of one who had just passed her (Gutvik, 22.12.2026). Each
 // minute ahead is asked for once and kept (styrMem)
 function styrLeaves(K, n, t){ const t0 = Math.floor(t), T = GIVE.T / 60; let m = K.lv.get(n.id);
   if (!m || m.to < t0 || m.from > t0 || m.dep < t0) K.lv.set(n.id, m = {from:t0, to:t0, dep:Infinity, trk:null});
   const at = k => npcStates(k / 60, n.id).find(q => q.id === n.id);
-  while (m.dep === Infinity && m.to < t0 + T){ m.to++; const q = at(m.to); if (!q || !q.p) break; if (q.v >= 1){ m.dep = m.to; m.trk = [q.p]; for (let k = 1; k <= T; k++){ const w = at(m.dep + k); if (!w || !w.p) break; m.trk.push(w.p); } } }
+  // (the minute she goes in is looked at closer, and her way after it, every VIK.dt seconds: she turns off her quay within the first minute, and a straight line over that minute cut the
+  // turn, so she was taken to pass where she did not, and to go up to a minute later than she did; steg 146, 02.01.2027)
+  const N = Math.round(60 / VIK.dt);
+  while (m.dep === Infinity && m.to < t0 + T){ m.to++; const q = at(m.to); if (!q || !q.p) break; if (q.v >= 1){ let j = N; while (j > 1 && !((at(m.to - (j - 1) / N) || {}).v >= 1)) j--; m.dep = m.to - j / N; m.trk = []; for (let k = 0; k <= T * N; k++){ const w = at(m.dep + k / N); if (!w || !w.p) break; m.trk.push(w.p); } if (m.trk.length < 2) m.trk = null; } }
   return m; }
 // the least distance (m) between the two, centre to centre, she at f of her speed (vc at most, m/s) from s metres along the bane, and
 // when (s). The other holds her course and speed; one who lies at her quay before it is over (a ferry, n.dock) goes there in the time
@@ -530,7 +533,7 @@ function styrGive(pl, g, B, b, s, t = S.t){ const K = styrMem(pl); if (K.leg ===
     if (B.vik && B.vik.stay) styrPast(B, s, H);
     for (let n of all){   // (the nearest first: the way beside is laid for the one she meets first, and held on for the next)
       // (one lying at her quay is 'moor', which sjvSkip passes over: asked before it)
-      if (!((n.v || 0) >= 1)){ if (n.type !== 'ferry' && n.type !== 'coastal' || n.hidden || Math.hypot(n.p.x - p.x, n.p.y - p.y) > GIVE.quay / 1000 * gs) continue; const W = styrLeaves(K, n, t); if (!W.trk) continue; n = Object.assign({}, n, {lv:{wait:(W.dep - t) * 60, trk:W.trk}}); }
+      if (!((n.v || 0) >= 1)){ if (n.type !== 'ferry' && n.type !== 'coastal' || n.hidden || Math.hypot(n.p.x - p.x, n.p.y - p.y) > GIVE.quay / 1000 * gs) continue; const W = styrLeaves(K, n, t); if (!W.trk) continue; n = Object.assign({}, n, {lv:{wait:(W.dep - t) * 60, trk:W.trk, dt:VIK.dt}}); }
       else if (sjvSkip(n)) continue;
       if (Math.abs(n.p.x - p.x) > 2.5 * gs || Math.abs(n.p.y - p.y) > 2.5 * gs) continue;
       // (coming the other way, or up from astern: where the two would come on the same line she goes beside it, on the way in to a harbour
@@ -552,6 +555,9 @@ function styrGive(pl, g, B, b, s, t = S.t){ const K = styrMem(pl); if (K.leg ===
       for (const k of harb || !must || n.lv ? GIVE.near : GIVE.open){ if (k === 1) continue; const e = styrPass(B, s, k, vc, m, gs).d; if (e > d + GIVE.gain){ d = e; f = k; } if (d >= 0.9 * want) break; }
       // (she would still touch the other, or nearly: she stops, where that is better; rule 8 e)
       if (f > 0 && d < hull + 15){ const e = styrPass(B, s, 0, vc, m, gs).d; if (e > d + 5){ d = e; f = 0; } }
+      // (a ferry about to leave her quay along the line she comes in on: the middles say little there, 43 m between them is 32 m of water where she waits and none where she
+      // goes on. The water between the hulls decides then, so she waits outside till the ferry is past: Gutvik, steg 146, 02.01.2027)
+      if (n.lv){ let g = f === 1 ? one.gap : styrPass(B, s, f, vc, m, gs).gap; if (g < VIK.side) for (const k of GIVE.near){ if (k === f) continue; const e = styrPass(B, s, k, vc, m, gs).gap; if (e > g + 5){ g = e; f = k; } } }
       if (f === 1) continue;
       const w = M && K.on.has(n.id) ? M : {t0:t, give:n.lv ? 'a' : R.give}; w.t = t;
       if (!K.on.has(n.id)){ K.on.set(n.id, w); if (sjvLive()) log('Autonav slakker av for å vike' + (n.name ? ' for «' + n.name + '»' : '') + '. Hun tar opp farten igjen når det er klart.', 'Autonav slows down to give way' + (n.name ? ' to «' + n.name + '»' : '') + '. She picks up speed again when it is clear.'); }
