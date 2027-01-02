@@ -8,7 +8,7 @@
 // minute step follows the bane by the clock when the plan has one (baneSail: one call in 05-vessels.js sail); the boat model follows
 // it from F3. Nothing of the old Autonav is changed: a plan without a bane sails as before.
 // Metres on the grid (x east, z south), psi from north clockwise, speeds m/s, as 17-farbar.js.
-const BANE = {snap:25, chord:0.12, ds:5, vEnd:0.5, vMin:0.3, own:1.3, piece:20, vTight:1.5, vSlow:1.5, vRev:1.0, vSide:0.3, OFF:[0, Math.PI, Math.PI / 2, -Math.PI / 2]};
+const BANE = {snap:25, trail:0.003, chord:0.12, ds:5, vEnd:0.5, vMin:0.3, own:1.3, piece:20, vTight:1.5, vSlow:1.5, vRev:1.0, vSide:0.3, OFF:[0, Math.PI, Math.PI / 2, -Math.PI / 2]};
 // what a bane needs of her: R the radius she turns, vmax the speed she is sent at (m/s), stop(v) her stopping distance from v
 function baneBoat(type, kn){ const k = type || S.boat.type, V = VESSELS[k] || VESSELS.skiff, cal = dynCal(k);
   return {type:k, L:V.len, R:clamp(V.turnR || 2 * V.len, 1.2 * V.len, 2 * V.len), vmax:Math.max(1, (kn || V.vcruise || 6) * KN_MS), stop:v => dynStopDist(cal, v)}; }
@@ -173,11 +173,16 @@ function baneSail(pl, b, left0, W, T = 60){ const g = baneLeg(pl), Y = g && bane
   R.i = pl.idx; b.pos = {x:q.X / 1000, y:q.Z / 1000};
   if (T - on >= 1 && b.status === 'sailing' && baneLeg(pl) && baneLeg(pl) !== g) baneSail(pl, b, left0 - (s - s0) / 1000, W, T - on);
   return true; }
+// A bane's own point (pl.wps[i]) into her track: one in 250 m, and those between where the straight line on to the next would leave the way she came by more than BANE.trail km. With one in 250 m
+// alone the line cut across a headland she had gone round, and «Returnerer samme vei», which the old Autonav sails from point to point when the share is taken back under way, went along it
+function baneTrail(pl, i){ const T = S.trail, W = pl.wps, w = W[i], l = T[T.length - 1], n = W[i + 1]; let put = !l || Math.hypot(l.x - w.x, l.y - w.y) > 0.25;
+  if (!put && n){ const dx = n.x - l.x, dy = n.y - l.y, d2 = dx * dx + dy * dy; for (let k = i; k >= 0 && !put; k--){ const q = W[k]; if (!q.bane || q.x === l.x && q.y === l.y) break; const u = d2 > 0 ? Math.max(0, Math.min(1, ((q.x - l.x) * dx + (q.y - l.y) * dy) / d2)) : 0; put = Math.hypot(q.x - l.x - dx * u, q.y - l.y - dy * u) > BANE.trail; } }
+  if (put) T.push({x:w.x, y:w.y, port:null}); }
 // the plan's points she has come to s metres along the leg's bane: the bane's own are passed without a line in the log (one in the
 // trail every 250 m), a stop is come to as on any trip (arrive). True where the trip ended or the plan changed there
 function banePass(pl, b, g, Y, s){ const R = pl.b2;
   while (pl.idx < g.i0 + g.n && Y.at[pl.idx - g.i0] <= s + 1e-3){ const w = pl.wps[pl.idx], i = pl.idx;
-    if (w.bane){ pl.idx++; const l = S.trail[S.trail.length - 1]; if (!l || Math.hypot(l.x - w.x, l.y - w.y) > 0.25) S.trail.push({x:w.x, y:w.y, port:null}); continue; }
+    if (w.bane){ baneTrail(pl, i); pl.idx++; continue; }
     b.pos = {x:w.x, y:w.y}; R.i = pl.idx + 1; if (arrive(w) || S.plan !== pl || pl.idx === i) return true; }
   return false; }
 // The boat model's tick along a plan with a bane (16b-dyn.js dynTick asks this before its own steering; Jonas 27.11.2026, choice 10:

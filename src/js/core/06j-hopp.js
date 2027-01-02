@@ -221,8 +221,7 @@ function hopDo(q){
     }
   } finally { b.pos = p0; }
   // there: the points passed go into the track (the way home and the chart read it, as arrive does each one), then the stop
-  for (let i = pl.idx; i < q.stop; i++){ const w = pl.wps[i], l = S.trail[S.trail.length - 1]; if (w.bane && l && Math.hypot(l.x - w.x, l.y - w.y) <= 0.25) continue;   // (a bane's own points one in 250 m, as banePass has them)
-    S.trail.push({x:w.x, y:w.y, port:w.port || null}); }
+  for (let i = pl.idx; i < q.stop; i++){ const w = pl.wps[i]; if (w.bane) baneTrail(pl, i); else S.trail.push({x:w.x, y:w.y, port:w.port || null}); }   // (a bane's own points as banePass has them)
   const w = pl.wps[q.stop], pt = w.port && portById(w.port), to = pt ? pt.name : null;
   const by = hopFree(pl, q.stop); b.pos = by ? {x:by.x, y:by.y} : {x:w.x, y:w.y}; b.heading = by ? by.hd : q.heading; b.v = 0; pl.idx = q.stop;
   log('Hoppet ' + (to ? 'til ' + to : 'til neste stopp på ruta') + '. Spart ' + hopSaved(q.real) + '.', 'Hopped ' + (to ? 'to ' + to : 'to the next stop on the route') + '. Saved ' + hopSaved(q.real, true) + '.', 'nav');
@@ -239,6 +238,7 @@ async function hopGo(paid, maxMin){
   catch (e){ console.warn('hopGo map', e); return {why:['Kartet ved målet kom ikke. Prøv igjen om litt.', 'The chart at the stop did not come. Try again in a little while.'], map:true}; }
   why = hopWhy(); if (why) return {why};
   const q = await hopRunA(); if (q.why) return q;
+  why = hopWhy(); if (why) return {why};   // (the run hands the page over: another page or device may have taken the game meanwhile. Nothing is hopped here then, and nothing bought is used)
   if (maxMin != null && !hopCovers(maxMin, q.realMin)){ const a = hopMinWords(q.realMin), c = hopMinWords(hopCoverMax(maxMin));
     return {why:['Turen er lengre enn hoppet ble kjøpt for: ' + a[0] + ' i virkeligheten, og hoppet dekker ' + c[0] + '.', 'The trip is longer than the hop was bought for: ' + a[1] + ' in real time, and the hop covers ' + c[1] + '.'], over:true}; }
   hopDo(q); return q;

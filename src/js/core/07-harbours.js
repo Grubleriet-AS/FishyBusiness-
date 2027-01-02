@@ -280,10 +280,12 @@ function hullDry(p, hd, L, B){
 // None of the game's own boats lies in a berth the player has or can be on her way to, nor in the way in to it: at every place's quay, its bunker berth and the
 // naust, for each type of boat the company has (berthPose), the hull and from it one and a half lengths astern and a beam out, which is how a boat comes in
 // (berthPath below). faceReserved keeps only 35 m round the harbour's point free, which a boat of 38 m reaches out of. They are given another place along the
-// quay, at a dock or a buoy, and the places are fixed again when the company gets a boat of another type (berthKeep; 0 without the flag: nothing is different)
-const KEEPB = {key:'', types:[], ver:0, m:new Map(), KM:0.35, M:3};
-function berthKeep(){ if (!planOn()) return 0; const T = new Set([S.boat.type]); for (const v of S.fleet || []){ const b = vget(v, 'boat'); if (b) T.add(b.type); } const key = [...T].sort().join();
-  if (key !== KEEPB.key || !KEEPB.ver){ KEEPB.key = key; KEEPB.types = key.split(','); KEEPB.ver++; KEEPB.m.clear(); } return KEEPB.ver; }
+// quay, at a dock or a buoy, and the places are fixed again when the company gets a boat of another type (berthKeep; 0 without the new Autonav: nothing is different)
+const KEEPB = {key:'', types:[], ends:[], ver:0, m:new Map(), KM:0.35, M:3};
+function berthKeep(){ if (!planCoast()) return 0; const T = new Set([S.boat.type]); for (const v of S.fleet || []){ const b = vget(v, 'boat'); if (b) T.add(b.type); } const ends = planOn() || SJO.on ? [] : planTrips().filter(q => q.pl.wps[q.g.i0 + q.g.n - 1].port), key = [...T].sort().join() + ends.map(q => '|' + q.g.q[q.g.q.length - 1]).join('');
+  if (key !== KEEPB.key || !KEEPB.ver){ KEEPB.key = key; KEEPB.types = [...T].sort(); KEEPB.ends = ends.map(q => berthEnd(q.g)).filter(Boolean); KEEPB.ver++; KEEPB.m.clear(); } return KEEPB.ver; }
+// (the game opened again without the new one, on a trip it began: the berth that trip ends at may have slid along the quay, where berthPose no longer puts her. Its own box, from the way she has)
+function berthEnd(g){ const Y = baneOf(g); if (!Y) return null; const q = baneAt(Y.B, Y.B.len), L = (VESSELS[g.type] || {}).len || 10, B = BEAM[g.type] || L / 4, M = KEEPB.M, fx = Math.sin(q.psi), fz = -Math.cos(q.psi), al = -0.75 * L + M / 2; return {x:q.X + fx * al, z:q.Z + fz * al, fx, fz, l:1.25 * L + M / 2, w:B + M}; }
 // a place's boxes: the middle (m), her heading's unit vector, half the length and half the width
 function berthBoxes(pid){ const at = SJO.ver + '|' + COAST.built; let v = KEEPB.m.get(pid); if (v && v.at === at) return v; v = []; v.at = at;
   for (const ty of KEEPB.types) for (const kind of ['main', 'bunker', 'naust']){ let q = null; try { q = berthPose(pid, ty, kind); } catch (e){} if (!q) continue;
@@ -292,10 +294,10 @@ function berthBoxes(pid){ const at = SJO.ver + '|' + COAST.built; let v = KEEPB.
   KEEPB.m.set(pid, v); return v; }
 // whether a hull of L x B m with its middle at p (km) and heading hd lies in one of them
 function berthKept(p, hd, L, B){ if (!berthKeep()) return false; const x = p.x * 1000, z = p.y * 1000, sx = Math.sin(hd), sz = -Math.cos(hd), hl = L / 2, hw = B / 2;
-  for (const q of PORTS){ if (Math.abs(q.p.x - p.x) > KEEPB.KM || Math.abs(q.p.y - p.y) > KEEPB.KM) continue;
-    for (const o of berthBoxes(q.id)){ const dx = x - o.x, dz = z - o.z, c = Math.abs(sx * o.fx + sz * o.fz), s = Math.abs(sx * o.fz - sz * o.fx);
-      if (Math.abs(dx * o.fx + dz * o.fz) < o.l + hl * c + hw * s && Math.abs(dx * o.fz - dz * o.fx) < o.w + hl * s + hw * c && Math.abs(dx * sx + dz * sz) < hl + o.l * c + o.w * s && Math.abs(dx * sz - dz * sx) < hw + o.l * s + o.w * c) return true; } }
-  return false; }
+  const hit = o => { const dx = x - o.x, dz = z - o.z, c = Math.abs(sx * o.fx + sz * o.fz), s = Math.abs(sx * o.fz - sz * o.fx);
+    return Math.abs(dx * o.fx + dz * o.fz) < o.l + hl * c + hw * s && Math.abs(dx * o.fz - dz * o.fx) < o.w + hl * s + hw * c && Math.abs(dx * sx + dz * sz) < hl + o.l * c + o.w * s && Math.abs(dx * sz - dz * sx) < hw + o.l * s + o.w * c; };
+  for (const q of PORTS) if (Math.abs(q.p.x - p.x) <= KEEPB.KM && Math.abs(q.p.y - p.y) <= KEEPB.KM && berthBoxes(q.id).some(hit)) return true;
+  return KEEPB.ends.some(hit); }
 function npcBerths(group, p, boats, R = 0.6){
   // (again when new packs or coast indexes come: the hulls are held off land by the fine coast where it is in)
   const ver = moorVer(), c = NPCB.get(group); if (c && c.ver === ver) return c.v;

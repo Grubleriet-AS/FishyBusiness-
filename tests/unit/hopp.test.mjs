@@ -156,6 +156,11 @@ export default async function (t){
         // (the sandbox's timers never fire: the page's turn between two slices is given here, and with a slice of 0 ms there is one every minute)
         { const sl = K.HOP.slice, st = K.get('setTimeout'); let turns = 0; K.set('setTimeout', f => { turns++; Promise.resolve().then(f); }); K.HOP.slice = 0;
           make(); t.eq(await A(), K.hopRun(false), 'kortets egen utregning gir det samme'); t.ok(turns > 5, 'og siden får slippe til imellom', turns); make(); let n = 0; t.eq(await A(() => ++n < 1), null, 'og slutter når kortet er lukket'); K.HOP.slice = sl; K.set('setTimeout', st); } }
+      // the game taken over by another page or device while the run hands the page over: nothing is hopped here, and so nothing bought is used (hopPress tells hop_use only of a hop made; Codex, 02.01.2027)
+      { const GO = K.get('hopGo'), sl = K.HOP.slice, st = K.get('setTimeout'), mn = K.get('mapNeed'); let n = 0, at = 0, k = 'lost'; K.set('mapNeed', async () => {}); K.set('setTimeout', f => { if (++n === at) globalThis.TAB = {[k]:true}; Promise.resolve().then(f); }); K.HOP.slice = 0;
+        try { make(); const all = () => JSON.stringify([S7.plan, b.pos, b.status, b.heading]), q = await GO(true, null); t.ok(!q.why && b.status === 'fishing' && n > 5, 'hoppet i biter: hun er fremme', [q.why, n]); const last = n;
+          for (k of ['lost', 'held']) for (at of [2, last]){ make(); const was = all(); n = 0; const r = await GO(true, null); t.ok(/annet sted/.test((r.why || [''])[0]) && all() === was && n >= at, 'spillet tatt over av en annen side midt i utregningen (' + k + ', bit ' + at + ' av ' + last + '): ikke noe hopp her', [r.why, n]); delete globalThis.TAB; } }
+        finally { delete globalThis.TAB; K.HOP.slice = sl; K.set('setTimeout', st); K.set('mapNeed', mn); } }
       // the hop itself: at the stop, heading as the bane ends, the bane's points one in 250 m in the trail
       const p2 = make(), q2 = K.hopRun(false), n2 = p2.wps.length; K.hopDo(q2);
       t.ok(b.status === 'fishing' && Math.hypot(b.pos.x - km(at(4200, 200)).x, b.pos.y - km(at(4200, 200)).y) < 1e-6 && Math.abs(b.heading - K.baneAt(B2, B2.len).psi) < 1e-6, 'hoppet setter henne på feltet, med kursen banen ender i', b.pos);

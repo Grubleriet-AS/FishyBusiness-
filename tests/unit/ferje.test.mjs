@@ -67,6 +67,11 @@ export default function (t){
     const way = m => { const a = her(m), b = her(m + 1 / 60); return a && b && a.v > 5 && Math.abs(Math.sin((Math.atan2(b.p.x - a.p.x, -(b.p.y - a.p.y)) - a.hd) / 2)) < 0.05 && Math.abs(dist(a.p, b.p) * 1000 - a.v * 1852 / 3600) < 1; }, lies = her(t1 - 15), kai = her(t1 - 21).dock;
     t.eq([way(t0 + 11), way(t1 - 21), !!her(t0 + 11).dock, !!kai && dist(kai, lies.p) * 1000 < 1, JSON.stringify(her(t0 + 2).p) === JSON.stringify(lies.p)], [true, true, false, true, true], 'hun seiler ut og inn med baugen fram, i farten hun viser, og ligger der hun lå');
     const q1 = her(t1 - 21.8).p; S.boat.pos = {x:q1.x + 0.1, y:q1.y}; t.eq(see(t1 - 21.8), [true], 'en båt som ligger ved kai i nærheten, gjør ingen forskjell'); S.boat.status = 'sailing'; t.eq(see(t1 - 21.8, t1 - 20.5, t1 - 15), [false, true, true], 'hun kommer ikke til syne oppi deg når du seiler der');
+    // (the share set down while a boat is under way on a checked way: it holds till she is there, in any of the boats, or the ferry lies in the only way in again; Codex, 02.01.2027)
+    { const mid = (t0 + t1) / 2, away = () => !her(mid), trip = (idx, legs = [{i0:0, n:2}]) => ({idx, wps:[{x:0, y:0}, {x:1, y:0}], b2:{len:2, legs}}), fl = S.fleet, r = []; S.boat.pos = {x:0, y:0}; set(false, here);
+      S.plan = trip(1); r.push(away()); S.plan = trip(2); r.push(away()); S.plan = trip(0, []); r.push(away()); S.plan = {idx:0, wps:[{x:0, y:0}]}; r.push(away()); S.plan = null; r.push(away());
+      S.fleet = [...(fl || []), {id:'annen', plan:trip(0)}]; r.push(away()); S.fleet = fl; r.push(away());
+      t.eq(r, [true, false, false, false, false, true, false], 'andelen settes ned midt i en tur: hun blir borte til turen er ferdig, også når det er en annen av båtene dine som er ute'); }
     PLAN.on = on0; if (o0 === undefined) delete INN.over; else INN.over = o0; F.over = null; K.set('S', s0); }
   // another core gives the same ferries (the names and the deal come from the data alone)
   const K2 = t.fresh(), s1 = K.ferjeFind('Halhjem', 'Sandvikvåg'), s2 = K2.ferjeFind('Halhjem', 'Sandvikvåg');

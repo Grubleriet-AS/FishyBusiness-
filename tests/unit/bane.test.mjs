@@ -84,6 +84,11 @@ export default function (t){
     const pl5 = JSON.parse(JSON.stringify(pl)); S.plan = pl5; K.baneSail(pl5, S.boat, 99); pl5.idx = 22; const w21 = pl5.wps[21]; S.boat.pos = {x:w21.x, y:w21.y}; K.baneSail(pl5, S.boat, 0.05);
     t.ok(pl5.idx >= 22 && Math.hypot(S.boat.pos.x - w21.x, S.boat.pos.y - w21.y) < 0.06, 'flyttet fram av noe annet (båtmodellen, et hopp): hun går videre derfra, ikke tilbake', [pl5.idx, Math.hypot(S.boat.pos.x - w21.x, S.boat.pos.y - w21.y)]);
     t.ok(S.trail.length < 12, 'banens egne punkter fyller ikke sporet (ett hver 250 m)', S.trail.length);
+    // a way with bends: the track is drawn through points that lie on it, and never more than a few metres from it (the way home follows it from point to point, core/06-services.js startReturn)
+    { const Bt = K.baneBuild([[0, 0], [300, 0], [300, 260], [520, 260], [520, -200], [1400, -260]].map(q => [far.x + q[0], far.z + q[1], 60]), Object.assign({}, bb, {end:true})), pt = {wps:[{x:(far.x + 1400) / 1000, y:(far.z - 260) / 1000, port:null, fish:0}], idx:0, speed:8}; K.planInto(pt, {pts:K.banePts(Bt), bane:Bt}, 0, 1);
+      S.plan = pt; S.boat.pos = {x:far.x / 1000, y:far.z / 1000}; S.boat.status = 'sailing'; S.trail = [{x:far.x / 1000, y:far.z / 1000, port:null}]; for (let k = 0; k < 60 && S.plan === pt && pt.idx < pt.wps.length; k++) K.baneSail(pt, S.boat, 99);
+      const T = S.trail.map(q => [q.x * 1000, q.y * 1000]), off = (x, z) => Math.min(...T.slice(1).map((b, i) => { const a = T[i], dx = b[0] - a[0], dz = b[1] - a[1], u = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(x - a[0] - dx * u, z - a[1] - dz * u); })); let w = 0; for (let u = 0; u <= Bt.len; u += 5){ const q = K.baneAt(Bt, u); w = Math.max(w, off(q.X, q.Z)); }
+      t.ok(w < 4 && T.length < 30, 'sporet følger svingene i veien hun gikk, og er fortsatt kort', [+w.toFixed(1), T.length, K.banePts(Bt).length]); }
     // never faster than the minute's own speed (the weather): 0.1 km a minute at most
     const pl3 = JSON.parse(JSON.stringify(pl)); S.plan = pl3; S.boat.pos = {x:far.x / 1000, y:far.z / 1000}; K.baneSail(pl3, S.boat, 0.1);
     t.near(Math.hypot(S.boat.pos.x * 1000 - far.x, S.boat.pos.y * 1000 - far.z), 100, 0.5, 'og aldri fortere enn minuttets egen fart');

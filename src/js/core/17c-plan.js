@@ -892,3 +892,11 @@ function planShareTold(r){ if (!r || !ANDEL.steps.includes(r.p)) return false; c
   ANDEL.out = ANDEL.on && !planShare(o); planShareSet(); return true; }
 // out, when nothing of the new one's is half done; looked at again every five seconds until then
 function planShareSet(){ if (!ANDEL.out) return; const busy = STYR_PENDING.size > 0 || typeof LEIA_BUSY !== 'undefined' && LEIA_BUSY || (S && S.draft || []).some(w => w.bane); if (!busy){ ANDEL.on = false; ANDEL.out = false; } else setTimeout(planShareSet, 5000); }
+// What the new one changes on the coast itself: none of the game's own boats lies in a berth of hers or the way in to it (07-harbours.js berthKeep), and no ferry lies over in the only way in
+// to a place (05b-ferje.js ferjeAway). Taken out under way, that must not come back into the way she was given: at Lurøy the ferry would have lain in it for hours (Codex on #1245, 02.01.2027).
+// So it stands for as long as the page does (the chart's depths and the berths are the new one's until the next start, SJO.on), and after that while a boat of yours is on a way found by it
+function planCoast(){ return planOn() || SJO.on || planTrips().length > 0; }
+// the ways found by it that boats of yours are on or have before them: [{pl, g}]
+function planTrips(){ const out = []; if (!S) return out; for (const pl of S.fleet && S.fleet.length ? S.fleet.map(v => vget(v, 'plan')) : [S.plan])
+    if (pl && pl.b2 && pl.b2.legs && pl.wps) for (const g of pl.b2.legs) if (pl.idx < g.i0 + g.n) out.push({pl, g});
+  return out; }

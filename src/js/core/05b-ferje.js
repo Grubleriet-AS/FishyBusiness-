@@ -143,7 +143,7 @@ function ferjeAt(s, v, w, ok){
 const FERJE_OVER = {min:40, in:10, out:20, km:1.5, kn:[10, 18, 10], near:0.3, r:60};
 function ferjeOver(q){ if (!FERJE.over){ const I = INNSEILING; if (!I) return false; FERJE.over = new Set(); for (const [x, y] of I.over || []) FERJE.q.forEach((k, i) => { if (Math.hypot(k.p.x * 1000 - x, k.p.y * 1000 - y) < FERJE_OVER.r) FERJE.over.add(i); }); } return FERJE.over.has(q); }
 // where she is meanwhile, as ferjeAt gives it: a itself (at the quay), on her way out or in, or null (elsewhere)
-function ferjeAway(s, a){ const O = FERJE_OVER; if (a.lain == null || !a.R || a.lain < O.in || a.left <= O.out || !planOn() || !ferjeOver(a.q)) return a;
+function ferjeAway(s, a){ const O = FERJE_OVER; if (a.lain == null || !a.R || a.lain < O.in || a.left <= O.out || !ferjeOver(a.q) || !planCoast()) return a;
   const D = Math.min(O.km, a.R.len * 0.45 - a.o), kn = O.kn[s.y], T = D / NM / kn * 60; if (!(D > 0.05) || a.lain + a.left < Math.max(O.min, O.in + O.out + 2 * T)) return a;
   const go = a.lain - O.in < T, d = go ? D * (a.lain - O.in) / T : D * (a.left - O.out) / T; if (d > D) return null;
   const q = atRoute(a.R, a.end ? a.R.len - a.o - d : a.o + d), b = S && S.boat; if (!go && d > D / 2 && b && b.pos && b.status !== 'port' && dist(b.pos, q.p) < O.near) return null;

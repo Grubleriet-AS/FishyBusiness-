@@ -6,7 +6,8 @@ docs/planer/start/146.md: a trip begun with the one is finished safely when the 
    she was off it: seen red),
 3. begun with the old one, and the game opened again half way with the new one: she goes on and lies in port,
 4. under way to, and lying at, a place that is too shallow for her with the chart's own depths, which the new one has on: she goes to, and is
-   moved to, the nearest that takes her.
+   moved to, the nearest that takes her,
+5. begun with the new one, the share taken back half way, and the player turns back: she goes home along the way she came.
 Each: in the right port, never aground, and nothing touched that the catch sees (core/16e-anvtreff.js), which also says who steered.
 Without #autonav2 in the address: it is the share that gives the new one. Needs dist-vec/. Prints OK or FEIL per check."""
 import asyncio, json, os
@@ -32,7 +33,7 @@ COMMON = """() => { TAB.held = true; window.SK = []; cloudEv = (k, d) => { if (/
     return {n, on, min:S.t - T0}; };
   window.skState = () => ({ny:planOn(), st:S.boat.status, port:S.boat.port, plan:!!S.plan, b2:!!(S.plan && S.plan.b2), idx:S.plan && S.plan.idx, n:S.plan && S.plan.wps.length, inc:(S.incidents || []).length, share:localStorage.getItem('dsb_autonav'), ev:SK}); }"""
 BEGIN = """async ([fra, til, eng]) => { const b = S.boat, A = portById(fra), Z = portById(til); S.tut = 0; S.settings.autoOn = false; S.me = S.cur; S.plan = null; S.sleep = null; S.energy = 100; S.incidents = [];
-  await mapNeed(A.p, 6); await mapNeed(Z.p, 6); b.status = 'port'; b.port = fra; b.berth = 'main'; b.pos = {x:A.p.x, y:A.p.y}; b.dyn = null; b.fuel = BOAT.fuelCap; b.landQ = null; if (typeof shipBerthSnap === 'function') shipBerthSnap(b);
+  await mapNeed(A.p, 6); await mapNeed(Z.p, 6); b.status = 'port'; b.port = fra; b.berth = 'main'; b.pos = {x:A.p.x, y:A.p.y}; S.trail = [{x:A.p.x, y:A.p.y, port:fra}]; b.dyn = null; b.fuel = BOAT.fuelCap; b.landQ = null; if (typeof shipBerthSnap === 'function') shipBerthSnap(b);
   let wps = [{x:Z.p.x, y:Z.p.y, port:til, fish:0}];
   if (!planOn()){ const r = await leiaRoute(quayPos(b), {x:Z.p.x, y:Z.p.y}, fra, til); if (!r || r.why) return {why:r && r.why}; wps = r.wps.map(w => ({...w, leia:true})); wps[wps.length - 1].port = til; for (const w of wps) await mapNeed(w, 2); }
   S.plan = {wps, idx:0, speed:BOAT.vcruise, returning:false, depAt:null}; const pl = S.plan; depart(); const t0 = performance.now(); while (pl.b2w && performance.now() - t0 < 120000) await new Promise(q => setTimeout(q, 50));
@@ -88,6 +89,12 @@ async def main():
         await again(0); await pg.evaluate(LIE, SILDA[1]); await again(0); m0 = await pg.evaluate('S.boat.port')
         await again(100); m = await pg.evaluate('skState()'); g = await pg.evaluate(LOG); u = await pg.evaluate(UT, SILDA[0]); print('4 lå der', m0, json.dumps(m), json.dumps(g, ensure_ascii=False), json.dumps(u))
         check(m0 == SILDA[1] and m['st'] == 'port' and m['port'] == 'mSF98' and len(g) == 1 and 'er flyttet til Raudeberg' in g[0] and u and u['nm'] and u['nm'] > 1, '4: en båt som ligger der, blir liggende med dagens Autonav, og flyttes til det nærmeste som tar henne med den nye, med en vei ut', [m0, m['port'], g, u])
+        # 5: taken out under way, and the player turns back: the old one sails home along her track, which the new one's own points make (17b-bane.js baneTrail)
+        await pg.close(); pg = await br.new_page(viewport={'width': 1280, 'height': 800}); pg.on('pageerror', lambda e: errs.append(str(e)[:200])); await boot(pg, GAME + ('' if 'no3d' in GAME else ',no3d')); await again(100)
+        a = await pg.evaluate(BEGIN, [FRA, TIL, 'bakgrunn']); m = await pg.evaluate(SHARE, [0, 5]); h = await pg.evaluate("() => { const n = S.trail.length; startReturn(false); return {n, wps:S.plan.wps.length, b2:!!S.plan.b2, to:S.plan.wps[S.plan.wps.length - 1].port}; }")
+        r = await pg.evaluate(REST, 'bakgrunn'); print('5 snudd', json.dumps(a), json.dumps(m), json.dumps(h), json.dumps(r))
+        check(a.get('ny') and a['b2'] and not m['ny'] and not h['b2'] and h['to'] == FRA, '5: andelen 0 midt i turen, og hun snur: dagens Autonav fører henne hjem samme vei', [a.get('ny'), m['ny'], h])
+        check(r['st'] == 'port' and r['port'] == FRA and not r['plan'] and r['inc'] == 0 and not [e for e in r['ev'] if e[0] == 'anv_hit'], '5: hun er hjemme uten å røre noe', [r['st'], r['port'], r['ev']])
         q = await pg.evaluate("""async () => { const asked = [], keep = cloudRpc, st = setTimeout, was = {on:CLOUD.on, ready:CLOUD.ready, user:CLOUD.user}, url = CLOUD_CFG.supabaseUrl, later = []; cloudRpc = async (f, a, o) => { if (f === 'autonav_share') asked.push([f, !!(o && o.anon)]); return {p:10, b:7}; }; window.setTimeout = (f, ms) => { later.push(ms); return st(f, 0, later.length > 3 && (CLOUD.ready = true, CLOUD.user = {id:'x'})); };
           try { CLOUD_CFG.supabaseUrl = 'http://x'; CLOUD.on = true; CLOUD.ready = false; CLOUD.user = null; await UPDATE.share(); const n0 = asked.length; await new Promise(r => st(r, 400)); return {n0, later, asked, kept:JSON.parse(localStorage.getItem('dsb_autonav'))}; }
           finally { cloudRpc = keep; window.setTimeout = st; Object.assign(CLOUD, was); CLOUD_CFG.supabaseUrl = url; } }"""); print('spørsmålet', json.dumps(q))
