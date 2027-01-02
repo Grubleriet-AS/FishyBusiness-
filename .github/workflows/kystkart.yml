@@ -1,0 +1,300 @@
+# The map tiles of another coast than Norway's (VK5 del b, step 348, 02.01.2027, docs/planer/verden.md), built on GitHub's runners as
+# kart.yml builds Norway's. Which coast: tools/map/kystkart.json; what it is built from: its entry in tools/map/kyster.json.
+#   malt    the sea surveys of the release 'dybde' on the game's 50 m cells, one job per tar of the release (ukflis.py malt)
+#   land    the land at 200 m round the coast, and how open the sea is (national.py xtiles)
+#   dybde   what the surveys teach, and the depth of every tile (ukflis.py kilder, prover, flis)
+#   farge   the land's summer colour (Sentinel-2) and the trees, in parts (s2.py, trees.py)
+#   fliser  the tiles, in parts (coast.py cache)
+#   pakk    the packs (coast.py game), and every tile counted against its source (kysttell.py): a tile that lacks something stops the release
+# Started by a push that changes tools/map/kystkart.json, or by hand. On a session's branch the packs are only an artifact of the run, for
+# the session to look at; the release kart-<coast>-<run number> is made on the working branch alone. Norway's jobs and releases are not
+# touched: release.py takes the release kart-release.json names, and that is Norway's.
+name: Kartet over en ny kyst
+on:
+  push:
+    paths: ['tools/map/kystkart.json']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: kystkart-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  PYTHONUNBUFFERED: '1'
+  PAKKER: numpy==2.5.5 scipy==1.17.1 scikit-learn==1.10.0 shapely==2.1.2 pyarrow==25.0.1 requests==2.33.1 pillow==12.3.0 pyproj==3.7.2 rasterio==1.4.4 mgrs==1.7.1
+jobs:
+  kyst:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      kyst: ${{ steps.k.outputs.kyst }}
+      dybde: ${{ steps.k.outputs.dybde }}
+      merker: ${{ steps.k.outputs.merker }}
+      deler: ${{ steps.k.outputs.deler }}
+      n: ${{ steps.k.outputs.n }}
+      tar: ${{ steps.k.outputs.tar }}
+      skip: ${{ steps.seen.outputs.skip }}
+      mark: ${{ steps.seen.outputs.mark }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: k
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, os, re, subprocess
+          a = json.load(open('tools/map/kystkart.json')); k = a['kyst']; C = json.load(open('tools/map/kyster.json'))['kyster'][k]; n = int(a['parts'])
+          for v in (k, C['dybde'], C['sjomerker']):
+              if not re.fullmatch(r'[a-z0-9-]+', v): raise SystemExit(f'not a name: {v!r}')
+          r = json.loads(subprocess.run(['gh', 'api', f"repos/{os.environ['GITHUB_REPOSITORY']}/releases/tags/{C['dybde']}"], capture_output=True, text=True, check=True).stdout)
+          tar = sorted(x['name'] for x in r['assets'] if re.fullmatch(r'ukdybde-\d+\.tar', x['name']))
+          if not tar: raise SystemExit(f"{C['dybde']} has no surveys")
+          print(f"kyst={k}\ndybde={C['dybde']}\nmerker={C['sjomerker']}\nn={n}\ndeler={json.dumps(list(range(n)))}\ntar={json.dumps(tar)}")
+          PY
+      - id: seen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KYST: ${{ steps.k.outputs.kyst }}
+        run: python3 tools/ci/seen.py "kart-$KYST" tools/map/kystkart.json tools/map/kyster.json
+
+  malt:
+    needs: kyst
+    if: needs.kyst.outputs.skip != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      matrix:
+        tar: ${{ fromJSON(needs.kyst.outputs.tar) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: pip install -q $PAKKER
+      - name: The surveys of ${{ matrix.tar }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          DYBDE: ${{ needs.kyst.outputs.dybde }}
+          TAR: ${{ matrix.tar }}
+        run: gh release download "$DYBDE" -p "$TAR" -p ukdybde.json -D "$RUNNER_TEMP/uk"
+      - run: python3 tools/map/ukflis.py malt "$RUNNER_TEMP/uk"
+        env:
+          KYST_ARB: '4'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: malt-${{ matrix.tar }}
+          path: tools/map/out/uk50
+          if-no-files-found: error
+          retention-days: 5
+
+  land:
+    needs: kyst
+    if: needs.kyst.outputs.skip != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      KYST_KYST: ${{ needs.kyst.outputs.kyst }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: pip install -q $PAKKER
+      - run: python3 tools/map/national.py xtiles
+      - uses: actions/upload-artifact@v4
+        with:
+          name: land
+          path: tools/map/out/national-${{ needs.kyst.outputs.kyst }}/*.npz
+          if-no-files-found: error
+          retention-days: 5
+
+  dybde:
+    needs: [kyst, malt]
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    env:
+      KYST_KYST: ${{ needs.kyst.outputs.kyst }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: pip install -q $PAKKER
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: malt-*
+          path: tools/map/out/uk50
+          merge-multiple: true
+      - name: The script's own checks
+        run: python3 tools/map/ukflis.py prove
+      - run: python3 tools/map/ukflis.py kilder "$KYST_KYST"
+      - run: python3 tools/map/ukflis.py prover "$KYST_KYST"
+      - run: python3 tools/map/ukflis.py flis "$KYST_KYST"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dybde
+          path: tools/map/out/depth-${{ needs.kyst.outputs.kyst }}
+          if-no-files-found: error
+          retention-days: 5
+
+  farge:
+    needs: kyst
+    if: needs.kyst.outputs.skip != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        del: ${{ fromJSON(needs.kyst.outputs.deler) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: pip install -q $PAKKER
+      - name: The colour and the trees of part ${{ matrix.del }}
+        env:
+          KYST: ${{ needs.kyst.outputs.kyst }}
+          N: ${{ needs.kyst.outputs.n }}
+          DEL: ${{ matrix.del }}
+        run: |
+          python3 tools/s2/s2.py part "$DEL" "$N" "$KYST"
+          python3 tools/trees/trees.py part "$DEL" "$N" "$KYST"
+          mkdir -p ut/s2 ut/trees && mv tools/s2/out/tiles/*.npz ut/s2/ && mv tools/trees/out/tiles/*.npz ut/trees/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: farge-${{ matrix.del }}
+          path: ut
+          if-no-files-found: error
+          retention-days: 5
+
+  fliser:
+    needs: [kyst, land, dybde]
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        del: ${{ fromJSON(needs.kyst.outputs.deler) }}
+    env:
+      KYST_KYST: ${{ needs.kyst.outputs.kyst }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: pip install -q $PAKKER
+      - uses: actions/download-artifact@v4
+        with:
+          name: land
+          path: tools/map/out/national-${{ needs.kyst.outputs.kyst }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: dybde
+          path: tools/map/out/depth-${{ needs.kyst.outputs.kyst }}
+      - name: The laser heights' own checks
+        run: python3 tools/map/laser.py prove
+      - name: The tiles of part ${{ matrix.del }}
+        env:
+          N: ${{ needs.kyst.outputs.n }}
+          DEL: ${{ matrix.del }}
+        run: cd tools/map && python3 coast.py cache "$DEL" "$N"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fliser-${{ matrix.del }}
+          path: |
+            tools/map/out/national-${{ needs.kyst.outputs.kyst }}/tiles
+            tools/map/out/national-${{ needs.kyst.outputs.kyst }}/vec
+            tools/map/out/national-${{ needs.kyst.outputs.kyst }}/chart
+          if-no-files-found: error
+          retention-days: 5
+
+  pakk:
+    needs: [kyst, fliser, farge]
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      KYST_KYST: ${{ needs.kyst.outputs.kyst }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: pip install -q $PAKKER
+      - uses: actions/download-artifact@v4
+        with:
+          name: land
+          path: tools/map/out/national-${{ needs.kyst.outputs.kyst }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: dybde
+          path: tools/map/out/depth-${{ needs.kyst.outputs.kyst }}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: fliser-*
+          path: tools/map/out/national-${{ needs.kyst.outputs.kyst }}
+          merge-multiple: true
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: farge-*
+          path: tools/map/out
+          merge-multiple: true
+      - name: The packs
+        run: |
+          (cd tools/map && python3 coast.py game)
+          mkdir -p ut && tar czf "ut/kart-$KYST_KYST.tar.gz" -C "tools/map/out/national-$KYST_KYST" game
+          cp "tools/map/out/national-$KYST_KYST/game/manifest.json" ut/
+      - name: Every tile against its source
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          MERKER: ${{ needs.kyst.outputs.merker }}
+        run: |
+          gh release download "$MERKER" -p 'sjomerker*.gz' -D "$RUNNER_TEMP/merker"
+          python3 tools/map/kysttell.py prove
+          python3 tools/map/kysttell.py "$KYST_KYST" --merker "$RUNNER_TEMP/merker" --ut ut/telling.json
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kart
+          path: ut
+          if-no-files-found: error
+          retention-days: 14
+
+  utgivelse:
+    needs: [kyst, pakk]
+    if: github.ref == 'refs/heads/ccr-5e1ba2f4-pusvyd'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: kart
+          path: ut
+      - name: The release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          KYST: ${{ needs.kyst.outputs.kyst }}
+          MARK: ${{ needs.kyst.outputs.mark }}
+        run: |
+          TAG="kart-$KYST-${{ github.run_number }}"
+          printf '%s\n\n%s\n' "Kartet over kysten «$KYST» (tools/map/kystkart.json), bygget av .github/workflows/kystkart.yml. Kildene og vilkårene deres: docs/planer/verden/lisenser.md. telling.json: hver bit telt mot kilden. Ikke til navigasjon." "$MARK" > notat.md
+          gh release create "$TAG" ut/kart-*.tar.gz ut/manifest.json ut/telling.json --latest=false --target "$GITHUB_SHA" --title "Kart $TAG" --notes-file notat.md

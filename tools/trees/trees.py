@@ -10,6 +10,7 @@
 # Sentinel data 2021-2025».
 #   python3 tools/trees/trees.py tile tx,ty [...]      an .npz per tile in tools/trees/out/tiles (cover, height, nir-based needles)
 #   python3 tools/trees/trees.py part k K               the k-th of K shares of the coast's tiles (tools/map/dybde.json), for trees.yml
+#   python3 tools/trees/trees.py part k K <coast>       the same of another coast's tiles (tools/map/kyster.json), for kystkart.yml (step 348)
 import os, sys, json, time, numpy as np
 os.environ.setdefault('GDAL_DISABLE_READDIR_ON_OPEN', 'EMPTY_DIR'); os.environ.setdefault('GDAL_HTTP_MAX_RETRY', '4'); os.environ.setdefault('GDAL_HTTP_RETRY_DELAY', '2')
 if os.path.exists('/root/.ccr/ca-bundle.crt'): os.environ.setdefault('CURL_CA_BUNDLE', '/root/.ccr/ca-bundle.crt')
@@ -65,6 +66,6 @@ if __name__ == '__main__':
     if sys.argv[1] == 'tile':
         for a in sys.argv[2:]: tile(*map(int, a.split(',')))
     elif sys.argv[1] == 'part':
-        k, K = int(sys.argv[2]), int(sys.argv[3]); T = json.load(open(os.path.join(HERE, '..', 'map', 'dybde.json')))['tiles']
+        k, K = int(sys.argv[2]), int(sys.argv[3]); T = json.load(open(os.path.join(HERE, '..', 'map', 'kyster.json'), encoding='utf-8'))['kyster'][sys.argv[4]]['fliser'] if sys.argv[4:] else json.load(open(os.path.join(HERE, '..', 'map', 'dybde.json')))['tiles']
         for i, (tx, ty) in enumerate(T):
             if i % K == k and not os.path.exists(os.path.join(OUT, f'{tx}_{ty}.npz')): tile(tx, ty)

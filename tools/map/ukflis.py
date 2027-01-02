@@ -35,7 +35,8 @@ def filer(d):
 
 # a 10 m grid (decimetres) -> its cells in the frame: key, sum of the depths, the shoalest, soundings, 10 m cells
 def celler(S, M, N, q):
-    from pyproj import Transformer
+    from pyproj import Transformer, CRS
+    if abs(CRS(q['crs']).ellipsoid.semi_major_metre - 6378137) > .5: raise ValueError(f"the grid {str(q['crs'])[:60]} is not on WGS84 or ETRS89")   # (an older datum would come out 70-200 m away, see laser.py)
     T = Transformer.from_crs(q['crs'], 25833, always_xy=True); ut = []
     for a in range(0, S.shape[0], 1000):
         i, j = np.nonzero(S[a:a + 1000] != ND)
