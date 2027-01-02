@@ -513,7 +513,13 @@ BAKE = """async (D) => {
       for (let k = 0; k <= n; k++) if (await land({x:a.x + (b.x - a.x) * k / n, y:a.y + (b.y - a.y) * k / n})){ if (k0 < 0) k0 = k; k1 = k; }
       const u = (k0 + k1) / 2 / n, m = {x:a.x + (b.x - a.x) * u, y:a.y + (b.y - a.y) * u}, nx = -(b.y - a.y) / d, ny = (b.x - a.x) / d; let c = null;
       look: for (const o of [0.03, 0.06, 0.1, 0.15, 0.22, 0.3, 0.4]) for (const sg of [1, -1]){ const q = {x:m.x + nx * o * sg, y:m.y + ny * o * sg}; if (!await land(q) && !await hits(a, q) && !await hits(q, b)){ c = q; break look; } }
-      if (!c){ fail = 'land ' + Math.round(u * d * 1000) + ' m along a stretch, no way round'; break; }
+      if (!c){   // a quay with water inside a breakwater: the end is drawn back past it too (Sandvikvåg, 02.01.2027: more than 60 m of water before it)
+        const R = prepRoute(pts.map(p => [p.x, p.y])), s0 = R.cum[i] + k0 * d / n - 0.01, s1 = R.cum[i] + k1 * d / n + 0.01;
+        if (s1 <= 0.4) pts = [atRoute(R, s1).p].concat(pts.filter((p, j) => R.cum[j] > s1 + 0.01));
+        else if (R.len - s0 <= 0.4) pts = pts.filter((p, j) => R.cum[j] < s0 - 0.01).concat([atRoute(R, s0).p]);
+        else { fail = 'land ' + Math.round(u * d * 1000) + ' m along a stretch, no way round'; break; }
+        touched = true; i = -1; continue;
+      }
       pts.splice(i + 1, 0, c); round = true;
     }
     if (fail){ st.fail++; out.push([qa, qb, null, fail]); continue; }
