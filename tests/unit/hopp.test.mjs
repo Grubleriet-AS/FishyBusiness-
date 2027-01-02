@@ -121,6 +121,26 @@ export default function (t){
       { const f0 = K.get('fartAt'), Z = [400, 820, 1300, 1900, 2700, 3200, 3700]; try { K.set('fartAt', p => Z.some(z => Math.abs(p.x * 1000 - far.x - z) < 60) ? {kn:3} : null);
           const pz = make(), Tz = S7.t, sz = []; while (b.status === 'sailing' && S7.t - Tz < 200){ const q = K.hopRun(false); sz.push([S7.t, q.min]); S7.t++; K.baneSail(pz, b, Infinity); } const Te = S7.t;
           t.ok(Te - Tz > T1 - T0 + 3, 'med sju korte soner med 3 knop tar turen lenger', [Te - Tz, T1 - T0]); t.eq(sz.filter(r => r[0] + r[1] !== Te).map(r => [r[0] - Tz, r[0] + r[1] - Te]), [], 'og hoppet regner med dem, spurt hvert minutt'); } finally { K.set('fartAt', f0); } }
+      // Short patches of head seas can slow her between two calm ends of a minute.
+      { const dir = K.get('seaDirF'), calm = K.get('hsAt'), runs = K.FART.R, rough = [400, 820, 1300, 1900, 2700, 3200, 3700];
+        try {
+          K.FART.R = []; // The synthetic route lies outside all mapped speed limits.
+          K.set('seaDirF', () => 1);
+          K.set('hsAt', p => rough.some(x => Math.abs(p.x * 1000 - far.x - x) < 45) ? 5 : 0.5);
+          const plan = make(), start = S7.t, estimates = [];
+          const state = () => JSON.stringify([b, S7.plan, S7.trail, S7.t, Object.keys(S7), Object.keys(plan), Object.keys(plan.b2)]);
+          let unchanged = true;
+          while (b.status === 'sailing' && S7.t - start < 200){
+            const before = state();
+            estimates.push(K.hopRun(false).min);
+            if (state() !== before) unchanged = false;
+            S7.t++; K.baneSail(plan, b, Infinity);
+          }
+          const minutes = S7.t - start;
+          t.ok(b.status === 'fishing' && minutes > T1 - T0, 'Short patches of head seas slow the trip', [minutes, T1 - T0]);
+          t.eq(estimates, estimates.map((_, i) => minutes - i), 'Hopp includes the head seas in the time left at every minute');
+          t.ok(unchanged, 'The estimate preserves the boat, plan, trail and clock without adding fields');
+        } finally { K.set('hsAt', calm); K.set('seaDirF', dir); K.FART.R = runs; } }
       // the hop itself: at the stop, heading as the bane ends, the bane's points one in 250 m in the trail
       const p2 = make(), q2 = K.hopRun(false), n2 = p2.wps.length; K.hopDo(q2);
       t.ok(b.status === 'fishing' && Math.hypot(b.pos.x - km(at(4200, 200)).x, b.pos.y - km(at(4200, 200)).y) < 1e-6 && Math.abs(b.heading - K.baneAt(B2, B2.len).psi) < 1e-6, 'hoppet setter henne på feltet, med kursen banen ender i', b.pos);

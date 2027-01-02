@@ -75,30 +75,51 @@ function hopWhy(){
 // difference now.
 // On a route with a checked way (Autonav 2.0, 17b-bane.js) the minutes are the bane's own: hopBane.
 // Returns {why, stop, w, min (game minutes), real, kr, fuel (l), trimMin, track (where she is each hour), heading}
-// Whether no speed limit and no harbour begins or ends from s to e metres along the bane, or as far past e as she may slow down for one: asked at the same
-// 15 m as baneCap has them, each place once (kept in M for the bane and the day)
-function hopEven(M, B, s, e, t){
-  const to = Math.min(B.len, e + B.o.stop(B.o.vmax) + 15), day = Math.floor(t / 1440), Z = M && (M.Z && M.ZB === B && M.Zd === day ? M.Z : (M.ZB = B, M.Zd = day, M.Z = new Map())), at = i => { let v = Z && Z.get(i); if (v == null){ const q = baneAt(B, Math.min(B.len, i * 15)), p = {x:q.X / 1000, y:q.Z / 1000}; v = fartKn(p, t / 60);
-    for (const P of PORTS) if (Math.abs(P.p.x - p.x) < 0.25 && Math.abs(P.p.y - p.y) < 0.25 && Math.hypot(P.p.x - p.x, P.p.y - p.y) < 0.25){ v = Math.min(v, 5); break; } if (Z) Z.set(i, v); } return v; };
-  const i0 = Math.floor(s / 15), v0 = at(i0); for (let i = i0 + 1; i * 15 <= to; i++) if (at(i) !== v0) return false; return true;
+// Skip the search for limits only if none can be in reach, including baneCap's braking
+// lookahead and the rounding down to 15 m. Its probes can fall between the 15 m points.
+// Use the outer bounds of the speed areas and the harbour cells (fartAt, 05e-sjovei.js).
+function hopClear(B, s, T){
+  if (B.vik || !fartRuns()) return false;
+  const {X, Z} = baneAt(B, s), reach = 15 + B.o.vmax * T + B.o.stop(B.o.vmax), r = FART_D.R;
+  for (const a of FART_D.omr){
+    if (X + reach >= a.x0 * r && X - reach <= (a.x0 + a.W) * r &&
+        Z + reach >= a.y0 * r && Z - reach <= (a.y0 + a.H) * r) return false;
+  }
+  // A harbour can only affect its own 1 km cell and the eight neighbours, including the 250 m cap.
+  for (const P of PORTS) if (Math.abs(P.p.x * 1000 - X) <= reach + 2000 && Math.abs(P.p.y * 1000 - Z) <= reach + 2000) return false;
+  return true;
 }
 // One minute of the dry run along the plan's bane, as baneSail has it (17b-bane.js): the same speeds at the same places, by the clock of that minute, so
 // the price is for the time she would have taken; with sailV between the points it was a minute off in 23 of 317 places asked (17.12.2026, autonav-2-0.md).
 // t: the game minute it begins. Gives the metres she made and the seconds she was under way, null where she has no bane: sailed as before. What she would
 // have waited or slowed for other vessels is not in it: nobody can know it, and it would only make the price higher
-function hopBane(pl, b, t, iS, M){
+function hopBane(pl, b, t, iS){
   let m = 0, T = 60, n = 0;
   while (T > 1e-9 && pl.idx <= iS){
     const g = pl.b2 ? baneLeg(pl) : null, Y = g && baneOf(g); if (!Y || baneAdrift(pl, g, b.pos.x * 1000, b.pos.y * 1000)) break;
     const B = Y.B, R = pl.b2; if (R.at !== g.i0 || R.i !== pl.idx){ R.at = g.i0; R.s = pl.idx > g.i0 ? Y.at[pl.idx - g.i0 - 1] : 0; }
     let s = R.s; const s0 = s, T0 = T; n++;
-    // (what holds her speed, the sea, the limits, a harbour, is looked up at every 15 m of a bane: too much for a trip along the whole coast worked out in one go.
-    // Where it is the same at both ends of the minute, and no speed limit and no harbour begins or ends on the way or as far ahead as she slows down for one
-    // (hopEven: a short stretch between the ends is not seen from them), it is taken as even between them, and the end is the next minute's start (M); else it
-    // is looked up all the way, as baneSail does)
-    const c0 = M && M.B === B && Math.abs(M.s - s) < 15 ? M.v : baneCap(pl, B, s, t), e = Math.min(B.len, s + c0 * T), c1 = baneCap(pl, B, e, t), even = e > s && Math.abs(c1 - c0) < 0.1 && hopEven(M, B, s, e, t);
-    if (M) Object.assign(M, {B, s:e, v:c1});
-    while (T > 1e-9 && s < B.len){ const v = Math.max(BANE.vMin, Math.min(baneV(B, s), even ? c0 + (c1 - c0) * (s - s0) / (e - s0) : baneCap(pl, B, s, t))), dt = Math.min(1, T); s = Math.min(B.len, s + v * dt); T -= dt; }
+    // The sea can slow her for just one 15 m interval. Use baneCap's position, clock and rounding
+    // even on clear stretches, and never carry a sea or visibility limit into the next minute.
+    const clear = hopClear(B, s, T), H = t / 60;
+    let cell = -1, cap;
+    while (T > 1e-9 && s < B.len){
+      const at = Math.floor(s / 15) * 15;
+      if (cell !== at){
+        cell = at;
+        if (!clear) cap = baneCap(pl, B, s, t);
+        else {
+          const q = baneAt(B, at), p = {x:q.X / 1000, y:q.Z / 1000};
+          let kn = pl.speed > 0 ? pl.speed : 99;
+          // hsAt has just computed both wave components, including in forced weather.
+          try { const hs = hsAt(p, H); kn = Math.min(kn, speedCap(hs, seaDirF(p, H, q.psi, HS_MEMO.q))); } catch (e){}
+          try { kn = Math.min(kn, styrFogV(pl, p, t) / KN_MS); } catch (e){}
+          cap = +(Math.max(0.5, kn) * KN_MS).toFixed(3);
+        }
+      }
+      const v = Math.max(BANE.vMin, Math.min(baneV(B, s), cap)), dt = Math.min(1, T);
+      s = Math.min(B.len, s + v * dt); T -= dt;
+    }
     m += s - s0; R.s = s; const q = baneAt(B, s); b.heading = q.psi; b.pos = {x:q.X / 1000, y:q.Z / 1000};
     while (pl.idx <= iS && pl.idx < g.i0 + g.n && Y.at[pl.idx - g.i0] <= s + 1e-3) pl.idx++;
     R.i = pl.idx; if (s < B.len || T0 === T) break;
@@ -108,11 +129,12 @@ function hopBane(pl, b, t, iS, M){
 function hopRun(paid){
   const b = S.boat, pl = S.plan, iS = hopStop(pl);
   if (iS < 0) return {why:['Ruta har ikke noe mål.', 'The route has no end.']};
-  const b2 = pl.b2, kept = b2 && {at:b2.at, s:b2.s, i:b2.i, cap:b2.cap}, save = {pos:b.pos, v:b.v, heading:b.heading, idx:pl.idx, speed:pl.speed, dspeed:S.draftSpeed, trim:S.trim, btrim:b.trim}, T = trimOn(b), tEnd = T ? trimUntil(b) : -1;
-  let m = 0, fuel = 0, trimMin = 0, why = null, heading = b.heading, ended = false; const track = [], M = {};
+  const b2 = pl.b2, save = {pos:b.pos, v:b.v, heading:b.heading, idx:pl.idx, speed:pl.speed, dspeed:S.draftSpeed, trim:S.trim, btrim:b.trim}, T = trimOn(b), tEnd = T ? trimUntil(b) : -1;
+  let m = 0, fuel = 0, trimMin = 0, why = null, heading = b.heading, ended = false; const track = [];
   // (the fleet's trim running out scales every boat's route speed down, trimFleet: the other boats' are put back below too)
   const cv = T && S.fleet ? curVessel() : null, oth = cv ? S.fleet.filter(v => v !== cv).map(v => [v, withVessel(v, () => [S.plan ? S.plan.speed : null, S.draftSpeed])]) : [];
   try {
+    if (b2) pl.b2 = {...b2}; // Keep the cursor and cap off the saved bane, even on a fresh leg.
     while (pl.idx <= iS){
       if (m >= HOP.maxMin){ why = ['Ruta er for lang til å regne ut her.', 'The route is too long to work out here.']; break; }
       const H = (S.t + m + 1) / 60, W = windAt(H), hs = hsAt(b.pos, H);
@@ -120,7 +142,7 @@ function hopRun(paid){
       // (the trim runs out where it would: trimEnd as vesselStep calls it, the top speed and the route's speed down; put back below)
       if (T && !ended && S.t + m >= tEnd){ trimEnd(S.t + m); ended = true; }
       if (T && !ended) trimMin++;
-      const way = b2 ? hopBane(pl, b, S.t + m, iS, M) : null; if (way){ fuel += fuelLph(way.m / Math.max(1, way.on) / KN_MS, W) * way.on / 3600; m++; continue; }
+      const way = b2 ? hopBane(pl, b, S.t + m, iS) : null; if (way){ fuel += fuelLph(way.m / Math.max(1, way.on) / KN_MS, W) * way.on / 3600; m++; continue; }
       let v; try { v = sailV(H, hs); } catch (e){ v = Math.min(pl.speed || BOAT.vcruise, speedCap(hs)); }
       b.v = v; fuel += fuelLph(v, W) / 60;
       let left = v * NM / 60 * gridScale(b.pos);
@@ -132,7 +154,7 @@ function hopRun(paid){
     }
     heading = b.heading;
   } catch (e){ console.warn('hopRun', e); why = why || ['Turen kunne ikke regnes ut herfra.', 'The trip could not be worked out from here.']; }
-  finally { b.pos = save.pos; b.v = save.v; b.heading = save.heading; pl.idx = save.idx; if (kept) Object.assign(b2, kept);
+  finally { b.pos = save.pos; b.v = save.v; b.heading = save.heading; pl.idx = save.idx; if (b2) pl.b2 = b2;
     if (ended){ if (save.trim) S.trim = save.trim; else delete S.trim; b.trim = save.btrim; applyVessel(); pl.speed = save.speed; S.draftSpeed = save.dspeed;
       for (const [v, o] of oth) withVessel(v, () => { if (S.plan && o[0] != null) S.plan.speed = o[0]; S.draftSpeed = o[1]; }); } }
   // (the price on the whole real minutes, as the server works it out: supabase/migrations/20261112200000_hopp.sql hop_price)

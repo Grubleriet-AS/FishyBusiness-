@@ -1719,7 +1719,7 @@ Alle stedene i spillet som spurte den gamle Autonav (`leiaRoute`), hva svaret br
 
 De fire i 14 m/s er skiffen ved Lindesnes: sjøen økte, og Autonav tok henne til nærmeste kai en annen vei. I samme vind snudde skiffen fra Bodø mot Helligvær og gikk til en annen havn, så den turen har ingen fasit. Det kan ikke et anslag vite, og det er likt uten bane.
 
-**Snarveien i regnestykket.** Å slå opp sjøen, fartsgrensene og havnene for hver 15. meter tar 1,4 s på 178 nm. Der farten er den samme i begge ender av minuttet, regnes den som jevn imellom. Første utgave så bare på endene og hoppet over en sone med 5 knop på 150 m ved Lindesnes, så anslaget ble ett minutt for kort. Nå regnes farten som jevn bare når ingen fartsgrense og ingen havn begynner eller slutter på strekket (`hopEven`). Svaret er det samme som med alle oppslagene, og 178 nm tar 0,3 s, 1 050 nm rundt 1,1 s.
+**Snarveien i regnestykket.** Lik fart i begge ender av et spillminutt skjulte først en kort sone med 5 knop ved Lindesnes. Sjekken av fartssoner og havner fanget den, men kunne fortsatt overse høyere sjø mellom endene. Nå regner `hopBane` med bølgehøyde og sjøretning på de samme 15-meterspunktene og ved samme spillminutt som `baneSail`. Bare søket etter fartsgrenser og havner sløyfes når de ligger utenfor det båten kan nå på resten av minuttet, med bremselengden medregnet (`hopClear`). Ellers brukes `baneCap`. På Rørvik–Bodø (178,5 nm) og Kristiansand–Hammerfest (1 052,6 nm) i 3 m/s ga dette samme tid som alle oppslagene. Medianen av tre varme kjøringer var henholdsvis 0,74 og 3,72 s, mot 1,32 og 5,98 s med alle oppslag og 0,23 og 1,23 s med den gamle snarveien.
 
 ## Det benken fant om trafikken (31.12.2026)
 
