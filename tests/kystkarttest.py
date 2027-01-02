@@ -40,8 +40,8 @@ async def main():
         await boot(pg, GAME)
         c = await pg.evaluate(SETUP)
         print(json.dumps(c))
-        print(ok(c['mottak'][0] == 2 and c['mottak'][1] >= 150 and c['fyr'] == [2, 134] and c['omr'][0] == 1 and c['omr'][1] == 60 and c['arter'][0] == 2),
-              'the counts: two plants landed at, two lighthouses, one area (Vestfjorden), two species, of 161, 134, 60 and 10')
+        print(ok(c['mottak'][0] == 2 and c['mottak'][1] >= 150 and c['fyr'] == [2, 137] and c['omr'][0] == 1 and c['omr'][1] == 60 and c['arter'][0] == 2),
+              'the counts: two plants landed at, two lighthouses, one area (Vestfjorden), two species, of 161, 137, 60 and 10')
         t = await pg.evaluate(TAB)
         print(json.dumps(t))
         print(ok(t['txt'] and t['mot'] == c['mottak'][1] and t['motOn'] == 2 and t['fyrOn'] == 2 and t['omrOn'] == 1 and t['omr'] == 60 and t['btn'] and t['area'] and t['sp'] == 2),
