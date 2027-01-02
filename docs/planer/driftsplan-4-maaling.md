@@ -91,6 +91,60 @@ Linebåten og snøkrabbebåten har turer på flere uker og er målt for seg (und
 - **Én av de fem linebåtene leverte ingenting på 14 spilldøgn.** Det er feilen med fullt bløggekar: fra time 24 er alle tre om bord 100 % slitne, lasta står på 2 125 kg, og lina blir stående halvveis inne. I et rederi er det altså nok med én slik båt for at spilleren kommer tilbake til en låst båt.
 - Én båt i 8 timer er kjørt på nytt alene (`tid2`); første gang gikk andre prøver samtidig og ga 14 sekunder.
 
+### Hvor tiden går (D4-1c, målt 02.01.2027 før noe ble rettet)
+
+**Den ekte oppstarten er tregere enn tabellen over.** `planflaate.py tid` måler bare avspillingen, og 24- og 56-timersprøvene der går på en side som alt er varm. Her er siden lastet på nytt med et rederi som ligger etter verdensklokka, strupet fire ganger, kartet og ikke 3D. Spillet er klart til å spille av etter 6–7 s i alle radene.
+
+| Båter | Borte | Avspillingen | Av det regning | Resten |
+|---:|---:|---:|---:|---:|
+| 1 | 8 t | 10,4 s | 5,7 s | 4,7 s |
+| 1 | 24 t | 19,8 s | 12,2 s | 7,6 s |
+| 1 | 56 t | 39,8 s | 23,1 s | 16,7 s |
+| 2 | 8 t | 14,6 s | 8,7 s | 5,9 s |
+| 2 | 24 t | 41,0 s | 24,2 s | 16,8 s |
+| 2 | 56 t | 77,8 s | 50,2 s | 27,6 s |
+| 5 | 8 t | 34,9 s | 22,0 s | 12,9 s |
+| 5 | 24 t | 91,1 s | 61,7 s | 29,4 s |
+| 5 | 56 t | 191,9 s | 137,4 s | 54,5 s |
+| 10 | 8 t | 70,4 s | 43,2 s | 27,2 s |
+| 10 | 24 t | 152,1 s | 108,8 s | 43,3 s |
+| 10 | 56 t | 344,1 s | 255,0 s | 89,1 s |
+
+- **«Resten» er tegning bak lasteskjermen.** Kartet, instrumentene, det lille kartet og ekkoloddets bilde tegnes mellom hver bit for en båt som hopper flere timer om gangen. Ingen ser det. Det er 26–45 % av ventingen.
+- **Med én båt er halve regningen en kald start.** Samme åtte timer spilt tre ganger på samme side tar 9,8, 4,2 og 3,6 s. Nettleseren må gjøre koden rask først, og kartet, fiskefeltene og havet rundt båten leses og regnes ut for første gang.
+- **Med flere båter er det minuttene selv.** Fem båter i 56 timer, uten struping (32 s regning):
+
+| Hva | Andel |
+|---|---:|
+| Brottsjøer: det åpne havet måles i 7 retninger rundt hver båt, også når sjøen er for lav til at det kan komme noen | 24 % |
+| Tidevannet: alle målepunktene sorteres på nytt når to steder spørres annenhver gang | 14 % |
+| Arbeidsfordelingen og dekksarbeidet | 10 % |
+| Å bytte mellom båtene | 6 % |
+| Vind, klima og kalender, regnet ut 25 ganger per minutt og båt for samme sted | 6 % |
+| Fare for folk over bord, grunnstøting, planens eget minutt | 5 % hver |
+
+Lesing av dybdekartet er rundt 20 %, mest i brottsjøene, så den står ikke i tillegg.
+
+### Hvor lenge ekte spillere venter
+
+`tools/oppstart/borte.sql`, sju døgn fram til 02.01.2027, 21 500 oppstarter av et lagret spill. «Venter» er tida fra 3D-bildet er bygd til lasteskjermen er borte. Det som spilles av før 3D er klart, er ikke med; «Hele oppstarten» viser det også.
+
+| Plattform | Borte | Oppstarter | Venter, midten | Venter, tregeste tidel over | Hele oppstarten, midten | Tregeste tidel over |
+|---|---|---:|---:|---:|---:|---:|
+| Android | 0–2 t | 5 893 | 0,0 s | 1,0 s | 7,8 s | 15,7 s |
+| Android | 6–12 t | 491 | **5,7 s** | **22,3 s** | 14,6 s | 37,3 s |
+| Android | 12–30 t | 146 | 11,6 s | 41,1 s | 26,7 s | 61,4 s |
+| Android | over 30 t | 35 | 22,0 s | 69,6 s | 37,4 s | 97,6 s |
+| iPhone og iPad | 0–2 t | 8 149 | 0,0 s | 0,0 s | 5,0 s | 8,5 s |
+| iPhone og iPad | 6–12 t | 862 | 0,0 s | 6,4 s | 7,6 s | 15,1 s |
+| iPhone og iPad | 12–30 t | 447 | 1,9 s | 8,9 s | 9,7 s | 17,3 s |
+| iPhone og iPad | over 30 t | 120 | 8,0 s | 22,5 s | 16,5 s | 35,3 s |
+| PC og Mac | 6–12 t | 160 | 0,0 s | 10,1 s | 12,7 s | 31,5 s |
+| PC og Mac | over 30 t | 47 | 11,2 s | 42,6 s | 24,3 s | 68,9 s |
+
+- **Android etter en natt er der det merkes.** Midt på treet er 5,7 s ekstra, og hver tiende venter over 22 s.
+- Antall båter er ikke med i meldingen, så radene er alle rederier samlet; nesten alle har én båt.
+
 ## Færre garn i sjøen gir mer penger
 
 `plandekning.py --navn garn21-*`: 15- og 21-metringen med garn, sju spilldøgn i mars, spillet lukket, tre frø. Kroner i døgnet etter lott og drift, med tapt redskap trukket fra. Fet er best.
