@@ -853,7 +853,7 @@ Jonas' valg 7: gradvis, 10, 50 og 100 % av spillerne, med den gamle som vei tilb
 
 **Databasen og ikke en fil på serveren** (startmeldingen sa en fil): da følger plassen kontoen og ikke nettleseren, gruppene i /admin er de samme som spillet bruker, bryteren er et trykk i /admin, og serveroppsettet er urørt.
 
-**En tur som er i gang,** fullføres med den hun begynte med. Banen ligger i planen (`pl.b2`) og følges uten å spørre `planOn()`. Til 02.01.2027 ble den kastet når spillet ble åpnet på nytt: oppstarten flytter endepunktet i ruta til havnas kartnål (`fixW` i `ui/11-boot.js`), noen meter fra kaiplassen, og da endte ikke banen der planen gjorde det. Etappen husker nå hvor nåla sto (`pin`), og `planBerths` legger kaiplassen tilbake når havna ligger der den lå. En tur begynt med den gamle får en bane til sjøs når hun åpner spillet med den nye (`styrAsk`).
+**En tur som er i gang,** fullføres med den hun begynte med. Banen ligger i planen (`pl.b2`) og følges uten å spørre `planOn()`. Til 02.01.2027 ble den kastet når spillet ble åpnet på nytt: oppstarten flytter endepunktet i ruta til havnas kartnål (`fixW` i `ui/11-boot.js`), noen meter fra kaiplassen, og da endte ikke banen der planen gjorde det. Etappen husker nå hvor nåla sto (`pin`), og `baneLeg` (`baneBerth` i `core/17b-bane.js`) legger kaiplassen tilbake når havna ligger der den lå. En tur begynt med den gamle får en bane til sjøs når hun åpner spillet med den nye (`styrAsk`).
 
 **Hvem som styrte,** står i fangsten: feltet `a` (`ny` eller `gml`, `anvMotor` i `core/16e-anvtreff.js`) på `anv_trip` og `anv_hit`. En versjon fra før feltet teller som den gamle.
 

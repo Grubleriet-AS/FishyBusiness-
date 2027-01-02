@@ -3,7 +3,7 @@
 «Ferdig når» 7a in docs/planer/start/146.md).
 
 From each start harbour to the nearest harbour past 5, 14, 18, 24, 30, 38, 55 and 90 km, each with one boat and one wind (the lengths the
-players hop: median 19 real minutes). The way is laid by the old one and by the new one at the same clock, in the same weather, from the same berth, and the hop
+players hop: median 19 real minutes). The way is laid by the old one and by the new one at the same clock and in the same weather, each on the depths and berths its players have, and the hop
 is worked out from the cast-off (core/06j-hopp.js hopRun(false): nothing is bought and nothing in the trip is changed). Writes one line of JSON per trip, and the sums.
 
     KYST_DIST=<a vec build> python3 tools/autonav/hopppris.py --ut FILE.jsonl [--havner Bergen,Tromsø] [--les FILE,FILE]   (--les: only the sums of files written before)
@@ -35,29 +35,33 @@ async def main(a):
     from playwright.async_api import async_playwright
     import benk
     from _env import boot, GAME
-    R = []
+    ns = {'__file__': os.path.join(ROOT, 'tests', 'allesteder.py'), '__name__': 'x'}; exec(compile(open(ns['__file__']).read().split('async def main')[0], 'allesteder', 'exec'), ns)
+    R = []; errs = []; base = GAME + ('' if 'no3d' in GAME else ',no3d')
     async with async_playwright() as p:
-        br = await p.chromium.launch(); pg = await (await br.new_context(viewport={'width': 1280, 'height': 800})).new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)[:200]))
-        await boot(pg, GAME + ('' if 'no3d' in GAME else ',no3d') + ',autonav2,dybde2')
-        ns = {'__file__': os.path.join(ROOT, 'tests', 'allesteder.py'), '__name__': 'x'}; exec(compile(open(ns['__file__']).read().split('async def main')[0], 'allesteder', 'exec'), ns)
-        await pg.evaluate(ns['SETUP'], ['kyst21', 0, True])
-        for f in ('benkobs.js', 'benk.js'): await pg.evaluate(open(os.path.join(HERE, f)).read())
-        await pg.evaluate("() => { BK.tank = true; }")
+        br = await p.chromium.launch(); pgs = {}
+
+        async def start(m):   # (each in the page its players have: the old one on the depths and berths of today, the new one on the chart's own)
+            pg = pgs[m] = await (await br.new_context(viewport={'width': 1280, 'height': 800})).new_page(); pg.on('pageerror', lambda e: errs.append(str(e)[:200]))
+            await boot(pg, base + (',autonav2,dybde2' if m == 'ny' else '')); await pg.evaluate(ns['SETUP'], ['kyst21', 0, True])
+            for f in ('benkobs.js', 'benk.js'): await pg.evaluate(open(os.path.join(HERE, f)).read())
+            await pg.evaluate("ny => { BK.tank = true; BK.ny = ny; }", m == 'ny')
+
+        async def one(m, fra, til, typ, vind):
+            pg = pgs[m]
+            try:
+                pr = await pg.evaluate(benk.PREP, [{'port': fra}, {'port': til}, typ, 6, 300, 0])
+                if pr.get('skip'): return {'why': 'stedet tar ikke båten'}
+                await pg.evaluate("w => { WX_FORCE = {w, d:225}; }", vind); q = await pg.evaluate(benk.ROUTE, True)
+                return {'why': q['why']} if q.get('why') else {**(await pg.evaluate(HOPP)), 'nm': q.get('nm')}
+            except Exception as e: return {'why': 'feil: ' + str(e)[:160]}
+        await asyncio.gather(start('gml'), start('ny'))
         with open(a.ut, 'w') as out:
             for navn in a.havner.split(','):
-                P = await pg.evaluate(PAR, [navn, [t[0] for t in TURER]])
+                P = await pgs['ny'].evaluate(PAR, [navn, [t[0] for t in TURER]])
                 if not P: print('fant ikke', navn); continue
                 for z, (km, typ, vind) in zip(P['til'], TURER):
-                    r = {'fra': P['name'], 'til': z['name'], 'bat': typ, 'vind': vind}
-                    for m in ('gml', 'ny'):
-                        try:
-                            pr = await pg.evaluate(benk.PREP, [{'port': P['id']}, {'port': z['id']}, typ, 6, 300, 0])
-                            if pr.get('skip'): r[m] = {'why': 'stedet tar ikke båten'}; continue
-                            await pg.evaluate("([ny, w]) => { BK.ny = ny; WX_FORCE = {w, d:225}; }", [m == 'ny', vind])
-                            q = await pg.evaluate(benk.ROUTE, True)
-                            r[m] = {'why': q['why']} if q.get('why') else {**(await pg.evaluate(HOPP)), 'nm': q.get('nm')}
-                        except Exception as e: r[m] = {'why': 'feil: ' + str(e)[:160]}
-                    R.append(r); out.write(json.dumps(r, ensure_ascii=False) + '\n'); out.flush()
+                    g, n = await asyncio.gather(*(one(m, P['id'], z['id'], typ, vind) for m in ('gml', 'ny')))
+                    r = {'fra': P['name'], 'til': z['name'], 'bat': typ, 'vind': vind, 'gml': g, 'ny': n}; R.append(r); out.write(json.dumps(r, ensure_ascii=False) + '\n'); out.flush()
                 print(P['name'], len(R), flush=True)
         print('sidefeil', errs[:3]); await br.close()
     sums(R)

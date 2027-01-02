@@ -42,13 +42,13 @@ export default async function (t){
     { const pl = trip(false); K.anvTick(); K.planInto(pl, {pts:K.banePts(B), bane:B}, 0, 1); for (let i = 0; i < 4; i++) K.anvTick(); t.eq(over().map(q => q[2]), ['gml', 'ny'], 'banen kom etter at hun begynte: slutten sier den nye'); }
     { const pl = trip(false); pl.b2w = {id:1, t:S.t}; t.eq(K.anvMotor(pl), 'ny', 'mens hun venter på banen: den nye'); } if (had) globalThis.cloudEv = had; else delete globalThis.cloudEv; }
 
-  // a game opened again on the way: the route's berth stays where the bane ends, and only where the harbour still is where it was (core/17c-plan.js planBerths, ui/11-boot.js)
+  // a game opened again on the way: the route's berth stays where the bane ends, and only where the harbour still is where it was (core/17b-bane.js baneBerth)
   { const S = core.newState(), pt = core.PORTS[0], e = [pt.p.x * 1000 + 6, pt.p.y * 1000 - 3], B = core.baneBuild([[e[0] - 900, e[1] - 700, 0], [e[0], e[1] - 700, 0], [e[0], e[1], 0]], Object.assign({}, core.baneBoat('sjark', 8), {end:true})), was = core.S; core.set('S', S);
     const make = () => { const pl = {wps:[{x:e[0] / 1000, y:e[1] / 1000, port:pt.id, fish:0}], idx:0, speed:8}; core.planInto(pl, {pts:core.banePts(B), bane:B}, 0, 1); return JSON.parse(JSON.stringify(pl)); };
-    const pl = make(), w = pl.wps[pl.wps.length - 1]; t.ok(!!core.baneLeg(pl), 'banen er turens'); const K0 = core.planBerths(pl); t.eq(K0.length, 1, 'én kaiplass'); w.x = pt.p.x; w.y = pt.p.y; t.eq(core.baneLeg(pl), null, 'med endepunktet på kartnåla er hun av banen');
-    for (const o of K0){ o.w.x = o.x; o.w.y = o.y; } t.ok(!!core.baneLeg(pl), 'kaiplassen lagt tilbake: på banen igjen');
-    { const q = make(); q.b2.legs[0].pin[0] += 0.05; t.eq(core.planBerths(q), [], 'havna er flyttet: ingenting legges tilbake'); } { const q = make(); q.wps.pop(); t.eq(core.planBerths(q), [], 'ruta er endret: heller ikke'); }
-    t.eq([core.planBerths(null), core.planBerths({wps:[]})], [[], []], 'uten tur eller bane: ingenting'); core.set('S', was); }
+    const moved = (f) => { const pl = make(), w = pl.wps[pl.wps.length - 1]; w.x = pt.p.x; w.y = pt.p.y; if (f) f(pl, w); const g = core.baneLeg(pl); return [!!g, Math.round(w.x * 1000 - e[0]), Math.round(w.y * 1000 - e[1])]; };
+    t.ok(!!core.baneLeg(make()), 'banen er turens'); t.eq(moved(), [true, 0, 0], 'endepunktet på kartnåla: kaiplassen legges tilbake, og hun er på banen');
+    t.eq(moved(pl => { pl.b2.legs[0].pin[0] += 0.05; })[0], false, 'havna er flyttet: banen er ikke turens'); t.eq(moved(pl => { delete pl.b2.legs[0].pin; })[0], false, 'en bane fra før merket: som før');
+    t.eq(moved((pl, w) => { w.x += 0.2; })[0], false, 'et punkt satt et annet sted: heller ikke'); t.eq(moved((pl, w) => { w.port = null; })[0], false, 'et punkt som ikke er en havn: heller ikke'); core.set('S', was); }
 
   // never in the save
   const src = readFileSync(new URL('../../src/js/core/17c-plan.js', import.meta.url), 'utf8'); t.ok(/key:'dsb_autonav'/.test(src) && !/kystfiske_v2/.test(src), 'nøkkelen er sin egen, ikke spillagringens');

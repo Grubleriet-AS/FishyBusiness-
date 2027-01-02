@@ -104,8 +104,14 @@ BANE.of = new WeakMap();
 // (a leg is the plan's still only while the point it ends in is where the bane ends: a plan whose rest was changed for as many
 // points as it had, the operations plan, kept its count and was followed along the old bane, the control 28.11.2026)
 function baneLeg(pl){ const Y = pl.b2; if (!Y || Y.len !== pl.wps.length) return null;
-  for (const g of Y.legs) if (pl.idx >= g.i0 && pl.idx < g.i0 + g.n){ const w = pl.wps[g.i0 + g.n - 1], e = g.q[g.q.length - 1]; return w && Math.abs(w.x * 1000 - e[0]) < 0.5 && Math.abs(w.y * 1000 - e[1]) < 0.5 ? g : null; }
+  for (const g of Y.legs) if (pl.idx >= g.i0 && pl.idx < g.i0 + g.n){ const w = pl.wps[g.i0 + g.n - 1], e = g.q[g.q.length - 1]; return w && Math.abs(w.x * 1000 - e[0]) < 0.5 && Math.abs(w.y * 1000 - e[1]) < 0.5 || baneBerth(g, w, e) ? g : null; }
   return null; }
+// A game that is opened puts every harbour point of a route at the harbour's own pin (ui/11-boot.js fixW), some metres from the berth her bane ends at. The bane then did not end where
+// the plan did, and she was off it for the rest of the trip: searched again at every start, and with the share of the new Autonav taken back (17c-plan.js planShare) on the old way in,
+// the one thing a trip begun with the new one is not to come to (steg 146, tests/autonavskifte.py). So the point is put back at the berth (e, m), where the harbour still is where it was
+// when the bane was found (g.pin, planInto); a harbour that has moved, or a point a player has set elsewhere, is not the bane's
+function baneBerth(g, w, e){ if (!w || !w.port || !g.pin || Math.hypot(w.x - g.pin[0], w.y - g.pin[1]) > 0.001) return false; let p = null; try { p = portById(w.port).p; } catch (e2){}
+  if (!p || Math.hypot(p.x - g.pin[0], p.y - g.pin[1]) > 0.001) return false; w.x = e[0] / 1000; w.y = e[1] / 1000; return true; }
 // a way out of the plan's banes: its points stand, and are sailed from where she is as before the banes
 function baneDrop(pl, g){ const Y = pl.b2, i = Y ? Y.legs.indexOf(g) : -1; if (i >= 0){ Y.legs.splice(i, 1); Y.at = -1; } }
 // At sea a plotted leg allows only the rounding of its stored start. Older plans retain their snap radius.
