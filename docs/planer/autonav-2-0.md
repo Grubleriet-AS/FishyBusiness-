@@ -1,6 +1,6 @@
 # Autonav 2.0: ny ruteplanlegger og ny styring fra bunnen av
 
-Status: **F0 til F4 er ferdige. F5 (steg 145) er ferdig: trafikken og alle kallene (PR #1188), ferjene på kartet (#1224) og «Hopp» (#1225, flettet 02.01.2027 etter Jonas' ja). F6 (steg 146, bytte og slipp) er neste** (31.12.2026). F2 (steg 142) er avsluttet med ventetiden (PR #1158, 31.12.2026): ruta vises med en gang, og en kortere hentes bak («Ventetiden» sist i fila). Den nye Autonav er bak `#autonav2` til hele planen er ferdig (Jonas' valg 13). Valgene er tatt (Jonas 23.11.2026, alle sju som anbefalt), fasene står i køen som steg 140–147, og grunnlinja for dagens Autonav står i «Grunnlinja» og «Det benken fant» under.
+Status: **F0 til F4 er ferdige. F5 (steg 145) er ferdig: trafikken og alle kallene (PR #1188), ferjene på kartet (#1224) og «Hopp» (#1225, flettet 02.01.2027 etter Jonas' ja). F6 (steg 146, bytte og slipp) pågår** (02.01.2027, PR #1245): bryteren i /admin, merket i fangsten og målingene er på plass, og andelen er 0 til Jonas har prøvd den og sier ja; se «Bytte og slipp» sist i fila. F2 (steg 142) er avsluttet med ventetiden (PR #1158, 31.12.2026): ruta vises med en gang, og en kortere hentes bak («Ventetiden» sist i fila). Den nye Autonav er bak `#autonav2` til hele planen er ferdig (Jonas' valg 13). Valgene er tatt (Jonas 23.11.2026, alle sju som anbefalt), fasene står i køen som steg 140–147, og grunnlinja for dagens Autonav står i «Grunnlinja» og «Det benken fant» under.
 
 ## Hva Jonas ba om
 

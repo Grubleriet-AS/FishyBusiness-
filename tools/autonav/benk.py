@@ -61,7 +61,8 @@ FASIT = r"""async () => { BK.put(BK.A); if (BK.R && BK.R.pa) BK.from = BK.R.pa; 
 # and water for any boat: 1.5 km and more from the quay, half a mile from land, 25 m deep. null where the field has none
 FELT = r"""async ([fra, felt]) => { const A = await BK.end(fra), ok1 = p => { const l = ruLok(p); return l === felt || ruHom(p) + '-' + l === felt; }, C = []; if (A.skip) return {skip:A.skip};
   for (const h of RU.lok) for (const P of h.P){ const b = P.bb; let t = null; for (let x = b[0] + 0.5; x < b[2] && t !== false; x += 1) for (let y = b[1] + 0.5; y < b[3]; y += 1){ const p = {x, y}; if (!ruIn([P], x, y)) continue; if (t === null && !(t = h.c === felt || ok1(p))) break; const d = dist(p, A.p); if (d > 1.5) C.push([d, p]); } }
-  C.sort((a, b) => a[0] - b[0]); for (const [d, p] of C.slice(0, 400)){ await mapNeed(p, 2); let ok = !isLand(p) && depthNav(p) >= 25; for (let k = 0; ok && k < 12; k++) ok = !isLand({x:p.x + 0.9 * Math.cos(k * Math.PI / 6), y:p.y + 0.9 * Math.sin(k * Math.PI / 6)}); if (ok && ok1(p)){ const g = natLL(p); return {ll:[+g.lat.toFixed(5), +g.lon.toFixed(5)], km:+d.toFixed(1)}; } }
+  C.sort((a, b) => a[0] - b[0]); for (const [d, p] of C.slice(0, 400).concat(C.slice(400).filter((c, i) => i % 8 === 0))){   // (the near edge of a field can be a fjord of sounds and shoals: then every eighth of the rest)
+    await mapNeed(p, 2); let ok = !isLand(p) && depthNav(p) >= 25; for (let k = 0; ok && k < 12; k++) ok = !isLand({x:p.x + 0.9 * Math.cos(k * Math.PI / 6), y:p.y + 0.9 * Math.sin(k * Math.PI / 6)}); if (ok && ok1(p)){ const g = natLL(p); return {ll:[+g.lat.toFixed(5), +g.lon.toFixed(5)], km:+d.toFixed(1)}; } }
   return {skip:'ikke noe sted i feltet ' + felt + ' (' + C.length + ' ruter)'}; }"""
 
 
