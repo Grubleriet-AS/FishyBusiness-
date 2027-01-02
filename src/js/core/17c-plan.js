@@ -12,7 +12,7 @@
 //     search goes again, a few times at most.
 // Within a length and a half of the two ends her own quay does not count (the bench's rule for her own berth, tools/autonav/benk.js).
 // (dry: the most places planDry lays her down in, at an end at sea.) Where there is no way, the answer says why and where. Nothing calls this but the bench (--autonav ny) and the flag (planOn).
-const PLAN = {on:null, realAir:false, softK:8, ver:'', sent:0, cell:2, co:100, fineR:350, k:1, w8:1.15, tries:6, boatTries:16, aside:{most:4}, wayM:0.05, shoal:100, room:3, roomExp:3.5e6, hope:1.5e6, just:3, dry:400, maxExp:6e6, w:null, id:0, wait:new Map(), n:{plans:0, ms:0, tiles:0}};
+const PLAN = {on:null, realAir:false, softK:8, ver:'', sent:0, cell:2, co:100, fineR:350, k:1, w8:1.15, tries:6, boatTries:16, aside:{most:4, mark:1}, shoal:100, room:3, roomExp:3.5e6, hope:1.5e6, just:3, dry:400, maxExp:6e6, w:null, id:0, wait:new Map(), n:{plans:0, ms:0, tiles:0}};
 // The search: self-contained (it runs in the worker, and in Node for the unit tests). start(J) begins one; run() goes on till it has a
 // way {path, exp}, has none {why, at, cause}, or needs tiles {need:[[cell, fx, fz] ...]}, which put() gives it; block() shuts a disc.
 // Two sizes of cell on one lattice: the fine one (J.c2 m; a tile of it is a block) within J.fineR of the two ends and where a search
@@ -609,7 +609,7 @@ async function planBaneA(a, b, type, opt){ if (!(opt && (opt.near || opt.soft ||
   if (hv.dep || hv.arr) try { await farbNeed([a, b], (hv.Dh + 3 * boat.L + 60) / 1000); } catch (e){}
   await planMoor();
   const zn = planZones(boat, Hmin, side, own, ax, az, bx, bz, opt, hv.dep, hv.arr);
-  const sw = planSweepOpt(boat, side, sq, P, skip), atB = way && !hv.dep && hv.arr; if (way && P) sw.sqV = planJoined(sw.sqV, bb); if (way) sw.m = Math.max(0, sw.m - PLAN.wayM);   // (a way laid beforehand: the part of it that is swept, from her berth)
+  const sw = planSweepOpt(boat, side, sq, P, skip), atB = way && !hv.dep && hv.arr; if (way && P) sw.sqV = planJoined(sw.sqV, bb);   // (a way laid beforehand: the part of it that is swept, from her berth)
   // (the tiles the search will come to by the chart, built while it goes: one more than there are workers for them at a time, so what it asks for now is not kept waiting)
   let soon = [], going = 0; const ahead = () => { while (soon.length && going <= F.pool.length){ const [cell, fx, fz] = soon.shift(), Tf = F.N * cell; if (farbFieldTile(cell, fx, fz)) continue; going++; farbFieldNeed(fx * Tf + 1, fz * Tf + 1, (fx + 1) * Tf - 1, (fz + 1) * Tf - 1, cell).then(() => { going--; ahead(); }); } };
   for (;;){
@@ -774,8 +774,9 @@ async function planMoor(){ const p = S && S.boat && S.boat.pos; if (!p || !MAPD.
 // (steg 142, 29.12.2026: 0.6 to 1 s of the wait, four times that on a slow machine). st {n (vessels gone round), last {Q (the points before it), p (the piece), hit, x, z, r (how far round her a touch is this
 // step's own), k (which of the steps is tried)}}. The steps: as far as she needs to pass, half a length's swing more, and the same on her other side; in a bend its corner is moved, towards the bend's middle
 // or from it. A touch by the step is the next one's turn. Gives the points with the step in them, null where there is none (left); PLAN.aside.most vessels on one way
+// (a sea mark the same, most of them PLAN.aside.mark m from the middle out: the short way by the chart's cells, 17f-kortvei.js, knows none of them. 02.01.2027)
 function planAside(Q, B, hit, st, boat, m){ const hx = hit.px != null ? hit.px : hit.x, hz = hit.pz != null ? hit.pz : hit.z, r2 = v => Math.round(v * 100) / 100; let s = st.last;
-  if (s && Math.hypot(hx - s.x, hz - s.z) < s.r) s.k++; else { if (hit.what !== 'båt' || !(hit.R > 0) || st.n >= PLAN.aside.most) return null; st.n++; s = st.last = {Q:Q.map(q => q.slice()), p:B.P[hit.i], hit, x:hit.x, z:hit.z, r:hit.R + 3 * boat.L + 20, k:0}; }
+  if (s && Math.hypot(hx - s.x, hz - s.z) < s.r) s.k++; else { const R = hit.what === 'merke' ? PLAN.aside.mark : hit.what === 'båt' ? hit.R : 0; if (!(R > 0) || st.n >= PLAN.aside.most) return null; st.n++; s = st.last = {Q:Q.map(q => q.slice()), p:B.P[hit.i], hit:R === hit.R ? hit : Object.assign({}, hit, {R}), x:hit.x, z:hit.z, r:R + 3 * boat.L + 20, k:0}; }
   const p = s.p, c = p.c, q = s.Q[c]; if (!q || q[5]) return null; const free = boat.B / 2 + m + 0.5, more = Math.max(1.5, boat.L * 0.1), O = s.Q.map(q => q.slice());
   if (p.k === 'a'){ const d = Math.hypot(s.x - p.cx, s.z - p.cz) - p.r, sg = d > 0 ? 1 : -1, l = Math.hypot(p.cx - q[0], p.cz - q[1]) || 1, need = s.hit.R + free - Math.abs(d); if (s.k > 3) return null;
     const off = [need * 1.1, need * 1.4 + 2 * more, -(need + 2 * Math.abs(d)) * 1.1, -(need + 2 * Math.abs(d)) * 1.4 - 2 * more][s.k] * sg; s.r = Math.max(s.r, Math.abs(off) * 4 + boat.L); O[c][0] = r2(q[0] + (p.cx - q[0]) / l * off); O[c][1] = r2(q[1] + (p.cz - q[1]) / l * off); return O; }
