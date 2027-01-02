@@ -100,7 +100,7 @@ function baneFri(B, boat, H, opt){ const g = baneFriG(B, boat, H, opt); let r; w
 // A leg is the plan's points i0 .. i0 + n - 1 (the bane's own, banePts) and what the bane is built again from: q its points (with
 // each corner's radius), kn the speed and the boat's type. The bane itself (typed arrays) is never in the plan, which is saved:
 // it is built when it is asked for and kept by the leg (BANE.of). at, s: the leg she is on and how far along it
-BANE.of = new WeakMap();
+BANE.of = new WeakMap(); BANE.free = new WeakMap();   // (free: by what baneCap keeps in the plan, the same without the limits of the places; not in the save)
 // (a leg is the plan's still only while the point it ends in is where the bane ends: a plan whose rest was changed for as many
 // points as it had, the operations plan, kept its count and was followed along the old bane, the control 28.11.2026)
 function baneLeg(pl){ const Y = pl.b2; if (!Y || Y.len !== pl.wps.length) return null;
@@ -131,15 +131,23 @@ function baneOf(g){ let Y = BANE.of.get(g); if (Y) return Y.B ? Y : null;
 function baneCap(pl, B, s, t = S.t){ const R = pl.b2, C = R.cap; s = Math.floor(s / 15) * 15; if (C && C.t === t && s === C.s) return C.v;   // (asked at every 15 m of the bane, the same places for the tick and the minute step; t: baneSail)
   const q = baneAt(B, s), p = {x:q.X / 1000, y:q.Z / 1000}, H = t / 60; let kn = pl.speed > 0 ? pl.speed : 99;
   try { kn = Math.min(kn, speedCap(hsAt(p, H), seaDirF(p, H, q.psi))); } catch (e){}
+  let free = kn;   // (what stands without the limits of the places: baneAhead)
   // (the speed limit where she is, and those along the bane as far as she needs to slow down for them, so she is down to each when she
   // comes to it: a step and 15 m before, for the limit may begin between two steps and this stands 15 m. Along the bane, not straight
   // ahead as fartCapMs looks: that gave her the limit of waters she turns away from, in the tick only, and a minute between the
   // engines at Lindesnes; 22.12.2026)
   try { const o = B.o, far = o.stop(Math.min(o.vmax, kn * KN_MS)), st = Math.max(10, far / 12);
     for (let d = 0; d <= far && s + d <= B.len; d += st){ const e = d ? baneAt(B, s + d) : q, l = fartKn({x:e.X / 1000, y:e.Z / 1000}, H); if (l > 0 && l < kn) kn = Math.min(kn, d ? baneBefore(o, l * KN_MS, Math.max(0, d - st - 15)) / KN_MS : l); } } catch (e){}
-  try { const v = styrFogV(pl, p, t); if (v < 1e8) kn = Math.min(kn, v / KN_MS); } catch (e){}
+  try { const v = styrFogV(pl, p, t); if (v < 1e8){ kn = Math.min(kn, v / KN_MS); free = Math.min(free, v / KN_MS); } } catch (e){}
   try { for (const P of PORTS) if (Math.abs(P.p.x - p.x) < 0.25 && Math.abs(P.p.y - p.y) < 0.25 && Math.hypot(P.p.x - p.x, P.p.y - p.y) < 0.25){ kn = Math.min(kn, 5); break; } } catch (e){}
-  R.cap = {s, t, v:+(Math.max(0.5, kn) * KN_MS).toFixed(3)}; return R.cap.v; }
+  R.cap = {s, t, v:+(Math.max(0.5, kn) * KN_MS).toFixed(3)}; BANE.free.set(R.cap, Math.max(0.5, free) * KN_MS); return R.cap.v; }
+// The same farther on, u metres along (m/s), for what is reckoned of her way ahead (17d-styr.js styrPass): the sea, the fog and the plan's setting as they are where she is now (free), the
+// speed limits and the harbour's 5 knots where they lie. With what she may have where she is for all of it she was taken to come in to Oslo at 11 knots all the way, and a ferry coming up from
+// astern to pass 60 m behind her; she had 5 knots from the harbour on, and was run into (the bench, steg 146, 02.01.2027). The limits are kept for 15 m of the bane and the hour
+function baneAhead(B, u, free, t){ const h = Math.floor(t / 60), k = Math.max(0, Math.floor(u / 15)), M = B.lim && B.lim.h === h ? B.lim : B.lim = {h, at:new Map(), v:new Map()}; let v = M.v.get(k);
+  if (v === undefined){ const o = B.o, n = Math.floor(o.stop(o.vmax) / 15) + 1, here = i => { let l = M.at.get(i); if (l === undefined){ const q = baneAt(B, i * 15), p = {x:q.X / 1000, y:q.Z / 1000}; l = [1e9, false]; try { const f = fartKn(p, t / 60); if (f > 0) l[0] = f * KN_MS; l[1] = PORTS.some(P => Math.hypot(P.p.x - p.x, P.p.y - p.y) < 0.25); } catch (e){} M.at.set(i, l); } return l; };
+    v = 1e9; for (let i = 0; i <= n && (k + i) * 15 <= B.len; i++){ const l = here(k + i)[0]; if (l < v) v = Math.min(v, i ? (l >= o.vmax ? 1e9 : baneBefore(o, l, Math.max(0, i * 15 - 30))) : l); } if (here(k)[1]) v = Math.min(v, 5 * KN_MS); M.v.set(k, v); }
+  return Math.min(free, v); }
 // (T: the seconds of the minute she has left, where she came to the end of a leg in it: she goes on along the next, as the tick does)
 function baneSail(pl, b, left0, W, T = 60){ const g = baneLeg(pl), Y = g && baneOf(g); if (!Y) return false; const B = Y.B, R = pl.b2;
   if (baneAdrift(pl, g, b.pos.x * 1000, b.pos.y * 1000)){
