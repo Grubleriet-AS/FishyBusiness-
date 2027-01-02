@@ -140,7 +140,11 @@ function mapPacksIn(kind, x0, y0, x1, y1){
 function mapSimPacks(p, r){ const l = mapPacksIn('core', 0, 0, 0, 0).concat(mapPacksIn('sim', p.x - r, p.y - r, p.x + r, p.y + r), mapPacksIn('chart', p.x - r, p.y - r, p.x + r, p.y + r)); if (!SJO.on) return l; const q = Math.min(r, SJO.R); return l.concat(sjoIn(p.x - q, p.y - q, p.x + q, p.y + q)); }
 function mapReadyAt(p, r){ for (const pk of mapSimPacks(p, r)) if (pk.kind === 'sjo' ? !sjoReady(pk) : !pk.buf || (pk.kind === 'chart' && !pk.coast)) return false; return true; }
 // whether p's tile has detail (a sim pack): if not, the readers take the national core there
-function mapSimAt(p){ const T = MAPD.man.tile; return MAPD.byTile.has('sim:' + Math.floor(p.x / T) + ':' + Math.floor(p.y / T)); }
+// (the last tile asked about is kept: every reader of the land and the depth asks, for each place it looks at, and the name of the tile
+// was put together each time; D4-1c, 02.01.2027)
+const MSA = {tx:NaN, ty:NaN, by:null, n:0, v:false};
+function mapSimAt(p){ const T = MAPD.man.tile, tx = Math.floor(p.x / T), ty = Math.floor(p.y / T), by = MAPD.byTile; if (MSA.tx === tx && MSA.ty === ty && MSA.by === by && MSA.n === by.size) return MSA.v;
+  MSA.v = by.has('sim:' + tx + ':' + ty); MSA.tx = tx; MSA.ty = ty; MSA.by = by; MSA.n = by.size; return MSA.v; }
 function mapViewAt(p){ const T = MAPD.man.tile; return MAPD.byTile.has('view:' + Math.floor(p.x / T) + ':' + Math.floor(p.y / T)); }
 // whether p's tile has the view's ground (or the far heights) and it is in: the 3D view draws a stand-in until it is
 let MVI = {k:'', v:false}, MFI = {k:'', v:false};

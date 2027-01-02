@@ -29,15 +29,18 @@ MARK = r"""window.SAMME = (() => {
   const SKIP = {lastReal:1, psayLast:1};
   // (a field nobody has set and one set to nothing are the same, and so is the order they were made in: a panel drawn between two minutes
   // writes S.boat.byc = null)
-  const norm = v => { if (Array.isArray(v)) return v.map(norm); if (!v || typeof v !== 'object') return v; const o = {}; for (const k of Object.keys(v).sort()) if (v[k] != null) o[k] = norm(v[k]); return o; };
+  // (obsK, the key a leg was last checked under, counts how many packs of the chart's things and of the sea marks have come over the net,
+  // VEC.ver and MARKS.ver: that goes by how busy the machine is, not by the build. The two counts are left out, the way itself is not)
+  const norm = v => { if (Array.isArray(v)) return v.map(norm); if (!v || typeof v !== 'object') return v; const o = {}; for (const k of Object.keys(v).sort()) if (v[k] != null) o[k] = k === 'obsK' ? String(v[k]).split('|').filter((x, i) => i !== 2 && i !== 3).join('|') : norm(v[k]); return o; };
   const text = v => JSON.stringify(norm(v)) || 'null';
   const fields = () => { const O = {}; for (const k of Object.keys(S).sort()) if (!SKIP[k]) O[k] = hash(text(S[k])); return O; };
   let R = null;
   // the quick number of a minute: what moves; the whole state every hour
   const quick = () => { let s = S.t + '|' + S.cash + '|' + R.rnd; storeVessel(curVessel()); for (const v of S.fleet){ const b = vget(v, 'boat'), o = vget(v, 'ops') || {}; s += '|' + v.id + text(b) + text(vget(v, 'hold')) + text(vget(v, 'crew')) + text(o.run) + text(o.stats); } s += text(S.sets) + text(S.log && S.log[0]); return hash(s); };
-  // (the lines the screen writes between the minutes, by the machine's clock, are left out: what the people at the plant say to you)
+  // (the lines the screen writes between the minutes, by the machine's clock, are left out: what the people at the plant say to you; and the
+  // look for new badges six seconds after the start, 11-boot.js: the minutes' own look, achMinute, is left)
   // (the badges' own number, which the days' dangers are drawn from too, mobRnd, is drawn when the screen first asks for the badges: fixed)
-  let IN = false; function start(){ achState().seed = 7; R = {rnd:0, q:[], f:[]}; const st = step, lg = log, ms = msg; window.log = function(){ if (IN) return lg.apply(this, arguments); }; window.msg = function(){ if (IN) return ms.apply(this, arguments); };
+  let IN = false; function start(){ achState().seed = 7; R = {rnd:0, q:[], f:[]}; const st = step, lg = log, ms = msg, ac = achCheck; window.achCheck = function(){ if (IN) return ac.apply(this, arguments); }; window.log = function(){ if (IN) return lg.apply(this, arguments); }; window.msg = function(){ if (IN) return ms.apply(this, arguments); };
     window.step = function(){ const m = Math.random, d = Date.now; Math.random = () => { R.rnd++; return m(); }; Date.now = () => 1.8e12; IN = true; try { st(); } finally { IN = false; Math.random = m; Date.now = d; } R.q.push(quick()); if (S.t % 60 === 0){ R.f.push([S.t, fields()]); } if (R.keep && S.t === R.keep) R.full = JSON.stringify(S); };
     R.stop = () => { window.step = st; }; }
   return {start, hash, keep:t => { R.keep = t; }, end:() => { R.stop(); return {q:R.q, f:R.f, rnd:R.rnd, full:R.full || null, t:S.t}; }};

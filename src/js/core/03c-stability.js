@@ -122,7 +122,7 @@ function stabOf(type = S.boat.type, load = stabLoad()){
 // the roll period. Heave and pitch follow waves longer than the hull and average out shorter ones; the vertical acceleration is taken a
 // third of the length forward of the middle, where the work is. Wind heels the boat steadily: 0.5 rho U^2 1.2 on the side above water.
 function motionAt(p, H, head, kn, St = stabOf()){
-  const q = hsParts(p, H), v = (kn || 0) * 0.5144, wr = 2 * Math.PI / St.Tr, g = gridGamma(p), sys = [[q.w, q.tp, q.dir - g], [q.sw, q.swTp, q.swDir - g]];   // the headings are on the grid, the seas' directions true
+  const q = hsPartsAt(p, H), v = (kn || 0) * 0.5144, wr = 2 * Math.PI / St.Tr, g = gridGamma(p), sys = [[q.w, q.tp, q.dir - g], [q.sw, q.swTp, q.swDir - g]];   // the headings are on the grid, the seas' directions true
   let r2 = 0, a2 = 0, res = 0, rmax = 0;
   for (const [hs, tp, from] of sys){
     if (!(hs > 0.02) || !(tp > 0.3)) continue;

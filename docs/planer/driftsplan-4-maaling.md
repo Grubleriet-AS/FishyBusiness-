@@ -125,6 +125,36 @@ Linebåten og snøkrabbebåten har turer på flere uker og er målt for seg (und
 
 Lesing av dybdekartet er rundt 20 %, mest i brottsjøene, så den står ikke i tillegg.
 
+### Etter rettingene (D4-1c, målt 02.01.2027)
+
+To rettinger: ingenting tegnes bak lasteskjermen mens tida spilles av (#1246), og vær, klima, tidevann og brottsjøer huskes i stedet for å regnes ut på nytt. Samme skript, samme maskin og samme rederier som i tabellen over. Radene med to tall er målt to ganger, i vekslende rekkefølge med utgaven før.
+
+| Båter | Borte | Før | Uten tegning | Begge | Målet | Nådd |
+|---:|---:|---:|---:|---:|---:|---|
+| 1 | 8 t | 10,3 / 8,9 s | 7,8 / 7,7 s | **6,5 / 6,6 s** | under 3 s | nei |
+| 1 | 24 t | 19,8 s | | **11,3 s** | – | |
+| 1 | 56 t | 40,5 / 38,0 s | 29,9 / 30,1 s | **18,5 / 20,6 s** | under 5 s | nei |
+| 2 | 8 t | 14,6 s | | **10,0 s** | – | |
+| 2 | 24 t | 41,0 s | | **18,4 s** | – | |
+| 2 | 56 t | 77,8 s | | **39,7 s** | under 8 s | nei |
+| 5 | 8 t | 33,7 / 35,5 s | 24,9 / 26,1 s | **19,6 / 18,7 s** | – | |
+| 5 | 24 t | 91,1 s | | **50,3 s** | – | |
+| 5 | 56 t | 191,9 s | | **91,5 s** | under 15 s | nei |
+| 10 | 8 t | 70,4 s | | **34,7 s** | – | |
+| 10 | 24 t | 152,1 s | | **79,5 s** | – | |
+| 10 | 56 t | 344,1 s | | **175,6 s** | under 30 s | nei |
+
+- **Ventingen er omtrent halvert etter et døgn eller mer, og rundt en tredel kortere etter en natt med én eller to båter.** Ingen av målene er nådd.
+- **Spillet regner ut det samme.** `plansamme.py`: sju rederier i sju døgn (sør, midt, nord og Stad, sommer og vinter, med og uten spilleren om bord), hvert minutt likt i fangst, penger, diesel, plass, mannskap og planer. `tests/unit/regnfort.test.mjs`: været, tidevannet og brottsjøene er like til siste desimal fra Lindesnes til Vardø et helt år.
+
+**Hvorfor målene ikke nås uten å endre det spillet regner ut:**
+
+- **Én båt etter en natt:** av de 6,5 sekundene er rundt fire en kald start. Samme natt spilt tre ganger på samme side tar 6,9, 3,2 og 2,3 s. Nettleseren må gjøre koden rask først, og kartet, fiskefeltene og bølgene rundt båten regnes ut for første gang. Å legge koden i egne filer, så nettleseren kan huske den ferdig gjort, er prøvd og ga ingenting (6,1 mot 5,8 s, tre ganger hver).
+- **Flere båter:** det er ikke lenger noe stort igjen å rette. Det største enkeltområdet med ti båter er å bytte mellom båtene (15 %), så bølgene (13 %), arbeidsfordelingen (13 %) og lasterommet (12 %). Å la være å bytte tilbake mellom hver båt kunne gitt rundt 5 % for de få med mange båter, og er ikke gjort: det rører det alle båter går gjennom hvert minutt.
+- **Målene ba om fem til ti ganger raskere.** Det krever at spillet gjør noe annet: lengre steg mens du er borte (endrer fangsten), eller at du slippes inn mens de andre båtene spilles av. Begge er valg for Jonas, ikke en retting.
+
+**V6, taket på 56 timer:** med én båt er ventingen på taket nå rundt 20 sekunder, med fem halvannet minutt og med ti tre minutter. Anbefalingen står: taket heves ikke for alle. De med én båt kunne tålt det.
+
 ### Hvor lenge ekte spillere venter
 
 `tools/oppstart/borte.sql`, sju døgn fram til 02.01.2027, 21 500 oppstarter av et lagret spill. «Venter» er tida fra 3D-bildet er bygd til lasteskjermen er borte. Det som spilles av før 3D er klart, er ikke med; «Hele oppstarten» viser det også.

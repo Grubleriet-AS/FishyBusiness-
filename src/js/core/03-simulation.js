@@ -361,10 +361,15 @@ function hash(n){ n |= 0; n = Math.imul(n ^ (n >>> 16), 0x45d9f3b); n = Math.imu
 function h2(a, b){ return hash((Math.imul(a | 0, 374761393) ^ Math.imul((b | 0) + 1013, 668265263)) + (b | 0)); }
 function vn(t, s){ const i = Math.floor(t), f = t - i, u = f * f * (3 - 2 * f); return h2(i, s) * (1 - u) + h2(i + 1, s) * u; }
 function sstep(a, b, x){ const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
+// the calendar day hour H lies in, counted as gDate rounds it: what goes by the month (seasonal, the climate) is the same all that day
+const seasDay = H => Math.floor(Math.floor(EPOCH + H * 3600000) / 86400000);
+// (where in the year each day lies is kept: the weather asks some 150 times a game minute for each boat, and a Date each time was a
+// twentieth of the time away took to play; D4-1c, 02.01.2027)
+const SEAS = new Map();
 function seasonal(arr, H){
-  const d = gDate(H), mf = d.getUTCMonth() + (d.getUTCDate() - 1) / 31 - 0.5;
-  const i0 = Math.floor(mf), f = mf - i0, i = ((i0 % 12) + 12) % 12;
-  return arr[i] * (1 - f) + arr[(i + 1) % 12] * f;
+  const k = seasDay(H); let q = SEAS.get(k);
+  if (!q){ const d = gDate(H), mf = d.getUTCMonth() + (d.getUTCDate() - 1) / 31 - 0.5, i0 = Math.floor(mf); q = {i:((i0 % 12) + 12) % 12, f:mf - i0}; if (SEAS.size > 800) SEAS.clear(); SEAS.set(k, q); }
+  return arr[q.i] * (1 - q.f) + arr[(q.i + 1) % 12] * q.f;
 }
 
 // weather: seasonal climate + low-pressure passages that travel up the coast (V4 of the weather plan; Jonas 09.10.2026: «vi må bygge
@@ -398,16 +403,22 @@ function wxMeasure(p){
     if (!best || d < best.d){ const z = g.dx * (p.y - g.a.y) - g.dy * (p.x - g.a.x); best = {d, s:g.s0 + t * g.len, c:z > 0 ? -d : d}; } }
   return {s:best.s, c:best.c};
 }
-let WXPQ = {k:'', v:null};
 // where p lies for the weather (else the boat you follow; Senja before there is a game), the middle of its 5 km cell for all of it: until
 // 31.12.2026 it was the first place asked about in the cell that was measured and kept, so the same boat at the same place and hour had a
 // little other weather by who had asked before her, and two runs of the same days gave another catch (F4, docs/planer/fangst-lik.md)
+// Every cell asked about is kept with what was last reckoned there (D4-1c, 02.01.2027: it was the last cell only, and several boats and
+// their gear ask by turns): st the lows by the day, wa and wd the wind by the hour, wf its strength by the day, and sw, we and wn the sea's
+// (03b-sea.js). All of them follow from the cell and the hour alone; with the weather held still (WX_FORCE) none is read or written
+const WXPQ = new Map();
 function wxPlace(p){
-  const T = wxTrack(), q = p || herePos(); if (!q) return {s:T.ref.s, c:T.ref.c, dt:0, q:null};
-  const k = Math.round(q.x / 5) + ':' + Math.round(q.y / 5); if (WXPQ.k === k) return WXPQ.v;
-  const cq = {x:Math.round(q.x / 5) * 5, y:Math.round(q.y / 5) * 5}, m = wxMeasure(cq), v = {s:m.s, c:m.c, dt:(m.s - T.ref.s) / WX_SYN, q:cq};
-  WXPQ = {k, v}; return v;
+  const T = wxTrack(), q = p || herePos(); if (!q) return wxCell(T.ref.s, T.ref.c, 0, null);
+  const cx = Math.round(q.x / 5), cy = Math.round(q.y / 5), k = gridKey(cx, cy), m = WXPQ.get(k); if (m) return m;
+  const cq = {x:cx * 5, y:cy * 5}, g = wxMeasure(cq), v = wxCell(g.s, g.c, (g.s - T.ref.s) / WX_SYN, cq);
+  if (WXPQ.size > 800) WXPQ.clear(); WXPQ.set(k, v); return v;
 }
+function wxCell(s, c, dt, q){ return {s, c, dt, q, st:null, stk:NaN, wa:new Map(), wd:new Map(), wf:new Map(), sw:null, swH:NaN, we:0, weH:NaN, wn:0, wnH:NaN}; }
+// v kept under k in the cell's table, emptied when it is full (the sea looks 39 hours back from each minute)
+function wxKeep(M, k, v, n){ if (M.size > n) M.clear(); M.set(k, v); return v; }
 // how much of low k reaches a place: more near its track (o, km out to sea, from 120 km inland to 400 km out) and near where along the
 // coast it is deepest (a), and the side of the track the place is on
 function wxLowShape(k, m){
@@ -416,40 +427,41 @@ function wxLowShape(k, m){
 }
 // the lows that pass a place near H: the hour they are deepest there (c), how strong (amp, m/s) and how long (w, hours), and whether
 // the place is on the right of the track (the wind veers as it passes) or the left (it backs)
-let STQ = {k0:NaN, q:null, v:null};
 function stormsNear(H, p){
   const T = wxTrack(), q = wxPlace(p), k0 = Math.floor((H - q.dt) / 24);
-  if (STQ.k0 === k0 && STQ.q === q) return STQ.v;   // the lows near a place depend only on the day and the place
+  if (q.stk === k0) return q.st;   // the lows near a place depend only on the day and the place
   const out = [];
   for (let k = k0 - 3; k <= k0 + 3; k++){
     if (!(h2(k, 101) < STORM_P[gDate(k * 24).getUTCMonth()])) continue;
     const v = 38 + h2(k, 105) * 30, o = -120 + h2(k, 106) * 520;
     out.push({c:k * 24 + h2(k, 102) * 24 + (q.s - T.ref.s) / v, amp:(5 + h2(k, 103) * 9) * wxLowShape(k, q) * T.norm, w:5 + h2(k, 104) * 7, right:q.c < o ? 1 : -1, side:clamp((o - q.c) / 150, -1, 1)});
   }
-  STQ = {k0, q, v:out}; return out;
+  q.stk = k0; q.st = out; return out;
 }
 // the windier and calmer stretches of the coast (the month's strongest wind in climate.json against Senja's, softened), Senja 1
 function wxWindF(H, p){ return CLIM ? clamp(Math.pow(climRatio('wmax', H, p), 0.2), 0.92, 1.12) : 1; }
 function windAt(H, p){
   if (WX_FORCE) return WX_FORCE.w;
-  const q = wxPlace(p), Hl = H - q.dt, base = seasonal(WIND_MEAN, Hl);
+  const q = wxPlace(p), was = q.wa.get(H); if (was !== undefined) return was;
+  const Hl = H - q.dt, base = seasonal(WIND_MEAN, Hl), day = seasDay(H); let wf = q.wf.get(day); if (wf === undefined) wf = wxKeep(q.wf, day, wxWindF(H, q.q), 20);
   const n = 0.55 * vn(Hl / 30, 11) + 0.30 * vn(Hl / 9, 23) + 0.15 * vn(Hl / 3, 37);
   let storm = 0; for (const s of stormsNear(H, p)) storm += s.amp * Math.exp(-(((H - s.c) / s.w) ** 2));
-  return Math.max(0.3, (base * (0.1 + 1.8 * n) + storm) * wxWindF(H, q.q));
+  return wxKeep(q.wa, H, Math.max(0.3, (base * (0.1 + 1.8 * n) + storm) * wf), 60);
 }
 // A low passing north-east along the coast: the wind backs to south ahead of it; on the right of its track it veers through
 // south-west to north-west behind the cold front, on the left it backs through east to north (Buys Ballot's law). The turn follows
 // the low's share of the wind
 function windDir(H, p){
   if (WX_FORCE) return WX_FORCE.d;
-  const q = wxPlace(p), Hl = H - q.dt, base = ((225 + 400 * (vn(Hl / 40, 55) - 0.5)) % 360 + 360) % 360;
+  const q = wxPlace(p), was = q.wd.get(H); if (was !== undefined) return was;
+  const Hl = H - q.dt, base = ((225 + 400 * (vn(Hl / 40, 55) - 0.5)) % 360 + 360) % 360;
   let sx = 0, sy = 0, sa = 0;
   for (const s of stormsNear(H, p)){ const u = (H - s.c) / s.w, a = s.amp * Math.exp(-u * u), r = 0.5 + 0.5 * s.side, t = Math.tanh(1.3 * u);
     const dR = (235 + 65 * t) * Math.PI / 180, dL = (85 - 65 * t) * Math.PI / 180;
     sx += a * (r * Math.sin(dR) + (1 - r) * Math.sin(dL)); sy += a * (r * Math.cos(dR) + (1 - r) * Math.cos(dL)); sa += a; }
-  if (sa < 0.05) return base;
+  if (sa < 0.05) return wxKeep(q.wd, H, base, 60);
   const f = clamp(sa / windAt(H, p), 0, 1), b = base * Math.PI / 180, x = (1 - f) * Math.sin(b) + f * sx / sa, y = (1 - f) * Math.cos(b) + f * sy / sa;
-  return ((Math.atan2(x, y) * 180 / Math.PI) % 360 + 360) % 360;
+  return wxKeep(q.wd, H, ((Math.atan2(x, y) * 180 / Math.PI) % 360 + 360) % 360, 60);
 }
 function exposure(p){ return 0.2 + 0.8 * expoFar(p) / 255; }
 // the waves (hsAt, hsOpen) are in 03b-sea.js
@@ -465,19 +477,20 @@ const AIRT = [-2.5,-2.5,-1.5,1.5,5.5,9,12,11.5,8,3.5,0.5,-1.5];
 // the air by the difference in temperature, the sea by the difference in sea temperature, the rain and snow by the ratio of the
 // precipitation, the cloud by the difference in cover. Between the points, the three nearest by distance (1/d²); p is where it is
 // asked for, else the boat you follow.
+const CLIMQ = new Map();   // (every cell asked about, and with each its series' values the last day asked about: v, by the series)
 let CLIM = null; onCoast(K => { CLIM = (() => { const D = K.climate && K.climate.pts; if (!D || !D.length) return null;
   const pts = D.filter(q => q.t && q.p).map(q => ({...q, at:P(q.lat, q.lon), sst:q.sst || null})), ref = pts.find(q => q.n === 'Senja') || pts[0];
-  return {pts, ref}; })(); });
-let CLIMQ = {k:'', w:null};
+  return {pts, ref}; })(); CLIMQ.clear(); WXPQ.clear(); });
 // the weights of the nearest points for p, those of the middle of its 5 km cell (not of who asked first in it, wxPlace)
 function climW(p){ if (!CLIM) return null; const q = p || herePos(); if (!q) return [[CLIM.ref, 1]];
-  const k = Math.round(q.x / 5) + ':' + Math.round(q.y / 5); if (CLIMQ.k === k) return CLIMQ.w;
+  const k = gridKey(Math.round(q.x / 5), Math.round(q.y / 5)), m = CLIMQ.get(k); if (m) return m;
   const cx = Math.round(q.x / 5) * 5, cy = Math.round(q.y / 5) * 5, near = CLIM.pts.map(c => [c, Math.hypot(c.at.x - cx, c.at.y - cy)]).sort((a, b) => a[1] - b[1]).slice(0, 3);
   // (a measuring point in the cell is the whole cell's: Senja, which the game was calibrated on, is exactly itself, tests/climtest.py)
   const own = near.find(([c]) => Math.round(c.at.x / 5) * 5 === cx && Math.round(c.at.y / 5) * 5 === cy); let w = own ? [[own[0], 1]] : near.map(([c, d]) => [c, 1 / (d * d)]); const s = w.reduce((a, x) => a + x[1], 0); w = w.map(([c, x]) => [c, x / s]);
-  CLIMQ = {k, w}; return w; }
+  w.v = new Map(); if (CLIMQ.size > 800) CLIMQ.clear(); CLIMQ.set(k, w); return w; }
 // a monthly series (key) at p and H, between the months as seasonal() does, and its difference from Senja
-function climV(key, H, p){ const w = climW(p); if (!w) return null; let v = 0, s = 0; for (const [c, x] of w){ const a = c[key]; if (!a || a.some(x => x == null)) continue; v += seasonal(a, H) * x; s += x; } return s ? v / s : null; }
+function climV(key, H, p){ const w = climW(p); if (!w) return null; const day = seasDay(H), m = w.v && w.v.get(key); if (m && m.day === day) return m.v;
+  let v = 0, s = 0; for (const [c, x] of w){ const a = c[key]; if (!a || a.some(x => x == null)) continue; v += seasonal(a, H) * x; s += x; } const r = s ? v / s : null; if (w.v) w.v.set(key, {day, v:r}); return r; }
 function climDiff(key, H, p){ if (!CLIM) return 0; const v = climV(key, H, p), r = CLIM.ref[key] ? seasonal(CLIM.ref[key], H) : null; return v == null || r == null ? 0 : v - r; }
 function climRatio(key, H, p){ if (!CLIM) return 1; const v = climV(key, H, p), r = CLIM.ref[key] ? seasonal(CLIM.ref[key], H) : null; return v == null || !r ? 1 : clamp(v / r, 0.3, 3); }
 function airTemp(H, p){ const d = gDate(H), hr = d.getUTCHours() + d.getUTCMinutes() / 60; return seasonal(AIRT, H) + climDiff('t', H, p) + (vn(H / 20, 81) - 0.5) * 6 + 1.5 * Math.sin((hr - 9) / 24 * 2 * Math.PI) - Math.max(0, windAt(H, p) - 10) * 0.15; }
@@ -602,14 +615,17 @@ let TIDEP = null; onCoast(D => { TIDEP = (() => {
   const c = T.cols, at = n => c.indexOf(n);
   return T.points.map(r => ({x:r[at('x')], y:r[at('y')], zc:r[at('zc')], re:TIDE_N.map(n => r[at(n + 'A')] * Math.cos(r[at(n + 'g')] * RAD)), im:TIDE_N.map(n => r[at(n + 'A')] * Math.sin(r[at(n + 'g')] * RAD))}));
 })(); });
-let TIDEQ = {k:'', v:{zc:TIDE_ZC, C:TIDE_C}};
+// (kept for every whole km asked about, not only the last one: with several boats and their gear each minute asks for many places by
+// turns, and each time all the points were sorted anew, a seventh of the time away took to play; D4-1c, 02.01.2027)
+const TIDE0 = {zc:TIDE_ZC, C:TIDE_C}, TIDEQ = new Map();
 function tidePlace(p){
-  if (!TIDEP || !p) return TIDEQ.k === '' ? TIDEQ.v : {zc:TIDE_ZC, C:TIDE_C};
-  const k = Math.round(p.x) + ':' + Math.round(p.y); if (TIDEQ.k === k) return TIDEQ.v;
-  const cx = Math.round(p.x), cy = Math.round(p.y), near = TIDEP.map(q => [(q.x - cx) ** 2 + (q.y - cy) ** 2, q]).sort((a, b) => a[0] - b[0]).slice(0, 3);
+  if (!TIDEP || !p) return TIDE0;
+  const cx = Math.round(p.x), cy = Math.round(p.y), k = gridKey(cx, cy), m = TIDEQ.get(k); if (m) return m;
+  const near = TIDEP.map(q => [(q.x - cx) ** 2 + (q.y - cy) ** 2, q]).sort((a, b) => a[0] - b[0]).slice(0, 3);
   let W = 0, zc = 0; const re = TIDE_N.map(() => 0), im = TIDE_N.map(() => 0);
   for (const [d2, q] of near){ const w = 1 / Math.max(d2, 1); W += w; zc += w * q.zc; for (let i = 0; i < TIDE_N.length; i++){ re[i] += w * q.re[i]; im[i] += w * q.im[i]; } }
-  TIDEQ = {k, v:{zc:zc / W, C:TIDE_N.map((n, i) => [Math.hypot(re[i], im[i]) / W, Math.atan2(im[i], re[i]) / RAD])}}; return TIDEQ.v;
+  const v = {zc:zc / W, C:TIDE_N.map((n, i) => [Math.hypot(re[i], im[i]) / W, Math.atan2(im[i], re[i]) / RAD])};
+  if (TIDEQ.size > 2000) TIDEQ.clear(); TIDEQ.set(k, v); return v;
 }
 // metres above mean sea level at hour H, at p (else the boat you follow)
 function tideH(H, p){
