@@ -214,6 +214,35 @@ async def models(pg, *types):
     await pg.evaluate("ts => Promise.all(ts.map(t => glbWant(t)))", list(types))
 
 
+def autonav2_js(js):
+    """A test's own JS as the new Autonav needs it: one that plays the minutes in one go waits after each of them while a way is being searched. None: nothing in it plays any."""
+    import re
+    if not isinstance(js, str) or not re.search(r'\bstep\(\);|\bplayMinutes\(|\bdepart\(\);', js): return None
+    t = re.sub(r'(?<![.\w])step\(\);', '{ step(); if (AN2VENT.on()) await AN2VENT.wait(); }', js)
+    t = re.sub(r'(?<![.\w])depart\(\);', '{ if (!depart() && AN2VENT.on()){ await AN2VENT.wait(); depart(); } }', t)
+    t = re.sub(r'(?<![.\w])(?:await )?playMinutes\(', 'await AN2VENT.play(', t)
+    t = re.sub(r'if \(!simAreaReady\(\)\)\s*\{', 'if (!simAreaReady() || AN2VENT.on()){ await AN2VENT.wait();', t)
+    return re.sub(r'^(\s*\(?\s*)(?!async\b)((?:\([^()]*\)|\w+)\s*=>)', r'\1async \2', t, count=1)
+
+async def autonav2_wait(pg):
+    """KYST_MERKE=autonav2 (steg 146): her way is searched in the pauses between the frames while she lies waiting, and the time away waits for it (06d-plan-felles.js drWaiting).
+    A test that plays the minutes in one go leaves no pause, and she never goes: so it waits as the game does. Where the JS cannot wait (the minutes in a plain
+    function of its own, a SyntaxError before anything has run) it runs as it stands. (DYN.on off after it: the frames meanwhile took the boat over, and the minutes would not move her.)"""
+    if getattr(pg, '_an2', False): return
+    pg._an2 = True; plain = pg.evaluate
+    src = """(() => { window.AN2VENT = {on:() => styrWaiting() || drWaiting(), wait:async () => { for (const t0 = Date.now(); AN2VENT.on() && Date.now() - t0 < 20000;) await new Promise(r => setTimeout(r, 4)); DYN.on = false; },
+      play:async (n, ...a) => { let k = 0; for (let i = 0; i < n; i++){ k += playMinutes(1, ...a); if (AN2VENT.on()) await AN2VENT.wait(); } return k; } }; })()"""
+    await pg.add_init_script(src); await plain(src)   # (and on a page a test loads again)
+    async def evaluate(js, *a, **k):
+        t = autonav2_js(js)
+        if t is not None:
+            try: return await plain(t, *a, **k)
+            except Exception as e:
+                if 'SyntaxError' not in str(e): raise
+                print('(autonav2: the minutes are played in one go here, with no wait for her way)')
+        return await plain(js, *a, **k)
+    pg.evaluate = evaluate
+
 async def boot(pg, url=None):
     """Open the game and press «Start» on the first screen. It waits for the page and the start, not for fixed pauses."""
     # the software GPU of the test machine draws only a few 3D frames a second (05.10.2026): a screenshot or a wait without its own
@@ -223,3 +252,4 @@ async def boot(pg, url=None):
     await pg.wait_for_selector('#obGo', state='visible', timeout=90000)
     await pg.click('#obGo')
     await pg.wait_for_function("S.intro === true && document.getElementById('modal').hidden", timeout=30000)
+    if 'autonav2' in os.environ.get('KYST_MERKE', ''): await autonav2_wait(pg)
