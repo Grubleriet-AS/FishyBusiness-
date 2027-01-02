@@ -5,8 +5,8 @@
 #   dybde   what the surveys teach, and the depth of every tile (ukflis.py kilder, prover, flis)
 #   farge   the land's summer colour (Sentinel-2) and the trees, in parts (s2.py, trees.py)
 #   fliser  the tiles, in parts (coast.py cache)
-#   pakk    the packs (coast.py game), the overview of the coast (kystramme.py), and every tile counted against its source (kysttell.py): a
-#           tile that lacks something stops the release
+#   pakk    the packs (coast.py game) with the sea marks in them and the overview of the coast (kystramme.py), and every tile counted from
+#           its finished packs against its source (kysttell.py): a tile that lacks something stops the release
 # Started by a push that changes tools/map/kystkart.json, or by hand. On a session's branch the packs are only an artifact of the run, for
 # the session to look at; the release kart-<coast>-<run number> is made on the working branch alone. Norway's jobs and releases are not
 # touched: release.py takes the release kart-release.json names, and that is Norway's.
@@ -257,18 +257,19 @@ jobs:
           pattern: farge-*
           path: tools/map/out
           merge-multiple: true
-      - name: The packs
-        run: |
-          (cd tools/map && python3 coast.py game && python3 kystramme.py lag && python3 kystramme.py maal "out/national-$KYST_KYST")
-          mkdir -p ut && tar czf "ut/kart-$KYST_KYST.tar.gz" -C "tools/map/out/national-$KYST_KYST" game ramme
-          cp "tools/map/out/national-$KYST_KYST/game/manifest.json" ut/
-      - name: Every tile against its source
+      - name: The sea marks
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           MERKER: ${{ needs.kyst.outputs.merker }}
+        run: gh release download "$MERKER" -p 'sjomerker*.gz' -D "$RUNNER_TEMP/merker"
+      - name: The packs
         run: |
-          gh release download "$MERKER" -p 'sjomerker*.gz' -D "$RUNNER_TEMP/merker"
+          (cd tools/map && python3 coast.py game && python3 kystramme.py merker "out/national-$KYST_KYST" "$RUNNER_TEMP/merker/sjomerker.json.gz" && python3 kystramme.py lag && python3 kystramme.py maal "out/national-$KYST_KYST")
+          mkdir -p ut && tar czf "ut/kart-$KYST_KYST.tar.gz" -C "tools/map/out/national-$KYST_KYST" game ramme
+          cp "tools/map/out/national-$KYST_KYST/game/manifest.json" ut/
+      - name: Every tile's packs against its source
+        run: |
           python3 tools/map/kysttell.py prove
           python3 tools/map/kysttell.py "$KYST_KYST" --merker "$RUNNER_TEMP/merker" --ut ut/telling.json
       - if: always()

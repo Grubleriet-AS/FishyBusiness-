@@ -324,10 +324,12 @@ def _port(a):
     d, F, dl = bunn(MO.get(f) or MO[None], land, g, E, B, h, feil); n &= dl <= NAER; Z = [KY.malt(*t, i)[1] for i in range(FOLD) if i != f]; to = [np.abs(np.maximum(z, 0) - np.maximum(v, 0))[n & np.isfinite(z)] for z in Z]
     return 'prove', klasser(F, n), np.maximum(v, 0)[n], d[n], np.maximum(E, 0)[n], np.concatenate(to)
 def persentil(x, w, p): i = np.argsort(x); c = np.cumsum(w[i]); return float(x[i][np.searchsorted(c, p * c[-1])])
-# the plan's limits on what was measured: 3 m, and 5 % of the shoals. Shetland's twelve tiles have 3.1 m where nothing is surveyed (Jonas
-# 02.01.2027: «godtar 3,1 m», on the 3.07 m measured); every other coast, and Shetland with a tile more, has the plan's 3
+# the plan's limits on what was measured: 3 m, and 5 % of the shoals. Shetland's twelve tiles and Orkney's ten have 3.1 m where nothing is
+# surveyed (Jonas 02.01.2027: «godtar 3,1 m» on the 3.07 m measured on Shetland, and «Ja på alt» on Orkney's 3.01); every other coast, and
+# either of them with a tile more, has the plan's 3
 SHETLAND = {(-4, 23), (-3, 23), (-2, 23), (-5, 24), (-4, 24), (-3, 24), (-2, 24), (-5, 25), (-4, 25), (-3, 25), (-2, 25), (-4, 26)}
-def grense(k, T): return 3.1 if k == 'skottland' and T and set(T) <= SHETLAND else 3
+ORKNOYENE = {(-8, 26), (-7, 26), (-6, 26), (-5, 26), (-3, 26), (-8, 27), (-7, 27), (-6, 27), (-5, 27), (-4, 27)}
+def grense(k, T): return 3.1 if k == 'skottland' and T and (set(T) <= SHETLAND or set(T) <= ORKNOYENE) else 3
 def dom(ut, g=3):
     b = ut['the tiles']; ut['the limit where nothing is surveyed'] = g; ut['passes where nothing is surveyed'] = b['unsounded: typical error'] <= g and b['shoals under 10 m shown over 20 m'] <= .05; ut['passes as a whole'] = ut['all the sea within 1 km: typical error'] <= 3 and b['shoals under 10 m shown over 20 m'] <= .05; return ut
 # the exit code: the surveyed cells carry the whole, so where nothing is surveyed has to pass by itself too
@@ -391,8 +393,8 @@ def prove():
     # the gate's exit code: Shetland's 3.07 m where nothing is surveyed is red though the whole sea passes; both have to pass
     f = lambda hull, alt, grunn, g=3: kode(dom({'the tiles': {'unsounded: typical error': hull, 'shoals under 10 m shown over 20 m': grunn}, 'all the sea within 1 km: typical error': alt}, g)); u = [f(3.07, .5, .036), f(3, .5, .05), f(2.9, 3.1, .036), f(2.9, .5, .051)]
     sjekk(u == [1, 0, 1, 1], 'the gate does not pass on the surveyed cells alone', u)
-    S = sorted(SHETLAND); g = [grense('skottland', S), grense('skottland', S[:3]), grense('skottland', S + [(-4, 27)]), grense('skottland', []), grense('norge', S[:1])]
-    sjekk(len(S) == 12 and g == [3.1, 3.1, 3, 3, 3], 'only the twelve tiles of Shetland have the limit of 3.1 m', g)
+    S, O = sorted(SHETLAND), sorted(ORKNOYENE); g = [grense('skottland', S), grense('skottland', S[:3]), grense('skottland', S + [(-4, 27)]), grense('skottland', []), grense('norge', S[:1]), grense('skottland', O), grense('skottland', O + [(-9, 26)]), grense('norge', O[:1])]
+    sjekk(len(S) == 12 and len(O) == 10 and g == [3.1, 3.1, 3, 3, 3, 3.1, 3, 3] and {*S, *O} <= {tuple(t) for t in kyst('skottland')['fliser']}, 'only the twelve tiles of Shetland and the ten of Orkney have the limit of 3.1 m', g)
     u = [f(3.07, .5, .036, g[0]), f(3.11, .5, .036, g[0]), f(3.07, .5, .051, g[0]), f(3.07, 3.05, .036, g[0]), f(3.07, .5, .036, g[2])]
     sjekk(u == [0, 1, 1, 1, 1], 'with it the 3.07 m passes, and nothing else is let through', u)
     return bad

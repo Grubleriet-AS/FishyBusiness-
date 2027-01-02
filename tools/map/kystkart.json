@@ -1,6 +1,6 @@
 {
  "what": "A push that changes this file makes the map tiles of another coast than Norway's (.github/workflows/kystkart.yml): every tile of 'kyst' in kyster.json, into the release kart-<kyst>-<run number> on the working branch, and into an artifact of the run on a session's branch. 'run' is counted up to make them again.",
  "kyst": "skottland",
- "run": 6,
+ "run": 7,
  "parts": 12
 }

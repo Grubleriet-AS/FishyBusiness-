@@ -12,7 +12,7 @@
 # From DY2 (steg 288, 23.12.2026) the chart's own depths round the harbours ('sjo', one a window of 1.8 km, release.fetch_sjokart);
 # KYST_SJO=0 leaves them out. The game fetches none of them without the try-out #dybde2 (core/01b-mapdata.js SJO).
 #   python3 tools/map/game.py [release dir] [out]
-import os, sys, json, hashlib, shutil, zlib
+import os, sys, json, gzip, hashlib, shutil, zlib
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE))
 SRC = os.path.join(ROOT, 'src', 'data', 'map')
 GROUP = {'far': 4, 'chart': 2}   # tiles a side per joined pack
@@ -35,7 +35,7 @@ def marks_by_tile(T, f=None):   # f: another coast's file (kystramme.py)
     sys.path.insert(0, HERE); import release, rett
     kyst = f is not None; f = f or release.marks()
     if not f: return {}
-    fs = [f]; d = json.load(open(f)); out = {}; inn = 0 if kyst else rett.merker(d)   # (and those the release lacks, rett.json)
+    fs = [f]; d = json.load(gzip.open(f, 'rt', encoding='utf-8') if f.endswith('.gz') else open(f)); out = {}; inn = 0 if kyst else rett.merker(d)   # (and those the release lacks, rett.json)
     for k in ('lights', 'marks', 'rocks'):
         for q in d[k]: out.setdefault((int(q[0] // T), int(q[1] // T)), {'lights': [], 'marks': [], 'rocks': []})[k].append(q)
     print(json.dumps({'marks': fs[-1], 'tiles': len(out), 'lights': len(d['lights']), 'marks_n': len(d['marks']), 'rocks': len(d['rocks']), 'rett': inn}))

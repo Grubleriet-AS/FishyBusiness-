@@ -6,8 +6,10 @@
 #                                      300 m, and the packs 'far' (heights and land at 200 m) of the tiles there
 #   python3 tools/map/kystramme.py maal <coast's folder>     the overview against the tiles' own land (25 m, read from the finished packs): the sea
 #                                      it has as land and the land it has as sea, as the game's is today and with the coast's; 1 when the coast's is off
-#   python3 tools/map/kystramme.py med <coast's folder> <base> <out> [marks.json]   the base (src/data/map, or game.py's out/game) with the coast
-#                                      joined in: its tiles, its overview and its sea marks; the base itself is not touched
+#   python3 tools/map/kystramme.py merker <coast's folder> <marks.json[.gz]>   the sea marks (the release 'sjomerker' of kyster.json) into the
+#                                      chart packs of the coast's own tiles, where the game reads them; made again they take the old ones' place
+#   python3 tools/map/kystramme.py med <coast's folder> <base> <out>   the base (src/data/map, or game.py's out/game) with the coast
+#                                      joined in: its tiles with their sea marks, and its overview; the base itself is not touched
 # The blocks are the 100 km blocks the coast's tiles lie in, so the frame grows by those south of y 1 800 and no others: a place without a
 # block is off the map (inFrame in core/01-world.js). The land is the coast's own at 200 m (national.py xtiles: without the groups of
 # islands that had filled their sounds, 4.9f in kart-og-terreng.md), and round it the game's.
@@ -132,8 +134,19 @@ def maal(fra):   # the cells of 1 km that are three quarters the other way in th
     for q, (a, b) in r.items(): print(f'{q}: {a} km2 of sea as land, {b} km2 of land as sea, of {antall - (uten if q.startswith("the game") else 0)} km2')
     return int(sum(r['the coast\'s']) > antall // 10000)
 
+# ---- the sea marks in the coast's own packs, as game.py lays Norway's in the game's: each tile's as the entry 'marks' of its chart pack
+def merker(d, f):
+    G = os.path.join(d, 'game'); man = json.load(open(os.path.join(G, 'manifest.json'))); T = man['tile']; BT = T // man['block']; MK = game.marks_by_tile(T, f); n = dict.fromkeys(('lights', 'marks', 'rocks'), 0)
+    for p in man['packs']:
+        if p['kind'] != 'chart': continue
+        t = tuple(p['tile']); j = MK.get(t); B = [b for b in deler(G, p)[1] if b[0] != 'marks']
+        if j: B.append(('marks', t[0] * BT, t[1] * BT, pack.raw_deflate(json.dumps(j, separators=(',', ':'), ensure_ascii=False).encode()), sum(map(len, j.values())))); n = {k: n[k] + len(j[k]) for k in n}
+        fn, h, b = skriv(G, 'chart', f'{t[0]}-{t[1]}', t, B)
+        if fn != p['file']: os.remove(os.path.join(G, p['file'])); p.update(file=fn, hash=h, bytes=b)
+    man['packs'].sort(key=lambda p: p['file']); json.dump(man, open(os.path.join(G, 'manifest.json'), 'w'), separators=(',', ':')); print('in the packs:', json.dumps(n)); return int(not sum(n.values()))
+
 # ---- the coast joined into a folder of map packs
-def med(fra, base, ut, merker=None):
+def med(fra, base, ut):
     man = json.load(open(os.path.join(base, 'manifest.json'))); G = os.path.join(fra, 'game'); R = os.path.join(fra, 'ramme'); nat, ram = (json.load(open(os.path.join(d, 'manifest.json'))) for d in (G, R)); T = man['tile']; BT = T // man['block']
     assert all(m['frame'] == man['frame'] and m['tile'] == T and m['block'] == man['block'] for m in (nat, ram)) and nat['profile'] == 'game'
     os.makedirs(ut); k = ram['kyst']; L = man['layers']
@@ -159,16 +172,14 @@ def med(fra, base, ut, merker=None):
         igjen = [t for t in ti if t not in bort]
         if not igjen: continue
         h, B = deler(base, p); q = 1 if p['kind'] == 'far' else BT; B = [b for b in B if (b[1] // q, b[2] // q) not in bort]; f, hh, n = skriv(ut, p['kind'], f'r{igjen[0][0]}-{igjen[0][1]}', igjen[0], B); packs.append(dict(p, file=f, hash=hh, bytes=n, tile=list(igjen[0]), tiles=[list(t) for t in igjen]))
-    MK = game.marks_by_tile(T, merker) if merker else {}; gr = {}
+    gr = {}
     for (kind, *t), (d, p) in sorted(have.items()):
         g = game.GROUP.get(kind)
         if g: gr.setdefault((kind, t[0] // g, t[1] // g), []).append((t, d, p)); continue
         shutil.copyfile(os.path.join(d, p['file']), os.path.join(ut, p['file'])); packs.append(dict(p))
     for (kind, gx, gy), mem in sorted(gr.items()):
         B = []
-        for t, d, p in mem:
-            B += deler(d, p)[1]; j = MK.get(tuple(t)) if kind == 'chart' else None
-            if j: B.append(('marks', t[0] * BT, t[1] * BT, pack.raw_deflate(json.dumps(j, separators=(',', ':'), ensure_ascii=False).encode()), sum(map(len, j.values()))))
+        for t, d, p in mem: B += deler(d, p)[1]
         f, hh, n = skriv(ut, kind, f'{k[:2]}{gx}-{gy}', mem[0][0], B); tl = [list(t) for t, *_ in mem]; xs, ys = zip(*tl); packs.append(dict(file=f, hash=hh, kind=kind, tile=tl[0], tiles=tl, box=[min(xs) * T, min(ys) * T, (max(xs) + 1) * T, (max(ys) + 1) * T], bytes=n))
     packs.sort(key=lambda p: p['file']); man.update(packs=packs, tiles=sorted({tuple(t) for t in man.get('tiles', [p['tile'] for p in man['packs'] if p['kind'] == 'sim'])} | {(t[1], t[2]) for t in have if t[0] == 'sim'}), src=man.get('src', '') + ' and ' + k)
     json.dump(man, open(os.path.join(ut, 'manifest.json'), 'w'), separators=(',', ':')); print(json.dumps({'ut': ut, 'filer': len(packs) + 1, 'mb': round(sum(p['bytes'] for p in packs) / 1e6, 1), 'biter': len(man['tiles'])}))
@@ -176,5 +187,6 @@ def med(fra, base, ut, merker=None):
 if __name__ == '__main__':
     if sys.argv[1] == 'lag': lag()
     elif sys.argv[1] == 'maal': sys.exit(maal(sys.argv[2]))
+    elif sys.argv[1] == 'merker': sys.exit(merker(*sys.argv[2:]))
     elif sys.argv[1] == 'med': med(*sys.argv[2:])
-    else: sys.exit('lag | maal | med')
+    else: sys.exit('lag | maal | merker | med')
