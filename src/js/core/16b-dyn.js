@@ -665,6 +665,7 @@ function dynHelm(d, dtG){
     const gp = groundCheck(a, to, dynSquat(P, d.u, E.narrow));   // (her squat at the way she has, F5)
     // the sea ice (H1b R5): she stops at the edge, she does not run aground on it; said once a minute at most
     if (gp && gp.ice){ d.X = X0; d.Y = Y0; d.u = 0; d.v = 0; dynWrite(b, d); h.v = 0; if (!(HELM.iceT > S.t - 1)){ HELM.iceT = S.t; const w = seaIceWords(gp); log(w.no, w.en, 'nav'); if (typeof toast === 'function') toast(S.lang === 'en' ? w.en : w.no); } return; }
+    if (gp && gp.shore && Math.abs(d.u) <= 3 * KN_MS){ d.X = X0; d.Y = Y0; d.u = 0; d.v = 0; dynWrite(b, d); h.v = 0; return; }   // (slowly against the dry foreshore: she stops, as against the land)
     if (gp){ dynWrite(b, d); runAground(gp); helmOff(); return; } }
   dynWrite(b, d); h.v = d.u / KN_MS; h.yaw = d.r;
   fuelUse(b, fuelLph(Math.abs(h.v), windAt(H)) / 3600 * dtG);

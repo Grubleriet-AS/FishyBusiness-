@@ -212,7 +212,7 @@ function lockAhead(q, u){
   const P = helmPar(b, dynCalOf(b)), sq = dynSquat(P, u, !!(DYN.env && DYN.env.narrow));
   const ray = (a, m) => { const s = Math.sin(a), c = Math.cos(a); for (const o of [0, B / 2 + 3, -B / 2 - 3]){ const n = Math.max(1, Math.ceil(m / (o ? 10 : 5))), at = i => ({x:b.pos.x + (c * o + s * m * i / n) / 1000, y:b.pos.y + (s * o - c * m * i / n) / 1000});
     for (let i = 1, p = at(0); i <= n; i++){ const p1 = at(i); let g = null, land = false; try { land = isLand(p1) || coastSegHit(p, p1); g = land ? p1 : groundCheck(p, p1, sq); } catch (e){}
-      if (g) return {m:dist(b.pos, g) * 1000, ice:!!g.ice, land}; p = p1; } } return null; };
+      if (g) return {m:dist(b.pos, g) * 1000, ice:!!g.ice, land:land || !!g.shore}; p = p1; } } return null; };
   const g = ray(hd, L / 2 + u * LOCK.look) || (err > 0.15 ? ray(b.heading, 2 * L + u * 10) : null); if (!g) return null;
   const w = g.ice ? ['Is', 'Ice'] : g.land ? ['Land', 'Land'] : ['Grunne', 'Shallows'], m = Math.max(10, Math.round(g.m / 10) * 10);
   return {no:w[0] + ' forut, ' + m + ' m', en:w[1] + ' ahead, ' + m + ' m'};
