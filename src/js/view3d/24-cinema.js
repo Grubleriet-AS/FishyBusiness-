@@ -374,8 +374,9 @@
     // from the model in the frame and kept, so never from the stand-in; «Henter båten …» covers it, ui/11-boot.js ownWait)
     if (document.hidden || NO3D || HOLD || (typeof glbWaits === 'function' && glbWaits(S.boat.type))) return;
     // (nor while the loading screen covers the time away that is played in, ui/08-actions.js catchDark, but for the view's very first: the
-    // shaders are made in it, and it would hold the picture just as the screen goes; lastF 0: the first frame after counts as one)
-    if (HFR.n && typeof catchDark === 'function' && catchDark()){ lastF = 0; return; }
+    // shaders are made in it, and it would hold the picture just as the screen goes; lastF 0: the first frame after counts as one, and
+    // bv.init false: it draws her right where she is then, and not on her way there from where she was when the screen came, updateBoat)
+    if (HFR.n && typeof catchDark === 'function' && catchDark()){ lastF = 0; bv.init = false; return; }
     if (PGFX.fps){ const t = performance.now(); if (t - PGF.last < 1000 / PGFX.fps - 2) return; PGF.last = t; }   // (the player's cap on the frames, PGFX.fps)
     HFR.n++;   // (a frame drawn, steg 139)
     resize(); gfxStart(performance.now());
