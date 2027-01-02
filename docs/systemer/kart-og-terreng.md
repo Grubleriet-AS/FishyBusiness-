@@ -426,15 +426,15 @@ De to tredelene som er målt (67 %), skiller 0,2 m mellom to målinger av samme 
 
 | Område | Målt | Vanlig feil | 90 % innen | Grunner under 10 m vist dypere enn 20 m | EMODnet alene | Holder |
 |---|---:|---:|---:|---:|---:|---|
-| Shetland (12 biter) | 67 % | 3,07 m | 10,9 m | 3,6 % | 5,7 m | 3,1 m godtatt av Jonas |
-| Orknøyene (10) | 47 % | 3,02 m | 10,6 m | 0,7 % | 5,1 m | Nei, 2 cm over |
-| Østkysten (23) | 42 % | 1,69 m | 6,4 m | 0,1 % | 3,3 m | Ja |
-| Nordvest (11) | 50 % | 5,26 m | 19,1 m | 2,4 % | 11,5 m | Nei |
-| Skye og Mull (8) | 66 % | 6,07 m | 29,5 m | 8,5 % | 8,5 m | Nei |
-| Sørvest (17) | 55 % | 2,18 m | 8,7 m | 0,6 % | 3,4 m | Ja |
-| Ytre Hebridene (15) | 52 % | 2,77 m | 12,3 m | 1,1 % | 5,6 m | Ja |
+| Shetland (12 biter) | 67 % | 3,07 m | 10,9 m | 3,5 % | 5,7 m | 3,1 m godtatt av Jonas |
+| Orknøyene (10) | 47 % | 3,01 m | 10,6 m | 0,6 % | 5,1 m | Nei, 1 cm over |
+| Østkysten (23) | 42 % | 1,67 m | 6,3 m | 0,1 % | 3,3 m | Ja |
+| Nordvest (11) | 50 % | 5,27 m | 19,0 m | 2,3 % | 11,5 m | Nei |
+| Skye og Mull (8) | 66 % | 6,04 m | 29,7 m | 8,5 % | 8,5 m | Nei |
+| Sørvest (17) | 55 % | 2,17 m | 8,6 m | 0,6 % | 3,4 m | Ja |
+| Ytre Hebridene (15) | 52 % | 2,76 m | 12,3 m | 1,1 % | 5,6 m | Ja |
 
-Nordvest, Skye og Mull er dype fjorder, og der er feilen størst i meter. Grensen er den samme for alle.
+Tallene er målt med samme dybde som kjøring 6 av jobben bygde. De har flyttet seg 1–6 cm når en rute eller to i læringen var ulik, så en centimeter over eller under grensen sier lite. Nordvest, Skye og Mull er dype fjorder, og der er feilen størst i meter. Grensen er den samme for alle. Områdene som ikke holder, åpnes ikke før Jonas har sagt det (`docs/planer/verden.md`).
 
 **Høydene fra laser** (`tools/map/laser.py`). Den skotske staten har målt deler av kysten med laser fra fly, og de flatene legges over Copernicus GLO-30 innen 3 km fra sjøen; forskjellen jevnes ut over de siste 250 m. Klippene blir da 22–55 m på 25 m der GLO-30 har 16–22. Ellers er de to ca. 1 m fra hverandre. Dekningen er 79 % av landet nær sjøen på Orknøyene, 68 % på østkysten, 40 % i sørvest, rundt 30 % i nordvest og på Ytre Hebridene, 7 % på Skye og Mull og ingenting på Shetland. Mappene står i `laser` for kysten i `kyster.json`. Fase 2 og 3 er ikke brukt, fordi lisensteksten deres sier at firmaet som fløy, har den kommersielle retten (`docs/planer/verden/lisenser.md`).
 

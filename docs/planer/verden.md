@@ -182,7 +182,7 @@ Bitene er talt etter kystlinje; med sjøen rundt blir det noe flere (Skottland g
 
 - Målingene av dybden er gjort i Norge, der begge kartene trolig har norske målinger i seg. Land med lite målinger kan være dårligere.
 - FAO-områdene er store, så artene per land er grove.
-- Dybden i Skottland er målt for alle områdene (VK5 del b, tabellen i 4.9e i `docs/systemer/kart-og-terreng.md`): østkysten (1,7 m), sørvest (2,2 m) og Ytre Hebridene (2,8 m) holder kravet på 3 m der ingen har målt, Shetland (3,1 m) er godtatt, og Orknøyene er 2 cm over. Nordvest (5,3 m) og Skye og Mull (6,1 m) gjør ikke det; de er dype fjorder.
+- Dybden i Skottland er målt for alle områdene (VK5 del b, tabellen i 4.9e i `docs/systemer/kart-og-terreng.md`): østkysten (1,7 m), sørvest (2,2 m) og Ytre Hebridene (2,8 m) holder kravet på 3 m der ingen har målt, Shetland (3,1 m) er godtatt, og Orknøyene er 1 cm over. Nordvest (5,3 m) og Skye og Mull (6,0 m) gjør ikke det; de er dype fjorder. Jonas er spurt 02.01.2027 om 3,1 m for Orknøyene og om de to andre åpnes senere. Til han har svart, åpnes ingen av de tre.
 - Undersøkelsene av dybdekilder, bygg og havneregistre er gjort av forskningsagenter på én dag. Det som er merket som ikke sjekket der, er ikke sjekket. **Hver lisens leses én gang til før kilden brukes;** det er gjort for det Skottland trenger (`docs/planer/verden/lisenser.md`).
 - FAOs tall er CC BY 4.0 med egne tilleggsvilkår. Vi bruker dem til å planlegge, ikke i spillet.
 - Rettigheter, forbrukerlov og aldersgrenser utenfor Norge er ikke vurdert her. Det som er avklart, står i `docs/planer/the-cold-blue.md`.
