@@ -490,6 +490,11 @@ const CATCHUP_CAP = 72 * 60;
 // Game minutes are played only while every vessel's waters are loaded (simAreaReady, 01b-mapdata.js): what is left waits in
 // CATCH_LEFT and is played by the tick once the packs are in, so a slow network makes the clock wait, never guess.
 let CATCH_LEFT = 0;
+// While the loading screen stands over the time that is still played in, nothing under it is drawn (D4-1c, 02.01.2027): the chart, the
+// instruments, the panels, the sounder's picture, the small chart in 3D and the 3D view itself were drawn for a boat that jumped hours
+// between each bit, behind a screen that hid them, and took a quarter to nearly half of the time the player waited. All of it is drawn once
+// when the last minute is played (tick), before the screen goes. The save goes on every five seconds, as before
+function catchDark(){ return CATCH_LEFT > 0 && (booting() || CATCHS.on); }
 // (the time away, away: also while Autonav finds a way round shallow water, sailWaiting in core/05-vessels.js)
 // (ms, klynge:38184905: a time limit on the main thread; what is not played by then waits in CATCH_LEFT for the next tick. Two days away
 // played in one stretch when a slept tab came back held a phone's page 15 s, «Heng: spillet sto stille» in the error list; the tick
@@ -548,6 +553,7 @@ function tick(){
   // tempo, S.mult, makes a tick worth many minutes and is stepped, never caught up: catchUp counts real time at the base rate)
   else if (dt > 6 && dt * simRate() / 60 > 10){ DYN.on = false; catchUp(dt * 1000, 250); acc += (dt * simRate() / 60) % 1; } else { const jul = JULUI.fra(); dynTry(dt); acc += dt * simRate() / 60; let n = 0; while (acc >= 1 && n < 3000 && simAreaReady()){ step(); acc -= 1; n++; } JULUI.minutt(jul, 0); } }
   if (WAKE_BACK && !CATCH_LEFT){ WAKE_BACK = false; if (asleep()) wakeEarly(true); }
+  if (catchDark()){ if (now - lastSave > 5000){ save(); lastSave = now; } return; }
   heatTick();
   if (!G3.isActive()){ renderDyn(); if (AISSEL) renderAisCard(); heatPaint(); } renderHud(); renderClock(); renderActs(); DOCK.tick(); showroomTick(); HUI.tick(); OWNEYES.tick(); energyUi(); turFotoUi(); lopUi(); hopUi(); INSTR.renderGPS(); renderRouteTools(); tutUpdate(); PHONE.status(); PHONE.tickHome();
   if (S.order) deliverOrder();
