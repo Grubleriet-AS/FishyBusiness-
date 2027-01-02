@@ -837,3 +837,30 @@ Den lages på nytt når nettet lages på nytt (veiene peker på etappene), og n�
 **Målingen (`tools/autonav/strup.py`, 29.12.2026):** nettleserens egen bremsing (CDP) treffer bare hovedtråden. Søkene går i egne tråder (workere), så de gikk i full fart, og alle strupede tall fra før denne dagen er for lave. `strup.py` stanser hele sideprosessen tre firedeler av tida, så alle trådene går fire ganger saktere: samme regnestykke tok 0,7 s i en worker med og uten den gamle bremsen, og 2,7 s med den nye. `benk.py --bare-cpu` og `par.py --strupet` bruker den. `benk.py` går gjennom kartplotteren og skriver tida til ruta vises (`ms`), til søket er ferdig (`alt`), lengden av begge, den lengste stansen (`gap`), og om hele kontrollen holder for den som ble vist og for den siste (`kast1`, `kast`).
 
 **Testene:** `tests/unit/ferdigvei.test.mjs`, `kortvei.test.mjs`, `stripe.test.mjs`, `styr.test.mjs` og `plan.test.mjs` for delene, og `tests/autonav2.py` («to runder») for det spilleren ser. Ventetiden måles med `par.py --strupet` og `benk.py --bare-cpu`, alene på maskinen.
+
+## 4.12ø Andelen: hvem som har den nye Autonav (Autonav 2.0 F6, steg 146, 02.01.2027)
+
+Jonas' valg 7: gradvis, 10, 50 og 100 % av spillerne, med den gamle som vei tilbake. Andelen er **0 til Jonas setter en annen i /admin**, og låsen for adressen (`#autonav2`, `planEdition`, `autonavlaas.test.mjs`) er som før.
+
+| Ledd | Hvor | Hva |
+|---|---|---|
+| Andelen | `autonav_cfg` i databasen, `admin_autonav_set(share_)` | 0, 10, 50 eller 100. Bare en administrator med andre faktor. Hver endring står i `autonav_cfg_log` |
+| Svaret til spillet | `autonav_share()` → `{p, b}` | `p` andelen, `b` spillerens plass 0–99, regnet av kontoen (`autonav_place`; en gjest har også en), `null` for den som ikke er logget inn. Hun har den nye når `b < p`, så den som var med på 10 %, er med på 50 |
+| Spørsmålet | `ui/10p-install.js` `UPDATE.share`, ved start og hver halve time | Venter på innloggingen, høyst to minutter. Ingen svar: det som ble sagt sist, står |
+| I nettleseren | nøkkelen `dsb_autonav` `{b, p}` (`core/17c-plan.js` `planShare…`) | Utenfor lagringen; `kystfiske_v2` er urørt. Den som ikke er logget inn, trekker plassen sin selv, én gang |
+| Inn | neste gang spillet åpnes | Kart, dybder og kaiplasser følger med, og byttes ikke mens hun spiller |
+| Ut | med en gang for nye veier, når ingenting søkes og ingen ferdig rute ligger i kartplotteren (`planShareSet`, spør igjen hvert femte sekund) | Dybdene og kaiplassene byttes ved neste åpning |
+
+**Databasen og ikke en fil på serveren** (startmeldingen sa en fil): da følger plassen kontoen og ikke nettleseren, gruppene i /admin er de samme som spillet bruker, bryteren er et trykk i /admin, og serveroppsettet er urørt.
+
+**En tur som er i gang,** fullføres med den hun begynte med. Banen ligger i planen (`pl.b2`) og følges uten å spørre `planOn()`. Til 02.01.2027 ble den kastet når spillet ble åpnet på nytt: oppstarten flytter endepunktet i ruta til havnas kartnål (`fixW` i `ui/11-boot.js`), noen meter fra kaiplassen, og da endte ikke banen der planen gjorde det. Etappen husker nå hvor nåla sto (`pin`), og `planBerths` legger kaiplassen tilbake når havna ligger der den lå. En tur begynt med den gamle får en bane til sjøs når hun åpner spillet med den nye (`styrAsk`).
+
+**Hvem som styrte,** står i fangsten: feltet `a` (`ny` eller `gml`, `anvMotor` i `core/16e-anvtreff.js`) på `anv_trip` og `anv_hit`. En versjon fra før feltet teller som den gamle.
+
+**Kortet «Autonav 2.0» under Trakt i /admin** (`anaView`, `admin_autonav(days)`): bryteren, treff per 1000 turer for hver av dem, og hoppene i de to gruppene. Gruppene er kontoene etter plassen, så kjøpene er alles; turene, treffene, grunnstøtingene og hopp per 100 Autonav-turer over 3 nautiske mil er bare fra dem som deler bruksstatistikk. «Hva kan være tilfeldig» er 95 % av spredningen mellom spillerne (`anaDiff`). Tallene gjelder siste 14 dager, og aldri fra før andelen sist ble endret. `tools/autonav/treff.py` deler treffene på samme måte.
+
+**Hopp regner i biter** (`hopRunA`, `HOP.slice` 20 ms): regnestykket legger fra seg alt det har rørt ved hver pause, så spillet går videre imens, og det gir samme tid, pris og drivstoff som i ett. Er fanen skjult, går det i ett. Endres ruta imens, begynner det på nytt, høyst tre ganger. Lukkes kortet, stopper det.
+
+**Vannet ved hennes egen kai** (`planBed`): på vei inn kan hun ha mindre vann enn margen, men aldri ta bunnen, eller mindre enn der hun ligger når plassen selv er tørr (naustets opptrekk). Før slapp alt vann innen halvannen båtlengde forbi.
+
+**Testene:** `tests/unit/autonavandel.test.mjs` (plassen, inn og ut, fangsten, kaiplassen ved ny åpning), `tests/unit/hopp.test.mjs` (i biter som i ett), `tests/unit/plan.test.mjs` (vannet ved kaia), `tests/autonavskifte.py` (andelen endret midt i en tur, i spillet), `tests/admintest.py` (kortet og bryteren). `tools/autonav/hopppris.py` regner hoppets pris på samme tur med begge.

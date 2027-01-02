@@ -2,7 +2,7 @@
 -- here, from /admin, with no new build. It is 0 until Jonas sets another. Additions only.
 --   autonav_cfg          the share now (one row), and autonav_cfg_log every change of it, by whom
 --   autonav_place(text)  a player's place, 0 to 99, by the account's id: in the new one where the place is under the share (core/17c-plan.js planShare)
---   autonav_share()      what the game asks for: {p: the share, b: the caller's place, null for a guest}. Open to guests (anon): it says nothing but the number
+--   autonav_share()      what the game asks for: {p: the share, b: the caller's place, null for one who is not signed in}. Open to all (anon): it says nothing but the number
 --   admin_autonav_set(int), admin_autonav(int)   the switch and the numbers in /admin, admins with the second factor only
 create table if not exists public.autonav_cfg (
   one boolean primary key default true check (one),

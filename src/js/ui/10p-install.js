@@ -195,9 +195,11 @@ const UPDATE = (() => {
     try { const r = await fetch('version.json?t=' + Date.now(), {cache:'no-store'}); if (!r.ok) return; const j = await r.json(); if (j && j.v && j.v !== mine()){ seen = j.v; bar(); } } catch (e){}
   }
   // Which share of the players have the new Autonav (steg 146, core/17c-plan.js planShareTold), asked with the build's own news: as the game starts and every
-  // half hour while it is looked at, so a share taken back reaches a game that is left open. No answer (no network, a server without the function): what was told before stands
-  async function share(){
+  // half hour while it is looked at, so a share taken back reaches a game that is left open. No answer (no network, a server without the function): what was told before stands.
+  // The place is the account's (a guest has one too), so the sign-in is waited for, two minutes at most (n: how many times five seconds)
+  async function share(n){
     if (typeof cloudRpc !== 'function' || typeof CLOUD_CFG === 'undefined' || !CLOUD_CFG || !CLOUD_CFG.supabaseUrl || document.hidden) return;
+    if (CLOUD.on && !CLOUD.ready && (n || 0) < 24){ setTimeout(() => share((n || 0) + 1), 5000); return; }
     try { planShareTold(await cloudRpc('autonav_share', {}, CLOUD.user ? {} : {anon:true})); } catch (e){}
   }
   function start(){

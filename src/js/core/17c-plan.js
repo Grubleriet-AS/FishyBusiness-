@@ -860,7 +860,7 @@ function planOn(){ if (PLAN.on == null){ PLAN.on = false; try { PLAN.on = /[#&,]
 // The lock above is the address's, and stays shut to the players. They are let in by the share alone: a number the database has (autonav_share,
 // supabase/migrations/20270102150000_autonav_andel.sql), 0 until Jonas sets another in /admin, so it is changed with no new build. Every browser has a
 // place from 0 to 99, and has the new Autonav where its place is under the share, so one that is in at 10 % is in at 50 % as well. A signed-in player's
-// place is the account's, worked out by the server: the same on the phone and the tablet, and the one /admin counts the two groups by; a guest's is drawn once.
+// place is the account's, worked out by the server: the same on the phone and the tablet, and the one /admin counts the two groups by; one who is not signed in (the cloud down) draws one, once.
 // What was last told (ui/10p-install.js UPDATE asks at the start and every half hour) is kept in a key of its own, outside the save: {b: the place, p: the share}. Nothing there, or nothing that can be read: the old Autonav.
 //   in    from the next time the game is opened (the chart's own depths have to be there from the start, 01b-mapdata.js sjoOpenHere)
 //   out   at once, for the ways found from then on, as soon as no way is being searched and none lies drawn in the chart plotter (planShareSet): the way
@@ -870,7 +870,7 @@ function planShare(o){ const ok = o && Number.isInteger(o.b) && o.b >= 0 && o.b 
 function planShareRead(){ try { return JSON.parse(localStorage.getItem(ANDEL.key) || 'null'); } catch (e){ return null; } }
 // once, when the page first asks which one sails (the map's start, 01b-mapdata.js)
 function planShareStart(){ ANDEL.out = false; ANDEL.on = planShare(planShareRead()); return ANDEL.on; }
-// what the server said: {p, b} (b: null for a guest). An answer that is not one is no answer, and what was told before stands
+// what the server said: {p, b} (b: null for one who is not signed in). An answer that is not one is no answer, and what was told before stands
 function planShareTold(r){ if (!r || !ANDEL.steps.includes(r.p)) return false; const had = planShareRead(), drawn = had && Number.isInteger(had.b) && had.b >= 0 && had.b < 100 ? had.b : Math.floor(Math.random() * 100);
   const o = {b:Number.isInteger(r.b) && r.b >= 0 && r.b < 100 ? r.b : drawn, p:r.p}; try { localStorage.setItem(ANDEL.key, JSON.stringify(o)); } catch (e){ try { localStorage.removeItem(ANDEL.key); } catch (e2){} }   // (a full storage: what was told before is not left to stand against this)
   ANDEL.out = ANDEL.on && !planShare(o); planShareSet(); return true; }

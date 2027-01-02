@@ -70,6 +70,10 @@ async def main():
         await again(100); m = await pg.evaluate('skState()'); r = await pg.evaluate(REST, 'bakgrunn'); print('3 åpnet på nytt', json.dumps(m), json.dumps(r))
         check(a.get('ny') is False and not a['b2'] and m['ny'] and m['st'] == 'sailing', '3: begynt med dagens, åpnet på nytt med den nye', [a.get('ny'), m['ny'], m['st']])
         check(fine(r), '3: hun kommer til kai uten å røre noe', [r['st'], r['port'], r['on'], r['n'], r['ev']])
+        q = await pg.evaluate("""async () => { const asked = [], keep = cloudRpc, st = setTimeout, was = {on:CLOUD.on, ready:CLOUD.ready, user:CLOUD.user}, url = CLOUD_CFG.supabaseUrl, later = []; cloudRpc = async (f, a, o) => { if (f === 'autonav_share') asked.push([f, !!(o && o.anon)]); return {p:10, b:7}; }; window.setTimeout = (f, ms) => { later.push(ms); return st(f, 0, later.length > 3 && (CLOUD.ready = true, CLOUD.user = {id:'x'})); };
+          try { CLOUD_CFG.supabaseUrl = 'http://x'; CLOUD.on = true; CLOUD.ready = false; CLOUD.user = null; await UPDATE.share(); const n0 = asked.length; await new Promise(r => st(r, 400)); return {n0, later, asked, kept:JSON.parse(localStorage.getItem('dsb_autonav'))}; }
+          finally { cloudRpc = keep; window.setTimeout = st; Object.assign(CLOUD, was); CLOUD_CFG.supabaseUrl = url; } }"""); print('spørsmålet', json.dumps(q))
+        check(q['n0'] == 0 and len(q['asked']) == 1 and q['asked'][0] == ['autonav_share', False] and q['kept'] == {'b': 7, 'p': 10}, 'spørsmålet om andelen venter på innloggingen, og plassen er kontoens', q)
         check(not errs, 'ingen sidefeil', errs[:3])
         await br.close()
 
