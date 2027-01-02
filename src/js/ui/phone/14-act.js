@@ -359,9 +359,15 @@
       boatNameAsk(nm, () => { const was = S.company; S.company = nm; log('Rederiet ' + was + ' heter nå ' + nm + '.', 'The company ' + was + ' is now called ' + nm + '.'); toast(L('Rederiet heter nå ' + nm + '.', 'The company is now called ' + nm + '.')); save(); render(); }, w => toast(w, 6000)); }
     // «Selg nå» (B4, V6 A): the broker buys her at once for 90 % of her value (core/09k-market.js mbQuickSell); the loans are paid first
     else if (a === 'vsell'){ const v = vesselById(d.id), w = mbQuickWhy(v); if (w){ if (w !== 'gone') toast(mbWhyTxt(w)); return; }
-      const val = mbQuick(v), nm = vget(v, 'boatName');
-      if (!confirm(L('Selge «' + nm + '» til Kystmegleren for ' + kr(val) + ' (90 % av verdien)?', 'Sell the «' + nm + '» to Kystmegleren for ' + kr(val) + ' (90 % of her value)?') + (debt() > 0 ? ' ' + L('Pengene går først til å innfri lånene.', 'The money first pays off the loans.') : ''))) return;
-      mbQuickSell(v.id); if (mbPutSel === v.id) mbPutSel = null; if (typeof cloudEv === 'function') cloudEv('mb_quick', {type:vget(v, 'boat').type}); refreshAll(); }
+      // (tilbakemelding #2237: the loans are the company's, not the boat's, so the money can go to a loan taken for another one. Asked and told in
+      // kroner, with a message after as for a sale to another player, mbApply 'paid': all of it to the loans left no line in the bank)
+      const val = mbQuick(v), nm = vget(v, 'boatName'), d0 = debt(), off = Math.round(Math.min(val, d0));
+      if (!confirm(L('Selge «' + nm + '» til Kystmegleren for ' + kr(val) + ' (90 % av verdien)?', 'Sell the «' + nm + '» to Kystmegleren for ' + kr(val) + ' (90 % of her value)?') + (off > 0 ? ' ' + L('Pengene går først til å innfri rederiets lån, også lån til andre båter: ' + kr(off) + ' går til lånene, og ' + kr(val - off) + ' kommer på kontoen.', 'The money first pays off the company\'s loans, also those for other boats: ' + kr(off) + ' goes to the loans, and ' + kr(val - off) + ' reaches the account.') : ''))) return;
+      if (mbQuickSell(v.id)) return;
+      const paid = Math.round(d0 - debt()), no = '«' + nm + '» er solgt for ' + kr(val) + '. ' + (paid > 0 ? kr(paid) + ' gikk til å betale ned rederiets lån, og ' + kr(val - paid) + ' kom på kontoen.' : 'Pengene er på kontoen.'),
+        en = 'The «' + nm + '» is sold for ' + kr(val) + '. ' + (paid > 0 ? kr(paid) + ' went to pay down the company\'s loans, and ' + kr(val - paid) + ' reached the account.' : 'The money is in the account.');
+      msg('Kystmegleren', no, en); if (PHONE.isOpen()) toast(L(no, en), 10000);   // (with the phone shut the message shows itself, hooks.onMsg)
+      if (mbPutSel === v.id) mbPutSel = null; if (typeof cloudEv === 'function') cloudEv('mb_quick', {type:vget(v, 'boat').type}); refreshAll(); }
     else if (a === 'bhire' || a === 'bneg'){ const B = S.bors, c = B && B.pool.find(x => x.id === d.id); if (!c || S.crew.length >= BOAT.crewMax || S.boat.status !== 'port' || crewHireWhy()) return;
       if (a === 'bneg' && isAppr(c)) return;   // (an apprentice's share is the agreement's, § 24.4: every apprentice's, not only the one in his apprenticeship, #1720)
       if (a === 'bneg'){ c.neg = true; if (Math.random() < 0.6 - (c.traits.includes('stolt') ? 0.25 : 0)){ c.ask = lotR(c.ask - LOTT.step); c.share = c.ask; c.morale -= 5; toast(L(c.name.split(' ')[0] + ' godtar ' + lotS(c.ask) + '.', c.name.split(' ')[0] + ' accepts ' + lotS(c.ask) + '.')); }
