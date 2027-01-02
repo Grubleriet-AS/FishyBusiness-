@@ -389,10 +389,10 @@ Jonas valgte V2 B 03.11.2026: hele Svalbard i detalj, sammen med Jan Mayen, Bjø
 Kartverktøyene velger kyst med `KYST_KYST` (en nøkkel i `tools/map/kyster.json`; uten den er alt Norge, som før). Planen er `docs/planer/verden.md`. Spillet leser ingen av bitene ennå.
 
 - **Bitene** står i `fliser` for kysten i `kyster.json`. Skottland har 96, alle med negativ x, altså utenfor den gamle rammen. De går derfor samme vei som Svalbard og Jan Mayen (`xarea`, `xland`, `xexpo` i `national.py`), og en bit som ikke står i lista, stopper byggingen. Alt en kyst bygger, ligger i egne mapper: `out/national-<kyst>/` og `out/depth-<kyst>/`.
-- **Landet** er kystens eget, og arealdekket (`cover_tile`) gjelder hele landet der. Bakken er Copernicus GLO-30.
+- **Landet** er kystens eget, og arealdekket (`cover_tile`) gjelder hele landet der. Bakken er Copernicus GLO-30, med laserhøyder der de finnes (steg 348, under).
 - **En øygruppe er ikke land** (`uten_grupper` i `ov.py`). Overture har øygrupper som egne flater ved siden av øyene og kystlinja, og noen av dem er tegnet med sundene fylt. Shetland dekket 185 km² sjø med Yell Sound, Ytre Hebridene 157. Uten gruppene stemmer landet med kystlinja på alle 96 bitene (1,6 km² skiller, og det er holmer kystlinja ikke har). Navnet på gruppen er med som før.
   - **Det samme var feil i Norge** på to steder, Sjernarøyane og Fisterøyene i Ryfylke, og er rettet i steg 347 (4.9f). Målingen fra 31.12.2026 sa fem steder; Kong Karls Land, Sjuøyane og Bispøyan var en målefeil.
-- **Navnene** (`pname` i `chart.py`) tar språkene i `navn` for kysten først, så stedets eget navn. Skottland har engelsk først. På Shetland endrer det bare tre navn; på Ytre Hebridene er mange gæliske, og det vurderes når de bygges.
+- **Navnene** (`pname` i `chart.py`) tar språkene i `navn` for kysten først, så stedets eget navn. Skottland har engelsk først. På Shetland endrer det bare tre navn; på Ytre Hebridene har 183 av 240 steder en engelsk form, og det er den landingslista og sjøkartene bruker (steg 348).
 - **Den norske flåten** (`npc.py`) er ikke med på en annen kyst (`npc_tile` gir en tom liste).
 
 ### Dybden der britene har målt, og der de ikke har (`tools/map/ukflis.py`)
@@ -418,6 +418,37 @@ De to tredelene som er målt (67 %), skiller 0,2 m mellom to målinger av samme 
 
 **Tellingen mot kilden** (lest med egne lesere): 22 665 av 22 977 bygninger, og de 312 som mangler, ligger over 2 km fra sjøen (samme regel som i Norge); 189 av 190 brygger (den siste er bare et punkt), alle 18 moloer, 4 fosser, 1 341 av 1 357 vann og 2 812 av 2 817 bekker (14 vann er under 400 m² når de er forenklet, 2 ligger mest på sjøen, og 5 bekker er under 20 m), alle 1 252 navn med riktig skrivemåte. Alle 239 navngitte sund og våger er sjø med dybde, og alle 250 steder er land.
 
+### Resten av Skottland (steg 348, 02.01.2027)
+
+**Porten for dybden, område for område** (`ukflis.py port`; der ingen har målt, innen 1 km fra land; grensen er 3 m og 5 %):
+
+| Område | Målt | Vanlig feil | 90 % innen | Grunner under 10 m vist dypere enn 20 m | EMODnet alene | Holder |
+|---|---:|---:|---:|---:|---:|---|
+| Shetland (12 biter) | 67 % | 3,07 m | 10,9 m | 3,6 % | 5,7 m | 3,1 m godtatt av Jonas |
+| Orknøyene (10) | 47 % | 3,02 m | 10,6 m | 0,7 % | 5,1 m | Nei, 2 cm over |
+| Østkysten (23) | måles | | | | | |
+| Nordvest (11) | 50 % | 5,26 m | 19,1 m | 2,4 % | 11,5 m | Nei |
+| Skye og Mull (8) | 66 % | 6,07 m | 29,5 m | 8,5 % | 8,5 m | Nei |
+| Sørvest (17) | 55 % | 2,18 m | 8,7 m | 0,6 % | 3,4 m | Ja |
+| Ytre Hebridene (15) | 52 % | 2,77 m | 12,3 m | 1,1 % | 5,6 m | Ja |
+
+Nordvest, Skye og Mull er dype fjorder, og der er feilen størst i meter. Grensen er den samme for alle.
+
+**Høydene fra laser** (`tools/map/laser.py`). Den skotske staten har målt deler av kysten med laser fra fly, og de flatene legges over Copernicus GLO-30 innen 3 km fra sjøen; forskjellen jevnes ut over de siste 250 m. Klippene blir da 22–55 m på 25 m der GLO-30 har 16–22. Ellers er de to ca. 1 m fra hverandre. Dekningen er 79 % av landet nær sjøen på Orknøyene, 68 % på østkysten, 40 % i sørvest, rundt 30 % i nordvest og på Ytre Hebridene, 7 % på Skye og Mull og ingenting på Shetland. Mappene står i `laser` for kysten i `kyster.json`. Fase 2 og 3 er ikke brukt, fordi lisensteksten deres sier at firmaet som fløy, har den kommersielle retten (`docs/planer/verden/lisenser.md`).
+
+- **Det britiske rutenettet må regnes om via lengde og bredde.** Rett fra EPSG:27700 til UTM 33 utelater PROJ skiftet mellom de to målesystemene, og alt havner 64–116 m feil. `laser.py prove` holder omregningen mot tre punkter kartverket der har publisert (innen 6 m). `ukflis.celler` nekter en sjømåling i et eldre målesystem som ikke kommer ut på riktig sted; av 1 382 målinger er én i det britiske rutenettet (Arinagour på Coll), med omregningen i fila, og den treffer på 3 m.
+
+**Jobben** er `.github/workflows/kystkart.yml`, startet av `tools/map/kystkart.json`. Den maler sjømålingene, lærer dybden, lager satellittfargen, trærne og alle bitene side om side, og pakker dem. `kysttell.py` teller så hver bit mot kilden med egne lesere (bygg, brygger, moloer, kaier, veier, broer, vann, elver, fosser, navn, sjømerker, dybde, farge, trær og laser). Mangler en bit noe, blir det ingen utgivelse. På en vanlig gren blir kartet et vedlegg til kjøringen; på arbeidsgrenen blir det utgivelsen `kart-<kyst>-<n>`.
+
+**Oversikten** (`tools/map/kystramme.py`) er det spillet viser og seiler etter der ingen bit er lastet: land og avstand til land på 1 km, åpenheten, havdypet, kystlinja på 300 m og de fjerne høydene. Den norske ligger i `src/data/map`, som alle spillere henter, og er urørt. Skottlands ligger i kystens egen utgivelse, i `ramme/` ved siden av `game/`, og legges inn når kysten åpnes.
+
+- `lag` tar de 34 rutene på 100 km som bitene ligger i. Tre av dem er sør for y 1 800, og det er slik rammen forlenges: et sted uten rute er utenfor kartet (`inFrame`). Først regnes dagens oversikt ut av dagens land og holdes mot spillets egne ruter; skiller de, stopper det.
+- De to øygruppene er borte: 385 km² som var land, er sjø, og ingen sjø er blitt land. `maal` holder oversikten mot bitenes eget land på 25 m.
+- `med` legger en kyst inn i en mappe med kartpakker (bitene, oversikten og sjømerkene). Slik lages prøvebyggene, og slik skal den åpnes.
+- **Igjen til åpningen:** `MAPB` i `core/01-world.js` slutter på y 1 720, så stedene sør for det (Campbeltown, Solway, Eyemouth) er utenfor kartet til den flyttes.
+
+**Været** (`tools/climate/fetch.py --kyst skottland`, `tools/climate/kyst-skottland.json`): 18 punkter langs kysten fra ERA5 og OISST. Prøvd på ti steder mellom dem er den vanlige feilen 0,13 °C i lufta, 0,14 °C i sjøen, 2,5 % i vinden og 7,6 % i nedbøren (verst i Irskesjøen i desember, 25 %). Den sterkeste vinden er ganget med 0,945, midten av gammelt mot nytt i de 19 norske kystpunktene, for spillets vind er målt ut fra dem. Punktene ligger i en egen fil, for blant de norske ville de endret været i Nordsjøen.
+
 ### Sjømerkene (`tools/map/kystmerker.py`)
 
 `.github/workflows/kystmerker.yml` starter når `tools/map/kystmerker.json` endres. På en vanlig gren blir merkene bare et vedlegg til kjøringen; på arbeidsgrenen blir de utgivelsen `sjomerker-<kyst>-<n>`. Et fyr er ofte tegnet som bygningen sin og ikke som et punkt, og da falt det bort: 53 lykter langs Skottland, blant dem Bressay, Muckle Flugga, Out Skerries og Sumburgh Head. De er med nå. **Fem norske fyr mangler av samme grunn** i `sjomerker-8`: Andenes, Utsira, Ona, Munkholmen og Nedstrand (steg 347; `convert` i `sjomerker.py`).
@@ -437,7 +468,7 @@ De to tredelene som er målt (67 %), skiller 0,2 m mellom to målinger av samme 
 - `ov.py` tar ikke lenger øygrupper som land, heller ikke for Norge. `KYST_GRUPPER=1` gir dem tilbake, bare for `grupper.py`.
 - **Talt blokk for blokk** (`grupper.py tell <kart a> <kart b>`, 78 551 blokker): bare 62 er ulike, alle i de to bitene, kjernen der, og sjømerkene på fem ruter.
 
-**I oversikten for hele verdensrammen** (`land1k`, `coast0` utenfor Norge) står sju andre grupper fortsatt med sjø som land: Shetland (190 km²), Ytre Hebridene (164), Mickelsörarna, Rödgrynnorna, Valsörarna, Gunnarsstenarna og Saunamaat. Ingen kan seile der ennå. De rettes når kystene bygges (steg 348 for Skottland).
+**I oversikten for hele verdensrammen** (`land1k`, `coast0` utenfor Norge) står sju andre grupper fortsatt med sjø som land: Shetland (190 km²), Ytre Hebridene (164), Mickelsörarna, Rödgrynnorna, Valsörarna, Gunnarsstenarna og Saunamaat. De to skotske er rettet i Skottlands egen oversikt (steg 348, 4.9e) og kommer inn når kysten åpnes; de andre når Sverige og Finland bygges.
 
 **Det som er laget av kartet, og måtte følge med:**
 
