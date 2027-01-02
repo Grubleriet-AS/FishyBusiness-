@@ -496,8 +496,7 @@ function plan2MeIn(o, b, H){
     if (!end || !(end.port || end.anchor)) return false;   // (a trip that ends at sea: plan2Cut's way, as before)
     let km = 0, p = b.pos; for (const w of rest){ km += kmTrue(p, w); p = w; } if (!low(km / (Math.max(1, BOAT.vcruise || 7) * NM))) return false;
     if (b.gop) gopAbort('return');
-    const keep = rest.map((w, k) => k).filter(k => !work(rest[k])), u = pl.unsafe;
-    pl.wps = pl.wps.slice(0, pl.idx).concat(keep.map(k => rest[k].fish > 0 ? Object.assign({}, rest[k], {fish:0}) : rest[k])); if (u) pl.unsafe = u.slice(0, pl.idx).concat(keep.map(k => !!u[pl.idx + k]));   // (a route point's bend stays, its wait from plan2Cut goes)
+    planStrike(pl, w => work(w) ? null : w.fish > 0 ? Object.assign({}, w, {fish:0}) : w);   // (a route point's bend stays, its wait from plan2Cut goes)
     pl.noJig = true; pl.cut = pl.cut || 'energy'; if (b.status === 'fishing') endFishing('move');
     const to = end.port ? (portById(end.port) || {name:'?'}).name : null, no = 'Du er for sliten til å fortsette alene. Redskapet står, og båten går ' + (to ? 'til ' + to : 'til ankerplassen') + ' som dagen var lagt.', en = 'You are too tired to go on alone. The gear stands, and she goes ' + (to ? 'to ' + to : 'to the anchorage') + ' as the day was laid.';
     plan2Say(o, no, en); plan2Note(o, 'wait', 'mehome', no, en); return true;
@@ -524,11 +523,15 @@ function plan2Cut(o, why){
   const left = worn ? p2WornLeft(o, pl, H) : null, act = w => w.act && (worn ? left.has(w) : w.act.only === 'haul' && (!w.act.due || w.act.due <= H + DRP2.cutH));
   // (the plant is on the way in also with an empty hold when there is a string to haul first)
   const rest = pl.wps.slice(pl.idx), fish = holdTotal() >= 0.5 || rest.some(act), keep = rest.filter(w => w.leia || w.anchor || (w.port && (w.port !== o.M || fish || w.port === o.home)) || act(w));
-  for (let i = 0; i < keep.length; i++){ const w = keep[i]; if (w.act || w.port || w.anchor) continue; const nx = keep[i + 1]; w.fish = nx && nx.act && nx.act.due && nx.act.due > H ? Math.round((nx.act.due - H) * 10) / 10 : 0; }
-  if (keep.some(w => w.fish > 0)) pl.noJig = true;
-  pl.wps = pl.wps.slice(0, pl.idx).concat(keep); if (pl.unsafe) pl.unsafe = pl.unsafe.slice(0, pl.idx).concat(keep.map(() => false));
+  // (the points of a way the new Autonav found are not stopped at, 17b-bane.js banePass: there the wait is a stop of its own at the gear, as the day's plan has it. Before 02.01.2027 she hauled at once)
+  const kept = new Set(keep), wait = new Map();
+  for (let i = 0; i < keep.length; i++){ const w = keep[i]; if (w.act || w.port || w.anchor) continue; const nx = keep[i + 1], h = nx && nx.act && nx.act.due && nx.act.due > H ? Math.round((nx.act.due - H) * 10) / 10 : 0; if (w.bane){ if (h > 0) wait.set(nx, h); } else w.fish = h; }
+  if (wait.size || keep.some(w => w.fish > 0)) pl.noJig = true;
+  planStrike(pl, w => !kept.has(w) ? null : wait.has(w) ? [{x:w.x, y:w.y, port:null, fish:wait.get(w)}, w] : w);
   if (b.status === 'fishing' && !b.gop && b.fishUntil != null) b.fishUntil = S.t;
+  const whole = !planOn() && pl.b2 && pl.b2.len === pl.wps.length;   // (planStrike: the ways she has stand, and what is put in after them is sailed as the old one sails)
   const last = pl.wps[pl.wps.length - 1]; if (!last || (!last.port && !last.anchor)){ const Hp = plan2P(o, 'H'), hp = plan2Port(o, 'H'); const from = last ? {x:last.x, y:last.y} : {x:b.pos.x, y:b.pos.y}; const L = drLeg(o, from, null, Hp, hp); if (L) for (const z of L.w) pl.wps.push({x:z[0], y:z[1], port:null, fish:0, leia:true}); pl.wps.push(hp ? {x:Hp.x, y:Hp.y, port:hp, fish:0} : {x:Hp.x, y:Hp.y, port:null, fish:0, anchor:true}); }
+  if (whole) pl.b2.len = pl.wps.length;
   if (worn){ if (left.size) log('Mannskapet er utslitt. De trekker ' + (left.size > 1 ? left.size + ' lenker' : 'ei lenke') + ' til, resten av redskapet står til de har hvilt.', 'The crew are worn out. They haul ' + (left.size > 1 ? left.size + ' more strings' : 'one more string') + ', the rest of the gear stands until they have rested.');
     else log('Mannskapet er utslitt. Resten av redskapet står til de har hvilt, og båten går inn.', 'The crew are worn out. The rest of the gear stands until they have rested, and the boat goes in.'); return; }
   log(why === 'energy' ? 'Du er tom for energi. Avslutter fisket, trekker det som skal trekkes og går inn.' : 'Mannskapet er slitne. Avslutter juksinga, trekker det som skal trekkes og går inn.', why === 'energy' ? 'You are out of energy. Stopping the fishing, hauling what is due and going in.' : 'The crew are tired. Stopping the jigging, hauling what is due and going in.');
@@ -987,8 +990,7 @@ function plan2Sea(o, H){
     // the plant (planDayAuto). A haul in hand finishes without setting again
     if (!pl.full && holdLoad() >= DRP2.hav.full * capHold() && (b.gop || pl.wps.slice(pl.idx).some(w => w.act))){
       pl.full = true; o.fullSaid = true; if (b.gop && b.gop.op === 'haul') b.gop.reset = false;
-      const rest = pl.wps.slice(pl.idx).filter(w => !(w.act && w.act.only === 'set')).map(w => w.act ? Object.assign({}, w, {act:Object.assign({}, w.act, {final:true})}) : w);
-      pl.wps = pl.wps.slice(0, pl.idx).concat(rest); if (pl.unsafe) pl.unsafe = pl.unsafe.slice(0, pl.idx).concat(rest.map(() => false));
+      planStrike(pl, w => !w.act ? w : w.act.only === 'set' ? null : Object.assign({}, w, {act:Object.assign({}, w.act, {final:true})}));
       log('Lasten er ' + Math.round(100 * holdLoad() / capHold()) + ' % full. Trekker det som står inn på magasinene, så går skipet til ' + (portById(o.M) || {name:'mottaket'}).name + '.', 'The hold is ' + Math.round(100 * holdLoad() / capHold()) + ' % full. Hauling what stands back to the magazines, then the ship goes to ' + (portById(o.M) || {name:'the plant'}).name + '.');
     }
     return;

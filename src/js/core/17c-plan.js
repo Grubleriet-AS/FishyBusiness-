@@ -864,6 +864,13 @@ function planInto(pl, R, i0, i1){ const last = pl.wps[i1 - 1], n = R.pts.length,
   Y.legs.push({i0, n, q:B.Q.map(q => [+q[0].toFixed(2), +q[1].toFixed(2), +(q[2] || 0).toFixed(2), +(q[3] || 0).toFixed(2), +(q[4] || 0).toFixed(2), q[5] || 0]), kn:+(B.o.vmax / KN_MS).toFixed(2), end:B.o.end !== false, type:B.o.type}); const g = Y.legs[Y.legs.length - 1]; if (B.net) g.net = B.net;
   // (pin: where the harbour stood when the bane was found, 17b-bane.js baneBerth)
   if (last.port) try { const p = portById(last.port).p; g.pin = [+p.x.toFixed(4), +p.y.toFixed(4)]; } catch (e){} Y.len = pl.wps.length; return pl; }
+// Stops ahead struck out of a plan under way (the day cut short, 06h-plan2-engine.js plan2MeIn, plan2Cut): keep(w) gives a point ahead of her as it is to stand, null, or the points in its place. With the new
+// Autonav on she gets a new way from where she is (17d-styr.js styrAsk). Taken out under way nothing is searched, and the ways she has are sailed to their end: a stop that ends one
+// of them stays as a point to go by, and the ways after it follow the points they belong to (Codex on #1245, 02.01.2027: she lost them all, and the berths round her were asked of a point that was gone)
+function planStrike(pl, keep){ const W = pl.wps, u = pl.unsafe, Y = pl.b2, hold = !planOn() && !!Y && Y.len === W.length, end = new Set(hold ? Y.legs.map(g => g.i0 + g.n - 1) : []), at = [], out = [], un = [];
+  W.forEach((w, i) => { let q = i < pl.idx ? w : keep(w); if (!q && end.has(i)) q = {x:w.x, y:w.y, port:null, fish:0, leia:true}; at[i] = q ? out.length : -1; for (const z of q ? [].concat(q) : []){ out.push(z); un.push(!!(u && u[i])); } });
+  pl.wps = out; if (u) pl.unsafe = un;
+  if (hold){ Y.legs = Y.legs.filter(g => at[g.i0] >= 0 && at[g.i0 + g.n - 1] - at[g.i0] === g.n - 1); for (const g of Y.legs) g.i0 = at[g.i0]; Y.len = out.length; } }
 // The lock (Jonas 22.12.2026: «vi må passe på at det ikke slippes ut til spillerne før autonav 2.0 er helt ferdig og trygt»;
 // docs/planer/autonav-2-0.md, valg 13): the new Autonav can be tried in the test edition (the channel build.mjs writes in the page) and
 // in a build opened on one's own machine. Every other page is the players' and is shut whatever its address says, also when the
@@ -896,7 +903,7 @@ function planShareSet(){ if (!ANDEL.out) return; const busy = STYR_PENDING.size 
 // to a place (05b-ferje.js ferjeAway). Taken out under way, that must not come back into the way she was given: at Lurøy the ferry would have lain in it for hours (Codex on #1245, 02.01.2027).
 // So it stands for as long as the page does (the chart's depths and the berths are the new one's until the next start, SJO.on), and after that while a boat of yours is on a way found by it
 function planCoast(){ return planOn() || SJO.on || planTrips().length > 0; }
-// the ways found by it that boats of yours are on or have before them: [{pl, g}]
+// the ways found by it that boats of yours are on or have before them: [{pl, g}]. Only while the plan's points are the ones the ways were put in with (17b-bane.js baneLeg asks the same)
 function planTrips(){ const out = []; if (!S) return out; for (const pl of S.fleet && S.fleet.length ? S.fleet.map(v => vget(v, 'plan')) : [S.plan])
-    if (pl && pl.b2 && pl.b2.legs && pl.wps) for (const g of pl.b2.legs) if (pl.idx < g.i0 + g.n) out.push({pl, g});
+    if (pl && pl.b2 && pl.b2.legs && pl.wps && pl.b2.len === pl.wps.length) for (const g of pl.b2.legs) if (pl.idx < g.i0 + g.n) out.push({pl, g});
   return out; }

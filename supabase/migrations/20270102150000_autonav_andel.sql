@@ -30,12 +30,13 @@ begin
 end $$;
 
 -- The two Autonavs beside each other, the last days_ days and never from before the share was last changed (then the groups were others):
---   motor   by which Autonav steered (the catch, core/16e-anvtreff.js, only from players who share usage statistics): the trips begun, and what the
---           hulls touched by kind
+--   motor   by which Autonav steered (the catch, core/16e-anvtreff.js, only from players who share usage statistics): the trips it had (a trip the other
+--           one took over, ph 'bytte', counts for both), and what the hulls touched by kind
 --   grp     by the group the player is in, inn (the place under the share) and ut: the players seen in the time, those who bought a hop, the hops, the
 --           kroner, and the sum of the squares of each player's kroner (for how much can be chance: the page works it out). Sums only, never who. Everyone's
---           purchases count here, for the group is worked out from the account's id. And of the players who share usage statistics alone: the Autonav trips
---           over 3 nm (the ones a hop is sold on), their hops, and the groundings
+--           purchases count here, for the group is worked out from the account's id. And of the players who share usage statistics alone: the trips
+--           over 3 nm a hop is sold on (every route but the operations plan's, core/06j-hopp.js hopWhy; also the ones the player drew, for the new Autonav lays them on ways of its
+--           own and tells them as its routes), their hops, and the groundings
 -- The events are read by their index (kind, ts), at most 14 days of them
 create or replace function public.admin_autonav(days_ int default 14) returns jsonb language plpgsql stable security definer set search_path = public as $$
 declare sh int; ch timestamptz; t0 timestamptz;
@@ -45,8 +46,8 @@ begin
   t0 := greatest(now() - make_interval(days => greatest(1, least(coalesce(admin_autonav.days_, 14), 14))), case when sh > 0 then ch end);
   return (with
     tr as materialized (select coalesce(data ->> 'a', 'gml') a, autonav_place(player_id) < sh inn, count(*) n,
-          count(*) filter (where data ->> 'how' = 'autonav' and data -> 'nm' > '3'::jsonb and jsonb_typeof(data -> 'nm') = 'number') n3
-        from events where kind = 'anv_trip' and ts >= t0 and data ->> 'ph' = 'start' group by 1, 2),
+          count(*) filter (where data ->> 'ph' = 'start' and data ->> 'how' <> 'drift' and data -> 'nm' > '3'::jsonb and jsonb_typeof(data -> 'nm') = 'number') n3
+        from events where kind = 'anv_trip' and ts >= t0 and data ->> 'ph' in ('start', 'bytte') group by 1, 2),
     hi as materialized (select coalesce(data ->> 'a', 'gml') a, coalesce(data ->> 'w', '?') w, count(*) n from events where kind = 'anv_hit' and ts >= t0 group by 1, 2),
     ag as materialized (select autonav_place(player_id) < sh inn, count(*) n from events where kind = 'aground' and ts >= t0 group by 1),
     pl as materialized (select id, autonav_place(id) < sh inn, coalesce(consent, false) del from players where last_seen >= t0),

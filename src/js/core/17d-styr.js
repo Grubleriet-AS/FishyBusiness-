@@ -49,7 +49,7 @@ function styrWaiting(){
 // began by itself has nobody to give them to: the rest of it is searched anew (styrAsk).
 function styrDrift(pl, g, b){
   if ((g.tries || 0) >= 2){
-    if (pl.ops || pl.returning){ styrBare(pl); styrAsk(pl, b); if (!pl.b2w) return false; b.v = 0; return true; }
+    if (planOn() && (pl.ops || pl.returning)){ styrBare(pl); styrAsk(pl, b); if (!pl.b2w) return false; b.v = 0; return true; }
     if (!pl.b2.plot){ baneDrop(pl, g); return false; }
     const wps = pl.wps.slice(pl.idx).filter(w => !w.bane);
     sailStop({...pl, wps, idx:0}, b, ['Autonav fant ingen trygg vei etter avdrift. Sjekk resten av ruta i kartplotteren.',
@@ -188,11 +188,12 @@ async function styrTur(pl, find){ const b = S.boat, vid = S.cur, port = b.status
 // At sea, each minute and tick she is under way (05-vessels.js sail, styrTick): a plan that has no bane where she is gets one before she goes on, whoever made it: a
 // return, the way to shelter, the standing plan's trip or one it cut short, one saved while it waited. She lies still meanwhile. Where the search has none for a
 // way she goes on by its points as before: a boat at sea must get somewhere. Asked again STYR.ask[1] minutes later, STYR.ask[0] times in all (STYR.asks, not in the save: a game opened again asks anew)
-function styrAsk(pl, b){ if (pl.b2w || pl.manual || pl.halt || !planOn() || b.port) return; const Y = pl.b2;
-  if (Y && Y.len === pl.wps.length && baneLeg(pl)) return;
-  const N = STYR.asks.get(pl); if (N && (N.n >= STYR.ask[0] || S.t >= N.t && S.t - N.t < STYR.ask[1])) return; STYR.asks.set(pl, {n:(N ? N.n : 0) + 1, t:S.t});
-  if (Y) styrBare(pl);
+function styrAsk(pl, b){ if (!styrWants(pl, b)) return; const N = STYR.asks.get(pl); STYR.asks.set(pl, {n:(N ? N.n : 0) + 1, t:S.t});
+  if (pl.b2) styrBare(pl);
   styrPlan(pl); }
+// whether it is about to ask (the catch waits with telling who has her until it is known, 16e-anvtreff.js)
+function styrWants(pl, b){ if (pl.b2w || pl.manual || pl.halt || !planOn() || b.port) return false; const Y = pl.b2; if (Y && Y.len === pl.wps.length && baneLeg(pl)) return false;
+  const N = STYR.asks.get(pl); return !(N && (N.n >= STYR.ask[0] || S.t >= N.t && S.t - N.t < STYR.ask[1])); }
 // ---- the one place the rest of the game asks for a way ----
 // What the old Autonav gave (11-route.js leiaRoute): {wps, nm} from a to b (aPort, bPort: harbours at the ends), or {why:[no, en]}. With #autonav2 the way is
 // the checked bane's, wps the few points it turns at (opt.fine: close along it, for something drawn along the way) and R the bane; she sails banes searched when

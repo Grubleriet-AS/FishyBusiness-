@@ -39,7 +39,11 @@ export default async function (t){
     const trip = bane => { const pl = {wps:[Object.assign(km(at(900, 700)), {port:null, fish:0, leia:true})], idx:0, speed:8}; if (bane) K.planInto(pl, {pts:K.banePts(B), bane:B}, 0, 1); S.plan = pl; b.pos = km(at(0, 0)); b.status = 'sailing'; b.port = null; return pl; }, over = () => { b.status = 'idle'; S.plan = null; K.anvTick(); return ev.splice(0); };
     trip(true); K.anvTick(); t.eq(over(), [['anv_trip', 'start', 'ny', 'autonav'], ['anv_trip', 'end', 'ny', 'autonav']], 'en tur på en bane: den nye');
     trip(false); K.anvTick(); t.eq(over(), [['anv_trip', 'start', 'gml', 'autonav'], ['anv_trip', 'end', 'gml', 'autonav']], 'en tur uten bane: dagens');
-    { const pl = trip(false); K.anvTick(); K.planInto(pl, {pts:K.banePts(B), bane:B}, 0, 1); for (let i = 0; i < 4; i++) K.anvTick(); t.eq(over().map(q => q[2]), ['gml', 'ny'], 'banen kom etter at hun begynte: slutten sier den nye'); }
+    { const pl = trip(false); K.anvTick(); K.planInto(pl, {pts:K.banePts(B), bane:B}, 0, 1); for (let i = 0; i < 4; i++) K.anvTick(); t.eq(over().map(q => [q[1], q[2]]), [['start', 'gml'], ['bytte', 'ny'], ['end', 'ny']], 'den andre tar over underveis: turen telles for begge, og slutten sier den nye'); }
+    // a trip that begins at sea with the new one on: she lies still while the way is searched, and the trip is told when it is known who has her. And never a touch without a trip for the one that had her
+    { const PLAN = K.get('PLAN'), on = PLAN.on; PLAN.on = true; try { const pl = trip(false); K.anvTick(); t.eq(ev.length, 0, 'til sjøs med den nye: turen meldes ikke før veien er søkt'); pl.b2w = {id:1, t:S.t}; for (let i = 0; i < 9; i++) K.anvTick(); t.eq(ev.length, 0, 'heller ikke mens den søkes');
+      delete pl.b2w; K.planInto(pl, {pts:K.banePts(B), bane:B}, 0, 1); for (let i = 0; i < 9; i++) K.anvTick(); t.eq(over().map(q => [q[1], q[2]]), [['start', 'ny'], ['end', 'ny']], 'så er den den nyes');
+      const p2 = trip(false); K.STYR.asks.set(p2, {n:K.STYR.ask[0], t:S.t}); for (let i = 0; i < 5; i++) K.anvTick(); t.eq(over().map(q => [q[1], q[2]]), [['start', 'gml'], ['end', 'gml']], 'fant den ingen vei, er turen dagens'); } finally { PLAN.on = on; } }
     { const pl = trip(false); pl.b2w = {id:1, t:S.t}; t.eq(K.anvMotor(pl), 'ny', 'mens hun venter på banen: den nye'); } if (had) globalThis.cloudEv = had; else delete globalThis.cloudEv; }
 
   // a game opened again on the way: the route's berth stays where the bane ends, and only where the harbour still is where it was (core/17b-bane.js baneBerth)
